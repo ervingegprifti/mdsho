@@ -143,7 +143,7 @@ namespace MDSHO {
       this.TextSyncBackupNotice.Visibility = notice == null ? Visibility.Collapsed : Visibility.Visible;
       ShowSyncState(sync);
       // Sync through: the kind is saved on Apply; Connect and Disconnect act at once.
-      SelectSyncKind(SyncSettings.Kind);
+      SelectSyncKind(SyncSettings.KindToShow);
       ShowSyncKind(sync);
       this.ComboSyncKind.SelectionChanged += (s, e) => {
         ShowSyncError(null);
@@ -343,14 +343,15 @@ namespace MDSHO {
         ?? this.ComboSyncKind.Items[0];
     }
 
-    // The folder row for Folder, the account row for Google Drive and OneDrive, and the hint for the choice.
+    // The folder row for Folder, the account row for Google Drive and OneDrive, and the (i) text for the choice.
     private void ShowSyncKind(SyncService sync) {
       string kind = SelectedSyncKind;
       bool folder = kind == SyncKinds.Folder;
       this.GridSyncFolder.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
       this.GridSyncAccount.Visibility = folder ? Visibility.Collapsed : Visibility.Visible;
+      this.TextSyncPlaceLabel.Text = folder ? "Folder" : "Account";
       if (folder) {
-        this.TextSyncFolderHint.Text = "A folder all your PCs can reach: Google Drive or OneDrive for desktop, Dropbox, or a network drive. Pick the same one on each PC.";
+        this.InfoSyncPlace.ToolTip = InfoTip("A folder all your PCs can reach: Google Drive or OneDrive for desktop, Dropbox, or a network drive. Pick the same one on each PC.");
         return;
       }
       bool connected = sync.IsConnected(kind);
@@ -358,7 +359,12 @@ namespace MDSHO {
       this.TextSyncAccount.Text = !connected ? "Not connected" : account.Length > 0 ? "Connected: " + account : "Connected";
       this.ButtonSyncConnect.IsEnabled = true;
       this.ButtonSyncDisconnect.IsEnabled = connected;
-      this.TextSyncFolderHint.Text = "Every PC must use the same choice: " + SyncKinds.DisplayName(kind) + ", with the same account.";
+      this.InfoSyncPlace.ToolTip = InfoTip("Every PC must use the same choice: " + SyncKinds.DisplayName(kind) + ", with the same account.");
+    }
+
+    // An (i) tooltip, wrapped like the ones in the XAML.
+    private static TextBlock InfoTip(string text) {
+      return new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = text };
     }
 
     private void ShowSyncError(string error) {

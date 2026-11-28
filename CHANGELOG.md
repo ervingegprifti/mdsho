@@ -20,6 +20,9 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 
 - A panel's title bar has **More options** (•••) just left of Clone: it opens the title menu (Alt+F too), which now
   starts with **Settings...** and **Colours...** instead of their title bar buttons.
+- The Sync page is simpler: each label sits above its box, and its description shows when you point at the (i) next to
+  it. **Sync through** lists OneDrive first, and a new PC starts on it; a PC that already syncs through a folder keeps
+  Folder. Everything under **Keep this PC in sync** is grey until you tick it. **Sync now** is at the bottom.
 
 ## [2.0.1]
 

@@ -78,6 +78,17 @@ namespace MDSHO.Tests {
       WpfAppHost.Pump();
     }
 
+    // The tooltip text of an (i) icon.
+    private static string Tip(SettingsWindow window, string info) {
+      return Assert.IsType<TextBlock>(Named<TextBlock>(window, info).ToolTip).Text;
+    }
+
+    // Ticks Keep this PC in sync, so the rows under it are no longer grey (nothing is saved before Apply).
+    private static void Tick(SettingsWindow window) {
+      Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
+      WpfAppHost.Pump();
+    }
+
     private static void Choose(SettingsWindow window, string kind) {
       ComboBox list = Named<ComboBox>(window, "ComboSyncKind");
       list.SelectedItem = list.Items.Cast<ComboBoxItem>().Single(i => (string)i.Content == kind);
@@ -87,15 +98,31 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Sync_through_lists_the_three_choices_and_starts_on_Folder() {
+    public void Sync_through_lists_OneDrive_first_and_a_new_PC_starts_on_it() {
       using (new Setup(setUp: false)) {
         WithSettings(window => {
           ComboBox list = Named<ComboBox>(window, "ComboSyncKind");
-          Assert.Equal(new[] { "Folder", "Google Drive", "OneDrive" }, list.Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToArray());
-          Assert.Equal("Folder", ((ComboBoxItem)list.SelectedItem).Content);
+          Assert.Equal(new[] { "OneDrive", "Google Drive", "Folder" }, list.Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToArray());
+          Assert.Equal("OneDrive", ((ComboBoxItem)list.SelectedItem).Content);
           Assert.Equal("Sync through", Named<TextBlock>(window, "TextSyncKindLabel").Text);
+          Assert.Equal("Account", Named<TextBlock>(window, "TextSyncPlaceLabel").Text);
+          Assert.False(Named<Grid>(window, "GridSyncFolder").IsVisible);
+          Assert.True(Named<Grid>(window, "GridSyncAccount").IsVisible);
+          Choose(window, "Folder");
+          Assert.Equal("Folder", Named<TextBlock>(window, "TextSyncPlaceLabel").Text);
           Assert.True(Named<Grid>(window, "GridSyncFolder").IsVisible);
-          Assert.False(Named<Grid>(window, "GridSyncAccount").IsVisible);
+        });
+      }
+    }
+
+    [Fact]
+    public void A_PC_that_syncs_through_a_folder_since_2_0_still_shows_Folder() {
+      using (Setup s = new Setup(setUp: false)) {
+        // 2.0.0 saved no kind, only the folder.
+        SyncSettings.Save(false, @"M:\My Drive\mdsho-sync");
+        WithSettings(window => {
+          Assert.Equal("Folder", ((ComboBoxItem)Named<ComboBox>(window, "ComboSyncKind").SelectedItem).Content);
+          Assert.Equal(@"M:\My Drive\mdsho-sync", Named<TextBox>(window, "TextSyncFolder").Text);
         });
       }
     }
@@ -104,6 +131,7 @@ namespace MDSHO.Tests {
     public void A_cloud_shows_its_account_row_and_says_every_PC_must_use_the_same_choice() {
       using (new Setup(setUp: true)) {
         WithSettings(window => {
+          Tick(window);
           Choose(window, "Google Drive");
           Assert.False(Named<Grid>(window, "GridSyncFolder").IsVisible);
           Assert.True(Named<Grid>(window, "GridSyncAccount").IsVisible);
@@ -111,9 +139,9 @@ namespace MDSHO.Tests {
           Assert.Equal("Connect...", Named<Button>(window, "ButtonSyncConnect").Content);
           Assert.True(Named<Button>(window, "ButtonSyncConnect").IsEnabled);
           Assert.False(Named<Button>(window, "ButtonSyncDisconnect").IsEnabled);
-          Assert.Contains("Every PC must use the same choice", Named<TextBlock>(window, "TextSyncFolderHint").Text);
+          Assert.Contains("Every PC must use the same choice", Tip(window, "InfoSyncPlace"));
           Choose(window, "Folder");
-          Assert.Contains("same one on each PC", Named<TextBlock>(window, "TextSyncFolderHint").Text);
+          Assert.Contains("same one on each PC", Tip(window, "InfoSyncPlace"));
         });
       }
     }
@@ -140,6 +168,7 @@ namespace MDSHO.Tests {
         SyncSettings.Kind = SyncKinds.GoogleDrive;
         WithSettings(window => {
           Assert.Equal("Google Drive", ((ComboBoxItem)Named<ComboBox>(window, "ComboSyncKind").SelectedItem).Content);
+          Tick(window);
           Assert.Equal("Connected: ann@example.com", Named<TextBox>(window, "TextSyncAccount").Text);
           Assert.True(Named<Button>(window, "ButtonSyncDisconnect").IsEnabled);
           Click(window, "ButtonSyncDisconnect");

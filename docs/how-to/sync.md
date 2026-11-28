@@ -30,13 +30,15 @@ backups, text history) stay on that PC.
 ## Turn it on
 
 1. Open a panel's **Settings** and choose **Sync**.
-2. Under **Sync through**, choose **Folder**, **Google Drive** or **OneDrive**.
-   - Folder: click **...** and pick the folder, for example `G:\My Drive\MDSHO Sync`. Pick the same folder on each PC.
-   - Google Drive or OneDrive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
+2. Tick **Keep this PC in sync with my other PCs**. Until then, the rest of the page is grey.
+3. Under **Sync through**, choose **OneDrive** (the first choice), **Google Drive** or **Folder**.
+   - OneDrive or Google Drive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
      close the tab. Settings shows **Connected:** and the account. Use the same account on each PC.
-3. Tick **Keep this PC in sync with my other PCs**.
+   - Folder: click **...** and pick the folder, for example `G:\My Drive\MDSHO Sync`. Pick the same folder on each PC.
 4. Check **This PC's name**. Your other PCs show it, and so does Text history.
 5. Click **Apply**.
+
+Point at the (i) next to a setting to see what it does.
 
 MDSHO makes a backup of this PC first, in your backup folder (`MDSHO-backup-<PC>-before-sync-....zip`), and says so
 once on the Sync page. **Import data** restores it.
