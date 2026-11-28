@@ -563,8 +563,8 @@ namespace MDSHO.ViewModels {
     /// <summary>"84 of 200 files" during a big round, else null.</summary>
     public string ProgressText => IsBigRound ? this.progressDone + " of " + this.progressTotal + " files" : null;
 
-    // How long the round still takes, from its speed so far; null until it has run 2 seconds.
-    private TimeSpan? TimeLeft {
+    /// <summary>How long the running round still takes, from its speed so far; null until it has run 2 seconds.</summary>
+    public TimeSpan? TimeLeft {
       get {
         int done = this.progressDone - 1;
         TimeSpan ran = this.clock.GetUtcNow() - this.progressStart;

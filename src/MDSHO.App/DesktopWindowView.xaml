@@ -344,6 +344,13 @@
                         Foreground="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}}"
                         EditPadding="1"
                         VerticalAlignment="Center"/>
+                    <!--The sync dot (2.1.0): at the right of the title, before the dock buttons. Set in code from SyncIndicator;
+                        a click opens Settings on the Sync page.-->
+                    <Border x:Name="BorderSyncDot" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Width="16" Height="16" Background="Transparent" Cursor="Hand" Visibility="Collapsed"
+                        ToolTipService.InitialShowDelay="200" AutomationProperties.Name="Sync status">
+                        <Ellipse x:Name="EllipseSyncDot" Width="7" Height="7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                     <!--Header Buttons-->
                     <Button x:Name="ButtonHeaderDockWindowLeft" Grid.Row="0" Grid.Column="2"
                         Content="{Binding Appearance.Icons.DockLeft}"

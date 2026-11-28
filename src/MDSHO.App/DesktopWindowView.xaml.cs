@@ -39,6 +39,42 @@ namespace MDSHO {
 			System.ComponentModel.PropertyChangedEventHandler iconsChanged = (s, e) => ShowMoreIcon();
 			desktopWindow.Appearance.PropertyChanged += iconsChanged;
 			this.Closed += (s, e) => desktopWindow.Appearance.PropertyChanged -= iconsChanged;
+			InitializeSyncDot();
+		}
+
+		// The sync dot follows SyncIndicator; a click opens Settings on the Sync page.
+		private void InitializeSyncDot() {
+			SyncIndicator indicator = AppServices.Current.SyncIndicator;
+			System.ComponentModel.PropertyChangedEventHandler changed = (s, e) => ShowSyncDot(indicator);
+			indicator.PropertyChanged += changed;
+			this.Closed += (s, e) => indicator.PropertyChanged -= changed;
+			// Not a drag of the panel.
+			this.BorderSyncDot.MouseLeftButtonDown += (s, e) => e.Handled = true;
+			this.BorderSyncDot.MouseLeftButtonUp += (s, e) => {
+				e.Handled = true;
+				ShowSettingsWindow("Sync");
+			};
+			ShowSyncDot(indicator);
+		}
+
+		private bool syncDotFading;
+
+		// Blue and fading while syncing, orange and steady on a problem, none otherwise.
+		private void ShowSyncDot(SyncIndicator indicator) {
+			SyncDot dot = indicator.Dot;
+			this.BorderSyncDot.Visibility = dot == SyncDot.None ? Visibility.Collapsed : Visibility.Visible;
+			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
+			this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dot == SyncDot.Problem ? "Theme.SyncProblemDot" : "Theme.SyncDot");
+			bool fade = dot == SyncDot.Syncing;
+			if (fade && !this.syncDotFading) {
+				this.EllipseSyncDot.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(500)) {
+					AutoReverse = true,
+					RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+				});
+			} else if (!fade && this.syncDotFading) {
+				this.EllipseSyncDot.BeginAnimation(UIElement.OpacityProperty, null);
+			}
+			this.syncDotFading = fade;
 		}
 
 		// IconGlyphs.More: three dots in Segoe UI, as on the note title bar; a glyph of the icon font keeps the icon font.
@@ -445,8 +481,15 @@ namespace MDSHO {
 		/// <summary>Shows the Settings or Colours window modally. Tests replace it so no modal window blocks them.</summary>
 		public static Func<Window, bool?> ShowSettingsDialog = w => w.ShowDialog();
 
-		private void ShowSettingsWindow() {
-			ShowDialogBesideThis(desktopWindow => new SettingsWindow(desktopWindow));
+		// Settings, on one page when given (the sync dot opens Sync).
+		private void ShowSettingsWindow(string page = null) {
+			ShowDialogBesideThis(desktopWindow => {
+				SettingsWindow settings = new SettingsWindow(desktopWindow);
+				if (page != null) {
+					settings.ShowPage(page);
+				}
+				return settings;
+			});
 		}
 
 		private void ShowColorsWindow() {

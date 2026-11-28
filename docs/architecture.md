@@ -302,6 +302,11 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
   at `SyncOptions.NewPanelPlace` (the app passes `SyncService.CentreOf` the primary screen, like New panel), each next
   one in the round 30 px right and down; without it, at 100, 100.
+- **Progress and the sync dot**: a round calls `SyncOptions.Progress` (files done, files in all) after each file it reads
+  or writes; `SyncService` turns that into the percent, "84 of 200 files" and the time left for rounds of more than
+  `BigRound` (20) files. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
+  blue after a round has run a second, orange on a problem. `AppServices.Sync`'s setter moves it to the service the app
+  starts after the panels opened.
 
 ## Review prompt
 

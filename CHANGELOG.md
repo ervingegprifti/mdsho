@@ -14,6 +14,8 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
   then **Connect...** and sign in in your browser. MDSHO sees only its own files: a "MDSHO Sync" folder in Google Drive,
   or its app folder in OneDrive. **Disconnect** signs this PC out. Every PC must use the same choice; a PC set to
   another one says so and changes nothing.
+- **Sync dot** on each panel's title bar: blue and fading while a sync runs longer than a second, orange when something
+  is wrong. Point at it for the status; click the orange dot to open Settings > Sync.
 - The database version stays 28.
 
 ### Changed
@@ -21,8 +23,13 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 - A panel's title bar has **More options** (•••) just left of Clone: it opens the title menu (Alt+F too), which now
   starts with **Settings...** and **Colours...** instead of their title bar buttons.
 - The Sync page is simpler: each label sits above its box, and its description shows when you point at the (i) next to
-  it. **Sync through** lists OneDrive first, and a new PC starts on it; a PC that already syncs through a folder keeps
-  Folder. Everything under **Keep this PC in sync** is grey until you tick it. **Sync now** is at the bottom.
+  it. **Sync through**, the account or folder and their buttons share one line; OneDrive comes first, and a new PC
+  starts on it; a PC that already syncs through a folder keeps Folder. Everything under **Keep this PC in sync** is
+  grey until you tick it. **Sync now** is at the bottom with the status right after it, for example "Synced today at
+  18:41."; longer messages go under it.
+- A big sync shows its percent, the time left and a bar ("84 of 200 files"); a normal one shows "Syncing" with moving
+  dots.
+- Disabled buttons are pale, so they don't look clickable.
 
 ## [2.0.1]
 

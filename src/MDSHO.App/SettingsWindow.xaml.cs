@@ -262,8 +262,8 @@ namespace MDSHO {
 
     private IEnumerable<ListBoxItem> PageItems => this.ListSettingsPages.Items.OfType<ListBoxItem>();
 
-    // Selects the page with this name, else the first page (Appearance).
-    private void ShowPage(string name) {
+    /// <summary>Selects the page with this name, else the first page (Appearance). The panels' sync dot opens Sync.</summary>
+    public void ShowPage(string name) {
       this.ListSettingsPages.SelectedItem = PageItems.FirstOrDefault(i => (string)i.Content == name) ?? PageItems.First();
     }
 
