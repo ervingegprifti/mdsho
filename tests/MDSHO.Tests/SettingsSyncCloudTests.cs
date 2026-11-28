@@ -105,11 +105,9 @@ namespace MDSHO.Tests {
           Assert.Equal(new[] { "OneDrive", "Google Drive", "Folder" }, list.Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToArray());
           Assert.Equal("OneDrive", ((ComboBoxItem)list.SelectedItem).Content);
           Assert.Equal("Sync through", Named<TextBlock>(window, "TextSyncKindLabel").Text);
-          Assert.Equal("Account", Named<TextBlock>(window, "TextSyncPlaceLabel").Text);
           Assert.False(Named<Grid>(window, "GridSyncFolder").IsVisible);
           Assert.True(Named<Grid>(window, "GridSyncAccount").IsVisible);
           Choose(window, "Folder");
-          Assert.Equal("Folder", Named<TextBlock>(window, "TextSyncPlaceLabel").Text);
           Assert.True(Named<Grid>(window, "GridSyncFolder").IsVisible);
         });
       }
@@ -139,9 +137,8 @@ namespace MDSHO.Tests {
           Assert.Equal("Connect...", Named<Button>(window, "ButtonSyncConnect").Content);
           Assert.True(Named<Button>(window, "ButtonSyncConnect").IsEnabled);
           Assert.False(Named<Button>(window, "ButtonSyncDisconnect").IsEnabled);
-          Assert.Contains("Every PC must use the same choice", Tip(window, "InfoSyncPlace"));
           Choose(window, "Folder");
-          Assert.Contains("same one on each PC", Tip(window, "InfoSyncPlace"));
+          Assert.True(Named<Grid>(window, "GridSyncFolder").IsVisible);
         });
       }
     }
@@ -192,7 +189,11 @@ namespace MDSHO.Tests {
           Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
           Click(window, "ButtonApply");
           Assert.True(window.IsVisible);
-          Assert.Equal("Connect to Google Drive first.", Named<TextBlock>(window, "TextSyncError").Text);
+          TextBlock error = Named<TextBlock>(window, "TextSyncError");
+          Assert.Equal("Connect to Google Drive first.", error.Text);
+          // Long messages go in the space under Sync now, not under the Sync through line.
+          Assert.True(error.IsDescendantOf(Named<FrameworkElement>(window, "PanelSyncMessage")));
+          Assert.True(error.IsVisible);
           Assert.False(SyncSettings.IsOn);
         });
       }

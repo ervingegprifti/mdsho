@@ -138,9 +138,13 @@ namespace MDSHO {
       this.CheckSyncOn.IsChecked = sync.IsOn;
       this.TextSyncFolder.Text = SyncSettings.Folder;
       this.TextDeviceName.Text = DeviceIdentity.Name;
-      string notice = sync.TakeBackupNotice();
-      this.TextSyncBackupNotice.Text = notice ?? "";
-      this.TextSyncBackupNotice.Visibility = notice == null ? Visibility.Collapsed : Visibility.Visible;
+      this.TextSyncBackupNotice.Text = sync.TakeBackupNotice() ?? "";
+      // "Syncing" with moving dots while a small round runs.
+      this.syncDots.Tick += (s, e) => {
+        this.syncDotsTick++;
+        this.TextSyncStatus.Text = SyncingText(this.syncDotsTick);
+      };
+      this.Closed += (s, e) => this.syncDots.Stop();
       ShowSyncState(sync);
       // Sync through: the kind is saved on Apply; Connect and Disconnect act at once.
       SelectSyncKind(SyncSettings.KindToShow);
@@ -343,15 +347,13 @@ namespace MDSHO {
         ?? this.ComboSyncKind.Items[0];
     }
 
-    // The folder row for Folder, the account row for Google Drive and OneDrive, and the (i) text for the choice.
+    // The folder row for Folder, the account row for Google Drive and OneDrive.
     private void ShowSyncKind(SyncService sync) {
       string kind = SelectedSyncKind;
       bool folder = kind == SyncKinds.Folder;
       this.GridSyncFolder.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
       this.GridSyncAccount.Visibility = folder ? Visibility.Collapsed : Visibility.Visible;
-      this.TextSyncPlaceLabel.Text = folder ? "Folder" : "Account";
       if (folder) {
-        this.InfoSyncPlace.ToolTip = InfoTip("A folder all your PCs can reach: Google Drive or OneDrive for desktop, Dropbox, or a network drive. Pick the same one on each PC.");
         return;
       }
       bool connected = sync.IsConnected(kind);
@@ -359,30 +361,49 @@ namespace MDSHO {
       this.TextSyncAccount.Text = !connected ? "Not connected" : account.Length > 0 ? "Connected: " + account : "Connected";
       this.ButtonSyncConnect.IsEnabled = true;
       this.ButtonSyncDisconnect.IsEnabled = connected;
-      this.InfoSyncPlace.ToolTip = InfoTip("Every PC must use the same choice: " + SyncKinds.DisplayName(kind) + ", with the same account.");
-    }
-
-    // An (i) tooltip, wrapped like the ones in the XAML.
-    private static TextBlock InfoTip(string text) {
-      return new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = text };
     }
 
     private void ShowSyncError(string error) {
       this.TextSyncError.Text = error ?? "";
-      this.TextSyncError.Visibility = error == null ? Visibility.Collapsed : Visibility.Visible;
+      ShowSyncMessage();
     }
 
-    // The status line, its grey line, Sync now and the other PCs.
+    private readonly System.Windows.Threading.DispatcherTimer syncDots = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(400) };
+    private int syncDotsTick;
+
+    /// <summary>"Syncing." then "Syncing.." then "Syncing..." and round again, for the moving dots.</summary>
+    public static string SyncingText(int tick) => "Syncing" + new string('.', tick % 3 + 1);
+
+    // The status beside Sync now, the message space under it, and the other PCs.
     private void ShowSyncState(SyncService sync) {
-      this.TextSyncStatus.Text = sync.StatusText;
-      string hint = sync.StatusHint;
-      this.TextSyncStatusHint.Text = hint ?? "";
-      this.TextSyncStatusHint.ToolTip = hint;
-      this.TextSyncStatusHint.Visibility = hint == null ? Visibility.Collapsed : Visibility.Visible;
-      this.TextSyncStatus.Foreground = (System.Windows.Media.Brush)FindResource(sync.State == SyncState.Unreachable || sync.State == SyncState.NewerPc
-        ? "Theme.HintErrorText" : "Theme.Text");
-      this.ButtonSyncNow.IsEnabled = sync.IsOn;
+      string status = sync.StatusText;
+      bool dots = sync.State == SyncState.Syncing && !sync.IsBigRound && status == "Syncing...";
+      if (dots && !this.syncDots.IsEnabled) {
+        this.syncDotsTick = 0;
+        this.syncDots.Start();
+      } else if (!dots) {
+        this.syncDots.Stop();
+      }
+      this.TextSyncStatus.Text = dots ? SyncingText(this.syncDotsTick) : status;
+      this.TextSyncStatusHint.Text = sync.StatusHint ?? "";
+      string files = sync.ProgressText;
+      this.TextSyncProgress.Text = files ?? "";
+      this.ProgressSync.Value = files == null ? 0 : sync.Percent;
+      this.ButtonSyncNow.IsEnabled = sync.IsOn && sync.State != SyncState.Syncing;
       this.ListSyncPeers.ItemsSource = sync.PeerRows();
+      ShowSyncMessage();
+    }
+
+    // One message at a time under Sync now: an error from Apply or Connect, then a sync problem, then the bar of a big
+    // round, then the backup notice.
+    private void ShowSyncMessage() {
+      FrameworkElement shown = this.TextSyncError.Text.Length > 0 ? this.TextSyncError
+        : this.TextSyncStatusHint.Text.Length > 0 ? this.TextSyncStatusHint
+        : this.TextSyncProgress.Text.Length > 0 ? this.PanelSyncProgress
+        : this.TextSyncBackupNotice.Text.Length > 0 ? this.TextSyncBackupNotice : null;
+      foreach (FrameworkElement e in new FrameworkElement[] { this.TextSyncError, this.TextSyncStatusHint, this.PanelSyncProgress, this.TextSyncBackupNotice }) {
+        e.Visibility = e == shown ? Visibility.Visible : Visibility.Collapsed;
+      }
     }
 
     // "Last backup: ..." and, after a failure, the red line.
