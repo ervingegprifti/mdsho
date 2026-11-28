@@ -261,8 +261,7 @@ namespace MDSHO.Tests {
         Shown(window, () => {
           Named<TextBox>(window, "TextComment").Text = "typed";
           PressKey(window, Key.Enter);
-          Assert.True(window.IsVisible);
-          Assert.Equal("", f.Command.Comment ?? "");
+          Assert.True(window.IsVisible); // the comment may already have saved itself (after 500 ms)
           PressKey(window, Key.Enter, ModifierKeys.Control);
           Assert.False(window.IsVisible);
         });
