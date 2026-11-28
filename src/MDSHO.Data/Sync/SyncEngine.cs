@@ -35,6 +35,11 @@ namespace MDSHO.Data {
     public Func<SyncPanelPlace> NewPanelPlace { get; set; }
     /// <summary>Where the sync files are (Google Drive, OneDrive); null: the folder <see cref="Folder"/>.</summary>
     public ISyncStore Store { get; set; }
+    /// <summary>
+    /// Gets files done and files in all after each file the round reads or writes (on the round's thread), or null. The
+    /// total grows once, when the files to write are known.
+    /// </summary>
+    public Action<int, int> Progress { get; set; }
   }
 
   /// <summary>A screen and the top-left (DIPs) on it where a panel opens.</summary>
@@ -192,6 +197,9 @@ namespace MDSHO.Data {
       private readonly Dictionary<string, byte[]> blobs = new Dictionary<string, byte[]>(StringComparer.Ordinal);
       // The base of each version adopted from another PC this round.
       private readonly Dictionary<string, (long At, string By)> adoptedBase = new Dictionary<string, (long, string)>(StringComparer.Ordinal);
+      // Files done and in all, for the progress.
+      private int done;
+      private int total;
 
       public Round(SyncOptions options, ISyncStore store, SyncResult result) {
         this.o = options;
@@ -231,8 +239,23 @@ namespace MDSHO.Data {
         SyncSettings.LastTime = DateTimeOffset.FromUnixTimeMilliseconds(this.now);
       }
 
+      // One file read or written.
+      private void Step() {
+        this.done++;
+        this.o.Progress?.Invoke(this.done, this.total);
+      }
+
       #region READING THE OTHER PCS
+      // The new files of one PC, read after all the indexes, so the total is known first.
+      private sealed class Work {
+        public string Device;
+        public SyncIndex Index;
+        public long Last;
+        public List<KeyValuePair<string, SyncIndexItem>> Items;
+      }
+
       private void ReadOthers() {
+        List<Work> work = new List<Work>();
         foreach (string device in SyncFolder.OtherDevices(this.store, this.me)) {
           SyncIndexRead read = SyncFolder.ReadIndex(this.store, device);
           if (read.State == SyncIndexState.Missing) {
@@ -265,9 +288,17 @@ namespace MDSHO.Data {
             last = 0;
           }
           this.seenBefore[device] = last;
+          work.Add(new Work { Device = device, Index = index, Last = last, Items = index.Items.Where(e => e.Value.Seq > last).ToList() });
+        }
+        this.total = work.Sum(w => w.Items.Count);
+        foreach (Work w in work) {
+          string device = w.Device;
+          SyncIndex index = w.Index;
+          long last = w.Last;
           bool complete = true;
-          foreach (KeyValuePair<string, SyncIndexItem> e in index.Items.Where(e => e.Value.Seq > last)) {
+          foreach (KeyValuePair<string, SyncIndexItem> e in w.Items) {
             SyncItem item = LoadItem(device, e.Key, e.Value);
+            Step();
             if (item == null) {
               complete = false;
               continue;
@@ -1001,11 +1032,14 @@ namespace MDSHO.Data {
         if (this.prev != null && Same(this.prev, index)) {
           return;
         }
+        this.total += files.Count + items.Count;
         foreach (byte[] file in files.Values) {
           SyncFolder.WriteBlob(this.store, this.me, file);
+          Step();
         }
         foreach (byte[] bytes in items.Values) {
           SyncFolder.WriteItem(this.store, this.me, bytes);
+          Step();
         }
         SyncFolder.WriteIndex(this.store, this.me, index);
         SyncSettings.Seq = seq;

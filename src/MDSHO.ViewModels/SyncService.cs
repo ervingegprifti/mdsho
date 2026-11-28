@@ -85,6 +85,14 @@ namespace MDSHO.ViewModels {
     private string newerPc;
     private string kind = SyncKinds.Folder;
     private string otherKind;
+    // The running round's progress: files done and in all, and when the first file was done.
+    private int progressDone;
+    private int progressTotal;
+    private DateTimeOffset progressStart;
+    private int shownPercent = -1;
+
+    /// <summary>A round with more files than this shows a percent; a smaller one only "Syncing...".</summary>
+    public const int BigRound = 20;
 
     /// <param name="clock">The time.</param>
     /// <param name="appVersion">This MDSHO's version, written to the index.</param>
@@ -371,6 +379,7 @@ namespace MDSHO.ViewModels {
             return;
           }
           this.state = SyncState.Syncing;
+          ResetProgress();
           Changed?.Invoke();
           this.kind = SyncSettings.Kind;
           string folder = SyncSettings.Folder;
@@ -384,7 +393,8 @@ namespace MDSHO.ViewModels {
             Editing = open,
             NowMs = () => this.clock.GetUtcNow().ToUnixTimeMilliseconds(),
             FixLink = this.fixLink,
-            NewPanelPlace = this.newPanelPlace
+            NewPanelPlace = this.newPanelPlace,
+            Progress = OnProgress
           });
           this.lastRound = this.clock.GetUtcNow();
           this.lastStamp = SyncEngine.ChangeStamp();
@@ -402,9 +412,30 @@ namespace MDSHO.ViewModels {
           this.state = SyncState.Unreachable;
         }
       } finally {
+        ResetProgress();
         System.Threading.Monitor.Exit(this.gate);
       }
       Changed?.Invoke();
+    }
+
+    private void ResetProgress() {
+      this.progressDone = 0;
+      this.progressTotal = 0;
+      this.shownPercent = -1;
+    }
+
+    // A file of the round done: tells the app when the percent moved.
+    private void OnProgress(int done, int total) {
+      if (this.progressDone == 0) {
+        this.progressStart = this.clock.GetUtcNow();
+      }
+      this.progressDone = done;
+      this.progressTotal = total;
+      int percent = total > 0 ? done * 100 / total : 0;
+      if (percent != this.shownPercent) {
+        this.shownPercent = percent;
+        Changed?.Invoke();
+      }
     }
     #endregion RUNNING
 
@@ -483,41 +514,84 @@ namespace MDSHO.ViewModels {
     #endregion TURNING ON AND OFF
 
     #region STATUS
-    /// <summary>The status line.</summary>
+    /// <summary>
+    /// The status line beside Sync now (and the panels' sync dot): "Sync is off.", "Syncing...", "Syncing 42%, about 1
+    /// minute left.", "Synced today at 18:41." or "Can't sync, last synced today at 18:40.".
+    /// </summary>
     public string StatusText {
       get {
         switch (State) {
           case SyncState.Off: return "Sync is off.";
-          case SyncState.Syncing: return "Syncing...";
+          case SyncState.Syncing:
+            TimeSpan? left = TimeLeft;
+            return IsBigRound && left != null ? "Syncing " + Percent + "%, " + TimeLeftText(left.Value) + "." : "Syncing...";
           case SyncState.Unreachable:
-            return "Can't reach " + (this.kind == SyncKinds.Folder ? "the folder" : SyncKinds.DisplayName(this.kind)) + ". Will try again in a minute.";
           case SyncState.OtherKind:
-            return "This sync " + (this.kind == SyncKinds.Folder ? "folder" : "place") + " is used by a " + SyncKinds.DisplayName(this.otherKind) + " sync.";
-          case SyncState.NewerPc: return this.newerPc + " has a newer MDSHO. Update this PC to sync with it.";
-          default: return "Up to date. Last sync " + LastSyncText() + ".";
+            string last = LastSyncText();
+            return last == null ? "Can't sync." : "Can't sync, last synced " + last + ".";
+          case SyncState.NewerPc: return "Synced " + (LastSyncText() ?? "never") + ", but not with " + this.newerPc + ".";
+          default: return "Synced " + (LastSyncText() ?? "just now") + ".";
         }
       }
     }
 
-    /// <summary>The grey line under the status, or null.</summary>
+    /// <summary>What went wrong and what to do, for the message space under Sync now (in red); null when all is well.</summary>
     public string StatusHint {
       get {
         switch (State) {
           case SyncState.Unreachable:
-            return this.kind == SyncKinds.Folder ? SyncSettings.Folder + " is not there (cloud drive not running?). Your changes are kept and sync later."
-              : "No connection, or this PC is signed out. Your changes are kept and sync later.";
-          case SyncState.OtherKind: return "Every PC must sync through the same choice. Nothing is read or changed there.";
-          case SyncState.NewerPc: return "The other PCs keep syncing.";
+            return this.kind == SyncKinds.Folder ? "The sync folder can't be reached: " + SyncSettings.Folder + ". Is the drive running? Your changes are kept and sync later."
+              : SyncKinds.DisplayName(this.kind) + " can't be reached: no connection, or this PC is signed out. Your changes are kept and sync later.";
+          case SyncState.OtherKind:
+            return "This sync " + (this.kind == SyncKinds.Folder ? "folder" : "place") + " is used by a " + SyncKinds.DisplayName(this.otherKind)
+              + " sync. Every PC must sync through the same choice.";
+          case SyncState.NewerPc: return this.newerPc + " has a newer MDSHO. Update this PC to sync with it.";
           default: return null;
         }
       }
     }
 
-    // "just now", "2 minutes ago", "today 08:41", "yesterday 08:41" or "15 Nov 2026 08:41".
+    /// <summary>True when sync is on but something is wrong (the panels show an orange dot).</summary>
+    public bool IsProblem => State == SyncState.Unreachable || State == SyncState.OtherKind || State == SyncState.NewerPc;
+
+    /// <summary>True while a round with more than <see cref="BigRound"/> files runs: it shows a percent and a bar.</summary>
+    public bool IsBigRound => State == SyncState.Syncing && this.progressTotal > BigRound;
+
+    /// <summary>How far the running round is, 0 to 100.</summary>
+    public int Percent => this.progressTotal > 0 ? Math.Min(100, this.progressDone * 100 / this.progressTotal) : 0;
+
+    /// <summary>"84 of 200 files" during a big round, else null.</summary>
+    public string ProgressText => IsBigRound ? this.progressDone + " of " + this.progressTotal + " files" : null;
+
+    // How long the round still takes, from its speed so far; null until it has run 2 seconds.
+    private TimeSpan? TimeLeft {
+      get {
+        int done = this.progressDone - 1;
+        TimeSpan ran = this.clock.GetUtcNow() - this.progressStart;
+        if (done <= 0 || ran < TimeSpan.FromSeconds(2)) {
+          return null;
+        }
+        return TimeSpan.FromSeconds(ran.TotalSeconds * (this.progressTotal - this.progressDone) / done);
+      }
+    }
+
+    /// <summary>"a few seconds left", "less than a minute left", "about 1 minute left" or "about 3 minutes left".</summary>
+    public static string TimeLeftText(TimeSpan left) {
+      if (left < TimeSpan.FromSeconds(15)) {
+        return "a few seconds left";
+      }
+      if (left < TimeSpan.FromSeconds(60)) {
+        return "less than a minute left";
+      }
+      int minutes = Math.Max(1, (int)Math.Round(left.TotalMinutes));
+      return "about " + minutes + (minutes == 1 ? " minute left" : " minutes left");
+    }
+
+    // "just now", "2 minutes ago", "today at 08:41", "yesterday at 08:41" or "on 15 Nov 2026 at 08:41"; null when never.
     private string LastSyncText() {
       DateTimeOffset? last = SyncSettings.LastTime;
       if (last == null) {
-        return "never";
+        return null;
       }
       TimeSpan ago = this.clock.GetUtcNow() - last.Value;
       if (ago < TimeSpan.FromMinutes(1)) {
@@ -527,7 +601,16 @@ namespace MDSHO.ViewModels {
         int minutes = (int)ago.TotalMinutes;
         return minutes + (minutes == 1 ? " minute ago" : " minutes ago");
       }
-      return When(last.Value, false);
+      DateTime local = TimeZoneInfo.ConvertTime(last.Value, this.clock.LocalTimeZone).DateTime;
+      DateTime today = this.clock.GetLocalNow().Date;
+      string clockTime = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+      if (local.Date == today) {
+        return "today at " + clockTime;
+      }
+      if (local.Date == today.AddDays(-1)) {
+        return "yesterday at " + clockTime;
+      }
+      return "on " + local.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + " at " + clockTime;
     }
 
     // A time as "today 08:41" (or "Today 08:41" in the table).

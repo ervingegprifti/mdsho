@@ -65,6 +65,8 @@ namespace MDSHO.Tests {
     public Func<SyncPanelPlace> NewPanelPlace { get; set; }
     /// <summary>The sync location this PC uses (null: the shared folder).</summary>
     public ISyncStore Store { get; set; }
+    /// <summary>Gets the progress of its rounds (files done, files in all), or null.</summary>
+    public Action<int, int> Progress { get; set; }
     /// <summary>The panel made with the database.</summary>
     public long FirstPanelId { get; }
 
@@ -100,7 +102,8 @@ namespace MDSHO.Tests {
         Editing = new HashSet<long>(Editing),
         NowMs = () => pcs.NowMs,
         NewPanelPlace = NewPanelPlace,
-        Store = Store
+        Store = Store,
+        Progress = Progress
       });
     }
 

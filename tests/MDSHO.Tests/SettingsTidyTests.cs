@@ -110,6 +110,28 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void A_disabled_button_is_pale_so_it_does_not_look_clickable() {
+      using (new Setup()) {
+        WithSettings(window => {
+          Button button = Named<Button>(window, "ButtonBackUpNow");
+          Button apply = Named<Button>(window, "ButtonApply");
+          Assert.Equal(1, button.Opacity);
+          button.IsEnabled = false;
+          apply.IsEnabled = false;
+          WpfAppHost.Pump();
+          // Every dark button, also those outside Settings.
+          Assert.InRange(button.Opacity, 0.2, 0.5);
+          Assert.InRange(apply.Opacity, 0.2, 0.5);
+          Assert.NotEqual(System.Windows.Input.Cursors.Hand, button.Cursor);
+          button.IsEnabled = true;
+          WpfAppHost.Pump();
+          Assert.Equal(1, button.Opacity);
+          Assert.Equal(System.Windows.Input.Cursors.Hand, button.Cursor);
+        });
+      }
+    }
+
+    [Fact]
     public void Hover_and_press_change_the_page_buttons_colour() {
       using (new Setup()) {
         WithSettings(window => {

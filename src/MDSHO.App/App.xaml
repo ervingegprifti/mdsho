@@ -80,6 +80,13 @@
                                 </ControlTemplate>
                             </Setter.Value>
                         </Setter>
+                        <!--A disabled button is pale, so it doesn't look clickable.-->
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </Style.Triggers>
                     </Style>
 
                     <Style x:Key="StyleLightButton" TargetType="{x:Type Button}">

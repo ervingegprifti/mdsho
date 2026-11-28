@@ -160,7 +160,8 @@ namespace MDSHO.Tests {
           options => new SyncResult { FolderReachable = true, OtherKind = SyncKinds.OneDrive });
         sync.SyncNow();
         Assert.Equal(SyncState.OtherKind, sync.State);
-        Assert.Equal("This sync folder is used by a OneDrive sync.", sync.StatusText);
+        Assert.Equal("Can't sync.", sync.StatusText);
+        Assert.Equal("This sync folder is used by a OneDrive sync. Every PC must sync through the same choice.", sync.StatusHint);
       }
     }
 
@@ -175,7 +176,8 @@ namespace MDSHO.Tests {
         };
         sync.SyncNow();
         Assert.Equal(SyncState.Unreachable, sync.State);
-        Assert.StartsWith("Can't reach Google Drive.", sync.StatusText);
+        Assert.Equal("Can't sync.", sync.StatusText);
+        Assert.StartsWith("Google Drive can't be reached: ", sync.StatusHint);
       }
     }
   }
