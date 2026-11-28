@@ -71,14 +71,17 @@ namespace MDSHO {
       MdshoMessage.Show(null, ImportCaption, message, MessageIcon.Info);
     }
 
-    /// <summary>Delete window asks twice, with the panel's icon set; true only after Yes both times.</summary>
+    /// <summary>
+    /// Delete window asks twice, with the panel's icon set; true only after Yes both times. The last warning puts No first,
+    /// so a second click in the same place doesn't delete.
+    /// </summary>
     public static bool ConfirmDeleteWindow(Window owner, bool solidIcons) {
       if (MdshoMessage.Show(owner, "Delete window confirmation", "This window and all its shortcuts will be deleted. Do you want to delete this window?",
           MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No, solidIcons) != MessageResult.Yes) {
         return false;
       }
       return MdshoMessage.Show(owner, "Delete window warning", "One last warning. Do you want to delete this window? All its shortcuts will be gone.",
-        MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No, solidIcons) == MessageResult.Yes;
+        MessageIcon.Warning, MessageButtons.NoYes, MessageResult.No, solidIcons) == MessageResult.Yes;
     }
 
     /// <summary>Virtual files (from a zip or a phone) were dropped on a panel: with the panel's icon set.</summary>
