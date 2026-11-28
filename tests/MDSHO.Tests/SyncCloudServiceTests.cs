@@ -79,10 +79,10 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Google_Drive_is_set_up_when_the_build_has_its_secret() {
+    public void OneDrive_is_set_up_and_Google_Drive_is_when_the_build_has_its_secret() {
       SyncService sync = new SyncService(clock, "2.1.0", new ScreenSetupTests.FakeTimer(), a => a(), backups, null, null);
       Assert.Equal(!string.IsNullOrEmpty(SyncClients.GoogleClientSecret), sync.IsSetUp(SyncKinds.GoogleDrive));
-      Assert.Equal(!string.IsNullOrEmpty(SyncClients.MicrosoftClientId), sync.IsSetUp(SyncKinds.OneDrive));
+      Assert.True(sync.IsSetUp(SyncKinds.OneDrive));
       Assert.True(sync.IsSetUp(SyncKinds.Folder));
     }
 

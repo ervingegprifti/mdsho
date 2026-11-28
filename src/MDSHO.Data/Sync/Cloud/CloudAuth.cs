@@ -29,7 +29,7 @@ namespace MDSHO.Data {
       .Cast<System.Reflection.AssemblyMetadataAttribute>()
       .FirstOrDefault(a => a.Key == "GoogleClientSecret")?.Value ?? "";
     /// <summary>The Microsoft app (client) ID: a public client with the redirect URI http://localhost.</summary>
-    public const string MicrosoftClientId = "";
+    public const string MicrosoftClientId = "fe21b36d-9c3d-409a-a6f9-e59f3fa3aa22";
   }
 
   /// <summary>One OAuth provider: its endpoints, scopes and how its loopback redirect is named.</summary>
