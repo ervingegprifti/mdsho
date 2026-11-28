@@ -201,7 +201,13 @@ namespace MDSHO.Tests {
     public void The_Google_client_ID_is_in_the_code() {
       Assert.Equal("296376837622-nkm0garhkcf4r0ggk1e1dl5otu6r7c94.apps.googleusercontent.com", SyncClients.GoogleClientId);
       Assert.Equal(SyncClients.GoogleClientId, OAuthProviders.Google().ClientId);
-      Assert.NotNull(SyncClients.MicrosoftClientId);
+    }
+
+    [Fact]
+    public void The_OneDrive_client_ID_is_in_the_code_and_needs_no_secret() {
+      Assert.Equal("fe21b36d-9c3d-409a-a6f9-e59f3fa3aa22", SyncClients.MicrosoftClientId);
+      Assert.Equal(SyncClients.MicrosoftClientId, OAuthProviders.Microsoft().ClientId);
+      Assert.True(OAuthProviders.Microsoft().IsSetUp);
     }
 
     [Fact]
