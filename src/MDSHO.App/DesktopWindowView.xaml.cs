@@ -56,7 +56,7 @@ namespace MDSHO {
 			} else {
 				more.FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
 				more.FontSize = 11;
-				more.FontWeight = icons.SolidIcons ? FontWeights.Bold : FontWeights.Normal;
+				more.FontWeight = FontWeights.Normal; // bold dots look heavy, so never bold
 			}
 		}
 

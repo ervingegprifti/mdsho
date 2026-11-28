@@ -1812,10 +1812,9 @@ namespace MDSHO {
       this.ButtonFont.Content = icons.Font;
       this.ButtonWrap.Content = icons.WrapText;
       ShowMoreIcon(icons.More);
-      // The text buttons look like the icons: bold with solid icons, normal with outline ones.
-      FontWeight weight = icons.SolidIcons ? FontWeights.Bold : FontWeights.Normal;
-      this.ButtonSize.FontWeight = weight;
-      this.ButtonMore.FontWeight = IsIconFontGlyph(icons.More) ? FontWeights.Normal : weight;
+      // The size text looks like the icons: bold with solid icons, normal with outline ones. The dots are never bold.
+      this.ButtonSize.FontWeight = icons.SolidIcons ? FontWeights.Bold : FontWeights.Normal;
+      this.ButtonMore.FontWeight = FontWeights.Normal;
       this.ButtonPin.Content = this.Topmost ? icons.PinOn : icons.PinOff;
       this.Icon = GlyphIcon.Create(glyph);
     }

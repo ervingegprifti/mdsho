@@ -68,12 +68,17 @@ namespace MDSHO.Tests {
         Assert.Same(dockRight.Style, more.Style);
         Assert.Equal(dockRight.Focusable, more.Focusable);
         Assert.Equal(dockRight.ActualWidth, more.ActualWidth, 1);
-        // Three dots in Segoe UI, as on the note title bar, following the icon set.
+        // Three dots in Segoe UI, as on the note title bar, never bold (solid or outline icons).
         Assert.Equal(w.Appearance.Icons.More, more.Content);
         Assert.Equal("Segoe UI", more.FontFamily.Source);
+        Assert.Equal(FontWeights.Normal, more.FontWeight);
         w.Appearance.SolidIcons = !w.Appearance.SolidIcons;
         WpfAppHost.Pump();
         Assert.Equal(w.Appearance.Icons.More, more.Content);
+        Assert.Equal(FontWeights.Normal, more.FontWeight);
+        w.Appearance.SolidIcons = !w.Appearance.SolidIcons;
+        WpfAppHost.Pump();
+        Assert.Equal(FontWeights.Normal, more.FontWeight);
       });
     }
 

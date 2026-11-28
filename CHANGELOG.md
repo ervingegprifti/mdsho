@@ -20,6 +20,7 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 
 - A panel's title bar has **More options** (•••) just left of Clone: it opens the title menu (Alt+F too), which now
   starts with **Settings...** and **Colours...** instead of their title bar buttons.
+- The three dots of **More options** are no longer bold with solid icons; bold dots looked heavy.
 
 ## [2.0.1]
 
