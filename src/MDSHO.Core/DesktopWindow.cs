@@ -34,12 +34,6 @@ namespace MDSHO.Core {
     public string TitleTextColor { get; set; }
     /// <summary>Free notes about the window.</summary>
     public string Notes { get; set; }
-    /// <summary>True to draw the icons filled, false for outlines.</summary>
-    public bool SolidIcons { get; set; }
-    /// <summary>True when one click opens a shortcut, false when it takes a double click.</summary>
-    public bool SingleClickToOpen { get; set; }
-    /// <summary>True when the title bar shows the app version after the title (on for new windows and older exports).</summary>
-    public bool ShowVersionInTitle { get; set; } = true;
     /// <summary>The fixed ID that names this panel on every PC (a GUID); it never changes. Empty in older export files.</summary>
     public string SyncId { get; set; } = "";
     /// <summary>Order among the panels: a text sort key (see MDSHO.Common.SortKeys); equal keys are ordered by SyncId.</summary>
@@ -70,14 +64,12 @@ namespace MDSHO.Core {
       long top,
       long width,
       long height,
-      bool solidIcons,
       string borderColor,
       string backgroundColor,
       string textColor,
       string titleBackgroundColor,
       string titleTextColor,
-      string notes,
-      bool singleClickToOpen) :
+      string notes) :
       this(
         id: 0,
         title,
@@ -91,9 +83,7 @@ namespace MDSHO.Core {
         textColor,
         titleBackgroundColor,
         titleTextColor,
-        notes,
-        solidIcons,
-        singleClickToOpen) { }
+        notes) { }
 
     /// <summary>Creates a window record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
     public DesktopWindow(
@@ -109,9 +99,7 @@ namespace MDSHO.Core {
       string textColor,
       string titleBackgroundColor,
       string titleTextColor,
-      string notes,
-      bool solidIcons,
-      bool singleClickToOpen) {
+      string notes) {
       this.ID = id;
       this.Title = title;
       this.ScreenDeviceName = screenDeviceName;
@@ -125,8 +113,6 @@ namespace MDSHO.Core {
       this.TitleBackgroundColor = titleBackgroundColor;
       this.TitleTextColor = titleTextColor;
       this.Notes = notes;
-      this.SolidIcons = solidIcons;
-      this.SingleClickToOpen = singleClickToOpen;
     }
   }
 

@@ -44,13 +44,11 @@ namespace MDSHO.Tests {
       Assert.Equal("#FF000000", w.TitleBackgroundColor);
       Assert.Equal("#FFFFFFFF", w.TitleTextColor);
       Assert.Equal("Notes for this window.", w.Notes);
-      Assert.True(w.SolidIcons);
-      Assert.False(w.SingleClickToOpen);
     }
 
     [Fact]
     public void Window_Add_then_Get_roundtrips_every_field() {
-      DesktopWindow w = new DesktopWindow("T ü 'q' \"x\"", "DEV", -5, -6, 300, 400, false, "#1", "#2", "#3", "#4", "#5", "line1\nline2", true);
+      DesktopWindow w = new DesktopWindow("T ü 'q' \"x\"", "DEV", -5, -6, 300, 400, "#1", "#2", "#3", "#4", "#5", "line1\nline2");
       long id = Windows.Add(w);
       Assert.True(id > 0);
       Assert.Equal(id, w.ID);
@@ -61,15 +59,12 @@ namespace MDSHO.Tests {
       Assert.Equal(-6, r.Top);
       Assert.Equal(300, r.Width);
       Assert.Equal(400, r.Height);
-      Assert.False(r.SolidIcons);
-      Assert.True(r.SingleClickToOpen);
       Assert.Equal("#1", r.BorderColor);
       Assert.Equal("#2", r.BackgroundColor);
       Assert.Equal("#3", r.TextColor);
       Assert.Equal("#4", r.TitleBackgroundColor);
       Assert.Equal("#5", r.TitleTextColor);
       Assert.Equal("line1\nline2", r.Notes);
-      Assert.Equal(1, db.Scalar("SELECT SingleClickToOpen FROM MDSHOWindows WHERE ID=" + id)); // stored as INTEGER 0/1
     }
 
     [Fact]
@@ -86,15 +81,12 @@ namespace MDSHO.Tests {
     public void Window_Update_writes_every_field() {
       DesktopWindow w = NewWindow();
       w.Title = "New"; w.ScreenDeviceName = "D9"; w.Left = 1; w.Top = 2; w.Width = 3; w.Height = 4;
-      w.SolidIcons = false; w.SingleClickToOpen = true;
       w.BorderColor = "#a"; w.BackgroundColor = "#b"; w.TextColor = "#c"; w.TitleBackgroundColor = "#d"; w.TitleTextColor = "#e"; w.Notes = "nn";
       Windows.Update(w);
       DesktopWindow r = Windows.Get(w.ID);
       Assert.Equal("New", r.Title);
       Assert.Equal("D9", r.ScreenDeviceName);
       Assert.Equal((1L, 2L, 3L, 4L), (r.Left, r.Top, r.Width, r.Height));
-      Assert.False(r.SolidIcons);
-      Assert.True(r.SingleClickToOpen);
       Assert.Equal(("#a", "#b", "#c", "#d", "#e", "nn"), (r.BorderColor, r.BackgroundColor, r.TextColor, r.TitleBackgroundColor, r.TitleTextColor, r.Notes));
     }
 
@@ -108,12 +100,8 @@ namespace MDSHO.Tests {
       Windows.UpdateTextColor(w.ID, "#b3");
       Windows.UpdateTitleBackgroundColor(w.ID, "#b4");
       Windows.UpdateTitleTextColor(w.ID, "#b5");
-      Windows.UpdateSolidIcons(w.ID, false);
-      Windows.UpdateSingleClickToOpen(w.ID, true);
       DesktopWindow r = Windows.Get(w.ID);
       Assert.Equal(("T2", "#b1", "#b2", "#b3", "#b4", "#b5"), (r.Title, r.BorderColor, r.BackgroundColor, r.TextColor, r.TitleBackgroundColor, r.TitleTextColor));
-      Assert.False(r.SolidIcons);
-      Assert.True(r.SingleClickToOpen);
       Assert.Equal((w.ScreenDeviceName, w.Left, w.Top, w.Width, w.Height, w.Notes), (r.ScreenDeviceName, r.Left, r.Top, r.Width, r.Height, r.Notes));
       Assert.Equal("MDSHO", Windows.Get(other.ID).Title); // other rows untouched
     }

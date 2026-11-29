@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 28** (from 2.0.0; 2.0.1 and 2.1.0 keep it). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 29** (from 2.2.0). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -37,9 +37,6 @@ One row per panel (MDSHO window).
 | `TitleBackgroundColor` | TEXT | NOT NULL | | Header background color. |
 | `TitleTextColor` | TEXT | NOT NULL | | Header text color. |
 | `Notes` | TEXT | NOT NULL | | Free notes about the panel (kept, but the current app has no field to edit them). |
-| `SolidIcons` | INTEGER | NOT NULL | | `1` = filled icons, `0` = outline icons. |
-| `SingleClickToOpen` | INTEGER | NOT NULL | | `1` = one click opens a button, `0` = double click. |
-| `ShowVersionInTitle` | INTEGER | NOT NULL | `1` | `1` = the title bar of the panel and its clones shows the MDSHO version after the title, for example `MDSHO v1.5.10` ("Show version in title" in Settings). Exports carry it; older exports import with it on. Added in version 13. |
 | `SyncId` | TEXT | NOT NULL | `''` | The fixed ID that names the panel on every PC, a GUID such as `3f2b8c1e-...`. Made when the row is added and never changed; a copy gets a new one, a move keeps it. Unique among the panels with a SyncId. Added in version 27. |
 | `SortKey` | TEXT | NOT NULL | `''` | Order of the panels. A text key (digits `0-9`, `A-Z`, `a-z`) compared byte by byte, then by `SyncId` when two keys are equal. A new or moved panel gets a key between its neighbours, so the others keep theirs (see [Sort keys](#sort-keys)). Added in version 27. |
 | `ChangedAt` | INTEGER | NOT NULL | `0` | When a synced column of the panel last changed: UTC milliseconds since 1970. A local column (see [Synced and local](#synced-and-local)) doesn't count, and saving the same value again doesn't either. Kept by database triggers. Added in version 27. |
@@ -195,6 +192,9 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 |---|---|
 | `BringToFrontShortcut` | The **Bring panels to front** keyboard shortcut (Settings > Keyboard), for example `Ctrl+Shift+Alt+M`, or `Off`. Without a row: `Ctrl+Shift+Alt+M`. |
 | `RememberScreenSetupPlaces` | **Remember places for each screen setup** (Settings > Screens): `On` or `Off`. Without a row: on. Added in version 17. |
+| `SolidIcons` | **Icons** (Settings > Appearance) for every panel: `On` = solid, `Off` = outlined. Without a row: solid. Added in version 29, from the first panel's `MDSHOWindows.SolidIcons`. |
+| `SingleClickToOpen` | **Single click to open** for every panel: `On` or `Off` (double click). Without a row: off. Added in version 29, from the first panel's `MDSHOWindows.SingleClickToOpen`. |
+| `ShowVersionInTitle` | **Show version in title** for every panel and clone: `On` or `Off`. Without a row: on. Added in version 29, from the first panel's `MDSHOWindows.ShowVersionInTitle`. |
 | `WindowTheme` | **Window theme** (Settings > Appearance): `SameAsWindows`, `Light` or `Dark`. Without a row, or with any other value: `SameAsWindows`. Added in 1.10.1; the database version stays 17. |
 | `SettingsPage` | The Settings page used last, which Settings opens on: `Appearance`, `General`, `Keyboard`, `Screens`, `Backups` (from 1.12.3) or `Sync` (from 2.0.0). Without a row, or with any other value: `Appearance`. Added in 1.11.0; the database version stays 17. |
 | `BackupOn` | **Back up my data every day** (Settings > Backups): `On` or `Off`. Without a row: on. Added in 1.12.3; the database version stays 17. |
@@ -338,7 +338,7 @@ that worked.
 | 10 | 1.5.10 | The five note window colours on `Shortcuts` (`NoteBorderColor`, `NoteTitleBackgroundColor`, `NoteTitleTextColor`, `NoteBackgroundColor`, `NoteTextColor`, `TEXT NOT NULL DEFAULT ''`). Exports carry them; older exports import with the default colours. |
 | 11 | 1.5.10 | Wrap text: `NoteWindows.IsWrapText` and `MDSHOWindows.CommentWrapText` (`INTEGER NOT NULL DEFAULT 0`). |
 | 12 | 1.5.10 | `MDSHOWindows.ReserveDockedSpace` (`INTEGER NOT NULL DEFAULT 0`) for "Reserve screen space when docked", which only test builds had. Version 14 drops it again. |
-| 13 | 1.5.10 | `MDSHOWindows.ShowVersionInTitle` (`INTEGER NOT NULL DEFAULT 1`): "Show version in title", on for every panel. |
+| 13 | 1.5.10 | `MDSHOWindows.ShowVersionInTitle` (`INTEGER NOT NULL DEFAULT 1`): "Show version in title", on for every panel. Version 29 drops it again. |
 | 14 | 1.5.10 | `MDSHOWindows.ReserveDockedSpace` dropped (`ALTER TABLE ... DROP COLUMN`, like version 5; the rows and other columns stay): "Reserve screen space when docked" was removed. Exports made before this still import. |
 | 15 | 1.5.10 | `DefaultColors` table: the panel and note default colours saved with **Set as default** in the Colours window (empty at first). |
 | 16 | 1.6.1 | `AppSettings` table: settings of the whole app on this PC, starting with the **Bring panels to front** keyboard shortcut (empty at first). |
@@ -354,6 +354,7 @@ that worked.
 | 28 | 2.0.0 | Sync through a folder. `History.FromPc` (`TEXT NOT NULL DEFAULT ''`): the PC a text that lost a sync clash came from. New app settings `SyncOn`, `SyncSeq`, `SyncSeen`, `SyncLastTime` and `SyncBackupNotice` (all local). Exports and backups carry `fromPc` on history rows (still export format 3); older exports import with `''`. |
 | 27 | 1.30.0 | Groundwork for sync, nothing visible changes. `MDSHOWindows` and `Shortcuts` get `SyncId` (a new GUID for every row), `SortKey` (keys in the old order: `Position`, then `ID`; panels by `ID`), `ChangedAt` (the upgrade time) and `ChangedBy` (this PC); `Shortcuts.Position` is dropped. New: the `DeletedItems` table, the `UX_` indexes, the `Sync_` triggers and the `DeviceId` setting. Exports and backups carry the new columns and `deletedItems` (still export format 3); older exports import with new IDs and keys in their old order. |
 | 26 | 1.27.0 | More options settings per button: `Shortcuts.TextCurrentLine`, `TextWholeWords`, `TextMatchCase`, `TextWrapText`, `CommentCurrentLine`, `CommentWholeWords`, `CommentMatchCase` and `CommentWrapText` (`INTEGER NOT NULL`, current line `DEFAULT 1`, the rest `DEFAULT 0`). The step turns current line off on every button when the app setting `HighlightCurrentLine` (1.26.2) was `Off`, then deletes that setting; it copies each panel's `MDSHOWindows.CommentWrapText` to its buttons' comment wrap and its snippets' text wrap, then drops that column. Exports and backups carry the new columns (still export format 3); older exports import the same way as the step. |
+| 29 | 2.2.0 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
 
 ### Backup before an upgrade
 

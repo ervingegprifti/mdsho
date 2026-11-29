@@ -37,12 +37,6 @@ namespace MDSHO.Core {
     void UpdateTitleBackgroundColor(long id, string titleBackgroundColor);
     /// <summary>Saves the header text colour.</summary>
     void UpdateTitleTextColor(long id, string titleTextColor);
-    /// <summary>Saves the solid icons setting.</summary>
-    void UpdateSolidIcons(long id, bool solidIcons);
-    /// <summary>Saves the single click setting.</summary>
-    void UpdateSingleClickToOpen(long id, bool singleClickToOpen);
-    /// <summary>Saves whether the window's title bar shows the app version.</summary>
-    void UpdateShowVersionInTitle(long id, bool showVersionInTitle);
     /// <summary>Saves position and height.</summary>
     void UpdateLeftTopHeight(long id, long left, long top, long height);
     /// <summary>Saves position and size.</summary>

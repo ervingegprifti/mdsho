@@ -54,7 +54,7 @@ namespace MDSHO.Tests {
         w.PropertyChanged += (s, e) => raised.Add(e.PropertyName);
         clone.Appearance.ShowVersionInTitle = false;
         Assert.Contains(nameof(w.TitleDisplay), raised);
-        Assert.Equal(0, db.Scalar("SELECT ShowVersionInTitle FROM MDSHOWindows WHERE ID=" + w.ID));
+        Assert.False(MDSHO.Data.LookSettings.ShowVersionInTitle); // an app setting from database version 29
         // Read back as it starts next time.
         DesktopWindowViewModel reloaded = ViewModelFactory.WindowToViewModel(app, MDSHO.Data.DataStore.Windows.Get(w.ID));
         Assert.False(reloaded.Appearance.ShowVersionInTitle);
