@@ -108,6 +108,20 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void Google_Drive_makes_the_folders_again_when_they_were_deleted_while_MDSHO_runs() {
+      FakeGoogleDrive drive = new FakeGoogleDrive();
+      ISyncStore store = new GoogleDriveStore(Http(drive.Http()));
+      store.Write("pc", "items/x.json", new byte[] { 1 });
+      // The user deletes "MDSHO Sync" in Drive (its files go with it); this store still knows the old folder IDs.
+      drive.Files.Clear();
+      store.Write("pc", "items/y.json", new byte[] { 2 });
+      // Another store (another PC, or MDSHO started again) finds the new file.
+      ISyncStore fresh = new GoogleDriveStore(Http(drive.Http()));
+      Assert.Equal(new byte[] { 2 }, fresh.Read("pc", "items/y.json"));
+      Assert.Single(drive.Files, f => f.Name == GoogleDriveStore.RootFolderName && f.Parent == "root");
+    }
+
+    [Fact]
     public void A_missing_Google_Drive_file_is_null() {
       FakeGoogleDrive drive = new FakeGoogleDrive();
       ISyncStore store = new GoogleDriveStore(Http(drive.Http()));

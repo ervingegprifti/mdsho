@@ -200,6 +200,11 @@ namespace MDSHO.Data {
       return all;
     }
 
+    // The parent folder of a new file or folder is no longer there (deleted in Drive while MDSHO runs).
+    private sealed class ParentGoneException : SyncStoreException {
+      public ParentGoneException(string message) : base(message) { }
+    }
+
     private string Create(string parentId, string name, bool folder) {
       Dictionary<string, object> meta = new Dictionary<string, object> { ["name"] = name, ["parents"] = new[] { parentId } };
       if (folder) {
@@ -208,9 +213,13 @@ namespace MDSHO.Data {
       byte[] body = JsonSerializer.SerializeToUtf8Bytes(meta);
       using (HttpResponseMessage r = this.http.Send(() => new HttpRequestMessage(HttpMethod.Post, Api + "?fields=id") {
         Content = new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } }
-      }))
-      using (JsonDocument doc = this.http.Json(r)) {
-        return doc.RootElement.GetProperty("id").GetString();
+      })) {
+        if (r.StatusCode == HttpStatusCode.NotFound) {
+          throw new ParentGoneException(this.http.DisplayName + " no longer has the folder of " + name);
+        }
+        using (JsonDocument doc = this.http.Json(r)) {
+          return doc.RootElement.GetProperty("id").GetString();
+        }
       }
     }
 
@@ -277,7 +286,21 @@ namespace MDSHO.Data {
       }
     }
 
+    // Writes a file. The folder IDs are kept while MDSHO runs; when a folder was deleted in Drive meanwhile, they are
+    // forgotten and the folders made again, once.
     private void Put(string device, string path, byte[] content) {
+      try {
+        PutOnce(device, path, content);
+      } catch (ParentGoneException ex) {
+        AppLog.Information("{Kind}: {Reason}; its folders are found or made again", this.http.DisplayName, ex.Message);
+        lock (this.gate) {
+          this.folders.Clear();
+        }
+        PutOnce(device, path, content);
+      }
+    }
+
+    private void PutOnce(string device, string path, byte[] content) {
       (string folder, string name) = Split(device, path);
       string parent = Folder(folder, create: true);
       Entry existing = Children(parent, name).FirstOrDefault(e => !e.IsFolder);

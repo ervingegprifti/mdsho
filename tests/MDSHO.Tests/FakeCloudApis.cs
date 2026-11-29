@@ -83,6 +83,11 @@ namespace MDSHO.Tests {
         if (r.Method == "POST" && path == "/drive/v3/files") {
           using (JsonDocument doc = JsonDocument.Parse(r.Body)) {
             JsonElement m = doc.RootElement;
+            // Like Drive: a parent that isn't there (deleted) is "File not found".
+            string parentId = m.TryGetProperty("parents", out JsonElement pp) ? pp[0].GetString() : "root";
+            if (parentId != "root" && !Files.Any(x => x.Id == parentId)) {
+              return FakeHttp.Status(HttpStatusCode.NotFound);
+            }
             File f = new File {
               Id = "id" + (this.next++), Name = m.GetProperty("name").GetString(),
               Parent = m.TryGetProperty("parents", out JsonElement ps) ? ps[0].GetString() : "root",
