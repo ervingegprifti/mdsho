@@ -435,9 +435,9 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// A note's text menu: Cut, Copy, Paste, then the five highlight colours right in the menu (a tick on the selection's
-    /// colour; they need a selection of at least 2 letters) and Remove highlight (the saved term selected or around the
-    /// caret). Null for a comment or snippet.
+    /// A note's text menu: Cut, Copy, Paste, then a grey title over one row of boxes: an empty box (Remove highlight: the
+    /// saved term selected or around the caret) and the six colours (they need a selection of at least 2 letters; the
+    /// selection's colour is outlined). One click picks. Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {
       if (this.kind != TextKind.Note) {
@@ -455,21 +455,41 @@ namespace MDSHO {
       string selected = this.TextComment.SelectedText;
       bool searchable = TextMatches.IsSearchable(selected);
       SavedHighlight current = searchable ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
+      System.Windows.Controls.StackPanel row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+      System.Windows.Input.KeyboardNavigation.SetDirectionalNavigation(row, System.Windows.Input.KeyboardNavigationMode.Cycle);
+      bool removable = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options) != null;
+      row.Children.Add(ColorBox("RemoveHighlight", "Remove highlight", null, removable, false, RemoveHighlight));
       foreach (string color in HighlightColors.All) {
-        System.Windows.Controls.MenuItem item = new System.Windows.Controls.MenuItem {
-          Header = color, Tag = color, IsEnabled = searchable, IsChecked = current?.Color == color, Icon = Swatch(color)
-        };
         string picked = color;
-        item.Click += (s, e) => PickHighlight(picked);
-        menu.Items.Add(item);
+        row.Children.Add(ColorBox(color, color, color, searchable, current?.Color == color, () => PickHighlight(picked)));
       }
-      System.Windows.Controls.MenuItem remove = new System.Windows.Controls.MenuItem {
-        Header = "Remove highlight", Tag = "RemoveHighlight", Icon = Swatch(null),
-        IsEnabled = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options) != null
-      };
-      remove.Click += (s, e) => RemoveHighlight();
-      menu.Items.Add(remove);
+      menu.Items.Add(new System.Windows.Controls.MenuItem {
+        Tag = "HighlightRow", Header = row, Focusable = false, Template = ColorRowTemplate()
+      });
       return menu;
+    }
+
+    // The row's menu item shows just its boxes, lined up with the other items' text.
+    private static System.Windows.Controls.ControlTemplate ColorRowTemplate() {
+      FrameworkElementFactory content = new FrameworkElementFactory(typeof(System.Windows.Controls.ContentPresenter));
+      content.SetValue(System.Windows.Controls.ContentPresenter.ContentSourceProperty, "Header");
+      content.SetValue(FrameworkElement.MarginProperty, new Thickness(30, 1, 8, 4));
+      return new System.Windows.Controls.ControlTemplate(typeof(System.Windows.Controls.MenuItem)) { VisualTree = content };
+    }
+
+    // One box of the row: a colour square (empty for null); a click closes the menu, then acts.
+    private System.Windows.Controls.Button ColorBox(string tag, string name, string color, bool enabled, bool isCurrent, Action pick) {
+      System.Windows.Controls.Button box = new System.Windows.Controls.Button {
+        Tag = tag, ToolTip = name, IsEnabled = enabled, Content = color == null ? null : Swatch(color)
+      };
+      System.Windows.Automation.AutomationProperties.SetName(box, name);
+      box.SetResourceReference(StyleProperty, "StyleColorRowBox");
+      ColorRow.SetIsCurrent(box, isCurrent);
+      box.Click += (s, e) => {
+        ColorRow.CloseMenu(s, e);
+        pick();
+      };
+      return box;
     }
 
     private System.Windows.Controls.MenuItem CommandItem(string header, RoutedUICommand command, string glyph) {

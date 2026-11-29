@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -12,8 +14,8 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// Saved colour highlights in the Note window: the text's right-click menu has Highlight (five colours) and Remove
-  /// highlight. A saved term colours every match, also after the text changes. Comments and snippets keep the plain menu.
+  /// Saved colour highlights in the Note window: the text's right-click menu has a row of six colours and an empty box
+  /// that removes a highlight. A saved term colours every match, also after the text changes. Comments and snippets keep the plain menu.
   /// </summary>
   public class SavedHighlightTests {
 
@@ -27,8 +29,17 @@ namespace MDSHO.Tests {
       return menu.Items.OfType<MenuItem>().Single(i => (string)i.Tag == tag);
     }
 
+    // The colour boxes in one row under the title; the first, empty one ("RemoveHighlight") removes a highlight.
+    private static Button[] Boxes(ContextMenu menu) {
+      return ((Panel)Item(menu, "HighlightRow").Header).Children.OfType<Button>().ToArray();
+    }
+
+    private static Button Box(ContextMenu menu, string tag) {
+      return Boxes(menu).Single(b => (string)b.Tag == tag);
+    }
+
     [Fact]
-    public void The_note_text_menu_has_cut_copy_paste_the_five_colours_and_remove_highlight() {
+    public void The_note_text_menu_has_cut_copy_paste_and_a_row_of_colours() {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
@@ -36,19 +47,22 @@ namespace MDSHO.Tests {
           editor.Text = Text;
           editor.Select(48, 6);
           ContextMenu menu = window.BuildTextMenu();
-          // The colours sit right in the menu, no submenu, under a grey title that says what they do.
-          Assert.Equal(new[] { "Cut", "Copy", "Paste", "", "Highlight selected text", "Yellow", "Green", "Blue", "Pink", "Orange", "Remove highlight" },
-            menu.Items.Cast<object>().Select(i => i is MenuItem m ? (string)m.Header : "").ToArray());
+          // The colours sit in one row right under a grey title that says what they do; the empty box comes first.
+          Assert.Equal(new[] { "Cut", "Copy", "Paste", "", "HighlightTitle", "HighlightRow" },
+            menu.Items.Cast<object>().Select(i => i is MenuItem m ? (string)m.Tag : "").ToArray());
           MenuItem title = Item(menu, "HighlightTitle");
+          Assert.Equal("Highlight selected text", title.Header);
           Assert.False(title.IsEnabled);
           Assert.False(title.Focusable);
+          Assert.Equal(new[] { "RemoveHighlight", "Yellow", "Orange", "Pink", "Green", "Blue", "Purple" }, Boxes(menu).Select(b => (string)b.Tag).ToArray());
+          Assert.Equal("Remove highlight", Box(menu, "RemoveHighlight").ToolTip);
           foreach (string color in HighlightColors.All) {
-            Assert.True(Item(menu, color).IsEnabled);
-            Assert.False(Item(menu, color).IsChecked);
-            Assert.Empty(Item(menu, color).Items);
+            Assert.True(Box(menu, color).IsEnabled);
+            Assert.False(ColorRow.GetIsCurrent(Box(menu, color)));
+            Assert.Equal(color, Box(menu, color).ToolTip);
           }
           // "Friday" has no saved colour.
-          Assert.False(Item(menu, "RemoveHighlight").IsEnabled);
+          Assert.False(Box(menu, "RemoveHighlight").IsEnabled);
           Assert.Equal(ApplicationCommands.Cut, Item(menu, "Cut").Command);
           Assert.Same(editor, Item(menu, "Cut").CommandTarget);
         });
@@ -63,9 +77,9 @@ namespace MDSHO.Tests {
           TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
           editor.Text = Text;
           editor.Select(0, 1);
-          Assert.All(HighlightColors.All, c => Assert.False(Item(window.BuildTextMenu(), c).IsEnabled));
+          Assert.All(HighlightColors.All, c => Assert.False(Box(window.BuildTextMenu(), c).IsEnabled));
           editor.Select(3, 1);
-          Assert.All(HighlightColors.All, c => Assert.False(Item(window.BuildTextMenu(), c).IsEnabled));
+          Assert.All(HighlightColors.All, c => Assert.False(Box(window.BuildTextMenu(), c).IsEnabled));
         });
       });
     }
@@ -91,11 +105,29 @@ namespace MDSHO.Tests {
           Assert.Equal(3, shapes.Length);
           Color yellow = TextHighlighter.SavedColor("Yellow");
           Assert.Contains(shapes, s => ((SolidColorBrush)s.Fill).Color == yellow);
-          // The current colour has a tick.
+          // The current colour's box is outlined.
           editor.Select(0, 3);
-          Assert.True(Item(window.BuildTextMenu(), "Yellow").IsChecked);
-          Assert.False(Item(window.BuildTextMenu(), "Green").IsChecked);
-          Assert.True(Item(window.BuildTextMenu(), "RemoveHighlight").IsEnabled);
+          Assert.True(ColorRow.GetIsCurrent(Box(window.BuildTextMenu(), "Yellow")));
+          Assert.False(ColorRow.GetIsCurrent(Box(window.BuildTextMenu(), "Green")));
+          Assert.True(Box(window.BuildTextMenu(), "RemoveHighlight").IsEnabled);
+        });
+      });
+    }
+
+    [Fact]
+    public void One_click_on_a_colour_box_highlights_the_selection_and_the_empty_box_removes_it() {
+      LiveHighlightTests.WithGroup(f => {
+        TextEditWindow window = LiveHighlightTests.Open(f, "note");
+        LiveHighlightTests.Shown(window, () => {
+          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          editor.Text = Text;
+          editor.Select(27, 7);
+          ((IInvokeProvider)new ButtonAutomationPeer(Box(window.BuildTextMenu(), "Purple")).GetPattern(PatternInterface.Invoke)).Invoke();
+          WpfAppHost.Pump();
+          Assert.Equal(new[] { ("dentist", "Purple") }, NoteHighlights.Parse(window.Shortcut.NoteHighlights).Select(h => (h.Term, h.Color)).ToArray());
+          ((IInvokeProvider)new ButtonAutomationPeer(Box(window.BuildTextMenu(), "RemoveHighlight")).GetPattern(PatternInterface.Invoke)).Invoke();
+          WpfAppHost.Pump();
+          Assert.Empty(NoteHighlights.Parse(window.Shortcut.NoteHighlights));
         });
       });
     }
@@ -130,7 +162,7 @@ namespace MDSHO.Tests {
           window.PickHighlight("Green");
           // The caret inside "Pay" on the last line.
           editor.Select(37, 0);
-          Assert.True(Item(window.BuildTextMenu(), "RemoveHighlight").IsEnabled);
+          Assert.True(Box(window.BuildTextMenu(), "RemoveHighlight").IsEnabled);
           window.RemoveHighlight();
           WpfAppHost.Pump();
           Assert.Equal(new[] { "dentist" }, NoteHighlights.Parse(window.Shortcut.NoteHighlights).Select(h => h.Term).ToArray());

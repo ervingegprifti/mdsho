@@ -104,13 +104,13 @@ namespace MDSHO.Tests {
     public void The_box_of_the_current_mark_is_outlined() {
       WithMenu((group, menu) => {
         Open(menu);
-        Assert.True(MarkRow.GetIsCurrent(Box(menu, "No mark")));
-        Assert.Single(Boxes(menu), b => MarkRow.GetIsCurrent(b));
+        Assert.True(ColorRow.GetIsCurrent(Box(menu, "No mark")));
+        Assert.Single(Boxes(menu), b => ColorRow.GetIsCurrent(b));
         menu.IsOpen = false;
         group.MarkShortcutCommand.Execute("#FF0000FF");
         Open(menu);
-        Assert.True(MarkRow.GetIsCurrent(Box(menu, "Blue mark")));
-        Assert.Single(Boxes(menu), b => MarkRow.GetIsCurrent(b));
+        Assert.True(ColorRow.GetIsCurrent(Box(menu, "Blue mark")));
+        Assert.Single(Boxes(menu), b => ColorRow.GetIsCurrent(b));
         Assert.NotEqual(Box(menu, "Red mark").BorderBrush.ToString(), Box(menu, "Blue mark").BorderBrush.ToString());
       });
     }

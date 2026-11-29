@@ -9,13 +9,13 @@ using System.Windows.Media;
 namespace MDSHO.Helpers {
 
   /// <summary>
-  /// The row of mark colours in a button's menu: which box is the current mark, and a click that closes the menu.
+  /// A row of colour boxes in a menu (Mark, Highlight selected text): which box is current, and a click that closes the menu.
   /// </summary>
-  public static class MarkRow {
+  public static class ColorRow {
 
     /// <summary>True on the box of the button's current mark (the empty box when it has none).</summary>
     public static readonly DependencyProperty IsCurrentProperty = DependencyProperty.RegisterAttached(
-      "IsCurrent", typeof(bool), typeof(MarkRow), new PropertyMetadata(false));
+      "IsCurrent", typeof(bool), typeof(ColorRow), new PropertyMetadata(false));
 
     public static bool GetIsCurrent(DependencyObject element) { return (bool)element.GetValue(IsCurrentProperty); }
 

@@ -484,16 +484,12 @@
                                                 </ControlTemplate>
                                             </MenuItem.Template>
                                             <MenuItem.Resources>
-                                                <Style TargetType="Button">
-                                                    <Setter Property="Width" Value="22"/>
-                                                    <Setter Property="Height" Value="22"/>
-                                                    <Setter Property="Margin" Value="0,0,3,0"/>
+                                                <Style TargetType="Button" BasedOn="{StaticResource StyleColorRowBox}">
                                                     <Setter Property="Command" Value="{Binding MarkShortcutCommand}"/>
                                                     <Setter Property="CommandParameter" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                                                    <Setter Property="ToolTipService.InitialShowDelay" Value="400"/>
-                                                    <Setter Property="helpers:MarkRow.IsCurrent">
+                                                    <Setter Property="helpers:ColorRow.IsCurrent">
                                                         <Setter.Value>
-                                                            <MultiBinding Converter="{x:Static helpers:MarkRow.CurrentConverter}">
+                                                            <MultiBinding Converter="{x:Static helpers:ColorRow.CurrentConverter}">
                                                                 <Binding Path="ShowMark"/>
                                                                 <Binding Path="MarkColor"/>
                                                                 <Binding Path="Tag" RelativeSource="{RelativeSource Self}"/>
@@ -501,29 +497,6 @@
                                                         </Setter.Value>
                                                     </Setter>
                                                     <EventSetter Event="Click" Handler="MarkBox_Click"/>
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border x:Name="Box" Background="{DynamicResource Theme.MarkPanel}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                </Border>
-                                                                <ControlTemplate.Triggers>
-                                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Theme.MenuHighlight}"/>
-                                                                    </Trigger>
-                                                                    <Trigger Property="IsKeyboardFocused" Value="True">
-                                                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Theme.MenuHighlight}"/>
-                                                                    </Trigger>
-                                                                </ControlTemplate.Triggers>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource Theme.MarkBorder}"/>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="helpers:MarkRow.IsCurrent" Value="True">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource Theme.MenuHighlightBorder}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
                                                 </Style>
                                             </MenuItem.Resources>
                                             <MenuItem.Header>
