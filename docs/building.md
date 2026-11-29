@@ -78,7 +78,7 @@ every 3 seconds. Each copy shows its name in its titles and tray tooltip and kee
 
 - `-Count 3` or `-Profiles Home,Work` for other copies, `-Every 10` for another wait after a change, `-NoBuild` to skip the build.
 - `-Stop` ends every lab copy (only copies started with `--profile`), without the exit sync; to test that, use
-  **Exit application** in a copy's tray menu. `-Reset` also deletes all lab data and the lab sync folder.
+  **Exit MDSHO** in a copy's tray menu. `-Reset` also deletes all lab data and the lab sync folder.
 
 The script passes these start options, which work only in a run outside the MSIX package (the package ignores them):
 

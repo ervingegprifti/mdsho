@@ -65,7 +65,7 @@ namespace MDSHO.Tests {
     }
 
     private static WinForms.ToolStripMenuItem SetupsItem(WinForms.ContextMenuStrip menu) {
-      return Assert.IsType<WinForms.ToolStripMenuItem>(menu.Items[1]);
+      return Assert.IsType<WinForms.ToolStripMenuItem>(menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "Screen setups"));
     }
 
     private static List<string> Texts(WinForms.ToolStripMenuItem item) {
@@ -79,16 +79,16 @@ namespace MDSHO.Tests {
     // ---- Tray menu ----
 
     [Fact]
-    public void The_Screen_setups_submenu_comes_right_after_Bring_panels_to_front() {
+    public void The_Screen_setups_submenu_comes_right_after_the_two_bring_to_this_screen_items() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.DockedThenUndocked();
         OnStaThread(() => {
           using (WinForms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
-            Assert.Equal("Bring panels to front", menu.Items[0].Text);
-            Assert.Equal("Screen setups", SetupsItem(menu).Text);
-            Assert.IsType<WinForms.ToolStripSeparator>(menu.Items[2]);
-            Assert.Equal("New window", menu.Items[3].Text);
+            int setups = menu.Items.IndexOf(SetupsItem(menu));
+            Assert.Equal("Bring panels to this screen", menu.Items[setups - 2].Text);
+            Assert.Equal("Bring other windows to this screen", menu.Items[setups - 1].Text);
+            Assert.IsType<WinForms.ToolStripSeparator>(menu.Items[setups + 1]);
           }
         });
       }

@@ -59,12 +59,33 @@ namespace MDSHO.Tests {
       return texts;
     }
 
+    /// <summary>The tray items top to bottom, with "-" for a separator.</summary>
+    private static List<string> TrayLayout() {
+      List<string> layout = null;
+      OnStaThread(() => {
+        using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
+          layout = menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Select(i => i is System.Windows.Forms.ToolStripSeparator ? "-" : i.Text).ToList();
+        }
+      });
+      return layout;
+    }
+
     [Fact]
-    public void Tray_menu_has_no_rate_share_and_no_product_name() {
-      // The separator after "Screen setups" has no text.
+    public void Tray_menu_has_the_most_used_items_first_and_Exit_last() {
       Assert.Equal(new[] {
-        "Bring panels to front", "Screen setups", "", "New window", "Bring MDSHO windows to this screen", "Bring other windows to this screen", "Start with Windows", "Settings...", "Browse app data", "About", "Exit application"
-      }, TrayTexts());
+        "Bring panels to front", "New panel", "-",
+        "Bring panels to this screen", "Bring other windows to this screen", "Screen setups", "-",
+        "Settings...", "Start with Windows", "-",
+        "Browse app data", "About", "Exit MDSHO"
+      }, TrayLayout());
+    }
+
+    [Fact]
+    public void Tray_menu_has_no_rate_or_share_and_calls_its_own_windows_panels() {
+      List<string> texts = TrayTexts();
+      Assert.DoesNotContain(texts, t => t.StartsWith("Rate") || t.StartsWith("Share"));
+      // "window" only for other apps' windows; MDSHO's own are panels.
+      Assert.Equal(new[] { "Bring other windows to this screen", "Start with Windows" }, texts.Where(t => t.Contains("window", StringComparison.OrdinalIgnoreCase)).ToArray());
     }
 
     /// <summary>Two screens: the primary one, and another where the mouse pointer and every window are.</summary>

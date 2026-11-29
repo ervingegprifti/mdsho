@@ -562,8 +562,8 @@ namespace MDSHO.Tests {
       using (FakeAppServices services = new FakeAppServices()) {
         InApp(() => {
           using (WinForms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
-            WinForms.ToolStripItem newWindow = menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "New window");
-            WinForms.ToolStripMenuItem setups = (WinForms.ToolStripMenuItem)menu.Items[1];
+            WinForms.ToolStripItem newWindow = menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "New panel");
+            WinForms.ToolStripMenuItem setups = (WinForms.ToolStripMenuItem)menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "Screen setups");
             Assert.Equal(WinForms.ToolStripRenderMode.ManagerRenderMode, menu.RenderMode);
             Assert.True(Luminance(FirstInkPixel(newWindow.Image)) < 0.2, "Light: dark icons");
 

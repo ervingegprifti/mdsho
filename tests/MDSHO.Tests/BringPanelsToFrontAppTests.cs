@@ -90,10 +90,9 @@ namespace MDSHO.Tests {
         OnStaThread(() => {
           using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
             Assert.Equal("Bring panels to front", BringItem(menu).Text);
-            // "Screen setups" comes right after it, then the separator.
-            Assert.Equal("Screen setups", menu.Items[1].Text);
+            // "New panel" comes right after it, then the separator.
+            Assert.Equal("New panel", menu.Items[1].Text);
             Assert.IsType<System.Windows.Forms.ToolStripSeparator>(menu.Items[2]);
-            Assert.Equal("New window", menu.Items[3].Text);
           }
         });
       }
