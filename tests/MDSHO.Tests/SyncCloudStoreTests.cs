@@ -214,10 +214,14 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void OneDrive_tells_the_account() {
-      // The email, so the user can check every PC uses the same account; the sign-in name when there is no mail.
-      Assert.Equal("ann@example.com", new OneDriveStore(Http(new FakeOneDrive().Http())).Account());
-      Assert.Equal("ann@outlook.com", new OneDriveStore(Http(new FakeOneDrive { Mail = null }.Http())).Account());
+    public void OneDrive_tells_the_account_from_the_app_folder_with_no_new_permission() {
+      // MDSHO asks only for its app folder (Files.ReadWrite.AppFolder); reading the user (/me) needs User.Read, which
+      // Graph refuses. The account comes from the app folder's creator: the email when Graph gives one, else the name.
+      FakeOneDrive one = new FakeOneDrive();
+      FakeHttp http = one.Http();
+      Assert.Equal("Ann", new OneDriveStore(Http(http)).Account());
+      Assert.DoesNotContain(http.Requests, r => new Uri(r.Url).AbsolutePath == "/v1.0/me");
+      Assert.Equal("ann@example.com", new OneDriveStore(Http(new FakeOneDrive { CreatorEmail = "ann@example.com" }.Http())).Account());
     }
 
     // ---- The shared HTTP layer ----

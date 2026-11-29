@@ -292,7 +292,7 @@ namespace MDSHO
       }
       // The user looks at the panels: anything new from the other PCs?
       if (AppServices.Current.PanelsToFront?.IsInFront == true) {
-        CheckSyncForChanges();
+        CheckSyncForChanges("bring to front");
       }
     }
 
@@ -426,20 +426,20 @@ namespace MDSHO
     // The PC woke from sleep: anything new from the other PCs?
     private static void SyncOnResume(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) {
       if (e.Mode == Microsoft.Win32.PowerModes.Resume) {
-        CheckSyncForChanges();
+        CheckSyncForChanges("wake");
       }
     }
 
     // The user unlocked Windows: anything new from the other PCs?
     private static void SyncOnUnlock(object sender, Microsoft.Win32.SessionSwitchEventArgs e) {
       if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) {
-        CheckSyncForChanges();
+        CheckSyncForChanges("unlock");
       }
     }
 
-    private static void CheckSyncForChanges() {
+    private static void CheckSyncForChanges(string why) {
       try {
-        AppServices.Current.Sync.CheckForChanges();
+        AppServices.Current.Sync.CheckForChanges(why);
       } catch (Exception ex) {
         Common.AppLog.Warning(ex, "The check for sync changes failed");
       }

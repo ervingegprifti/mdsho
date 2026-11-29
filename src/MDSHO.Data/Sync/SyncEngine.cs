@@ -75,6 +75,10 @@ namespace MDSHO.Data {
     public bool Applied { get; set; }
     /// <summary>True when this PC's index was written.</summary>
     public bool Wrote { get; set; }
+    /// <summary>How many changes from other PCs were applied here (items and deletes), for the log.</summary>
+    public int AppliedCount { get; set; }
+    /// <summary>How many files this PC wrote to the sync place (items, files and the index), for the log.</summary>
+    public int WrittenCount { get; set; }
     /// <summary>The names of the PCs with a newer MDSHO.</summary>
     public List<string> NewerPcs { get; } = new List<string>();
     /// <summary>The other PCs.</summary>
@@ -624,6 +628,7 @@ namespace MDSHO.Data {
         if (changes.Count == 0 && kept.Count == 0) {
           return false;
         }
+        this.result.AppliedCount = changes.Count;
         foreach (Version v in changes.Where(v => v.Source != null && !v.Bumped)) {
           this.adoptedBase[v.SyncId] = (v.BaseAt, v.BaseBy);
         }
@@ -1074,6 +1079,7 @@ namespace MDSHO.Data {
         SyncFolder.WriteIndex(this.store, this.me, index);
         SyncSettings.Seq = seq;
         this.result.Wrote = true;
+        this.result.WrittenCount = files.Count + items.Count + 1;
         SyncFolder.DeleteUnused(this.store, this.me, DateTime.UtcNow);
       }
 

@@ -280,7 +280,11 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   one when two PCs made one at once), one subfolder per PC; files are found by name in their parent, made with a metadata
   call and filled with one media upload.
 - **OneDrive**: Microsoft Graph in the app folder (`/me/drive/special/approot`), by path; a PUT replaces content,
-  `sync.json` is made with `conflictBehavior=fail`.
+  `sync.json` is made with `conflictBehavior=fail`. The account shown is the app folder's `createdBy.user` (email, else
+  name): the scope is only `Files.ReadWrite.AppFolder`, and `/me` would need `User.Read`.
+- **Log**: one line per round (why it ran, how long, how it ended, changes applied and files written), one per status
+  change and next retry, the folder watcher starting and stopping, each cloud check ("nothing new" or "changes found")
+  and each failed cloud call (method, API and status; never addresses, IDs, tokens, accounts or data).
 - **HTTP** (`CloudHttp`): the bearer token, one refresh after a 401 (then signed out), and tries again after network
   errors, 429 and 5xx, as long as Retry-After says or 1, 2, 4... s (at most 30 s, 5 tries); then the place counts as
   unreachable, like a missing folder.
