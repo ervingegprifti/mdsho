@@ -20,7 +20,7 @@ notification area.
 
 ## Change the shortcut
 
-1. Open a panel's **Settings** and choose **General**.
+1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **General**.
 2. Click the box under **Bring all panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key. It
    works at once.
 
@@ -44,7 +44,8 @@ The right-click menu of a button shows these keys next to Rename, Cut, Copy, Pas
 
 Alt+F opens the panel's title menu, the same menu as **More options** (•••) in the title bar or a right-click on the
 title. It starts with the items for **This panel**, then **All panels**, then **Settings...** and the **MDSHO** submenu
-(Rate, Share, Support, Browse app data and About), with **Delete panel...** and **Exit MDSHO** last.
+(**Rate...**, **Share...**, **Support MDSHO...**, **Browse app data** and **About**), with **Delete panel...** (or
+**Close this clone** on a clone) and **Exit MDSHO** last.
 
 ## Rename
 
