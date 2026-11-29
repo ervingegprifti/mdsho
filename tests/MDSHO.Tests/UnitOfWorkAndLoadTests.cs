@@ -275,13 +275,13 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>Adds windows, each with clones and groups nested <paramref name="depth"/> levels deep holding a few shortcuts.</summary>
-    private static void Seed(int windows, int clonesPerWindow, int groupsPerWindow, int depth, int shortcutsPerGroup) {
+    private static void Seed(int windows, int clonesPerPanel, int groupsPerPanel, int depth, int shortcutsPerGroup) {
       IShortcutRepository sc = DataStore.Shortcuts;
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
         for (int w = 0; w < windows; w++) {
           long windowId = DataStore.Panels.Create("SEED" + w, w, w).ID;
-          for (int c = 0; c < clonesPerWindow; c++) { DataStore.Clones.Create(windowId, "SEED" + w + "C" + c, c, c); }
-          for (int g = 0; g < groupsPerWindow; g++) {
+          for (int c = 0; c < clonesPerPanel; c++) { DataStore.Clones.Create(windowId, "SEED" + w + "C" + c, c, c); }
+          for (int g = 0; g < groupsPerPanel; g++) {
             Shortcut group = sc.CreateGroup(null, windowId);
             for (int d = 0; d < depth; d++) {
               for (int i = 0; i < shortcutsPerGroup; i++) { sc.Create(group.ID, null, "s" + i, "t", ".lnk", Guid.NewGuid().ToString("N")); }
@@ -318,9 +318,9 @@ namespace MDSHO.Tests {
     [Fact]
     public void LoadAll_runs_the_same_three_queries_however_many_windows_clones_and_nested_groups_there_are() {
       Win();
-      Seed(windows: 2, clonesPerWindow: 1, groupsPerWindow: 1, depth: 2, shortcutsPerGroup: 1);
+      Seed(windows: 2, clonesPerPanel: 1, groupsPerPanel: 1, depth: 2, shortcutsPerGroup: 1);
       int small = CountLoadAllStatements(out List<Panel> smallLoad);
-      Seed(windows: 6, clonesPerWindow: 3, groupsPerWindow: 3, depth: 4, shortcutsPerGroup: 3);
+      Seed(windows: 6, clonesPerPanel: 3, groupsPerPanel: 3, depth: 4, shortcutsPerGroup: 3);
       int large = CountLoadAllStatements(out List<Panel> largeLoad);
       output.WriteLine("SELECTs: " + small + " for " + smallLoad.Count + " windows, " + large + " for " + largeLoad.Count + " windows");
       // One query each for the windows, the shortcuts and the clones; never one per window, clone or shortcut.
@@ -343,9 +343,9 @@ namespace MDSHO.Tests {
     [Fact]
     public void Building_the_app_view_model_at_startup_runs_the_same_four_queries_however_big_the_data_is() {
       Win();
-      Seed(windows: 1, clonesPerWindow: 1, groupsPerWindow: 1, depth: 1, shortcutsPerGroup: 1);
+      Seed(windows: 1, clonesPerPanel: 1, groupsPerPanel: 1, depth: 1, shortcutsPerGroup: 1);
       int small = CountSelects(() => MDSHO.ViewModels.ViewModelFactory.CreateAppViewModel(), out MDSHO.ViewModels.AppViewModel smallApp);
-      Seed(windows: 5, clonesPerWindow: 2, groupsPerWindow: 3, depth: 3, shortcutsPerGroup: 4);
+      Seed(windows: 5, clonesPerPanel: 2, groupsPerPanel: 3, depth: 3, shortcutsPerGroup: 4);
       int large = CountSelects(() => MDSHO.ViewModels.ViewModelFactory.CreateAppViewModel(), out MDSHO.ViewModels.AppViewModel largeApp);
       output.WriteLine("SELECTs: " + small + " for " + smallApp.Windows.Count + " windows, " + large + " for " + largeApp.Windows.Count + " windows");
       // One more, once: the look settings every panel follows (database version 29).

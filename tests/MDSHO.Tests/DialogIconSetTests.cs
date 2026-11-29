@@ -66,7 +66,7 @@ namespace MDSHO.Tests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Delete_window_uses_the_panels_icon_set(bool solid) {
+    public void Delete_panel_uses_the_panels_icon_set(bool solid) {
       WpfAppHost.Run(() => {
         MessageWindow window = Captured(() => AppMessages.ConfirmDeletePanel(null, solid));
         AssertIcons(window, solid, warning: true);

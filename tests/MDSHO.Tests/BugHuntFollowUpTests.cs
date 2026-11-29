@@ -44,7 +44,7 @@ namespace MDSHO.Tests {
     }
 
     private long CloneRows(long id) { return db.Scalar("SELECT COUNT(*) FROM MDSHOWindowClones WHERE ID=" + id); }
-    private long WindowRows(long id) { return db.Scalar("SELECT COUNT(*) FROM MDSHOWindows WHERE ID=" + id); }
+    private long PanelRows(long id) { return db.Scalar("SELECT COUNT(*) FROM MDSHOWindows WHERE ID=" + id); }
 
     [Fact]
     public void Alt_F4_on_a_clone_closes_it_like_Close_this_Clone_and_frees_its_screen() {
@@ -59,7 +59,7 @@ namespace MDSHO.Tests {
           Assert.True(closed, "the clone window closes");
           Assert.Equal(0, CloneRows(clone.ID));
           Assert.DoesNotContain(clone, win.Clones);
-          Assert.Equal(1, WindowRows(win.ID));
+          Assert.Equal(1, PanelRows(win.ID));
         } finally {
           if (!closed) { view.Close(); }
         }
@@ -75,7 +75,7 @@ namespace MDSHO.Tests {
           SendAltF4(view);
           Assert.False(closed, "Alt+F4 must not close a real window");
           Assert.True(view.IsVisible);
-          Assert.Equal(1, WindowRows(win.ID));
+          Assert.Equal(1, PanelRows(win.ID));
           Assert.Contains(win, app.Windows);
         } finally {
           // Closing from code (what app exit does) still closes it, and deletes nothing.
@@ -83,7 +83,7 @@ namespace MDSHO.Tests {
           WpfAppHost.Pump();
         }
         Assert.True(closed);
-        Assert.Equal(1, WindowRows(win.ID));
+        Assert.Equal(1, PanelRows(win.ID));
       });
     }
 
@@ -100,7 +100,7 @@ namespace MDSHO.Tests {
         WpfAppHost.Pump();
         Assert.True(windowClosed && cloneClosed);
         Assert.Equal(1, CloneRows(clone.ID));
-        Assert.Equal(1, WindowRows(win.ID));
+        Assert.Equal(1, PanelRows(win.ID));
         Assert.Contains(clone, win.Clones);
       });
     }

@@ -29,7 +29,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_new_floating_window_has_rounded_corners() {
+    public void A_new_floating_panel_has_rounded_corners() {
       PanelViewModel w = app.AddPanel("TEST", 100, 100);
       Assert.False(w.IsDocked);
       AssertRounded(w);
@@ -66,7 +66,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Moving_a_docked_window_away_makes_it_rounded_again() {
+    public void Moving_a_docked_panel_away_makes_it_rounded_again() {
       PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.ApplyDock(0, 0, 1040);
       w.Left = 300; w.Top = 200; w.Height = 500;
@@ -80,7 +80,7 @@ namespace MDSHO.Tests {
     [InlineData(1620, 0, 300, 1040)]    // right edge of the primary work area
     [InlineData(-2000, 0, 250, 1160)]   // left edge of the 150% screen
     [InlineData(-250, 0, 250, 1160)]    // right edge of the 150% screen
-    public void A_window_restored_at_a_docked_position_is_square(long left, long top, long width, long height) {
+    public void A_panel_restored_at_a_docked_position_is_square(long left, long top, long width, long height) {
       PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.Left = left; w.Top = top; w.Width = width; w.Height = height;
       w.RefreshDocked(Screens());
@@ -93,7 +93,7 @@ namespace MDSHO.Tests {
     [InlineData(0, 0, 300, 700)]        // at the left edge but not full height
     [InlineData(0, 50, 300, 990)]       // at the left edge but not at the top
     [InlineData(800, 300, 300, 400)]    // floating in the middle
-    public void A_window_not_at_a_docked_position_is_rounded(long left, long top, long width, long height) {
+    public void A_panel_not_at_a_docked_position_is_rounded(long left, long top, long width, long height) {
       PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.ApplyDock(0, 0, 1040);
       w.Left = left; w.Top = top; w.Width = width; w.Height = height;

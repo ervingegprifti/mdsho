@@ -114,7 +114,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_window_view_uses_a_drop_handler_for_its_view_model() {
+    public void The_panel_view_uses_a_drop_handler_for_its_view_model() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);

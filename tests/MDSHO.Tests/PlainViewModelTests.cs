@@ -131,7 +131,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_corners_are_rounded_when_floating_and_square_when_docked() {
+    public void Panel_corners_are_rounded_when_floating_and_square_when_docked() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
@@ -210,7 +210,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_colours_reach_the_view_and_the_colour_picker_writes_them_back() {
+    public void Panel_colours_reach_the_view_and_the_colour_picker_writes_them_back() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);

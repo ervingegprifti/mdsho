@@ -183,14 +183,14 @@ namespace MDSHO.Tests {
 
     #region WINDOW, APPEARANCE, ICONS
     [Fact]
-    public void Window_geometry_and_screen_raise_their_change() {
+    public void Panel_geometry_and_screen_raise_their_change() {
       List<string> raised = Record(win);
       win.Left = 11; win.Top = 12; win.Width = 13; win.Height = 14; win.ScreenDeviceName = "OTHER";
       Assert.Equal(new[] { nameof(win.Left), nameof(win.Top), nameof(win.Width), nameof(win.Height), nameof(win.ScreenDeviceName) }, raised);
     }
 
     [Fact]
-    public void Window_raises_ShowDragItemsHereInfo_when_root_shortcuts_change_and_TitleDisplay_when_the_title_changes() {
+    public void Panel_raises_ShowDragItemsHereInfo_when_root_shortcuts_change_and_TitleDisplay_when_the_title_changes() {
       List<string> raised = Record(win);
       ShortcutViewModel g = Group();
       Assert.Contains(nameof(win.ShowDragItemsHereInfo), raised);

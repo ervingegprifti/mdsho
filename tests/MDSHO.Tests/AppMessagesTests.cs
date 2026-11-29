@@ -222,7 +222,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Deleting_a_window_asks_twice_with_no_as_default_and_stops_at_the_first_no() {
+    public void Deleting_a_panel_asks_twice_with_no_as_default_and_stops_at_the_first_no() {
       WpfAppHost.Run(() => {
         answers.Enqueue(MessageResult.No);
         Assert.False(AppMessages.ConfirmDeletePanel(null, true));
@@ -236,7 +236,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Deleting_a_window_needs_yes_twice_and_the_last_warning_puts_No_first() {
+    public void Deleting_a_panel_needs_yes_twice_and_the_last_warning_puts_No_first() {
       WpfAppHost.Run(() => {
         answers.Enqueue(MessageResult.Yes);
         answers.Enqueue(MessageResult.Yes);

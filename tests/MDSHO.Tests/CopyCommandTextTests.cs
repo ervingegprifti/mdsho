@@ -10,7 +10,7 @@ namespace MDSHO.Tests {
   /// tooltip shows it, with the group values filled in. The clipboard is never touched: copies go through the
   /// <see cref="ShortcutViewModel.CopyText"/> seam, which only records here.
   /// </summary>
-  public class CopyCommandToMemoryTests : IDisposable {
+  public class CopyCommandTextTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly Action<string> oldCopy = ShortcutViewModel.CopyText;
     private readonly Action<ShortcutViewModel, bool> oldEditor = ShortcutViewModel.OpenRunCommandEditor;
@@ -18,7 +18,7 @@ namespace MDSHO.Tests {
     private readonly AppViewModel app = new AppViewModel();
     private readonly PanelViewModel win;
 
-    public CopyCommandToMemoryTests() {
+    public CopyCommandTextTests() {
       ShortcutViewModel.CopyText = text => copied.Add(text);
       ShortcutViewModel.OpenRunCommandEditor = (s, isNew) => { };
       win = app.AddPanel("TEST", 0, 0);

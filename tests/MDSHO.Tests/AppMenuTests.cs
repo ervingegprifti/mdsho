@@ -152,7 +152,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Title_menu_bring_mdsho_windows_gathers_the_panels_on_the_panel_screen() {
+    public void Title_menu_bring_panels_gathers_the_panels_on_the_panel_screen() {
       using (FakeAppServices services = new FakeAppServices()) {
         TwoScreens screens = new TwoScreens();
         services.Services.Screens = screens;
@@ -254,7 +254,7 @@ namespace MDSHO.Tests {
     /// them must not then show up as two lines next to each other.
     /// </summary>
     [Fact]
-    public void Title_menu_with_one_window_has_no_doubled_separator() {
+    public void Title_menu_with_one_panel_has_no_doubled_separator() {
       WithTitleMenu((menu, view) => {
         menu.DataContext = view.DataContext; // what opening the menu does: its items bind to the window
         WpfAppHost.Pump();

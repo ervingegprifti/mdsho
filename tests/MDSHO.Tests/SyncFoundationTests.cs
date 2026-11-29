@@ -34,7 +34,7 @@ namespace MDSHO.Tests {
       return (db.Scalar("SELECT ChangedAt FROM Shortcuts WHERE ID = " + id), db.ScalarText("SELECT ChangedBy FROM Shortcuts WHERE ID = " + id));
     }
 
-    private (long At, string By) WindowRecord(long id) {
+    private (long At, string By) PanelRecord(long id) {
       return (db.Scalar("SELECT ChangedAt FROM MDSHOWindows WHERE ID = " + id), db.ScalarText("SELECT ChangedBy FROM MDSHOWindows WHERE ID = " + id));
     }
 
@@ -42,7 +42,7 @@ namespace MDSHO.Tests {
       db.Exec("UPDATE Shortcuts SET ChangedAt = " + at + ", ChangedBy = '" + by + "' WHERE ID = " + id);
     }
 
-    private void SetWindowRecord(long id, long at, string by = "other-pc") {
+    private void SetPanelRecord(long id, long at, string by = "other-pc") {
       db.Exec("UPDATE MDSHOWindows SET ChangedAt = " + at + ", ChangedBy = '" + by + "' WHERE ID = " + id);
     }
 
@@ -206,7 +206,7 @@ namespace MDSHO.Tests {
       Panel w = DataStore.Panels.Create("S", 0, 0);
       Shortcut s = DataStore.Shortcuts.CreateNote(null, w.ID);
       long after = Now();
-      foreach ((long at, string by) in new[] { WindowRecord(w.ID), ShortcutRecord(s.ID) }) {
+      foreach ((long at, string by) in new[] { PanelRecord(w.ID), ShortcutRecord(s.ID) }) {
         Assert.InRange(at, before - 1000, after + 1000);
         Assert.Equal(DeviceIdentity.Id, by);
       }
@@ -259,10 +259,10 @@ namespace MDSHO.Tests {
         () => DataStore.Panels.UpdateBorderColor(windowId, "#FF010203"),
         () => DataStore.Panels.UpdateTitleTextColor(windowId, "#FF010204"),
       }) {
-        SetWindowRecord(windowId, 5);
+        SetPanelRecord(windowId, 5);
         change();
-        Assert.NotEqual(5, WindowRecord(windowId).At);
-        Assert.Equal(DeviceIdentity.Id, WindowRecord(windowId).By);
+        Assert.NotEqual(5, PanelRecord(windowId).At);
+        Assert.Equal(DeviceIdentity.Id, PanelRecord(windowId).By);
       }
     }
 
@@ -272,7 +272,7 @@ namespace MDSHO.Tests {
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       SetShortcutRecord(g.ID, 5);
       SetShortcutRecord(note.ID, 5);
-      SetWindowRecord(windowId, 5);
+      SetPanelRecord(windowId, 5);
       DataStore.Shortcuts.UpdateIsGroupExpanded(g.ID, false);
       DataStore.Panels.UpdateLeftTopWidthHeight(windowId, 11, 12, 300, 400);
       DataStore.Panels.UpdateLeftTopScreenDeviceName(windowId, 13, 14, "OTHER");
@@ -282,7 +282,7 @@ namespace MDSHO.Tests {
       DataStore.NoteWindows.SetOpen(note.ID, false);
       Assert.Equal((5L, "other-pc"), ShortcutRecord(g.ID));
       Assert.Equal((5L, "other-pc"), ShortcutRecord(note.ID));
-      Assert.Equal((5L, "other-pc"), WindowRecord(windowId));
+      Assert.Equal((5L, "other-pc"), PanelRecord(windowId));
     }
 
     [Fact]

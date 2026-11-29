@@ -79,10 +79,10 @@ namespace MDSHO.Tests {
 
     /// <summary>Window with a clone, a group with children, and a file / folder / url / command shortcut.</summary>
     private static void SeedData() {
-      DesktopWindowSeed.Seed();
+      PanelSeed.Seed();
     }
 
-    private static class DesktopWindowSeed {
+    private static class PanelSeed {
       public static void Seed() {
         var window = DataStore.Panels.LoadAll()[0];
         DataStore.Clones.Create(window.ID, "\\\\.\\DISPLAY1", 50, 50);

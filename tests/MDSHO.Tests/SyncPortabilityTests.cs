@@ -71,7 +71,7 @@ namespace MDSHO.Tests {
       return DataStore.Shortcuts.GetAll().Select(s => (s.SyncId, s.SortKey, s.ChangedAt, s.ChangedBy)).OrderBy(x => x.SyncId).ToList();
     }
 
-    private static List<(string SyncId, string SortKey, long ChangedAt, string ChangedBy)> WindowSyncData() {
+    private static List<(string SyncId, string SortKey, long ChangedAt, string ChangedBy)> PanelSyncData() {
       return DataStore.Panels.GetAll().Select(w => (w.SyncId, w.SortKey, w.ChangedAt, w.ChangedBy)).OrderBy(x => x.SyncId).ToList();
     }
 
@@ -118,13 +118,13 @@ namespace MDSHO.Tests {
     public void A_replace_import_keeps_the_ids_keys_and_change_records_of_the_file() {
       Seed();
       var shortcuts = ShortcutSyncData();
-      var windows = WindowSyncData();
+      var windows = PanelSyncData();
       DataExporter.Export(Zip());
       DataStore.Shortcuts.UpdateName(DataStore.Shortcuts.GetAll().First().ID, "changed after the export");
       DataStore.Panels.Create("S", 0, 0);
       DataImporter.Import(Zip(), ImportMode.Replace);
       Assert.Equal(shortcuts, ShortcutSyncData());
-      Assert.Equal(windows, WindowSyncData());
+      Assert.Equal(windows, PanelSyncData());
     }
 
     [Fact]

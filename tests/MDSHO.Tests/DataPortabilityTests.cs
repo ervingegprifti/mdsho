@@ -279,7 +279,7 @@ namespace MDSHO.Tests {
       Seed();
       List<string> originalRows = Snapshot();
       Dictionary<string, string> originalFiles = Files();
-      List<long> oldWindowIds = DataStore.Panels.GetAll().Select(w => w.ID).ToList();
+      List<long> oldPanelIds = DataStore.Panels.GetAll().Select(w => w.ID).ToList();
       List<long> oldShortcutIds = DataStore.Shortcuts.GetAll().Select(s => s.ID).ToList();
       DataExporter.Export(Zip());
 
@@ -292,7 +292,7 @@ namespace MDSHO.Tests {
       Assert.Equal(2, DataStore.Clones.GetAll().Count);
       Assert.Equal(14, DataStore.Shortcuts.GetAll().Count);
       List<Panel> windows = DataStore.Panels.LoadAll();
-      List<Panel> added = windows.Where(w => !oldWindowIds.Contains(w.ID)).ToList();
+      List<Panel> added = windows.Where(w => !oldPanelIds.Contains(w.ID)).ToList();
       Assert.Equal(2, added.Count);
       Panel nw1 = added.Single(w => w.Title == "W1");
       Assert.Single(nw1.Clones);

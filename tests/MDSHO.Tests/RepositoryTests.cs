@@ -29,7 +29,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_Create_uses_defaults_and_returns_the_stored_row() {
+    public void Panel_Create_uses_defaults_and_returns_the_stored_row() {
       Panel w = Panels.Create("\\\\.\\DISPLAY2", 11, 22);
       Assert.True(w.ID > 0);
       Assert.Equal("MDSHO", w.Title);
@@ -47,7 +47,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_Add_then_Get_roundtrips_every_field() {
+    public void Panel_Add_then_Get_roundtrips_every_field() {
       Panel w = new Panel("T ü 'q' \"x\"", "DEV", -5, -6, 300, 400, "#1", "#2", "#3", "#4", "#5", "line1\nline2");
       long id = Panels.Add(w);
       Assert.True(id > 0);
@@ -68,7 +68,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_Get_of_a_missing_id_returns_null_and_GetAll_lists_rows() {
+    public void Panel_Get_of_a_missing_id_returns_null_and_GetAll_lists_rows() {
       Panel a = NewPanel();
       Panel b = NewPanel();
       Assert.Null(Panels.Get(99999));
@@ -78,7 +78,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_Update_writes_every_field() {
+    public void Panel_Update_writes_every_field() {
       Panel w = NewPanel();
       w.Title = "New"; w.ScreenDeviceName = "D9"; w.Left = 1; w.Top = 2; w.Width = 3; w.Height = 4;
       w.BorderColor = "#a"; w.BackgroundColor = "#b"; w.TextColor = "#c"; w.TitleBackgroundColor = "#d"; w.TitleTextColor = "#e"; w.Notes = "nn";
@@ -91,7 +91,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_single_column_updates_change_only_their_column() {
+    public void Panel_single_column_updates_change_only_their_column() {
       Panel other = NewPanel();
       Panel w = NewPanel();
       Panels.UpdateTitle(w.ID, "T2");
@@ -107,7 +107,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_position_and_size_updates() {
+    public void Panel_position_and_size_updates() {
       Panel w = NewPanel();
       long width = w.Width;
       Panels.UpdateLeftTopHeight(w.ID, 1, 2, 3);
@@ -125,7 +125,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_Delete_cascades_to_clones_and_shortcuts_but_not_to_other_windows() {
+    public void Panel_Delete_cascades_to_clones_and_shortcuts_but_not_to_other_panels() {
       Panel keep = NewPanel();
       Panel w = NewPanel();
       Clones.Create(w.ID, "D", 0, 0);
@@ -143,7 +143,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_LoadAll_seeds_the_first_window_on_an_empty_database() {
+    public void Panel_LoadAll_seeds_the_first_panel_on_an_empty_database() {
       db.Exec("DELETE FROM MDSHOWindows");
       List<Panel> all = Panels.LoadAll();
       Assert.Single(all);
