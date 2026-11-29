@@ -25,7 +25,7 @@ namespace MDSHO {
     private string shownSyncKind;
     private bool showingSyncKind;
 
-    /// <summary>The AppSettings key of the page Settings opens on: the page's name, for example "Keyboard".</summary>
+    /// <summary>The AppSettings key of the page Settings opens on: the page's name, for example "Backups".</summary>
     public const string PageSettingKey = "SettingsPage";
 
     /// <summary>Asks for a folder, starting in the one given; returns null when cancelled. Tests replace it.</summary>
@@ -86,7 +86,8 @@ namespace MDSHO {
     #region PAGES AND FOOTER
     private IEnumerable<ListBoxItem> PageItems => this.ListSettingsPages.Items.OfType<ListBoxItem>();
 
-    /// <summary>Selects the page with this name, else the first page (Appearance). The panels' sync dot opens Sync.</summary>
+    /// <summary>Selects the page with this name, else the first page (General). The panels' sync dot opens Sync.
+    /// The old Keyboard and Screens pages are now part of General.</summary>
     public void ShowPage(string name) {
       this.ListSettingsPages.SelectedItem = PageItems.FirstOrDefault(i => (string)i.Content == name) ?? PageItems.First();
     }
@@ -95,7 +96,7 @@ namespace MDSHO {
       try {
         return DataStore.AppSettings.Get(PageSettingKey);
       } catch (System.Exception ex) {
-        AppLog.Warning(ex, "The Settings page could not be read; Settings opens on Appearance");
+        AppLog.Warning(ex, "The Settings page could not be read; Settings opens on General");
         return null;
       }
     }
@@ -120,12 +121,10 @@ namespace MDSHO {
       ShowFooter();
     }
 
-    // The footer shows the message of the page shown, or the bar of a big sync on the Sync page.
+    // The footer shows the message of the page shown.
     private void ShowFooter() {
       ListBoxItem page = this.ListSettingsPages.SelectedItem as ListBoxItem;
       bool hasMessage = page != null && this.messages.ContainsKey(page);
-      bool progress = page == this.PageItemSync && !hasMessage && this.TextSyncProgress.Text.Length > 0;
-      this.PanelSyncProgress.Visibility = progress ? Visibility.Visible : Visibility.Collapsed;
       if (!hasMessage) {
         this.TextFooterMessage.Text = "";
         this.TextFooterMessage.Visibility = Visibility.Collapsed;
@@ -163,7 +162,7 @@ namespace MDSHO {
     // The usual hint is in the (i); the others (recording, Off, a refused shortcut) go in the footer.
     private void ShowShortcutHint() {
       string hint = this.recorder.Hint;
-      SetMessage(this.PageItemKeyboard, hint == ShortcutRecorder.NormalHint ? null : hint, this.recorder.HintIsError);
+      SetMessage(this.PageItemGeneral, hint == ShortcutRecorder.NormalHint ? null : hint, this.recorder.HintIsError);
     }
 
     // While recording, every key goes to the recorder, so Space or Enter don't click the box again.
@@ -500,6 +499,8 @@ namespace MDSHO {
       string files = sync.ProgressText;
       this.TextSyncProgress.Text = files ?? "";
       this.ProgressSync.Value = files == null ? 0 : sync.Percent;
+      // The bar under Sync now shows only during a big sync.
+      this.PanelSyncProgress.Visibility = files == null ? Visibility.Hidden : Visibility.Visible;
       this.ButtonSyncNow.IsEnabled = sync.IsOn && sync.State != SyncState.Syncing;
       this.ListSyncPeers.ItemsSource = sync.PeerRows();
       // One message at a time: an error from Connect or turning on, then a sync problem, then the backup notice.

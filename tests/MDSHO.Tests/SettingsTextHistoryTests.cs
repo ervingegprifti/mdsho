@@ -69,12 +69,15 @@ namespace MDSHO.Tests {
     public void The_general_page_has_the_text_history_group_with_0_to_50_and_10_chosen() {
       using (Setup s = new Setup()) {
         WithGeneralPage((window, app) => {
-          Assert.Equal("Earlier texts to keep", Named<TextBlock>(window, "TextTextHistoryLabel").Text);
+          Assert.Equal("Text history: earlier versions to keep of each note, snippet and comment", Named<TextBlock>(window, "TextTextHistoryLabel").Text);
           ComboBox combo = Named<ComboBox>(window, "ComboTextHistoryKeep");
           Assert.Equal(Enumerable.Range(0, 51), combo.Items.Cast<int>());
           Assert.Equal(10, combo.SelectedItem);
           Assert.True(combo.IsVisible);
-          Assert.Equal("Earlier texts to keep", System.Windows.Automation.AutomationProperties.GetName(combo));
+          Assert.Equal("Text history: earlier versions to keep", System.Windows.Automation.AutomationProperties.GetName(combo));
+          // The list stands alone on its line.
+          Assert.IsType<StackPanel>(combo.Parent);
+          Assert.Same(Named<StackPanel>(window, "PageGeneral"), combo.Parent);
           // The label is above the list, the description in its (i), the list as wide as the Backups list.
           Assert.True(combo.TranslatePoint(new Point(0, 0), window).Y > Named<TextBlock>(window, "TextTextHistoryLabel").TranslatePoint(new Point(0, 0), window).Y);
           Assert.Contains("0 turns it off", Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoTextHistory").ToolTip).Text);

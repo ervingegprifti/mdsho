@@ -225,8 +225,8 @@ To build: **Actions** → **sideload** → **Run workflow**, choose the branch a
    `.cer`, and the version's section of `CHANGELOG.md` as notes.
 
 Download both files from the draft on the repository's **Releases** page and install them as below. Each build installs
-over the previous one as an upgrade, and shows its build number in the About window and, with **Show version in title**,
-in the panel titles (`v1.5.1.7`). The tag (`v<version>`) is created only when you publish the draft. Every run adds a
+over the previous one as an upgrade, and shows its build number in the About window and, with **Show app version in
+title**, in the panel titles (`v1.5.1.7`). The tag (`v<version>`) is created only when you publish the draft. Every run adds a
 draft, so delete the drafts you no longer need.
 
 A build that adds a database version upgrades your data, and older builds can't open it afterwards: export your data

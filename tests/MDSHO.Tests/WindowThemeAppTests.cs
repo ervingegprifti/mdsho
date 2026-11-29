@@ -629,7 +629,7 @@ namespace MDSHO.Tests {
       using (ThemeSetup t = new ThemeSetup()) {
         WithSettings(window => {
           List<Label> labels = WpfAppHost.VisualDescendants<Label>(window).ToList();
-          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
+          Assert.Equal(new[] { "General", "Appearance", "Backups", "Sync shortcuts between PCs" }, labels.Select(l => l.Content as string).ToArray());
           Assert.Equal(window.FindResource("StyleSettingsCategory"), labels.Last().Style);
           RadioButton system = Named<RadioButton>(window, "RadioThemeSameAsWindows");
           RadioButton light = Named<RadioButton>(window, "RadioThemeLight");
@@ -639,10 +639,9 @@ namespace MDSHO.Tests {
           Assert.True(system.IsChecked);
           Assert.False(light.IsChecked);
           Assert.False(dark.IsChecked);
-          // The description is in the (i) after the Window theme label.
+          // The label says it all: no (i) after Window theme.
           Assert.Equal("Window theme", Named<TextBlock>(window, "TextWindowThemeLabel").Text);
-          Assert.Equal("For MDSHO's own windows and menus, on this PC. Panels and notes keep their own colours.",
-            Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoWindowTheme").ToolTip).Text);
+          Assert.Null(window.FindName("InfoWindowTheme"));
           Assert.Null(window.FindName("TextWindowThemeHint"));
           // Choosing a theme does not change the icon radio buttons.
           dark.IsChecked = true;

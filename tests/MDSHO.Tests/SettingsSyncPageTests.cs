@@ -103,7 +103,9 @@ namespace MDSHO.Tests {
     public void Every_description_is_the_tooltip_of_an_info_icon_and_no_grey_lines_show() {
       using (Setup s = new Setup()) {
         WithSettings(window => {
-          foreach (string info in new[] { "InfoSyncOn", "InfoSyncKind", "InfoDeviceName", "InfoSyncPeers" }) {
+          // The check box says it all, so it has no (i); the others keep theirs.
+          Assert.Null(window.FindName("InfoSyncOn"));
+          foreach (string info in new[] { "InfoSyncBackups", "InfoSyncKind", "InfoDeviceName", "InfoSyncPeers" }) {
             TextBlock icon = Named<TextBlock>(window, info);
             Assert.True(icon.IsVisible, info);
             Assert.Equal("\ue92b", icon.Text); // info_o in MDSHOFont
@@ -200,7 +202,15 @@ namespace MDSHO.Tests {
           status = Named<TextBlock>(page, "TextSyncStatus").Text;
           files = Named<TextBlock>(page, "TextSyncProgress").Text;
           ProgressBar progress = Named<ProgressBar>(page, "ProgressSync");
-          barShown = progress.IsVisible && progress.IsDescendantOf(Named<FrameworkElement>(page, "Footer"));
+          // On the page right under Sync now, as wide as the page, the file count under it; not in the footer.
+          TextBlock count = Named<TextBlock>(page, "TextSyncProgress");
+          Rect now = Place(page, "ButtonSyncNow"), barPlace = Place(page, "ProgressSync"), countPlace = Place(page, "TextSyncProgress");
+          barShown = progress.IsVisible && count.IsVisible
+            && !progress.IsDescendantOf(Named<FrameworkElement>(page, "Footer"))
+            && Named<FrameworkElement>(page, "PageSync").IsAncestorOf(progress)
+            && barPlace.Top > now.Bottom && barPlace.Top - now.Bottom <= 12
+            && Math.Abs(barPlace.Left - now.Left) < 1 && Math.Abs(barPlace.Width - Named<FrameworkElement>(page, "PageSync").ActualWidth) < 1
+            && barPlace.Height <= 6 && countPlace.Top >= barPlace.Bottom;
           bar = progress.Value;
           return new SyncResult { FolderReachable = true };
         });
@@ -212,8 +222,11 @@ namespace MDSHO.Tests {
           Assert.Equal("84 of 200 files", files);
           Assert.True(barShown);
           Assert.Equal(42, bar);
-          // Done: the bar goes.
+          // Done: the bar goes. The footer only ever holds long messages.
           Assert.False(Named<ProgressBar>(window, "ProgressSync").IsVisible);
+          Assert.False(Named<TextBlock>(window, "TextSyncProgress").IsVisible);
+          Assert.Equal(new[] { "TextFooterMessage" }, WpfAppHost.VisualDescendants<FrameworkElement>(Named<FrameworkElement>(window, "FooterContent"))
+            .Select(e => e.Name).Where(n => n.Length > 0).ToArray());
         });
       }
     }
@@ -255,13 +268,13 @@ namespace MDSHO.Tests {
       using (Setup s = new Setup()) {
         WithSettings(window => {
           ListBox pages = Named<ListBox>(window, "ListSettingsPages");
-          Assert.Equal(new[] { "Backups", "Sync" }, pages.Items.Cast<ListBoxItem>().Select(i => (string)i.Content).Skip(4).ToArray());
+          Assert.Equal(new[] { "Backups", "Sync" }, pages.Items.Cast<ListBoxItem>().Select(i => (string)i.Content).Skip(2).ToArray());
           Assert.True(Named<StackPanel>(window, "PageSync").IsVisible);
+          // The heading says what syncs: the shortcuts, not the PC.
+          Assert.Equal("Sync shortcuts between PCs", WpfAppHost.VisualDescendants<Label>(Named<StackPanel>(window, "PageSync")).First().Content);
           CheckBox on = Named<CheckBox>(window, "CheckSyncOn");
-          Assert.Equal("Keep this PC in sync with my other PCs", on.Content);
+          Assert.Equal("Keep this PC's shortcuts in sync with my other PCs", on.Content);
           Assert.False(on.IsChecked);
-          Assert.Equal("Panels, groups, buttons, notes, comments and snippets, with their text and colours. Window places and this PC's settings stay here.",
-            Tip(window, "InfoSyncOn"));
           TextBox folder = Named<TextBox>(window, "TextSyncFolder");
           Assert.True(folder.IsReadOnly);
           Assert.Equal("", folder.Text);

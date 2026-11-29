@@ -18,7 +18,7 @@ namespace MDSHO.Tests {
   public class SettingsTidyTests {
 
     private static readonly string[] PageButtons = { "ButtonBackupFolderChange", "ButtonBackupFolderOpen", "ButtonBackUpNow", "ButtonShortcutDefault", "ButtonShortcutOff" };
-    private static readonly string[] Pages = { "Appearance", "General", "Keyboard", "Screens", "Backups" };
+    private static readonly string[] Pages = { "General", "Appearance", "Backups" };
 
     private sealed class Setup : IDisposable {
       public readonly TempDb Db = new TempDb();
@@ -229,14 +229,17 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Backups_is_every_day_folder_keep_then_your_data_with_three_buttons() {
+    public void Backups_is_once_a_day_folder_keep_then_three_buttons_without_a_label() {
       using (new Setup()) {
         WithSettings(window => {
           Choose(window, "Backups");
           double Top(string name) => TopLeft(Named<FrameworkElement>(window, name), window).Y;
           Assert.True(Top("CheckBackupOn") < Top("TextBackupFolder"));
           Assert.True(Top("TextBackupFolder") < Top("ComboBackupKeep"));
-          Assert.True(Top("ComboBackupKeep") < Top("ButtonBackUpNow"));
+          // The buttons come a little under the list, with no label between.
+          double gap = Top("ButtonBackUpNow") - (Top("ComboBackupKeep") + Named<FrameworkElement>(window, "ComboBackupKeep").ActualHeight);
+          Assert.InRange(gap, 10, 16);
+          Assert.Null(window.FindName("TextYourDataLabel"));
           Assert.True(Top("ButtonBackUpNow") < Top("TextLastBackup"));
           Assert.Equal(Top("ButtonBackUpNow"), Top("ButtonRestore"), 0.5);
           Assert.Equal(Top("ButtonBackUpNow"), Top("ButtonExport"), 0.5);

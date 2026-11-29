@@ -20,9 +20,9 @@ notification area.
 
 ## Change the shortcut
 
-1. Open a panel's **Settings** and choose **Keyboard**.
-2. Click the box under **Bring panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key. It works
-   at once.
+1. Open a panel's **Settings** and choose **General**.
+2. Click the box under **Bring all panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key. It
+   works at once.
 
 Click **Default** for Ctrl+Shift+Alt+M, or **Off** for no shortcut. If another app already uses the shortcut, MDSHO
 says so; choose another one.
@@ -51,8 +51,8 @@ title. **Settings...** and **Colours...** are at its top.
 2. Type the new name.
 3. Press Enter to keep it, or Esc to cancel.
 
-With the mouse, click a button or group, wait a moment, and click it again, like in Explorer (not in a panel set to
-**Single click to open**). A fast double click still opens it.
+With the mouse, click a button or group, wait a moment, and click it again, like in Explorer (not when **Open buttons
+with one click instead of two** is ticked). A fast double click still opens it.
 
 To rename a panel, right-click its title and choose **Rename window title**, or click the title text twice slowly.
 

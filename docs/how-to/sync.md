@@ -29,8 +29,8 @@ backups, text history) stay on that PC.
 
 ## Turn it on
 
-1. Open a panel's **Settings** and choose **Sync**.
-2. Tick **Keep this PC in sync with my other PCs**. Until then, the rest of the page is grey.
+1. Open a panel's **Settings** and choose **Sync**. The page is called **Sync shortcuts between PCs**.
+2. Tick **Keep this PC's shortcuts in sync with my other PCs**. Until then, the rest of the page is grey.
 3. Under **Sync through**, choose **OneDrive** (the first choice), **Google Drive** or **Folder**.
    - OneDrive or Google Drive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
      close the tab. Settings shows **Connected:** and the account's email. Use the same account on each PC.
@@ -79,8 +79,8 @@ The status sits right after **Sync now**:
 
 - **Synced today at 18:41.** All is well.
 - **Syncing...** with moving dots, for a normal sync of a few changes.
-- **Syncing 42%, about 1 minute left.** for a big sync (the first one of a PC, or many changes), with a bar and
-  "84 of 200 files" under it.
+- **Syncing 42%, about 1 minute left.** for a big sync (the first one of a PC, or many changes). A thin bar shows
+  under **Sync now**, with "84 of 200 files" under it, until the sync is done.
 - **Can't sync, last synced today at 18:40.** Something is wrong; the red text under it says what:
   - The sync folder can't be reached: the drive isn't there, for example Google Drive for desktop isn't running.
   - Google Drive (or OneDrive) can't be reached: no connection, or this PC was signed out. Click **Connect...** again.
@@ -103,7 +103,7 @@ You don't need Settings open to see sync. Each panel's title bar shows a small d
 
 ## Turn it off
 
-Clear **Keep this PC in sync with my other PCs**. This PC keeps everything as it is and stops
+Clear **Keep this PC's shortcuts in sync with my other PCs**. This PC keeps everything as it is and stops
 syncing. The folder is not touched.
 
 ## What Google and Microsoft can see

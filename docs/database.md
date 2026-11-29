@@ -191,13 +191,13 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | Key | Value |
 |---|---|
 | `BringToFrontShortcut` | The **Bring panels to front** keyboard shortcut (Settings > Keyboard), for example `Ctrl+Shift+Alt+M`, or `Off`. Without a row: `Ctrl+Shift+Alt+M`. |
-| `RememberScreenSetupPlaces` | **Remember places for each screen setup** (Settings > Screens): `On` or `Off`. Without a row: on. Added in version 17. |
+| `RememberScreenSetupPlaces` | **Remember panel places for each screen setup** (Settings > General): `On` or `Off`. Without a row: on. Added in version 17. |
 | `SolidIcons` | **Icons** (Settings > Appearance) for every panel: `On` = solid, `Off` = outlined. Without a row: solid. Added in version 29, from the first panel's `MDSHOWindows.SolidIcons`. |
-| `SingleClickToOpen` | **Single click to open** for every panel: `On` or `Off` (double click). Without a row: off. Added in version 29, from the first panel's `MDSHOWindows.SingleClickToOpen`. |
-| `ShowVersionInTitle` | **Show version in title** for every panel and clone: `On` or `Off`. Without a row: on. Added in version 29, from the first panel's `MDSHOWindows.ShowVersionInTitle`. |
+| `SingleClickToOpen` | **Open buttons with one click instead of two** for every panel: `On` or `Off` (double click). Without a row: off. Added in version 29, from the first panel's `MDSHOWindows.SingleClickToOpen`. |
+| `ShowVersionInTitle` | **Show app version in title** for every panel and clone: `On` or `Off`. Without a row: on. Added in version 29, from the first panel's `MDSHOWindows.ShowVersionInTitle`. |
 | `WindowTheme` | **Window theme** (Settings > Appearance): `SameAsWindows`, `Light` or `Dark`. Without a row, or with any other value: `SameAsWindows`. Added in 1.10.1; the database version stays 17. |
 | `SettingsPage` | The Settings page used last, which Settings opens on: `Appearance`, `General`, `Keyboard`, `Screens`, `Backups` (from 1.12.3) or `Sync` (from 2.0.0). Without a row, or with any other value: `Appearance`. Added in 1.11.0; the database version stays 17. |
-| `BackupOn` | **Back up my data every day** (Settings > Backups): `On` or `Off`. Without a row: on. Added in 1.12.3; the database version stays 17. |
+| `BackupOn` | **Back up my shortcuts once a day** (Settings > Backups): `On` or `Off`. Without a row: on. Added in 1.12.3; the database version stays 17. |
 | `BackupFolder` | The backup folder (Settings > Backups). Without a row, empty, or an old default (`MDSHO backups` in the profile or Documents folder): `%USERPROFILE%\mdsho-backups` (`mdsho-backups-debug` in the Debug build). Added in 1.12.3; the database version stays 17. |
 | `BackupKeep` | How many regular backups of this PC to keep: `3`, `5`, `10`, `20` or `30`. Without a row, or with any other value: `10`. Added in 1.12.3; the database version stays 17. |
 | `BackupLastTime` | When the last regular backup was written (UTC, round-trip format). Added in 1.12.3; the database version stays 17. |
@@ -210,12 +210,12 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `ReviewLastDay` | The last local day counted in `ReviewDaysUsed` (`yyyy-MM-dd`). Added in 1.13.0; the database version stays 17. |
 | `ReviewShown` | How many times the review prompt was shown: `1` or `2`. Without a row: never. Added in 1.13.0; the database version stays 17. |
 | `ReviewLastShown` | The local date (`yyyy-MM-dd`) the review prompt was last shown. Added in 1.13.0; the database version stays 17. |
-| `TextHistoryKeep` | **earlier texts to keep** under **Text history** (Settings > General): `0` to `50`; `0` keeps none. Without a row, or with a value that is not a number: `10`; a number outside 0 to 50 counts as the nearest. Added in version 24. |
+| `TextHistoryKeep` | **Text history: earlier versions to keep of each note, snippet and comment** (Settings > General): `0` to `50`; `0` keeps none. Without a row, or with a value that is not a number: `10`; a number outside 0 to 50 counts as the nearest. Added in version 24. |
 | `ReviewRated` | `Yes` after a rating in the Store dialog, or after Rate opened the Store page (the review prompt, the panel menu or About); the prompt then never shows. Added in 1.13.0; the database version stays 17. |
 | `DeviceId` | This PC's device ID for sync, a GUID made once (when the database is created or upgraded to version 27, or again if the row is lost). It is the `ChangedBy` and `DeletedBy` of the changes made here. Never exported, imported or synced. Added in version 27. |
 | `DeviceName` | This PC's name for sync (**This PC's name**, Settings > Sync). Without a row, or empty: the Windows computer name. Never exported, imported or synced. Added in version 27. |
 | `SyncFolder` | The sync folder (Settings > Sync). Belongs to this PC: never exported or synced. Added in version 27; used from 2.0.0. |
-| `SyncOn` | **Keep this PC in sync with my other PCs** (Settings > Sync): `On` or `Off`. Without a row: off. Added in 2.0.0 (version 28). |
+| `SyncOn` | **Keep this PC's shortcuts in sync with my other PCs** (Settings > Sync): `On` or `Off`. Without a row: off. Added in 2.0.0 (version 28). |
 | `SyncSeq` | The number of this PC's last write to the sync folder, so it never goes back. Added in 2.0.0 (version 28). |
 | `SyncSeen` | How far this PC has merged each other PC: `deviceId=seq` pairs split by `;`. Added in 2.0.0 (version 28). |
 | `SyncLastTime` | When this PC last synced (UTC, round-trip format). Added in 2.0.0 (version 28). |

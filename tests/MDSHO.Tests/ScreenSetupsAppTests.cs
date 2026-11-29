@@ -214,18 +214,19 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Settings_has_the_Screens_page_with_the_checkbox_on_and_its_description_in_the_info_tooltip() {
+    public void Settings_has_the_Screens_group_on_General_with_the_checkbox_on_and_its_description_in_the_info_tooltip() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         WithSettings(window => {
           List<Label> labels = WpfAppHost.VisualDescendants<Label>(window).ToList();
           // Each page starts with its own name.
-          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
+          Assert.Equal(new[] { "General", "Appearance", "Backups", "Sync shortcuts between PCs" }, labels.Select(l => l.Content as string).ToArray());
           Assert.Equal(window.FindResource("StyleSettingsCategory"), labels.Last().Style);
           CheckBox check = Named<CheckBox>(window, "CheckRememberScreenSetups");
-          Assert.Equal("Remember places for each screen setup", check.Content);
+          Assert.Equal("Remember panel places for each screen setup", check.Content);
           Assert.True(check.IsChecked);
-          Assert.True(Named<FrameworkElement>(window, "PageScreens").IsAncestorOf(check));
+          Assert.True(Named<FrameworkElement>(window, "PageGeneral").IsAncestorOf(check));
+          Assert.Equal("Screens", Named<TextBlock>(window, "TextScreensLabel").Text);
           Assert.Null(window.FindName("TextScreenSetupsHint"));
           TextBlock info = Named<TextBlock>(window, "InfoScreenSetups");
           Assert.Equal("For all panels and notes, on this PC. When screens are connected or disconnected, they move to where they were last time with those screens.",

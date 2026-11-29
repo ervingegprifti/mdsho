@@ -50,7 +50,7 @@ namespace MDSHO.Tests {
     public void Settings_has_its_sections_and_no_colours() {
       WithSettings((window, w) => {
         List<string> headings = WpfAppHost.VisualDescendants<Label>(window).Select(l => l.Content as string).ToList();
-        Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, headings);
+        Assert.Equal(new[] { "General", "Appearance", "Backups", "Sync shortcuts between PCs" }, headings);
         Assert.Null(window.FindName("ListColorTargets"));
         Assert.Null(window.FindName("PickerColor"));
         Assert.Null(window.FindName("ButtonDefaultColours"));
@@ -68,7 +68,7 @@ namespace MDSHO.Tests {
         WpfAppHost.Pump();
         Assert.False(w.Appearance.SolidIcons);
         CheckBox single = Named<CheckBox>(window, "CheckSingleClickToOpen");
-        Assert.Equal("Single click to open", single.Content);
+        Assert.Equal("Open buttons with one click instead of two", single.Content);
         bool before = w.Appearance.SingleClickToOpen;
         single.IsChecked = !before;
         WpfAppHost.Pump();
@@ -94,10 +94,12 @@ namespace MDSHO.Tests {
         Assert.Equal(client.ActualHeight, bottom, 1);
         Assert.Equal(78, footer.ActualHeight, 0.5);
         Assert.Equal(new Thickness(26, 14, 26, 0), Named<FrameworkElement>(window, "FooterContent").Margin);
-        // The longest line fits without wrapping or clipping.
-        CheckBox version = Named<CheckBox>(window, "CheckShowVersionInTitle");
-        version.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Assert.True(version.DesiredSize.Width <= version.ActualWidth + 0.5, "Show version in title is clipped.");
+        // The longest lines fit without wrapping or clipping.
+        foreach (string name in new[] { "CheckSingleClickToOpen", "CheckShowVersionInTitle", "CheckRememberScreenSetups", "TextTextHistoryLabel" }) {
+          FrameworkElement line = Named<FrameworkElement>(window, name);
+          line.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+          Assert.True(line.DesiredSize.Width <= line.ActualWidth + 0.5, name + " is clipped.");
+        }
       });
     }
 

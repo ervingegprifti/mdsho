@@ -361,7 +361,7 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
 ## Places per screen setup
 
 MDSHO remembers, for each screen setup (each set of connected screens), where every panel, clone and open note window
-was, and moves them there when the screens change (on by default; **Remember places for each screen setup** in
+was, and moves them there when the screens change (on by default; **Remember panel places for each screen setup** in
 Settings). The parts:
 
 - `src/MDSHO.Common/ScreenSetups.cs`: plain logic. `ScreenSetup` identifies a setup from the screens' resolutions,

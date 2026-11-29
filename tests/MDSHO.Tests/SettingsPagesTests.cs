@@ -14,21 +14,19 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// The Settings window's pages: a list on the left (Appearance, General, Keyboard, Screens, Backups, Sync) and the chosen page on the
+  /// The Settings window's pages: a list on the left (General, Appearance, Backups, Sync) and the chosen page on the
   /// right. Settings opens on the page used last, saved in AppSettings.
   /// </summary>
   public class SettingsPagesTests {
 
-    private static readonly string[] PageNames = { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" };
+    private static readonly string[] PageNames = { "General", "Appearance", "Backups", "Sync" };
 
     // The headings each page shows, in order.
     private static readonly Dictionary<string, string[]> PageHeadings = new Dictionary<string, string[]> {
-      ["Appearance"] = new[] { "Appearance" },
       ["General"] = new[] { "General" },
-      ["Keyboard"] = new[] { "Keyboard" },
-      ["Screens"] = new[] { "Screens" },
+      ["Appearance"] = new[] { "Appearance" },
       ["Backups"] = new[] { "Backups" },
-      ["Sync"] = new[] { "Sync" },
+      ["Sync"] = new[] { "Sync shortcuts between PCs" },
     };
 
     private static SettingsWindow Open() {
@@ -88,7 +86,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_list_has_the_six_pages_in_order_with_names_for_screen_readers() {
+    public void The_list_has_the_four_pages_in_order_with_names_for_screen_readers() {
       using (TempDb db = new TempDb()) {
         WithSettings(window => {
           ListBox list = Pages(window);
@@ -117,10 +115,15 @@ namespace MDSHO.Tests {
           Assert.False(Named<CheckBox>(window, "CheckSingleClickToOpen").IsVisible);
           Assert.False(Named<Button>(window, "ButtonShortcutBox").IsVisible);
           Assert.False(Named<CheckBox>(window, "CheckRememberScreenSetups").IsVisible);
-          Choose(window, "Screens");
+          // General holds what the Keyboard and Screens pages had.
+          Choose(window, "General");
           Assert.True(Named<CheckBox>(window, "CheckRememberScreenSetups").IsVisible);
           Assert.True(Named<TextBlock>(window, "InfoScreenSetups").IsVisible);
+          Assert.True(Named<Button>(window, "ButtonShortcutBox").IsVisible);
           Assert.False(Named<RadioButton>(window, "RadioThemeDark").IsVisible);
+          foreach (string gone in new[] { "PageKeyboard", "PageScreens", "PageItemKeyboard", "PageItemScreens" }) {
+            Assert.Null(window.FindName(gone));
+          }
         });
       }
     }
@@ -148,26 +151,43 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Settings_opens_on_Appearance_the_first_time_and_then_on_the_page_used_last() {
+    public void Settings_opens_on_General_the_first_time_and_then_on_the_page_used_last() {
       using (TempDb db = new TempDb()) {
         WithSettings(window => {
-          Assert.Equal("Appearance", SelectedPage(window));
-          Assert.Equal(PageHeadings["Appearance"], VisibleHeadings(window));
-          Choose(window, "Keyboard");
+          Assert.Equal("General", SelectedPage(window));
+          Assert.Equal(PageHeadings["General"], VisibleHeadings(window));
+          Choose(window, "Backups");
         });
-        Assert.Equal("Keyboard", DataStore.AppSettings.Get(SettingsWindow.PageSettingKey));
+        Assert.Equal("Backups", DataStore.AppSettings.Get(SettingsWindow.PageSettingKey));
         WithSettings(window => {
-          Assert.Equal("Keyboard", SelectedPage(window));
-          Assert.Equal(PageHeadings["Keyboard"], VisibleHeadings(window));
+          Assert.Equal("Backups", SelectedPage(window));
+          Assert.Equal(PageHeadings["Backups"], VisibleHeadings(window));
         });
       }
     }
 
     [Fact]
-    public void An_unknown_saved_page_opens_Appearance() {
+    public void An_unknown_saved_page_opens_General() {
       using (TempDb db = new TempDb()) {
         DataStore.AppSettings.Set(SettingsWindow.PageSettingKey, "Nowhere");
-        WithSettings(window => Assert.Equal("Appearance", SelectedPage(window)));
+        WithSettings(window => Assert.Equal("General", SelectedPage(window)));
+      }
+    }
+
+    [Theory]
+    [InlineData("Keyboard")]
+    [InlineData("Screens")]
+    public void The_old_Keyboard_and_Screens_pages_open_General(string old) {
+      using (TempDb db = new TempDb()) {
+        // Saved by an older MDSHO.
+        DataStore.AppSettings.Set(SettingsWindow.PageSettingKey, old);
+        WithSettings(window => {
+          Assert.Equal("General", SelectedPage(window));
+          Choose(window, "Sync");
+          window.ShowPage(old);
+          WpfAppHost.Pump();
+          Assert.Equal("General", SelectedPage(window));
+        });
       }
     }
 
@@ -191,20 +211,23 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WithSettings(window => {
           // No grey description lines anywhere: every (i) has its text in the tooltip.
-          foreach (string info in new[] { "InfoIcons", "InfoWindowTheme", "InfoSingleClickToOpen", "InfoShowVersionInTitle", "InfoTextHistory",
-              "InfoShortcut", "InfoScreenSetups", "InfoBackupOn", "InfoBackupFolder", "InfoBackupKeep", "InfoYourData" }) {
+          foreach (string info in new[] { "InfoTextHistory", "InfoShortcut", "InfoScreenSetups", "InfoBackupFolder" }) {
             TextBlock icon = Named<TextBlock>(window, info);
             Assert.Equal("\ue92b", icon.Text);
             Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<TextBlock>(icon.ToolTip).Text), info);
           }
           foreach (string gone in new[] { "TextWindowThemeHint", "TextTextHistoryHint", "TextShortcutHint", "TextScreenSetupsHint", "TextBackupOnHint",
-              "TextBackupFolderHint", "TextBackupRestoreHint", "TextBackupError" }) {
+              "TextBackupFolderHint", "TextBackupRestoreHint", "TextBackupError",
+              // Fewer (i): these said no more than their label.
+              "InfoIcons", "InfoWindowTheme", "InfoSingleClickToOpen", "InfoShowVersionInTitle", "InfoBackupOn", "InfoBackupKeep",
+              "InfoYourData", "TextYourDataLabel", "InfoSyncOn" }) {
             Assert.Null(window.FindName(gone));
           }
           foreach ((string page, string label, string control) in new[] { ("Appearance", "TextIconsLabel", "PanelIconsAppearance"),
-              ("Appearance", "TextWindowThemeLabel", "PanelWindowTheme"), ("General", "TextTextHistoryLabel", "ComboTextHistoryKeep"),
-              ("Keyboard", "TextShortcutLabel", "ButtonShortcutBox"), ("Backups", "TextBackupFolderLabel", "TextBackupFolder"),
-              ("Backups", "TextBackupKeepLabel", "ComboBackupKeep"), ("Backups", "TextYourDataLabel", "ButtonBackUpNow") }) {
+              ("Appearance", "TextWindowThemeLabel", "PanelWindowTheme"), ("General", "TextPanelsLabel", "CheckSingleClickToOpen"),
+              ("General", "TextScreensLabel", "CheckRememberScreenSetups"), ("General", "TextTextHistoryLabel", "ComboTextHistoryKeep"),
+              ("General", "TextShortcutLabel", "ButtonShortcutBox"), ("Backups", "TextBackupFolderLabel", "TextBackupFolder"),
+              ("Backups", "TextBackupKeepLabel", "ComboBackupKeep") }) {
             Choose(window, page);
             FrameworkElement l = Named<FrameworkElement>(window, label), c = Named<FrameworkElement>(window, control);
             Point lp = l.TranslatePoint(new Point(0, l.ActualHeight), window), cp = c.TranslatePoint(new Point(0, 0), window);
@@ -259,9 +282,11 @@ namespace MDSHO.Tests {
             Assert.True(first.Focus());
             WpfAppHost.Pump();
             Press(first, Key.Down);
-            Assert.Equal("General", SelectedPage(window));
+            Assert.Equal("Appearance", SelectedPage(window));
             Press((UIElement)Keyboard.FocusedElement, Key.Down);
-            Assert.Equal("Keyboard", SelectedPage(window));
+            Assert.Equal("Backups", SelectedPage(window));
+            Press((UIElement)Keyboard.FocusedElement, Key.Up);
+            Assert.Equal("Appearance", SelectedPage(window));
             Press((UIElement)Keyboard.FocusedElement, Key.Up);
             Assert.Equal("General", SelectedPage(window));
             // Tab leaves the list for the first control of the shown page.
