@@ -45,7 +45,7 @@ Enter does nothing on a snippet, so that nothing is pasted by accident: double-c
 
 ## Copy the text yourself
 
-Right-click the button and choose **Copy snippet to memory**. The text stays on your clipboard, so you can paste it with
+Right-click the button and choose **Copy snippet text**. The text stays on your clipboard, so you can paste it with
 Ctrl+V as often as you like.
 
 ## When MDSHO can't paste
@@ -55,7 +55,7 @@ MDSHO doesn't touch your clipboard when it can't paste. It tells you why:
 - **No place to paste into.** There was no text field to paste into. Click in a text field first, then double-click the
   button again.
 - **Can't paste into this window.** The window runs as administrator, and Windows doesn't let MDSHO paste into it.
-  Use **Copy snippet to memory**, then press Ctrl+V in that window.
+  Use **Copy snippet text**, then press Ctrl+V in that window.
 
 ## Not for passwords
 

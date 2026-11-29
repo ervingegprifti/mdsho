@@ -11,7 +11,7 @@ This page helps you show panels on more than one screen, dock them to a screen e
 
 ## Show a panel on every screen
 
-1. Click **More options** (•••) in the panel's title bar, or right-click the title, and choose **Clone this window to all
+1. Click **More options** (•••) in the panel's title bar, or right-click the title, and choose **Clone to all
    screens**.
 2. A clone of the panel opens in the middle of each screen that doesn't show it yet.
 3. A change on one clone, such as a new button or a new colour, shows on all of them.
@@ -44,7 +44,8 @@ If a panel is off screen or hidden:
 1. Right-click the MDSHO icon in the taskbar's notification area.
 2. Choose **Bring MDSHO windows to this screen**. Every panel and clone moves to the middle of the main screen.
 
-To gather them on another screen, right-click the title of a panel on that screen and choose the same item there.
+To gather them on another screen, right-click the title of a panel on that screen and choose **Bring panels to this
+screen** (under **All panels**).
 
 **Bring other windows to this screen** does the same for other apps: every open window of another app (not the
 minimized ones) moves to the middle of the screen, one slightly below the other. From the tray that is the main screen,

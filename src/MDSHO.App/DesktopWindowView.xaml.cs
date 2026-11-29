@@ -243,19 +243,17 @@ namespace MDSHO {
       this.UpdateHeaderMenuItems();
     }
 
-    /// <summary>Shows or hides the title menu items that depend on the window: Delete Window is hidden on clones and on the last window.</summary>
+    /// <summary>Shows or hides the title menu items that depend on the panel: Delete panel is hidden on clones and on the last panel.</summary>
     public void UpdateHeaderMenuItems() {
 			DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
 			if (desktopWindow != null) {
 				if (desktopWindow.IsClone) {
 					this.MenuItemHeaderDeleteWindow.Visibility = Visibility.Collapsed;
 				} else {
-					// Prevent Delete Window if there is only one left.
+					// The last panel can't be deleted.
 					this.MenuItemHeaderDeleteWindow.Visibility = (desktopWindow.AppViewModel.CountWindows() > 1) ? Visibility.Visible : Visibility.Collapsed;
         }
-				// With neither "Close this clone" nor "Delete window" shown, their separator would sit next to the following one.
-				bool closeOrDeleteShown = desktopWindow.IsClone || this.MenuItemHeaderDeleteWindow.Visibility == Visibility.Visible;
-				this.SeparatorHeaderCloseDelete.Visibility = closeOrDeleteShown ? Visibility.Visible : Visibility.Collapsed;
+				// Exit MDSHO is always under the separator above Close or Delete, so it always shows.
 			}
 		}
     #endregion INITIALIZERS

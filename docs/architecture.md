@@ -151,7 +151,7 @@ rename is written to the log.
 existed before MDSHO was installed. The app itself sees the normal path either way, but File Explorer shows the real
 location, and uninstalling the package deletes the private folder.
 
-**Browse app data.** The tray menu and each panel's title menu have **Browse app data**, which opens the folder that
+**Browse app data.** The tray menu and each panel's title menu (under **MDSHO**) have **Browse app data**, which opens the folder that
 really holds the database and shortcuts: the package's private folder when MDSHO runs as a package and that folder
 exists, otherwise `%LOCALAPPDATA%\MDSHO`. The decision is made in `src/MDSHO.Common/AppDataFolder.cs`.
 
@@ -384,7 +384,7 @@ Settings). The parts:
   as one.
 - `src/MDSHO.ViewModels/ScreenSetupTracker.cs`: the tracker, created by `AppServices` and started after the windows and
   notes open. It saves places (`Remember`) for the current setup; panels and clones call it where their own place is
-  saved (end of a move or resize, dock, centre, Bring MDSHO windows to this screen, a new panel or clone), note windows when their
+  saved (end of a move or resize, dock, centre, Bring panels to this screen, a new panel or clone), note windows when their
   place is saved. On a display change it waits, then identifies the setup: a known one moves every item to its saved
   place, a new one only pulls items that are off screen back; then it saves every item's place for that setup. With
   the setting off it still tracks the setup and saves places, but moves nothing. It never saves while a change is
