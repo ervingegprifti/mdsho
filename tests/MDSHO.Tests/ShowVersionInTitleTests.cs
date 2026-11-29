@@ -62,7 +62,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Settings_has_the_checkbox_below_single_click_to_open_and_closing_without_Apply_puts_it_back() {
+    public void Settings_has_the_checkbox_below_single_click_to_open_and_it_takes_effect_at_once() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
@@ -73,10 +73,10 @@ namespace MDSHO.Tests {
             CheckBox single = (CheckBox)settings.FindName("CheckSingleClickToOpen");
             CheckBox version = Assert.IsType<CheckBox>(settings.FindName("CheckShowVersionInTitle"));
             Assert.Equal("Show version in title", version.Content);
-            Assert.False(string.IsNullOrEmpty(version.ToolTip as string));
-            StackPanel other = (StackPanel)single.Parent;
-            Assert.Same(other, version.Parent);
-            Assert.Equal(other.Children.IndexOf(single) + 1, other.Children.IndexOf(version));
+            // Its description is in the (i) after it.
+            Assert.Contains("MDSHO version", Assert.IsType<TextBlock>(((TextBlock)settings.FindName("InfoShowVersionInTitle")).ToolTip).Text);
+            StackPanel page = (StackPanel)settings.FindName("PageGeneral");
+            Assert.True(page.Children.IndexOf((UIElement)single.Parent) + 1 == page.Children.IndexOf((UIElement)version.Parent));
             Assert.True(version.IsChecked);
             version.IsChecked = false;
             WpfAppHost.Pump();
@@ -85,7 +85,8 @@ namespace MDSHO.Tests {
             settings.Close();
             WpfAppHost.Pump();
           }
-          Assert.True(w.Appearance.ShowVersionInTitle);
+          // No Apply: closing keeps it.
+          Assert.False(w.Appearance.ShowVersionInTitle);
         });
       }
     }

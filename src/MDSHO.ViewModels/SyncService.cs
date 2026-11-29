@@ -502,14 +502,14 @@ namespace MDSHO.ViewModels {
       Changed?.Invoke();
     }
 
-    /// <summary>Once after joining: "A backup ... was made first. Import data restores it."; then null.</summary>
+    /// <summary>Once after joining: "A backup ... was made first. Restore... on the Backups page puts it back."; then null.</summary>
     public string TakeBackupNotice() {
       string path = SyncSettings.BackupNotice;
       if (path == null) {
         return null;
       }
       SyncSettings.BackupNotice = null;
-      return "A backup of this PC was made before it joined: " + Path.GetFileName(path) + ". Import data restores it.";
+      return "A backup of this PC was made before it joined: " + Path.GetFileName(path) + ". Restore... on the Backups page puts it back.";
     }
     #endregion TURNING ON AND OFF
 

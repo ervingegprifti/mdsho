@@ -125,6 +125,8 @@ namespace MDSHO.Tests {
   /// </summary>
   public sealed class FakeOneDrive {
     private const string Root = "/v1.0/me/drive/special/approot";
+    /// <summary>The user's mail on /me; null for an account without one (then userPrincipalName is used).</summary>
+    public string Mail { get; set; } = "ann@example.com";
     private readonly object gate = new object();
 
     public Dictionary<string, (byte[] Bytes, DateTime Modified)> Files { get; } = new Dictionary<string, (byte[], DateTime)>(StringComparer.OrdinalIgnoreCase);
@@ -153,6 +155,10 @@ namespace MDSHO.Tests {
         Uri u = new Uri(r.Url);
         string path = Uri.UnescapeDataString(u.AbsolutePath);
         var q = System.Web.HttpUtility.ParseQueryString(u.Query);
+        // The signed-in user (User.Read).
+        if (path == "/v1.0/me" && r.Method == "GET") {
+          return Json(new { displayName = "Ann", mail = Mail, userPrincipalName = "ann@outlook.com" });
+        }
         if (!path.StartsWith(Root, StringComparison.Ordinal)) {
           return FakeHttp.Status(HttpStatusCode.BadRequest);
         }

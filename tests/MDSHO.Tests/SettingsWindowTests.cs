@@ -50,7 +50,7 @@ namespace MDSHO.Tests {
     public void Settings_has_its_sections_and_no_colours() {
       WithSettings((window, w) => {
         List<string> headings = WpfAppHost.VisualDescendants<Label>(window).Select(l => l.Content as string).ToList();
-        Assert.Equal(new[] { "Icons appearance", "Window theme", "Other", "Text history", "Keyboard shortcut", "Screen setups", "Backups", "Sync" }, headings);
+        Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, headings);
         Assert.Null(window.FindName("ListColorTargets"));
         Assert.Null(window.FindName("PickerColor"));
         Assert.Null(window.FindName("ButtonDefaultColours"));
@@ -77,30 +77,23 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Every_outer_margin_is_the_apply_button_height_and_nothing_is_clipped() {
+    public void Every_outer_margin_is_26_px_and_nothing_is_clipped() {
       WithSettings((window, w) => {
         Assert.Equal(ResizeMode.NoResize, window.ResizeMode);
         FrameworkElement client = ContentArea(window);
         FrameworkElement body = Named<FrameworkElement>(window, "PanelBody");
-        Button apply = Named<Button>(window, "ButtonApply");
-        double h = apply.ActualHeight;
-        Assert.True(h > 10, "Apply height " + h);
-        Assert.Equal(new Thickness(22, 5, 22, 5), apply.Padding);
+        const double h = 26;
         Point topLeft = body.TranslatePoint(new Point(0, 0), client);
         double list = Named<FrameworkElement>(window, "BorderSettingsPages").ActualWidth;
         Assert.Equal(list + h, topLeft.X, 1);
         Assert.Equal(h, topLeft.Y, 1);
         Assert.Equal(client.ActualWidth - h, topLeft.X + body.ActualWidth, 1);
-        // The window is just tall enough that the content's bottom margin is the button height too.
+        // The footer is at the bottom, full width, 78 px high; its message starts 26 px in and 14 px down.
         FrameworkElement footer = Named<FrameworkElement>(window, "Footer");
-        double footerTop = footer.TranslatePoint(new Point(0, 0), client).Y;
-        Assert.Equal(footerTop - h, topLeft.Y + body.ActualHeight, 1.5);
-        Point applyTopLeft = apply.TranslatePoint(new Point(0, 0), footer);
-        Assert.Equal(h, applyTopLeft.Y, 1);
-        Assert.Equal(footer.ActualHeight - h, applyTopLeft.Y + apply.ActualHeight, 1);
-        Assert.Equal(footer.ActualWidth - h, applyTopLeft.X + apply.ActualWidth, 1);
         double bottom = footer.TranslatePoint(new Point(0, footer.ActualHeight), client).Y;
         Assert.Equal(client.ActualHeight, bottom, 1);
+        Assert.Equal(78, footer.ActualHeight, 0.5);
+        Assert.Equal(new Thickness(26, 14, 26, 0), Named<FrameworkElement>(window, "FooterContent").Margin);
         // The longest line fits without wrapping or clipping.
         CheckBox version = Named<CheckBox>(window, "CheckShowVersionInTitle");
         version.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -109,7 +102,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Closing_without_Apply_puts_the_settings_back() {
+    public void Closing_keeps_the_settings_as_changed() {
       WithSettings((window, w) => {
         bool solid = w.Appearance.SolidIcons;
         bool single = w.Appearance.SingleClickToOpen;
@@ -117,8 +110,8 @@ namespace MDSHO.Tests {
         w.Appearance.SingleClickToOpen = !single;
         window.Close();
         WpfAppHost.Pump();
-        Assert.Equal(solid, w.Appearance.SolidIcons);
-        Assert.Equal(single, w.Appearance.SingleClickToOpen);
+        Assert.Equal(!solid, w.Appearance.SolidIcons);
+        Assert.Equal(!single, w.Appearance.SingleClickToOpen);
       });
     }
   }

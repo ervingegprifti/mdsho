@@ -247,9 +247,9 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Settings_esc_closes_and_enter_is_apply() {
+    public void Settings_esc_closes_and_has_no_Apply() {
       WithSettings(window => {
-        Assert.True(Named<Button>(window, "ButtonApply").IsDefault);
+        Assert.Null(window.FindName("ButtonApply"));
         PressKey(window, Focused(window), Key.Escape);
         Assert.False(IsOpen(window));
       });

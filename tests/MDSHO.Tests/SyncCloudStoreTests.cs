@@ -169,7 +169,9 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void OneDrive_tells_the_account() {
-      Assert.Equal("Ann", new OneDriveStore(Http(new FakeOneDrive().Http())).Account());
+      // The email, so the user can check every PC uses the same account; the sign-in name when there is no mail.
+      Assert.Equal("ann@example.com", new OneDriveStore(Http(new FakeOneDrive().Http())).Account());
+      Assert.Equal("ann@outlook.com", new OneDriveStore(Http(new FakeOneDrive { Mail = null }.Http())).Account());
     }
 
     // ---- The shared HTTP layer ----

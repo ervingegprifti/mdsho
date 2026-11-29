@@ -76,8 +76,8 @@ namespace MDSHO.Tests {
       Assert.Equal(folder, SyncSettings.Folder);
       Assert.True(MySeq > 0);
       Assert.Equal(SyncState.UpToDate, sync.State);
-      // Settings says once that a backup was made and Import data restores it.
-      Assert.Contains("Import data", sync.TakeBackupNotice());
+      // Settings says once that a backup was made and Restore on the Backups page puts it back.
+      Assert.Contains("Restore... on the Backups page puts it back", sync.TakeBackupNotice());
       Assert.Null(sync.TakeBackupNotice());
     }
 

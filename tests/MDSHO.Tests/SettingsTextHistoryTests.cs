@@ -69,21 +69,22 @@ namespace MDSHO.Tests {
     public void The_general_page_has_the_text_history_group_with_0_to_50_and_10_chosen() {
       using (Setup s = new Setup()) {
         WithGeneralPage((window, app) => {
-          StackPanel page = Named<StackPanel>(window, "PageGeneral");
-          Assert.Contains(page.Children.OfType<Label>(), l => (string)l.Content == "Text history");
+          Assert.Equal("Earlier texts to keep", Named<TextBlock>(window, "TextTextHistoryLabel").Text);
           ComboBox combo = Named<ComboBox>(window, "ComboTextHistoryKeep");
           Assert.Equal(Enumerable.Range(0, 51), combo.Items.Cast<int>());
           Assert.Equal(10, combo.SelectedItem);
           Assert.True(combo.IsVisible);
           Assert.Equal("Earlier texts to keep", System.Windows.Automation.AutomationProperties.GetName(combo));
-          Assert.Equal("earlier texts to keep", Named<TextBlock>(window, "TextTextHistoryKeep").Text);
-          Assert.Equal("For notes, snippets and comments. 0 turns it off.", Named<TextBlock>(window, "TextTextHistoryHint").Text);
+          // The label is above the list, the description in its (i), the list as wide as the Backups list.
+          Assert.True(combo.TranslatePoint(new Point(0, 0), window).Y > Named<TextBlock>(window, "TextTextHistoryLabel").TranslatePoint(new Point(0, 0), window).Y);
+          Assert.Contains("0 turns it off", Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoTextHistory").ToolTip).Text);
+          Assert.Equal(96, combo.ActualWidth, 1);
         });
       }
     }
 
     [Fact]
-    public void Apply_saves_the_number_and_trims_the_history_at_once() {
+    public void Choosing_a_number_saves_it_and_trims_the_history_at_once() {
       using (Setup s = new Setup()) {
         TextHistorySetting.SetKeep(25);
         WithGeneralPage((window, app) => {
@@ -99,8 +100,6 @@ namespace MDSHO.Tests {
           ComboBox combo = Named<ComboBox>(window, "ComboTextHistoryKeep");
           Assert.Equal(25, combo.SelectedItem);
           combo.SelectedItem = 1;
-          Assert.Equal(25, TextHistorySetting.Keep);
-          Named<Button>(window, "ButtonApply").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
           WpfAppHost.Pump();
           Assert.Equal(1, TextHistorySetting.Keep);
           Assert.Equal(new[] { "3" }, note.History(HistoryFields.Text).Select(h => h.Text).ToArray());

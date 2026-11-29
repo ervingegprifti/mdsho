@@ -45,14 +45,29 @@
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0,0,0,10"/>
             </Style>
-            <!--A short hint, 4 px under its own control.-->
-            <Style x:Key="StyleSettingsHint" TargetType="{x:Type TextBlock}">
-                <Setter Property="FontSize" Value="12"/>
+            <!--The (i) after a label: its tooltip is the description, also on a grey (disabled) row.-->
+            <Style x:Key="StyleInfo" TargetType="{x:Type TextBlock}">
+                <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+                <Setter Property="Text" Value="&#xe92b;"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Margin" Value="6,0,0,0"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Foreground" Value="{DynamicResource Theme.TextSecondary}"/>
-                <Setter Property="Margin" Value="0,4,0,0"/>
-                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+                <Setter Property="ToolTipService.InitialShowDelay" Value="200"/>
+                <Setter Property="ToolTipService.ShowDuration" Value="60000"/>
             </Style>
-            <!--The buttons on the pages: filled like Apply, 26 px high.-->
+            <!--A label with its (i), 4 px above its control; 14 px under the control before it.-->
+            <Style x:Key="StyleFieldLabel" TargetType="{x:Type StackPanel}">
+                <Setter Property="Orientation" Value="Horizontal"/>
+                <Setter Property="Margin" Value="0,14,0,4"/>
+            </Style>
+            <!--The first label of a page, right under the page name.-->
+            <Style x:Key="StyleFirstLabel" TargetType="{x:Type StackPanel}" BasedOn="{StaticResource StyleFieldLabel}">
+                <Setter Property="Margin" Value="0,0,0,4"/>
+            </Style>
+            <!--The buttons on the pages: filled, 26 px high.-->
             <Style x:Key="StyleSettingsButton" TargetType="{x:Type Button}" BasedOn="{StaticResource StyleDarkButton}">
                 <Setter Property="Height" Value="26"/>
                 <Setter Property="Padding" Value="14,0"/>
@@ -163,51 +178,68 @@
                     </ListBox>
                 </Border>
 
-                <!--Only the chosen page shows; all pages share this cell. Its margin is the Apply button height (set in code);
-                    16 px between groups.-->
+                <!--Only the chosen page shows; all pages share this cell. 26 px around, 14 px between a control and the next label.
+                    Every change acts at once: there is no Apply. Descriptions are in the (i) tooltips; messages go in the footer.-->
                 <Grid x:Name="PanelBody" Grid.Column="1" Margin="26">
                     <StackPanel x:Name="PageAppearance" Style="{StaticResource StyleSettingsPage}" Tag="{Binding ElementName=PageItemAppearance}">
-                        <Label Content="Icons appearance" Style="{StaticResource StyleSettingsCategory}"/>
+                        <Label Content="Appearance" Style="{StaticResource StyleSettingsCategory}"/>
+                        <StackPanel Style="{StaticResource StyleFirstLabel}">
+                            <TextBlock x:Name="TextIconsLabel" Text="Icons" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                            <TextBlock x:Name="InfoIcons" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="For every panel, on this PC."/></TextBlock.ToolTip>
+                            </TextBlock>
+                        </StackPanel>
                         <StackPanel x:Name="PanelIconsAppearance" Orientation="Vertical" helpers:DialogKeys.RadioGroup="True">
                             <RadioButton Content="Solid icons" Margin="0,0,0,5"
                                          IsChecked="{Binding Path=Appearance.SolidIcons, Mode=TwoWay, Converter={StaticResource SolidIconsConverter}, ConverterParameter=SolidIcons}" />
                             <RadioButton Content="Outlined icons"
                                          IsChecked="{Binding Path=Appearance.SolidIcons, Mode=TwoWay, Converter={StaticResource SolidIconsConverter}, ConverterParameter=OutlinedIcons}" />
                         </StackPanel>
-
-                        <!--App-wide. Set in code; saved and applied on Apply.-->
-                        <Label Content="Window theme" Margin="0,16,0,10" Style="{StaticResource StyleSettingsCategory}"/>
+                        <StackPanel Style="{StaticResource StyleFieldLabel}">
+                            <TextBlock x:Name="TextWindowThemeLabel" Text="Window theme" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                            <TextBlock x:Name="InfoWindowTheme" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="For MDSHO's own windows and menus, on this PC. Panels and notes keep their own colours."/></TextBlock.ToolTip>
+                            </TextBlock>
+                        </StackPanel>
                         <StackPanel x:Name="PanelWindowTheme" Orientation="Vertical" helpers:DialogKeys.RadioGroup="True">
                             <RadioButton x:Name="RadioThemeSameAsWindows" Content="Same as Windows" Margin="0,0,0,5"/>
                             <RadioButton x:Name="RadioThemeLight" Content="Light" Margin="0,0,0,5"/>
                             <RadioButton x:Name="RadioThemeDark" Content="Dark"/>
-                            <TextBlock x:Name="TextWindowThemeHint" Style="{StaticResource StyleSettingsHint}"
-                                       Text="For MDSHO's own windows and menus, on this PC. Panels and notes keep their own colours."/>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="PageGeneral" Style="{StaticResource StyleSettingsPage}" Tag="{Binding ElementName=PageItemGeneral}">
-                        <Label Content="Other" Style="{StaticResource StyleSettingsCategory}"/>
-                        <StackPanel Orientation="Vertical">
-                            <CheckBox x:Name="CheckSingleClickToOpen" Content="Single click to open" IsChecked="{Binding Appearance.SingleClickToOpen}" />
-                            <CheckBox x:Name="CheckShowVersionInTitle" Content="Show version in title" Margin="0,6,0,0"
-                                      ToolTip="Shows the MDSHO version after this window's title, for example MDSHO v1.5.1"
-                                      IsChecked="{Binding Appearance.ShowVersionInTitle}" />
+                        <Label Content="General" Style="{StaticResource StyleSettingsCategory}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="CheckSingleClickToOpen" Content="Single click to open" VerticalAlignment="Center" IsChecked="{Binding Appearance.SingleClickToOpen}"/>
+                            <TextBlock x:Name="InfoSingleClickToOpen" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Opens a button with one click instead of two. For every panel, on this PC."/></TextBlock.ToolTip>
+                            </TextBlock>
                         </StackPanel>
-
-                        <!--App-wide (exports carry it). Set in code; saved on Apply, which trims every history at once.-->
-                        <Label Content="Text history" Margin="0,16,0,10" Style="{StaticResource StyleSettingsCategory}"/>
-                        <StackPanel x:Name="PanelTextHistoryKeep" Orientation="Horizontal">
-                            <ComboBox x:Name="ComboTextHistoryKeep" MinWidth="56" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Earlier texts to keep"/>
-                            <TextBlock x:Name="TextTextHistoryKeep" Text="earlier texts to keep" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <CheckBox x:Name="CheckShowVersionInTitle" Content="Show version in title" VerticalAlignment="Center" IsChecked="{Binding Appearance.ShowVersionInTitle}"/>
+                            <TextBlock x:Name="InfoShowVersionInTitle" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Shows the MDSHO version after each panel's title, for example MDSHO v2.2.0. For every panel, on this PC."/></TextBlock.ToolTip>
+                            </TextBlock>
                         </StackPanel>
-                        <TextBlock x:Name="TextTextHistoryHint" Style="{StaticResource StyleSettingsHint}" Text="For notes, snippets and comments. 0 turns it off."/>
+                        <StackPanel Style="{StaticResource StyleFieldLabel}">
+                            <TextBlock x:Name="TextTextHistoryLabel" Text="Earlier texts to keep" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                            <TextBlock x:Name="InfoTextHistory" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="For notes, snippets and comments: how many earlier texts Text history keeps. 0 turns it off."/></TextBlock.ToolTip>
+                            </TextBlock>
+                        </StackPanel>
+                        <ComboBox x:Name="ComboTextHistoryKeep" Width="96" Height="26" HorizontalAlignment="Left" VerticalContentAlignment="Center"
+                                  AutomationProperties.Name="Earlier texts to keep"/>
                     </StackPanel>
                     <StackPanel x:Name="PageKeyboard" Style="{StaticResource StyleSettingsPage}" Tag="{Binding ElementName=PageItemKeyboard}">
-                        <!--App-wide. DataContext is a ShortcutRecorder, set in code.-->
-                        <Label Content="Keyboard shortcut" Style="{StaticResource StyleSettingsCategory}"/>
+                        <!--App-wide. DataContext is a ShortcutRecorder, set in code. Its hints go in the footer.-->
+                        <Label Content="Keyboard" Style="{StaticResource StyleSettingsCategory}"/>
                         <StackPanel x:Name="PanelShortcut" Orientation="Vertical" d:DataContext="{d:DesignInstance Type=viewmodels:ShortcutRecorder}">
-                            <TextBlock x:Name="TextShortcutLabel" Text="Bring panels to front" Margin="0,0,0,4"/>
+                            <StackPanel Style="{StaticResource StyleFirstLabel}">
+                                <TextBlock x:Name="TextShortcutLabel" Text="Bring panels to front" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                                <TextBlock x:Name="InfoShortcut" Style="{StaticResource StyleInfo}">
+                                    <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Brings all panels to the front, on this PC. Press it again or Esc to send them back. Click the box, then press the new shortcut."/></TextBlock.ToolTip>
+                                </TextBlock>
+                            </StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -219,45 +251,41 @@
                                         Style="{StaticResource StyleShortcutBox}"
                                         AutomationProperties.Name="Bring panels to front shortcut"
                                         ToolTip="Click, then press the new shortcut"/>
-                                <Button x:Name="ButtonShortcutDefault" Grid.Column="1" Margin="6,0,0,0"
+                                <Button x:Name="ButtonShortcutDefault" Grid.Column="1" Margin="6,0,0,0" Width="96"
                                         Style="{StaticResource StyleSettingsButton}"
                                         ToolTip="Ctrl + Shift + Alt + M"
                                         Content="Default"/>
-                                <Button x:Name="ButtonShortcutOff" Grid.Column="2" Margin="6,0,0,0"
+                                <Button x:Name="ButtonShortcutOff" Grid.Column="2" Margin="6,0,0,0" Width="96"
                                         Style="{StaticResource StyleSettingsButton}"
                                         ToolTip="No shortcut"
                                         Content="Off"/>
                             </Grid>
-                            <TextBlock x:Name="TextShortcutHint" Text="{Binding Hint}" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12">
-                                <TextBlock.Style>
-                                    <Style TargetType="{x:Type TextBlock}">
-                                        <Setter Property="Foreground" Value="{DynamicResource Theme.TextSecondary}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HintIsError}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource Theme.HintErrorText}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="PageScreens" Style="{StaticResource StyleSettingsPage}" Tag="{Binding ElementName=PageItemScreens}">
-                        <!--App-wide. Set in code; saved on Apply.-->
-                        <Label Content="Screen setups" Style="{StaticResource StyleSettingsCategory}"/>
-                        <StackPanel Orientation="Vertical">
-                            <CheckBox x:Name="CheckRememberScreenSetups" Content="Remember places for each screen setup"/>
-                            <TextBlock x:Name="TextScreenSetupsHint" Style="{StaticResource StyleSettingsHint}"
-                                       Text="For all panels and notes, on this PC. When screens are connected or disconnected, they move to where they were last time with those screens."/>
+                        <Label Content="Screens" Style="{StaticResource StyleSettingsCategory}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="CheckRememberScreenSetups" Content="Remember places for each screen setup" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="InfoScreenSetups" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="For all panels and notes, on this PC. When screens are connected or disconnected, they move to where they were last time with those screens."/></TextBlock.ToolTip>
+                            </TextBlock>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel x:Name="PageBackups" Style="{StaticResource StyleSettingsPage}" Tag="{Binding ElementName=PageItemBackups}">
-                        <!--App-wide, on this PC. Set in code; on/off, folder and keep count saved on Apply. Back up now acts at once.-->
+                        <!--On this PC. Every change is saved at once; the buttons act at once. Errors go in the footer.-->
                         <Label Content="Backups" Style="{StaticResource StyleSettingsCategory}"/>
-                        <CheckBox x:Name="CheckBackupOn" Content="Back up my data every day"/>
-                        <TextBlock x:Name="TextBackupOnHint" Style="{StaticResource StyleSettingsHint}" Text="Only when something changed."/>
-
-                        <TextBlock x:Name="TextBackupFolderLabel" Text="Folder" Margin="0,16,0,4" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="CheckBackupOn" Content="Back up my data every day" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="InfoBackupOn" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Only on days when something changed."/></TextBlock.ToolTip>
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource StyleFieldLabel}">
+                            <TextBlock x:Name="TextBackupFolderLabel" Text="Folder" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                            <TextBlock x:Name="InfoBackupFolder" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Where the backups of this PC go. To keep them in the cloud too, tick Keep my backups here too on the Sync page."/></TextBlock.ToolTip>
+                            </TextBlock>
+                        </StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -275,53 +303,34 @@
                                     ToolTip="Open the folder in Explorer"
                                     Content="Open"/>
                         </Grid>
-                        <TextBlock x:Name="TextBackupFolderHint" Style="{StaticResource StyleSettingsHint}" Text="Pick a OneDrive or Google Drive folder to keep a copy in the cloud."/>
-
-                        <StackPanel x:Name="PanelBackupKeep" Orientation="Horizontal" Margin="0,16,0,0">
-                            <ComboBox x:Name="ComboBackupKeep" MinWidth="56" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Latest backups of this PC to keep"/>
-                            <TextBlock x:Name="TextBackupKeep" Text="latest backups of this PC to keep" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        <StackPanel Style="{StaticResource StyleFieldLabel}">
+                            <TextBlock x:Name="TextBackupKeepLabel" Text="Backups to keep" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                            <TextBlock x:Name="InfoBackupKeep" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="The latest backups of this PC to keep. Older ones are deleted."/></TextBlock.ToolTip>
+                            </TextBlock>
                         </StackPanel>
-
-                        <!--Last backup, the red line after a failure, the hint, then Back up now. The space for two lines of the red
-                            line is always kept (it ends in "..." and shows in full in its tooltip), so the window never grows.-->
-                        <Grid x:Name="BackupStatusSpace" Margin="0,16,0,0" Height="116">
-                            <StackPanel VerticalAlignment="Top">
-                                <TextBlock x:Name="TextLastBackup"/>
-                                <TextBlock x:Name="TextBackupError" Style="{StaticResource StyleSettingsHint}" Visibility="Collapsed"
-                                           TextTrimming="CharacterEllipsis" MaxHeight="32"
-                                           Foreground="{DynamicResource Theme.HintErrorText}"/>
-                                <TextBlock x:Name="TextBackupRestoreHint" Style="{StaticResource StyleSettingsHint}" Text="Restore one with Import data."/>
-                                <Button x:Name="ButtonBackUpNow" Margin="0,16,0,0" HorizontalAlignment="Left"
-                                        Style="{StaticResource StyleSettingsButton}" Content="Back up now"/>
-                            </StackPanel>
-                        </Grid>
+                        <ComboBox x:Name="ComboBackupKeep" Width="96" Height="26" HorizontalAlignment="Left" VerticalContentAlignment="Center"
+                                  AutomationProperties.Name="Backups to keep"/>
+                        <StackPanel Style="{StaticResource StyleFieldLabel}">
+                            <TextBlock x:Name="TextYourDataLabel" Text="Your data" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                            <TextBlock x:Name="InfoYourData" Style="{StaticResource StyleInfo}">
+                                <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Back up now makes a backup at once. Restore puts a backup back (this PC's, the sync place's, or any zip). Export saves your data to a file you choose."/></TextBlock.ToolTip>
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="ButtonBackUpNow" Width="96" Style="{StaticResource StyleSettingsButton}" Content="Back up now"/>
+                            <Button x:Name="ButtonRestore" Width="96" Margin="6,0,0,0" Style="{StaticResource StyleSettingsButton}" Content="Restore..."/>
+                            <Button x:Name="ButtonExport" Width="96" Margin="6,0,0,0" Style="{StaticResource StyleSettingsButton}" Content="Export..."/>
+                        </StackPanel>
+                        <TextBlock x:Name="TextLastBackup" Margin="0,10,0,0"/>
                     </StackPanel>
                     <StackPanel x:Name="PageSync" Style="{StaticResource StyleSettingsPage}" Tag="{Binding ElementName=PageItemSync}">
-                        <!--This PC's own settings. Set in code; on/off, folder and name saved on Apply. Sync now acts at once.
-                            Each label has an (i) whose tooltip is the description. Everything under the check box is grey while it is off.-->
-                        <StackPanel.Resources>
-                            <Style x:Key="StyleSyncInfo" TargetType="{x:Type TextBlock}">
-                                <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
-                                <Setter Property="Text" Value="&#xe92b;"/>
-                                <Setter Property="FontSize" Value="13"/>
-                                <Setter Property="Margin" Value="6,0,0,0"/>
-                                <Setter Property="VerticalAlignment" Value="Center"/>
-                                <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextSecondary}"/>
-                                <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
-                                <Setter Property="ToolTipService.InitialShowDelay" Value="200"/>
-                                <Setter Property="ToolTipService.ShowDuration" Value="60000"/>
-                            </Style>
-                            <Style x:Key="StyleSyncLabel" TargetType="{x:Type StackPanel}">
-                                <Setter Property="Orientation" Value="Horizontal"/>
-                                <Setter Property="Margin" Value="0,14,0,4"/>
-                            </Style>
-                        </StackPanel.Resources>
+                        <!--This PC's own settings. Every change acts at once: ticking the box starts sync as soon as the place is
+                            ready (connected, or a folder picked). Everything under the box is grey while it is clear.-->
                         <Label Content="Sync" Style="{StaticResource StyleSettingsCategory}"/>
                         <StackPanel Orientation="Horizontal">
                             <CheckBox x:Name="CheckSyncOn" Content="Keep this PC in sync with my other PCs" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="InfoSyncOn" Style="{StaticResource StyleSyncInfo}">
+                            <TextBlock x:Name="InfoSyncOn" Style="{StaticResource StyleInfo}">
                                 <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Panels, groups, buttons, notes, comments and snippets, with their text and colours. Window places and this PC's settings stay here."/></TextBlock.ToolTip>
                             </TextBlock>
                         </StackPanel>
@@ -336,11 +345,17 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <!--Sync through: the list, then the account box with Connect and Disconnect (OneDrive, Google Drive) or the
-                                folder box with ... and Open (Folder), all on one line (2.1.0).-->
-                            <StackPanel Style="{StaticResource StyleSyncLabel}">
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <CheckBox x:Name="CheckSyncBackups" Content="Keep my backups here too" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="InfoSyncBackups" Style="{StaticResource StyleInfo}">
+                                    <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Each backup of this PC also goes to the sync place, so any PC can restore it."/></TextBlock.ToolTip>
+                                </TextBlock>
+                            </StackPanel>
+                            <!--Sync through: the list, then the account box with Connect or Disconnect (OneDrive, Google Drive) or the
+                                folder box with ... and Open (Folder), all on one line.-->
+                            <StackPanel Style="{StaticResource StyleFieldLabel}">
                                 <TextBlock x:Name="TextSyncKindLabel" Text="Sync through" Foreground="{DynamicResource Theme.TextSecondary}"/>
-                                <TextBlock x:Name="InfoSyncKind" Style="{StaticResource StyleSyncInfo}">
+                                <TextBlock x:Name="InfoSyncKind" Style="{StaticResource StyleInfo}">
                                     <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Where your PCs meet. Choose the same on every PC: the same OneDrive or Google account, or the same folder (for example in Dropbox or on a network drive)."/></TextBlock.ToolTip>
                                 </TextBlock>
                             </StackPanel>
@@ -375,29 +390,27 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="TextSyncAccount" Grid.Column="0" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,0" Height="26"
                                              AutomationProperties.Name="Sync account"/>
-                                    <Button x:Name="ButtonSyncConnect" Grid.Column="1" Margin="6,0,0,0" Style="{StaticResource StyleSettingsButton}"
-                                            ToolTip="Sign in in your browser" Content="Connect..."/>
-                                    <Button x:Name="ButtonSyncDisconnect" Grid.Column="2" Margin="6,0,0,0" Style="{StaticResource StyleSettingsButton}"
-                                            ToolTip="Sign this PC out and forget the sign-in" Content="Disconnect"/>
+                                    <!--Connect... when not connected, Disconnect when connected.-->
+                                    <Button x:Name="ButtonSyncConnect" Grid.Column="1" Margin="6,0,0,0" Width="96" Style="{StaticResource StyleSettingsButton}"
+                                            Content="Connect..."/>
                                 </Grid>
                             </Grid>
 
-                            <StackPanel Style="{StaticResource StyleSyncLabel}">
+                            <StackPanel Style="{StaticResource StyleFieldLabel}">
                                 <TextBlock x:Name="TextDeviceNameLabel" Text="This PC's name" Foreground="{DynamicResource Theme.TextSecondary}"/>
-                                <TextBlock x:Name="InfoDeviceName" Style="{StaticResource StyleSyncInfo}">
-                                    <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Shown on your other PCs and in Text history."/></TextBlock.ToolTip>
+                                <TextBlock x:Name="InfoDeviceName" Style="{StaticResource StyleInfo}">
+                                    <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="Shown on your other PCs and in Text history. Saved when you leave the box or press Enter."/></TextBlock.ToolTip>
                                 </TextBlock>
                             </StackPanel>
-                            <TextBox x:Name="TextDeviceName" Width="230" HorizontalAlignment="Left" VerticalContentAlignment="Center" Padding="4,0" Height="26"
+                            <TextBox x:Name="TextDeviceName" Width="120" HorizontalAlignment="Left" VerticalContentAlignment="Center" Padding="4,0" Height="26"
                                      MaxLength="60" AutomationProperties.Name="This PC's name"/>
 
-                            <StackPanel Style="{StaticResource StyleSyncLabel}">
+                            <StackPanel Style="{StaticResource StyleFieldLabel}">
                                 <TextBlock x:Name="TextSyncPeersLabel" Text="Other PCs in this sync" Foreground="{DynamicResource Theme.TextSecondary}"/>
-                                <TextBlock x:Name="InfoSyncPeers" Style="{StaticResource StyleSyncInfo}">
+                                <TextBlock x:Name="InfoSyncPeers" Style="{StaticResource StyleInfo}">
                                     <TextBlock.ToolTip><TextBlock MaxWidth="300" TextWrapping="Wrap" Text="The PCs that synced through the same place, when they last synced and their MDSHO version."/></TextBlock.ToolTip>
                                 </TextBlock>
                             </StackPanel>
@@ -432,37 +445,28 @@
                                 </StackPanel>
                             </Border>
 
-                            <!--Last: Sync now with the status right after it, then a space of its own for the long messages (a red error,
-                                the bar and files of a big round, or the backup notice once after joining), kept even when empty.-->
+                            <!--Last: Sync now with the short status right after it. Long messages go in the footer.-->
                             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                 <Button x:Name="ButtonSyncNow" Style="{StaticResource StyleSettingsButton}" Content="Sync now"/>
                                 <TextBlock x:Name="TextSyncStatus" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Grid x:Name="PanelSyncMessage" Margin="0,10,0,0" MinHeight="32">
-                                <TextBlock x:Name="TextSyncError" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{DynamicResource Theme.HintErrorText}"/>
-                                <TextBlock x:Name="TextSyncStatusHint" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{DynamicResource Theme.HintErrorText}"/>
-                                <StackPanel x:Name="PanelSyncProgress" Visibility="Collapsed">
-                                    <ProgressBar x:Name="ProgressSync" Height="6" Minimum="0" Maximum="100" AutomationProperties.Name="Sync progress"/>
-                                    <TextBlock x:Name="TextSyncProgress" Margin="0,4,0,0" Foreground="{DynamicResource Theme.TextSecondary}"/>
-                                </StackPanel>
-                                <TextBlock x:Name="TextSyncBackupNotice" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{DynamicResource Theme.TextSecondary}"/>
-                            </Grid>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
             </Grid>
 
-            <!--Like the other windows: every outer margin of the page and of the Apply bar equals the Apply button height (set in
-                code from the real button).-->
-            <Border x:Name="Footer" Grid.Row="1" Background="{DynamicResource Theme.BarBackground}">
-                <Grid x:Name="FooterContent" Margin="26">
-                    <Button x:Name="ButtonApply" HorizontalAlignment="Right" IsDefault="True"
-                        Style="{StaticResource StyleDarkButton}"
-                        Padding="22,5"
-                        Content="Apply"/>
+            <!--The footer keeps its height on every page: the long message of the page shown (red for a problem), top left,
+                and the bar of a big sync on the Sync page. There is no Apply: every change acts at once.-->
+            <Border x:Name="Footer" Grid.Row="1" Background="{DynamicResource Theme.BarBackground}" Height="78">
+                <Grid x:Name="FooterContent" Margin="26,14,26,0">
+                    <TextBlock x:Name="TextFooterMessage" TextWrapping="Wrap" VerticalAlignment="Top" MaxHeight="48" TextTrimming="CharacterEllipsis"
+                               Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                    <StackPanel x:Name="PanelSyncProgress" VerticalAlignment="Top" Visibility="Collapsed">
+                        <ProgressBar x:Name="ProgressSync" Height="6" Minimum="0" Maximum="100" AutomationProperties.Name="Sync progress"/>
+                        <TextBlock x:Name="TextSyncProgress" Margin="0,4,0,0" Foreground="{DynamicResource Theme.TextSecondary}"/>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>
     </Grid>
-
 </Window>
