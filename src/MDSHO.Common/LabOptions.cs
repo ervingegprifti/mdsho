@@ -7,8 +7,8 @@ namespace MDSHO.Common {
   /// <summary>
   /// The sync lab, for developers: <c>--profile &lt;name&gt;</c> runs a copy of MDSHO with its own data folder
   /// (<c>%LOCALAPPDATA%\MDSHO-lab\&lt;name&gt;</c>), single-instance mutex, device name and title, so several copies can
-  /// sync with each other on one PC without touching the real data. <c>--sync-every &lt;seconds&gt;</c> shortens the sync
-  /// intervals and <c>--sync-folder &lt;path&gt;</c> turns sync on to that folder at start; both only with a profile. The
+  /// sync with each other on one PC without touching the real data. <c>--sync-every &lt;seconds&gt;</c> sets the wait
+  /// after a change before a sync round, and <c>--sync-folder &lt;path&gt;</c> turns sync on to that folder at start; both only with a profile. The
   /// MSIX package ignores every lab option (see tools/sync-lab.ps1 and docs/building.md).
   /// </summary>
   public sealed class LabOptions {
@@ -31,7 +31,7 @@ namespace MDSHO.Common {
 
     /// <summary>The profile name, or null for a normal run.</summary>
     public string Profile { get; }
-    /// <summary>The shorter sync check and read interval, or null.</summary>
+    /// <summary>The wait after a change before a sync round, or null.</summary>
     public TimeSpan? SyncEvery { get; }
     /// <summary>The sync folder to turn sync on to at start, or null.</summary>
     public string SyncFolder { get; }

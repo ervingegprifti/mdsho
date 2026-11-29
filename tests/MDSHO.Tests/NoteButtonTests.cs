@@ -95,7 +95,7 @@ namespace MDSHO.Tests {
           Assert.Equal(Visibility.Visible, wrap.Visibility);
           Assert.Equal(note.OwningWindow.Appearance.Icons.WrapText, wrap.Content);
           FrameworkElement bar = Named<FrameworkElement>(window, "TitleBar");
-          // Note colours moved to the More options menu.
+          // Note colours moved to the More options menu (Change colours...).
           Assert.Null(window.FindName("ButtonColors"));
           Rect rFont = BoundsIn(Named<Button>(window, "ButtonFont"), bar), rWrap = BoundsIn(wrap, bar), rPin = BoundsIn(Named<Button>(window, "ButtonPin"), bar);
           Assert.Equal(rFont.Right, rWrap.Left, 1);
@@ -212,7 +212,7 @@ namespace MDSHO.Tests {
           List<string> items = VisibleMenuItems(button);
           Assert.Contains("Rename", items);
           Assert.DoesNotContain("Set name the same as target", items);
-          Assert.DoesNotContain("Copy target to memory", items);
+          Assert.DoesNotContain("Copy target", items);
         });
       });
     }
@@ -1155,7 +1155,7 @@ namespace MDSHO.Tests {
           Assert.Equal(nameof(ShortcutViewModel.ShowComment), BindingOperations.GetBinding(comment, UIElement.VisibilityProperty).Path.Path);
           // The note's text is copied from its Note window.
           Assert.DoesNotContain(items, m => (m.Header as string) == "Copy note text");
-          Assert.Equal(new[] { "Mark", "-", "Rename", "-", "Edit note...", "-", "Cut", "Copy", "Paste", "-", "Delete" }, VisibleMenuItems(button));
+          Assert.Equal(new[] { "Edit note...", "-", "Rename", "-", "Mark", "?", "-", "Cut", "Copy", "Paste", "-", "Delete" }, VisibleMenuItems(button));
         });
       });
     }

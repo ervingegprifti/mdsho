@@ -29,8 +29,8 @@ backups, text history) stay on that PC.
 
 ## Turn it on
 
-1. Open a panel's **Settings** and choose **Sync**.
-2. Tick **Keep this PC in sync with my other PCs**. Until then, the rest of the page is grey.
+1. Open a panel's **Settings** and choose **Sync**. The page is called **Sync shortcuts between PCs**.
+2. Tick **Keep this PC's shortcuts in sync with my other PCs**. Until then, the rest of the page is grey.
 3. Under **Sync through**, choose **OneDrive** (the first choice), **Google Drive** or **Folder**.
    - OneDrive or Google Drive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
      close the tab. Settings shows **Connected:** and the account's email. Use the same account on each PC.
@@ -51,9 +51,14 @@ same panel on two PCs, it shows twice. Delete the double once; the delete syncs.
 
 ## When it syncs
 
+Sync runs when something changes; while nothing changes, it does nothing.
+
 - When MDSHO starts.
-- About 10 seconds after you change something.
-- Every minute, to pick up your other PCs' changes.
+- About 2 seconds after you change something. More changes in those seconds wait for the last one.
+- With **Folder**: when another PC writes to the sync folder.
+- With **Google Drive** or **OneDrive**, which can't tell MDSHO about changes: MDSHO checks for news from your other
+  PCs when it starts, when the PC wakes from sleep, when you unlock Windows and when you bring the panels to front. The
+  check is small: when nothing is new, nothing is downloaded.
 - When MDSHO closes. If the folder doesn't answer within about 5 seconds (a cloud drive offline, a network drive
   asleep), MDSHO closes anyway and your changes go the next time it starts.
 - When you click **Sync now**.
@@ -77,17 +82,18 @@ deleted a panel while another PC added a button to it, the panel comes back.
 
 The status sits right after **Sync now**:
 
-- **Synced today at 18:41.** All is well.
+- **Shortcuts synced today at 18:41.** All is well.
 - **Syncing...** with moving dots, for a normal sync of a few changes.
-- **Syncing 42%, about 1 minute left.** for a big sync (the first one of a PC, or many changes), with a bar and
-  "84 of 200 files" under it.
-- **Can't sync, last synced today at 18:40.** Something is wrong; the red text under it says what:
+- **Syncing 42%, about 1 minute left.** for a big sync (the first one of a PC, or many changes). A thin bar shows
+  under **Sync now**, with "84 of 200 files" under it, until the sync is done.
+- **Can't sync. Shortcuts last synced today at 18:40.** Something is wrong; the red text at the bottom of the window says what:
   - The sync folder can't be reached: the drive isn't there, for example Google Drive for desktop isn't running.
   - Google Drive (or OneDrive) can't be reached: no connection, or this PC was signed out. Click **Connect...** again.
   - The sync folder is used by another kind of sync: choose the same **Sync through** on every PC.
 
-  Your changes are kept and sync later; MDSHO tries again every minute.
-- **Synced today at 18:41, but not with Work PC.** Work PC has a newer MDSHO: update this PC to sync with it.
+  Your changes are kept and sync later; MDSHO tries again after half a minute, then less and less often (at least
+  every 15 minutes) until it works.
+- **Shortcuts synced today at 18:41, but not with Work PC.** Work PC has a newer MDSHO: update this PC to sync with it.
 
 The table above it lists your other PCs, when they last synced and their MDSHO version.
 
@@ -95,15 +101,15 @@ The table above it lists your other PCs, when they last synced and their MDSHO v
 
 You don't need Settings open to see sync. Each panel's title bar shows a small dot just after the title:
 
-- **Blue, beating like a heart**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
-  blink every minute. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 files, about 1 minute
+- **Blue, fading away and back**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
+  blink for small syncs. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 files, about 1 minute
   left."
 - **Orange**: something is wrong. Point at it to see what; click it to open **Settings > Sync**.
 - **No dot**: sync is off, or all is well.
 
 ## Turn it off
 
-Clear **Keep this PC in sync with my other PCs**. This PC keeps everything as it is and stops
+Clear **Keep this PC's shortcuts in sync with my other PCs**. This PC keeps everything as it is and stops
 syncing. The folder is not touched.
 
 ## What Google and Microsoft can see

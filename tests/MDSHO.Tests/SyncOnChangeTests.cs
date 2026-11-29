@@ -1,0 +1,364 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using MDSHO.Core;
+using MDSHO.Data;
+using MDSHO.ViewModels;
+using Xunit;
+
+namespace MDSHO.Tests {
+
+  /// <summary>
+  /// 2.3.0: sync runs when something changes, not on timed loops. A saved change syncs about 2 seconds later; a change
+  /// in the sync folder from another PC too; Google Drive and OneDrive are checked (cheaply) at start, on wake, on unlock
+  /// and on Bring panels to front. Nothing runs while nothing changed; a problem retries with a growing wait.
+  /// </summary>
+  public class SyncOnChangeTests : IDisposable {
+    private readonly TempDb db = new TempDb();
+    private readonly FakeClock clock = new FakeClock();
+    private readonly ScreenSetupTests.FakeTimer timer = new ScreenSetupTests.FakeTimer();
+    private readonly string folder;
+    private readonly FakeWatcher watcher = new FakeWatcher();
+    private int rounds;
+    private SyncService service;
+
+    public SyncOnChangeTests() {
+      folder = Path.Combine(db.Folder, "Sync");
+      Directory.CreateDirectory(folder);
+      DeviceIdentity.Name = "Home PC";
+    }
+
+    public void Dispose() {
+      service?.Stop();
+      db.Dispose();
+    }
+
+    // A service that counts the rounds the engine runs.
+    private SyncService Service(Func<SyncOptions, SyncResult> run = null) {
+      service = new SyncService(clock, "2.3.0", timer, action => action(), null, () => new HashSet<long>(), result => { }, null,
+        options => { rounds++; return (run ?? SyncEngine.Run)(options); }) { FolderWatcher = watcher };
+      return service;
+    }
+
+    [Fact]
+    public void A_save_opens_no_connection_of_its_own() {
+      // A running service hears every save; it must not read the database then (a scope's save would open a second
+      // connection, and the caller may still be in its transaction).
+      Service().Start();
+      long id = DataStore.Windows.GetAll()[0].ID;
+      long before = ConnectionFactory.OpenCount;
+      using (ITransactionScope tx = DataStore.BeginTransaction()) {
+        DataStore.Windows.UpdateTitle(id, "Inside");
+        tx.Commit();
+      }
+      DataStore.Windows.UpdateTitle(id, "Outside");
+      // One for the scope, one for the save outside it: none for the service.
+      Assert.Equal(2, ConnectionFactory.OpenCount - before);
+    }
+
+    [Fact]
+    public void Clearing_the_save_listeners_leaves_none() {
+      // TempDb clears them when a test ends, so a service a test left running hears nothing in the next test.
+      int heard = 0;
+      DataChanges.Saved += () => heard++;
+      DataChanges.ClearListeners();
+      Change("After");
+      Assert.Equal(0, heard);
+    }
+
+    private static void Change(string title = "Changed") {
+      DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, title);
+    }
+
+    // The user saving while a round runs (a thread of its own: Task.Wait could run it on the round's thread).
+    private static void OnAnotherThread(Action action) {
+      System.Threading.Thread thread = new System.Threading.Thread(() => action());
+      thread.Start();
+      thread.Join();
+    }
+
+    internal sealed class FakeWatcher : ISyncFolderWatcher {
+      public string Folder;
+      public Action<string> Changed;
+      public int Stops;
+      public void Watch(string folder, Action<string> changed) { Folder = folder; Changed = changed; }
+      public void Stop() { Folder = null; Changed = null; Stops++; }
+    }
+
+    // ---- Changes on this PC ----
+
+    [Fact]
+    public void A_save_raises_data_changed_once_and_a_transaction_only_when_it_commits() {
+      int saved = 0;
+      Action count = () => saved++;
+      DataChanges.Saved += count;
+      try {
+        Change("One");
+        Assert.Equal(1, saved);
+        using (ITransactionScope tx = DataStore.BeginTransaction()) {
+          Change("Two");
+          Change("Three");
+          Assert.Equal(1, saved);
+          tx.Commit();
+        }
+        Assert.Equal(2, saved);
+        using (DataStore.BeginTransaction()) {
+          Change("Rolled back");
+        }
+        Assert.Equal(2, saved);
+      } finally {
+        DataChanges.Saved -= count;
+      }
+    }
+
+    [Fact]
+    public void Nothing_runs_while_nothing_changed() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      Assert.Equal(1, rounds);
+      // No loop waits for the next check.
+      Assert.False(timer.Running);
+      clock.Now = clock.Now.AddHours(1);
+      timer.Fire();
+      Assert.Equal(1, rounds);
+    }
+
+    [Fact]
+    public void A_saved_change_syncs_about_two_seconds_later() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      long seq = SyncFolder.ReadIndex(Path.Combine(folder, DeviceIdentity.Id)).Index.Seq;
+      Change();
+      Assert.True(timer.Running);
+      Assert.Equal(SyncService.ChangeWait, timer.Delay);
+      Assert.Equal(TimeSpan.FromSeconds(2), SyncService.ChangeWait);
+      Assert.Equal(1, rounds);
+      timer.Fire();
+      Assert.Equal(2, rounds);
+      Assert.Equal(seq + 1, SyncFolder.ReadIndex(Path.Combine(folder, DeviceIdentity.Id)).Index.Seq);
+    }
+
+    [Fact]
+    public void More_changes_in_the_wait_push_the_round_back_and_make_one_round() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      int starts = timer.Starts;
+      Change("A");
+      Change("B");
+      Change("C");
+      Assert.Equal(starts + 3, timer.Starts);
+      timer.Fire();
+      Assert.Equal(2, rounds);
+      Assert.False(timer.Running);
+    }
+
+    [Fact]
+    public void A_save_that_changes_nothing_synced_runs_no_round() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      // A setting this PC keeps for itself is saved: the wait ends with no round.
+      DataStore.AppSettings.Set("SomeLocalThing", "x");
+      timer.Fire();
+      Assert.Equal(1, rounds);
+    }
+
+    [Fact]
+    public void A_change_in_the_wait_while_a_round_runs_makes_one_more_round_after_it() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service(options => {
+        SyncResult result = SyncEngine.Run(options);
+        if (rounds == 2) {
+          // While the second round runs, the user saves a change (on another thread) and its wait ends.
+          OnAnotherThread(() => Change("During the round"));
+          timer.Fire();
+          Assert.Equal(2, rounds);
+        }
+        return result;
+      });
+      sync.Start();
+      Change();
+      timer.Fire();
+      Assert.Equal(3, rounds);
+    }
+
+    [Fact]
+    public void A_change_saved_during_a_round_is_synced_when_its_wait_ends_after_it() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service(options => {
+        SyncResult result = SyncEngine.Run(options);
+        if (rounds == 1) {
+          OnAnotherThread(() => Change("During the round"));
+        }
+        return result;
+      });
+      sync.Start();
+      Assert.Equal(1, rounds);
+      Assert.True(timer.Running);
+      timer.Fire();
+      Assert.Equal(2, rounds);
+    }
+
+    [Fact]
+    public void The_saves_of_a_round_itself_start_nothing() {
+      // A round that brings a change from another PC saves it here: that is no reason for another round.
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service(options => {
+        SyncResult result = SyncEngine.Run(options);
+        Change("Brought by the round");
+        return result;
+      });
+      sync.Start();
+      Assert.False(timer.Running);
+    }
+
+    [Fact]
+    public void Saves_while_sync_is_off_or_stopped_run_nothing() {
+      SyncService sync = Service();
+      sync.Start();
+      Change("Off");
+      Assert.False(timer.Running);
+      SyncSettings.Save(true, folder);
+      sync.Stop();
+      Change("Stopped");
+      Assert.False(timer.Running);
+      Assert.Equal(0, rounds);
+    }
+
+    // ---- Changes from other PCs through a folder ----
+
+    [Fact]
+    public void A_folder_sync_watches_the_folder_and_follows_turning_on_and_off() {
+      SyncService sync = Service();
+      sync.Start();
+      Assert.Null(watcher.Folder);
+      Assert.True(sync.TurnOn(folder).Ok);
+      Assert.Equal(folder, watcher.Folder);
+      sync.TurnOff();
+      Assert.Null(watcher.Folder);
+      Assert.True(sync.TurnOn(folder).Ok);
+      sync.Stop();
+      Assert.Null(watcher.Folder);
+    }
+
+    [Fact]
+    public void A_change_from_another_PC_in_the_folder_syncs_after_the_short_wait() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      Assert.Equal(folder, watcher.Folder);
+      watcher.Changed(Path.Combine(folder, "other-pc", "index.json"));
+      Assert.True(timer.Running);
+      Assert.Equal(SyncService.ChangeWait, timer.Delay);
+      timer.Fire();
+      // Nothing changed here, but the other PC did: a round.
+      Assert.Equal(2, rounds);
+    }
+
+    [Fact]
+    public void The_files_this_PC_writes_in_the_folder_start_nothing() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      watcher.Changed(Path.Combine(folder, DeviceIdentity.Id, "index.json"));
+      watcher.Changed(Path.Combine(folder, DeviceIdentity.Id, "items", "x.json"));
+      watcher.Changed(Path.Combine(folder, SyncMarker.FileName));
+      watcher.Changed(Path.Combine(folder, "other-pc", BackupService.SyncPlaceFolder, "backup.zip"));
+      Assert.False(timer.Running);
+      Assert.Equal(1, rounds);
+    }
+
+    [Fact]
+    public void A_cloud_sync_does_not_watch_a_folder() {
+      SyncSettings.Kind = SyncKinds.OneDrive;
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.StoreFor = (kind, f) => null;
+      sync.Start();
+      Assert.Null(watcher.Folder);
+    }
+
+    // ---- Changes from other PCs through Google Drive or OneDrive ----
+
+    [Fact]
+    public void The_check_runs_a_round_only_when_the_other_PCs_changed() {
+      SyncSettings.Save(true, folder);
+      string stamp = "A";
+      int checks = 0;
+      SyncService sync = Service();
+      sync.OthersStampOf = store => { checks++; return stamp; };
+      sync.Start();
+      Assert.Equal(1, rounds);
+      // Nothing new in the sync place: no round.
+      sync.CheckForChanges();
+      Assert.Equal(1, rounds);
+      Assert.True(checks >= 2);
+      // Another PC wrote: a round.
+      stamp = "B";
+      sync.CheckForChanges();
+      Assert.Equal(2, rounds);
+      sync.CheckForChanges();
+      Assert.Equal(2, rounds);
+    }
+
+    [Fact]
+    public void The_check_does_nothing_while_sync_is_off_and_a_failed_check_is_quiet() {
+      SyncService sync = Service();
+      int checks = 0;
+      sync.OthersStampOf = store => { checks++; throw new IOException("offline"); };
+      sync.Start();
+      sync.CheckForChanges();
+      Assert.Equal(0, checks);
+      SyncSettings.Save(true, folder);
+      sync.SyncNow();
+      int before = rounds;
+      sync.CheckForChanges();
+      Assert.Equal(before, rounds);
+      Assert.Equal(SyncState.UpToDate, sync.State);
+    }
+
+    [Fact]
+    public void The_others_stamp_changes_when_another_PC_writes_not_when_this_PC_does() {
+      FolderSyncStore store = new FolderSyncStore(folder);
+      store.ReplaceIndex("me", new byte[] { 1 });
+      store.ReplaceIndex("other", new byte[] { 1 });
+      string first = SyncEngine.OthersStamp(store, "me");
+      store.ReplaceIndex("me", new byte[] { 2, 2 });
+      Assert.Equal(first, SyncEngine.OthersStamp(store, "me"));
+      store.ReplaceIndex("other", new byte[] { 3, 3, 3 });
+      Assert.NotEqual(first, SyncEngine.OthersStamp(store, "me"));
+      string second = SyncEngine.OthersStamp(store, "me");
+      // A new PC counts too.
+      store.ReplaceIndex("third", new byte[] { 1 });
+      Assert.NotEqual(second, SyncEngine.OthersStamp(store, "me"));
+    }
+
+    // ---- Problems ----
+
+    [Fact]
+    public void A_problem_retries_with_a_growing_wait_and_stops_once_it_works() {
+      string gone = Path.Combine(db.Folder, "gone");
+      SyncSettings.Save(true, gone);
+      SyncService sync = Service();
+      sync.Start();
+      Assert.Equal(SyncState.Unreachable, sync.State);
+      Assert.True(timer.Running);
+      Assert.Equal(SyncService.FirstRetry, timer.Delay);
+      timer.Fire();
+      Assert.Equal(2, rounds);
+      Assert.Equal(SyncService.FirstRetry * 2, timer.Delay);
+      for (int i = 0; i < 10; i++) {
+        timer.Fire();
+      }
+      Assert.Equal(SyncService.LongestRetry, timer.Delay);
+      // The folder is back: the next retry works and no timer is left.
+      Directory.CreateDirectory(gone);
+      timer.Fire();
+      Assert.Equal(SyncState.UpToDate, sync.State);
+      Assert.False(timer.Running);
+    }
+  }
+}

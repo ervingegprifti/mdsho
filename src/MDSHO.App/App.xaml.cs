@@ -287,6 +287,10 @@ namespace MDSHO
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }
+      // The user looks at the panels: anything new from the other PCs?
+      if (AppServices.Current.PanelsToFront?.IsInFront == true) {
+        CheckSyncForChanges();
+      }
     }
 
     /// <summary>
@@ -360,10 +364,13 @@ namespace MDSHO
           (path, target) => ui.BeginInvoke(new Action(() => FixSyncedLink(path, target))),
           // Panels from other PCs open in the centre of the primary screen, like New panel (read on the round's thread).
           newPanelPlace: () => SyncService.CentreOf(AppServices.Current.Screens.PrimaryScreen()));
+        // Other PCs' changes in a sync folder start a round; Google Drive and OneDrive are checked on wake and unlock.
+        AppServices.Current.Sync.FolderWatcher = new SyncFolderWatcher();
+        Microsoft.Win32.SystemEvents.PowerModeChanged += SyncOnResume;
+        Microsoft.Win32.SystemEvents.SessionSwitch += SyncOnUnlock;
         Common.LabOptions lab = Common.LabOptions.Current;
         if (lab.SyncEvery != null) {
-          AppServices.Current.Sync.CheckDelay = lab.SyncEvery.Value;
-          AppServices.Current.Sync.ReadInterval = lab.SyncEvery.Value;
+          AppServices.Current.Sync.ChangeDelay = lab.SyncEvery.Value;
         }
         if (lab.SyncFolder != null && !(AppServices.Current.Sync.IsOn && string.Equals(Data.SyncSettings.Folder, lab.SyncFolder, StringComparison.OrdinalIgnoreCase))) {
           // A lab profile started with --sync-folder turns sync on to it, the way Settings does (with the backup first).
@@ -402,9 +409,33 @@ namespace MDSHO
       }
     }
 
+    // The PC woke from sleep: anything new from the other PCs?
+    private static void SyncOnResume(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) {
+      if (e.Mode == Microsoft.Win32.PowerModes.Resume) {
+        CheckSyncForChanges();
+      }
+    }
+
+    // The user unlocked Windows: anything new from the other PCs?
+    private static void SyncOnUnlock(object sender, Microsoft.Win32.SessionSwitchEventArgs e) {
+      if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) {
+        CheckSyncForChanges();
+      }
+    }
+
+    private static void CheckSyncForChanges() {
+      try {
+        AppServices.Current.Sync.CheckForChanges();
+      } catch (Exception ex) {
+        Common.AppLog.Warning(ex, "The check for sync changes failed");
+      }
+    }
+
     /// <summary>On the way out: a last sync round when sync is on. Never throws.</summary>
     public static void SyncOnExit() {
       try {
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= SyncOnResume;
+        Microsoft.Win32.SystemEvents.SessionSwitch -= SyncOnUnlock;
         AppServices.Current.Sync.Stop();
         AppServices.Current.Sync.RunOnExit();
       } catch (Exception ex) {
@@ -548,13 +579,13 @@ namespace MDSHO
     }
     /// <summary>The font icon of each tray menu item, by its text. Start with Windows has none: Windows draws its check mark in the icon spot.</summary>
     private static readonly (string Text, Func<IconGlyphs, string> Glyph)[] TrayIcons = {
-      ("New window", g => g.Plus),
-      ("Bring MDSHO windows to this screen", g => g.Desktop),
+      ("New panel", g => g.Plus),
+      ("Bring panels to this screen", g => g.Desktop),
       ("Bring other windows to this screen", g => g.Desktop),
       ("Settings...", g => g.Settings),
       ("Browse app data", g => g.Folder),
       ("About", g => g.Info),
-      ("Exit application", g => g.Times),
+      ("Exit MDSHO", g => g.Times),
     };
     /// <summary>Draws the tray menu's icons again from <paramref name="icons"/> (solid or outline); items already showing the right glyph are left alone.</summary>
     public static void UpdateTrayIcons(System.Windows.Forms.ContextMenuStrip menu, IconGlyphs icons) {
@@ -606,23 +637,24 @@ namespace MDSHO
       menu.Disposed += (s, e) => shortcut.Changed -= showShortcut;
       menu.Opening += (s, e) => showShortcut();
       menu.Items.Add(bringToFrontMenuItem);
-      // Screen setups submenu.
+      menu.Items.Add("New panel").Click += (s, e) => app.NewWindow(null);
+      menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+      // The tray only shows on the main taskbar, so "this screen" is the primary screen.
+      menu.Items.Add("Bring panels to this screen").Click += (s, e) => BringMdshoWindows(app?.DataContext, AppServices.Current.Screens.PrimaryScreen());
+      menu.Items.Add("Bring other windows to this screen").Click += (s, e) => BringOtherWindows(AppServices.Current.Screens.PrimaryScreen());
       menu.Items.Add(CreateScreenSetupsMenu());
       menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-      menu.Items.Add("New window").Click += (s, e) => app.NewWindow(null);
-      // The tray only shows on the main taskbar, so "this screen" is the primary screen.
-      menu.Items.Add("Bring MDSHO windows to this screen").Click += (s, e) => BringMdshoWindows(app?.DataContext, AppServices.Current.Screens.PrimaryScreen());
-      menu.Items.Add("Bring other windows to this screen").Click += (s, e) => BringOtherWindows(AppServices.Current.Screens.PrimaryScreen());
+      menu.Items.Add("Settings...").Click += (s, e) => ShowSettings(app?.DataContext);
       Common.AutoStartController autoStartController = new Common.AutoStartController(AppServices.Current.AutoStart, AppMessages.AutoStart);
       System.Windows.Forms.ToolStripMenuItem autoStartMenuItem = new System.Windows.Forms.ToolStripMenuItem("Start with Windows") { CheckOnClick = false };
       autoStartMenuItem.Click += (s, e) => autoStartController.Toggle();
       menu.Opening += (s, e) => autoStartMenuItem.Checked = autoStartController.IsChecked();
       menu.Items.Add(autoStartMenuItem);
-      menu.Items.Add("Settings...").Click += (s, e) => ShowSettings(app?.DataContext);
+      menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
       menu.Items.Add("Browse app data").Click += (s, e) => BrowseAppData();
       System.Windows.Forms.ToolStripItem aboutMenuItem = menu.Items.Add("About");
       aboutMenuItem.Click += (s, e) => app.ShowAboutWindow();
-      menu.Items.Add("Exit application").Click += (s, e) => app.ExitApplication(silent: false);
+      menu.Items.Add("Exit MDSHO").Click += (s, e) => app.ExitApplication(silent: false);
       UpdateTrayIcons(menu, icons());
       menu.Opening += (s, e) => UpdateTrayIcons(menu, icons());
       // The window theme: dark or the Windows look, now and whenever it changes, also for submenu items made on opening.

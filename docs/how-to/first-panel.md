@@ -30,8 +30,8 @@ The button is named after the page or link title when the browser gives one, oth
 
 ## Open a button
 
-1. Click or double-click the button. Which one depends on **Single click to open**, in the panel's **Settings** on the
-   **General** page.
+1. Click or double-click the button. Which one depends on **Open buttons with one click instead of two**, in the
+   panel's **Settings** on the **General** page.
 2. Hover over a button to see what it opens (**Opens:** and its target, or **Runs:** and the command line) and its
    comment, if it has one.
 
@@ -45,7 +45,7 @@ The button is named after the page or link title when the browser gives one, oth
 ## Tidy up
 
 - **Rename** a button: right-click it and choose **Rename**, select it and press F2, or click it, wait a moment, and
-  click it again. The slow click doesn't rename in a panel set to **Single click to open**. **Set name the same as
+  click it again. The slow click doesn't rename when buttons open with one click. **Set name the same as
   target** gives it the name of what it opens.
 - **Move** a button: drag it, or use **Cut** and **Paste** from its right-click menu.
 - **Comment** on a button: right-click it and choose **Comment...**. The comment shows last in its tooltip, after **Comment:**. It saves itself
@@ -55,9 +55,9 @@ The button is named after the page or link title when the browser gives one, oth
 
 ## Add another panel
 
-1. Right-click the panel's title and choose **New window**.
+1. Right-click the panel's title and choose **New panel**.
 2. The new panel opens in the middle of the same screen. Drag it by its title to where you want it.
-3. To name it, right-click its title and choose **Rename window title**, or click the title text, wait a moment, and
+3. To name it, right-click its title and choose **Rename panel**, or click the title text, wait a moment, and
    click it again.
 
 The first time you start MDSHO, its panel has a **Getting started** group with a sample of each kind of button. Delete

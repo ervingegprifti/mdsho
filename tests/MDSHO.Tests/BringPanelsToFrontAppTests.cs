@@ -90,10 +90,9 @@ namespace MDSHO.Tests {
         OnStaThread(() => {
           using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
             Assert.Equal("Bring panels to front", BringItem(menu).Text);
-            // "Screen setups" comes right after it, then the separator.
-            Assert.Equal("Screen setups", menu.Items[1].Text);
+            // "New panel" comes right after it, then the separator.
+            Assert.Equal("New panel", menu.Items[1].Text);
             Assert.IsType<System.Windows.Forms.ToolStripSeparator>(menu.Items[2]);
-            Assert.Equal("New window", menu.Items[3].Text);
           }
         });
       }
@@ -149,7 +148,7 @@ namespace MDSHO.Tests {
         settings.Show();
         try {
           WpfAppHost.Pump();
-          // The Keyboard page, so its footer messages show.
+          // The old Keyboard page name opens General, where the shortcut is, so its footer messages show.
           settings.ShowPage("Keyboard");
           WpfAppHost.Pump();
           check(settings);
@@ -189,17 +188,16 @@ namespace MDSHO.Tests {
     private static string Text(Button button) { return Convert.ToString(button.Content); }
 
     [Fact]
-    public void Settings_has_a_Keyboard_shortcut_section_on_the_Keyboard_page() {
+    public void Settings_has_the_Bring_all_panels_to_front_shortcut_on_the_General_page() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.Shortcut.Start();
         WithSettings(s, window => {
           List<string> headings = WpfAppHost.VisualDescendants<Label>(window).Select(l => l.Content as string).ToList();
-          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, headings);
-          Label heading = WpfAppHost.VisualDescendants<Label>(window).Single(l => (l.Content as string) == "Keyboard");
-          Assert.Equal(window.FindResource("StyleSettingsCategory"), heading.Style);
-          Assert.True(Named<FrameworkElement>(window, "PageKeyboard").IsAncestorOf(heading));
-          Assert.Equal("Bring panels to front", Named<TextBlock>(window, "TextShortcutLabel").Text);
+          Assert.Equal(new[] { "General", "Appearance", "Backups", "Sync shortcuts between PCs" }, headings);
+          Assert.True(Named<FrameworkElement>(window, "PageGeneral").IsVisible);
+          Assert.True(Named<FrameworkElement>(window, "PageGeneral").IsAncestorOf(Named<Button>(window, "ButtonShortcutBox")));
+          Assert.Equal("Bring all panels to front", Named<TextBlock>(window, "TextShortcutLabel").Text);
           Assert.Equal("Ctrl + Shift + Alt + M", Text(Named<Button>(window, "ButtonShortcutBox")));
           Assert.Equal("Default", Text(Named<Button>(window, "ButtonShortcutDefault")));
           Assert.Equal("Off", Text(Named<Button>(window, "ButtonShortcutOff")));
@@ -308,9 +306,9 @@ namespace MDSHO.Tests {
           Assert.Equal("Another app already uses this shortcut. Choose another one.", hint.Text);
           Assert.Equal(Colors.Red, ((SolidColorBrush)hint.Foreground).Color);
           Assert.Equal(Hotkey.Default, s.Service.Registered);
-          // The message belongs to the Keyboard page.
+          // The message belongs to the General page: none on Appearance.
           ListBox pages = Named<ListBox>(window, "ListSettingsPages");
-          pages.SelectedIndex = 0;
+          pages.SelectedItem = Named<ListBoxItem>(window, "PageItemAppearance");
           WpfAppHost.Pump();
           Assert.False(hint.IsVisible);
         });

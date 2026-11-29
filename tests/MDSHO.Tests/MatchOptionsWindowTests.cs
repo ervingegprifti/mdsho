@@ -11,8 +11,8 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// "Highlight whole words only" and "Highlight matching case only" in the More options menu of notes, comments and
-  /// snippets (1.27.0). They change the live highlights, the match count and a note's saved colours at once, and each
+  /// "Whole words only" and "Matching case only" under the Highlights title of the More options menu of notes, comments
+  /// and snippets (1.27.0). They change the live highlights, the match count and a note's saved colours at once, and each
   /// item keeps its own choice, like Highlight current line and (comments and snippets) Wrap text.
   /// </summary>
   public class MatchOptionsWindowTests {
@@ -44,21 +44,22 @@ namespace MDSHO.Tests {
           ContextMenu menu = window.BuildTitleMenu();
           MenuItem whole = Item(menu, "WholeWords");
           MenuItem match = Item(menu, "MatchCase");
-          Assert.Equal("Highlight whole words only", whole.Header);
-          Assert.Equal("Highlight matching case only", match.Header);
+          Assert.Equal("Whole words only", whole.Header);
+          Assert.Equal("Matching case only", match.Header);
           Assert.Equal("When on, selecting “art” won't light up “start”.", whole.ToolTip);
           Assert.Equal("When on, selecting “art” won't light up “Art”.", match.ToolTip);
           Assert.False(whole.IsChecked);
           Assert.False(match.IsChecked);
           object[] items = menu.Items.Cast<object>().ToArray();
           int at = System.Array.IndexOf(items, whole);
-          Assert.IsType<Separator>(items[at - 1]);
+          // Under the Highlights title, after a separator.
+          Assert.Same(Item(menu, "HighlightsTitle"), items[at - 1]);
+          Assert.IsType<Separator>(items[at - 2]);
           Assert.Same(match, items[at + 1]);
           if (kind == "note") {
-            Assert.Same(Item(menu, "Colours"), items[at - 2]);
             Assert.Same(Item(menu, "ClearHighlights"), items[at + 2]);
+            Assert.IsType<Separator>(items[at + 3]);
           } else {
-            Assert.Same(Item(menu, "Font"), items[at - 2]);
             Assert.IsType<Separator>(items[at + 2]);
             Assert.Same(Item(menu, "Close"), items[at + 3]);
           }

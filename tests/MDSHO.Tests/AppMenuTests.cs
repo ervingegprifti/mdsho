@@ -59,12 +59,33 @@ namespace MDSHO.Tests {
       return texts;
     }
 
+    /// <summary>The tray items top to bottom, with "-" for a separator.</summary>
+    private static List<string> TrayLayout() {
+      List<string> layout = null;
+      OnStaThread(() => {
+        using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
+          layout = menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Select(i => i is System.Windows.Forms.ToolStripSeparator ? "-" : i.Text).ToList();
+        }
+      });
+      return layout;
+    }
+
     [Fact]
-    public void Tray_menu_has_no_rate_share_and_no_product_name() {
-      // The separator after "Screen setups" has no text.
+    public void Tray_menu_has_the_most_used_items_first_and_Exit_last() {
       Assert.Equal(new[] {
-        "Bring panels to front", "Screen setups", "", "New window", "Bring MDSHO windows to this screen", "Bring other windows to this screen", "Start with Windows", "Settings...", "Browse app data", "About", "Exit application"
-      }, TrayTexts());
+        "Bring panels to front", "New panel", "-",
+        "Bring panels to this screen", "Bring other windows to this screen", "Screen setups", "-",
+        "Settings...", "Start with Windows", "-",
+        "Browse app data", "About", "Exit MDSHO"
+      }, TrayLayout());
+    }
+
+    [Fact]
+    public void Tray_menu_has_no_rate_or_share_and_calls_its_own_windows_panels() {
+      List<string> texts = TrayTexts();
+      Assert.DoesNotContain(texts, t => t.StartsWith("Rate") || t.StartsWith("Share"));
+      // "window" only for other apps' windows; MDSHO's own are panels.
+      Assert.Equal(new[] { "Bring other windows to this screen", "Start with Windows" }, texts.Where(t => t.Contains("window", StringComparison.OrdinalIgnoreCase)).ToArray());
     }
 
     /// <summary>Two screens: the primary one, and another where the mouse pointer and every window are.</summary>
@@ -149,12 +170,12 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Title_menu_has_the_bring_windows_group_between_dock_and_close_or_delete() {
+    public void Title_menu_has_the_bring_windows_items_under_all_panels() {
       WithTitleMenu((menu, view) => {
         List<string> items = menu.Items.Cast<object>().Select(Describe).ToList();
-        int dockRight = items.IndexOf("Dock window right");
-        Assert.Equal(new[] { "Dock window right", "-", "Bring MDSHO windows to this screen", "Bring other windows to this screen", "-", "Close this clone", "Delete window" },
-          items.Skip(dockRight).Take(7).ToArray());
+        int all = items.IndexOf("All panels");
+        Assert.Equal(new[] { "All panels", "New panel", "Bring panels to this screen", "Bring other windows to this screen", "-" },
+          items.Skip(all).Take(5).ToArray());
       });
     }
 
@@ -211,23 +232,25 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Title_menu_tail_has_browse_rate_share_support_and_about() {
+    public void Title_menu_tail_has_settings_the_MDSHO_submenu_and_exit() {
       WithTitleMenu((menu, view) => {
         List<string> items = menu.Items.Cast<object>().Where(i => !(i is FrameworkElement f) || f.Visibility != Visibility.Collapsed || i is Separator).Select(Describe).ToList();
-        int browse = items.IndexOf("Browse app data");
-        Assert.True(browse > 0, "Browse app data missing: " + string.Join(" | ", items));
-        Assert.Equal(new[] { "-", "Browse app data", "-", "Rate...", "Share...", "Support MDSHO...", "About", "Exit application" },
-          items.Skip(browse - 1).ToArray());
+        int settings = items.IndexOf("Settings...");
+        Assert.True(settings > 0, "Settings missing: " + string.Join(" | ", items));
+        Assert.Equal(new[] { "Settings...", "MDSHO", "-" }, items.Skip(settings).Take(3).ToArray());
+        Assert.Equal("Exit MDSHO", items.Last());
+        MenuItem mdsho = Item(menu, "MenuItemHeaderMdsho");
+        Assert.Equal(new[] { "Rate...", "Share...", "Support MDSHO...", "-", "Browse app data", "About" }, mdsho.Items.Cast<object>().Select(Describe).ToArray());
         // Export and Restore live in Settings > Backups now.
         Assert.DoesNotContain("Export data...", items);
         Assert.DoesNotContain("Import data...", items);
-        // Only Support, and Bring MDSHO windows (to tell them from other apps' windows), name the product (no "Rate MDSHO" / "Share MDSHO").
-        Assert.Equal(new[] { "Bring MDSHO windows to this screen", "Support MDSHO..." }, items.Where(text => text.Contains("MDSHO")).ToArray());
+        // At the top level only the MDSHO submenu and Exit MDSHO name the product (no "Rate MDSHO" / "Share MDSHO").
+        Assert.Equal(new[] { "MDSHO", "Exit MDSHO" }, items.Where(text => text.Contains("MDSHO")).ToArray());
       });
     }
 
     /// <summary>
-    /// With only one window (not a clone) both "Close this clone" and "Delete window" are hidden; the separators around
+    /// With only one panel (not a clone) both "Close this clone" and "Delete panel..." are hidden; the separators around
     /// them must not then show up as two lines next to each other.
     /// </summary>
     [Fact]
@@ -239,7 +262,7 @@ namespace MDSHO.Tests {
         List<string> visible = menu.Items.Cast<object>()
           .Where(i => !(i is FrameworkElement f) || f.Visibility != Visibility.Collapsed)
           .Select(Describe).ToList();
-        Assert.DoesNotContain("Delete window", visible);
+        Assert.DoesNotContain("Delete panel...", visible);
         Assert.DoesNotContain("Close this clone", visible);
         for (int i = 1; i < visible.Count; i++) {
           Assert.False(visible[i] == "-" && visible[i - 1] == "-", "Two separators in a row: " + string.Join(" | ", visible));
@@ -258,8 +281,13 @@ namespace MDSHO.Tests {
       });
     }
 
+    // Finds an item in the menu or in one of its submenus (MDSHO).
     private static MenuItem Item(ContextMenu menu, string name) {
-      return menu.Items.OfType<MenuItem>().Single(i => i.Name == name);
+      return AllItems(menu).Single(i => i.Name == name);
+    }
+
+    private static IEnumerable<MenuItem> AllItems(ContextMenu menu) {
+      return menu.Items.OfType<MenuItem>().SelectMany(i => new[] { i }.Concat(i.Items.OfType<MenuItem>()));
     }
 
     [Theory]
@@ -415,7 +443,7 @@ namespace MDSHO.Tests {
           menu.DataContext = view.DataContext;
           try {
             // The menu style captured the font when App.xaml loaded; give the icons the picture font directly (this view is thrown away).
-            foreach (TextBlock icon in menu.Items.OfType<MenuItem>().Select(i => i.Icon).OfType<TextBlock>()) {
+            foreach (TextBlock icon in AllItems(menu).Select(i => i.Icon).OfType<TextBlock>()) {
               icon.FontFamily = (FontFamily)Application.Current.Resources["IconFont"];
             }
             menu.ApplyTemplate();

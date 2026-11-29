@@ -4,14 +4,14 @@
 
 .DESCRIPTION
   Builds the app in Debug once, makes the lab sync folder %LOCALAPPDATA%\MDSHO-lab\sync and starts one copy per profile
-  (default PC-A and PC-B) with sync on to that folder and a short sync interval. Each copy has its own data folder
+  (default PC-A and PC-B) with sync on to that folder. A change syncs about -Every seconds later. Each copy has its own data folder
   (%LOCALAPPDATA%\MDSHO-lab\<profile>), mutex, device name and title, so the real MDSHO data is never touched.
   See docs/building.md, "Test sync on one PC".
 
 .EXAMPLE
-  .\tools\sync-lab.ps1                      # build, then start PC-A and PC-B, syncing every 3 seconds
+  .\tools\sync-lab.ps1                      # build, then start PC-A and PC-B, syncing 2 seconds after a change
 .EXAMPLE
-  .\tools\sync-lab.ps1 -Count 3 -Every 5    # PC-A, PC-B and PC-C, every 5 seconds
+  .\tools\sync-lab.ps1 -Count 3 -Every 5    # PC-A, PC-B and PC-C, 5 seconds after a change
 .EXAMPLE
   .\tools\sync-lab.ps1 -Stop                # close every lab copy
 .EXAMPLE
@@ -21,7 +21,7 @@
 param(
   [ValidateRange(1, 26)] [int] $Count = 2,
   [string[]] $Profiles,
-  [ValidateRange(1, 3600)] [int] $Every = 3,
+  [ValidateRange(1, 3600)] [int] $Every = 2,
   [switch] $NoBuild,
   [switch] $Stop,
   [switch] $Reset

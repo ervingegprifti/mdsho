@@ -58,7 +58,7 @@ namespace MDSHO {
 				e.Handled = true;
 				ShowSettingsWindow("Sync");
 			};
-			// Just right of the title text: follow the text's width. Hidden while the title is edited.
+			// A little right of the title text: follow the text's width. Hidden while the title is edited.
 			this.EditableTextBlockHeaderTitle.LayoutUpdated += (s, e) => PlaceSyncDot();
 			if (this.DataContext is DesktopWindowViewModel window) {
 				System.ComponentModel.PropertyChangedEventHandler editing = (s, e) => {
@@ -70,7 +70,7 @@ namespace MDSHO {
 			ShowSyncDot(indicator);
 		}
 
-		// The dot's left margin is the title text's width; a long title pushes it out of view.
+		// The dot's left margin is the title text's width (its padding adds the gap); a long title pushes it out of view.
 		private void PlaceSyncDot() {
 			if (this.EditableTextBlockHeaderTitle.Template?.FindName("PART_Display", this.EditableTextBlockHeaderTitle) is not TextBlock text) {
 				return;
@@ -81,38 +81,40 @@ namespace MDSHO {
 			}
 		}
 
-		/// <summary>The sync dot's scale while syncing: a strong beat, a smaller one, then a rest, about once a second.</summary>
-		public static System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames SyncDotHeartbeat() {
-			System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames beat = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames {
-				Duration = TimeSpan.FromMilliseconds(1100),
+		/// <summary>The sync dot's opacity while syncing: on at once, fading away over 1.2 s, a short rest, again.</summary>
+		public static System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames SyncDotFade() {
+			System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames fade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames {
+				Duration = TimeSpan.FromMilliseconds(1400),
 				RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
 			};
-			foreach ((int ms, double scale) in new[] { (0, 1.0), (120, 1.6), (240, 1.0), (330, 1.3), (450, 1.0) }) {
-				beat.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(scale, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms))) {
-					EasingFunction = new System.Windows.Media.Animation.SineEase()
-				});
-			}
-			beat.Freeze();
-			return beat;
+			fade.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.Zero)));
+			fade.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0.05, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1200))) {
+				EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+			});
+			fade.Freeze();
+			return fade;
 		}
 
-		private bool syncDotBeating;
+		private bool syncDotFading;
 
-		// Blue with a heartbeat while syncing, orange and steady on a problem, none otherwise.
+		// Blue and fading while syncing, orange and steady on a problem, none otherwise.
 		private void ShowSyncDot(SyncIndicator indicator) {
 			SyncDot dot = indicator.Dot;
 			bool editing = (this.DataContext as DesktopWindowViewModel)?.IsEditingTitle == true;
 			this.BorderSyncDot.Visibility = dot == SyncDot.None || editing ? Visibility.Collapsed : Visibility.Visible;
 			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
 			this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dot == SyncDot.Problem ? "Theme.SyncProblemDot" : "Theme.SyncDot");
-			bool beat = dot == SyncDot.Syncing;
-			if (beat != this.syncDotBeating) {
-				System.Windows.Media.ScaleTransform scale = (System.Windows.Media.ScaleTransform)this.EllipseSyncDot.RenderTransform;
-				System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames heartbeat = beat ? SyncDotHeartbeat() : null;
-				scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, heartbeat);
-				scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, heartbeat);
+			bool fade = dot == SyncDot.Syncing;
+			if (fade != this.syncDotFading) {
+				// Null stops the fade and leaves the dot at full opacity.
+				this.EllipseSyncDot.BeginAnimation(UIElement.OpacityProperty, fade ? SyncDotFade() : null);
 			}
-			this.syncDotBeating = beat;
+			this.syncDotFading = fade;
+		}
+
+		// A box in the menu's Mark row: closes the menu; the box's command sets the mark.
+		private void MarkBox_Click(object sender, RoutedEventArgs e) {
+			MDSHO.Helpers.ColorRow.CloseMenu(sender, e);
 		}
 
 		// IconGlyphs.More: three dots in Segoe UI, as on the note title bar; a glyph of the icon font keeps the icon font.
@@ -241,19 +243,17 @@ namespace MDSHO {
       this.UpdateHeaderMenuItems();
     }
 
-    /// <summary>Shows or hides the title menu items that depend on the window: Delete Window is hidden on clones and on the last window.</summary>
+    /// <summary>Shows or hides the title menu items that depend on the panel: Delete panel is hidden on clones and on the last panel.</summary>
     public void UpdateHeaderMenuItems() {
 			DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
 			if (desktopWindow != null) {
 				if (desktopWindow.IsClone) {
 					this.MenuItemHeaderDeleteWindow.Visibility = Visibility.Collapsed;
 				} else {
-					// Prevent Delete Window if there is only one left.
+					// The last panel can't be deleted.
 					this.MenuItemHeaderDeleteWindow.Visibility = (desktopWindow.AppViewModel.CountWindows() > 1) ? Visibility.Visible : Visibility.Collapsed;
         }
-				// With neither "Close this clone" nor "Delete window" shown, their separator would sit next to the following one.
-				bool closeOrDeleteShown = desktopWindow.IsClone || this.MenuItemHeaderDeleteWindow.Visibility == Visibility.Visible;
-				this.SeparatorHeaderCloseDelete.Visibility = closeOrDeleteShown ? Visibility.Visible : Visibility.Collapsed;
+				// Exit MDSHO is always under the separator above Close or Delete, so it always shows.
 			}
 		}
     #endregion INITIALIZERS

@@ -65,7 +65,7 @@ namespace MDSHO.Tests {
     }
 
     private static WinForms.ToolStripMenuItem SetupsItem(WinForms.ContextMenuStrip menu) {
-      return Assert.IsType<WinForms.ToolStripMenuItem>(menu.Items[1]);
+      return Assert.IsType<WinForms.ToolStripMenuItem>(menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "Screen setups"));
     }
 
     private static List<string> Texts(WinForms.ToolStripMenuItem item) {
@@ -79,16 +79,16 @@ namespace MDSHO.Tests {
     // ---- Tray menu ----
 
     [Fact]
-    public void The_Screen_setups_submenu_comes_right_after_Bring_panels_to_front() {
+    public void The_Screen_setups_submenu_comes_right_after_the_two_bring_to_this_screen_items() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.DockedThenUndocked();
         OnStaThread(() => {
           using (WinForms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
-            Assert.Equal("Bring panels to front", menu.Items[0].Text);
-            Assert.Equal("Screen setups", SetupsItem(menu).Text);
-            Assert.IsType<WinForms.ToolStripSeparator>(menu.Items[2]);
-            Assert.Equal("New window", menu.Items[3].Text);
+            int setups = menu.Items.IndexOf(SetupsItem(menu));
+            Assert.Equal("Bring panels to this screen", menu.Items[setups - 2].Text);
+            Assert.Equal("Bring other windows to this screen", menu.Items[setups - 1].Text);
+            Assert.IsType<WinForms.ToolStripSeparator>(menu.Items[setups + 1]);
           }
         });
       }
@@ -214,18 +214,19 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Settings_has_the_Screens_page_with_the_checkbox_on_and_its_description_in_the_info_tooltip() {
+    public void Settings_has_the_Screens_group_on_General_with_the_checkbox_on_and_its_description_in_the_info_tooltip() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         WithSettings(window => {
           List<Label> labels = WpfAppHost.VisualDescendants<Label>(window).ToList();
           // Each page starts with its own name.
-          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
+          Assert.Equal(new[] { "General", "Appearance", "Backups", "Sync shortcuts between PCs" }, labels.Select(l => l.Content as string).ToArray());
           Assert.Equal(window.FindResource("StyleSettingsCategory"), labels.Last().Style);
           CheckBox check = Named<CheckBox>(window, "CheckRememberScreenSetups");
-          Assert.Equal("Remember places for each screen setup", check.Content);
+          Assert.Equal("Remember panel places for each screen setup", check.Content);
           Assert.True(check.IsChecked);
-          Assert.True(Named<FrameworkElement>(window, "PageScreens").IsAncestorOf(check));
+          Assert.True(Named<FrameworkElement>(window, "PageGeneral").IsAncestorOf(check));
+          Assert.Equal("Screens", Named<TextBlock>(window, "TextScreensLabel").Text);
           Assert.Null(window.FindName("TextScreenSetupsHint"));
           TextBlock info = Named<TextBlock>(window, "InfoScreenSetups");
           Assert.Equal("For all panels and notes, on this PC. When screens are connected or disconnected, they move to where they were last time with those screens.",

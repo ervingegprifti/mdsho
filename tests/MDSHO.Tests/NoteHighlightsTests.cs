@@ -11,10 +11,10 @@ namespace MDSHO.Tests {
   public class NoteHighlightsTests {
 
     [Fact]
-    public void There_are_five_colours() {
-      Assert.Equal(new[] { "Yellow", "Green", "Blue", "Pink", "Orange" }, HighlightColors.All);
+    public void There_are_six_colours() {
+      Assert.Equal(new[] { "Yellow", "Orange", "Pink", "Green", "Blue", "Purple" }, HighlightColors.All);
       Assert.True(HighlightColors.IsKnown("Pink"));
-      Assert.False(HighlightColors.IsKnown("Purple"));
+      Assert.False(HighlightColors.IsKnown("Brown"));
       Assert.False(HighlightColors.IsKnown(null));
     }
 
@@ -60,7 +60,7 @@ namespace MDSHO.Tests {
     [InlineData("")]
     public void A_term_too_short_to_search_or_an_unknown_colour_is_not_saved(string term) {
       Assert.Equal("", NoteHighlights.With("", term, "Yellow"));
-      Assert.Equal("", NoteHighlights.With("", "pay", "Purple"));
+      Assert.Equal("", NoteHighlights.With("", "pay", "Brown"));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Unknown_colours_and_short_terms_in_a_stored_value_are_skipped() {
-      string stored = "[{\"term\":\"pay\",\"color\":\"Yellow\"},{\"term\":\"x\",\"color\":\"Green\"},{\"term\":\"rent\",\"color\":\"Purple\"}]";
+      string stored = "[{\"term\":\"pay\",\"color\":\"Yellow\"},{\"term\":\"x\",\"color\":\"Green\"},{\"term\":\"rent\",\"color\":\"Brown\"}]";
       Assert.Equal(new[] { "pay" }, NoteHighlights.Parse(stored).Select(h => h.Term).ToArray());
     }
 

@@ -20,9 +20,9 @@ notification area.
 
 ## Change the shortcut
 
-1. Open a panel's **Settings** and choose **Keyboard**.
-2. Click the box under **Bring panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key. It works
-   at once.
+1. Open a panel's **Settings** and choose **General**.
+2. Click the box under **Bring all panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key. It
+   works at once.
 
 Click **Default** for Ctrl+Shift+Alt+M, or **Off** for no shortcut. If another app already uses the shortcut, MDSHO
 says so; choose another one.
@@ -43,7 +43,8 @@ Select a button first, with a click or the arrow keys.
 The right-click menu of a button shows these keys next to Rename, Cut, Copy, Paste and Delete.
 
 Alt+F opens the panel's title menu, the same menu as **More options** (•••) in the title bar or a right-click on the
-title. **Settings...** and **Colours...** are at its top.
+title. It starts with the items for **This panel**, then **All panels**, then **Settings...** and the **MDSHO** submenu
+(Rate, Share, Support, Browse app data and About), with **Delete panel...** and **Exit MDSHO** last.
 
 ## Rename
 
@@ -51,14 +52,14 @@ title. **Settings...** and **Colours...** are at its top.
 2. Type the new name.
 3. Press Enter to keep it, or Esc to cancel.
 
-With the mouse, click a button or group, wait a moment, and click it again, like in Explorer (not in a panel set to
-**Single click to open**). A fast double click still opens it.
+With the mouse, click a button or group, wait a moment, and click it again, like in Explorer (not when **Open buttons
+with one click instead of two** is ticked). A fast double click still opens it.
 
-To rename a panel, right-click its title and choose **Rename window title**, or click the title text twice slowly.
+To rename a panel, right-click its title and choose **Rename panel**, or click the title text twice slowly.
 
 ## Prompts and dialogs
 
-Prompts, such as **Delete window**, work like a Windows message box:
+Prompts, such as **Delete panel...**, work like a Windows message box:
 
 | Key | What it does |
 | --- | --- |
@@ -67,7 +68,7 @@ Prompts, such as **Delete window**, work like a Windows message box:
 | Enter | Presses the button with the focus. |
 | Esc | Answers Cancel, or No when there is no Cancel. |
 
-Delete window asks twice. The second time, No comes first, so a quick second click doesn't delete the window.
+Delete panel... asks twice. The second time, No comes first, so a quick second click doesn't delete the panel.
 
 In **Settings**, **Colours** and **About**:
 

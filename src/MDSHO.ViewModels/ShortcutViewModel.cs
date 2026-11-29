@@ -210,10 +210,12 @@ namespace MDSHO.ViewModels {
     /// <summary>Program run by a command shortcut.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Target), nameof(ResolvedProcessArguments), nameof(ToolTipText))]
+    [NotifyCanExecuteChangedFor(nameof(SetNameTheSameAsValueCommand))]
     private string processFileName;
     /// <summary>Arguments of the program of a command shortcut.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Target), nameof(ResolvedProcessArguments), nameof(ToolTipText), nameof(RunCommandError), nameof(HasRunCommandError))]
+    [NotifyCanExecuteChangedFor(nameof(SetNameTheSameAsValueCommand))]
     private string processArguments;
     /// <summary>True when the run command always starts as administrator; saved at once.</summary>
     [ObservableProperty]
@@ -532,7 +534,7 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>
-    /// A run command's command line as its tooltip shows it and "Copy command to memory" copies it: the program (quoted
+    /// A run command's command line as its tooltip shows it and "Copy command text" copies it: the program (quoted
     /// when it contains a space), then the resolved arguments. Null when it is not a run command or the line is empty.
     /// </summary>
     public string CommandLineText {
@@ -550,6 +552,7 @@ namespace MDSHO.ViewModels {
       OnPropertyChanged(nameof(this.ToolTipText));
       OnPropertyChanged(nameof(this.RunCommandError));
       OnPropertyChanged(nameof(this.HasRunCommandError));
+      this.SetNameTheSameAsValueCommand.NotifyCanExecuteChanged();
     }
     /// <summary>Opens the edit box of one field (a field being edited is committed first) and selects the item.</summary>
     public void BeginEdit(EditField field) {
@@ -632,8 +635,8 @@ namespace MDSHO.ViewModels {
     public bool ShowSnippet => !this.isGroup && this.isSnippet;
     /// <summary>True for a snippet.</summary>
     public bool ShowCopySnippetToMemory => this.ShowSnippet;
-    /// <summary>True for a snippet.</summary>
-    public bool ShowSetNameTheSameAsValue => this.ShowSnippet;
+    /// <summary>True for a snippet or a run command.</summary>
+    public bool ShowSetNameTheSameAsValue => this.ShowSnippet || this.ShowCommand;
     // The first non-blank line of the snippet text, trimmed; null when the text is blank.
     private string SnippetFirstLine() {
       foreach (string line in (this.snippetText ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')) {
@@ -643,15 +646,22 @@ namespace MDSHO.ViewModels {
       }
       return null;
     }
-    private bool CanSetNameTheSameAsValue() {
-      return this.isSnippet && SnippetFirstLine() != null;
+    // The name Set name the same as value gives: a snippet's first line, or a run command's command line. Null when there is none.
+    private string ValueForName() {
+      if (this.isGroup) { return null; }
+      if (this.isSnippet) { return SnippetFirstLine(); }
+      if (this.isProcessCommand) { return string.IsNullOrWhiteSpace(this.CommandLineText) ? null : this.CommandLineText.Trim(); }
+      return null;
     }
-    /// <summary>Renames a snippet to the first non-blank line of its text, trimmed.</summary>
+    private bool CanSetNameTheSameAsValue() {
+      return ValueForName() != null;
+    }
+    /// <summary>Renames a snippet to the first non-blank line of its text, or a run command to its command line (as its tooltip shows it).</summary>
     [RelayCommand(CanExecute = nameof(CanSetNameTheSameAsValue))]
     private void SetNameTheSameAsValue() {
-      string line = SnippetFirstLine();
-      if (this.isSnippet && line != null) {
-        this.Name = line;
+      string value = ValueForName();
+      if (value != null) {
+        this.Name = value;
       }
     }
     /// <summary>
@@ -665,7 +675,7 @@ namespace MDSHO.ViewModels {
     /// <summary>The error when a paste failed.</summary>
     public const string CouldNotPasteText = "MDSHO could not paste the snippet.";
     /// <summary>The line below <see cref="CouldNotPasteText"/>.</summary>
-    public const string CopySnippetInsteadText = "Try again, or right-click the button, choose Copy snippet to memory, then press Ctrl+V.";
+    public const string CopySnippetInsteadText = "Try again, or right-click the button, choose Copy snippet text, then press Ctrl+V.";
     /// <summary>The tooltip's last line: how to paste in this button's panel.</summary>
     public string PasteHint => this.SingleClickToOpen ? "Click to paste" : "Double-click to paste";
     // The Single click to open setting of the panel this button is in.
@@ -1342,4 +1352,4 @@ namespace MDSHO.ViewModels {
     #endregion METHODS
   }
 
-}
+}

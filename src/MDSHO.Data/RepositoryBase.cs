@@ -13,8 +13,18 @@ namespace MDSHO.Data {
   internal abstract class RepositoryBase {
 
     protected static int Run(string sql, object param = null) {
+      int rows;
       using (ConnectionLease lease = ConnectionLease.Acquire()) {
-        return lease.Connection.Execute(sql, param, lease.Transaction);
+        rows = lease.Connection.Execute(sql, param, lease.Transaction);
+      }
+      SavedOutsideTransaction();
+      return rows;
+    }
+
+    // A write in a transaction tells it when the transaction commits.
+    private static void SavedOutsideTransaction() {
+      if (UnitOfWork.Current == null) {
+        DataChanges.Raise();
       }
     }
 
@@ -32,9 +42,12 @@ namespace MDSHO.Data {
 
     /// <summary>Runs the INSERT and returns the new row id (<c>last_insert_rowid()</c> of the same connection).</summary>
     protected static long Insert(string insertSql, object param) {
+      long id;
       using (ConnectionLease lease = ConnectionLease.Acquire()) {
-        return lease.Connection.ExecuteScalar<long>(insertSql + "; SELECT last_insert_rowid();", param, lease.Transaction);
+        id = lease.Connection.ExecuteScalar<long>(insertSql + "; SELECT last_insert_rowid();", param, lease.Transaction);
       }
+      SavedOutsideTransaction();
+      return id;
     }
 
     /// <summary>Runs the function in a transaction scope (joins the current one if any) and commits when it returns.</summary>

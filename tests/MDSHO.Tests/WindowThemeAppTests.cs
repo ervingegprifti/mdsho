@@ -529,9 +529,9 @@ namespace MDSHO.Tests {
     public void Panel_context_menus_use_theme_brushes_except_for_the_mark_colours() {
       XDocument doc = XDocument.Load(Path.Combine(AppFolder(), "DesktopWindowView.xaml"), LoadOptions.SetLineInfo);
       IEnumerable<XElement> menus = doc.Descendants().Where(e => e.Name.LocalName == "ContextMenu").SelectMany(m => m.DescendantsAndSelf());
-      // A mark item shows its own colour (its Tag).
-      Func<XElement, bool> markColour = e => e.Ancestors().Any(a => a.Name.LocalName == "MenuItem" && IsColourLiteral((string)a.Attribute("Tag") ?? ""))
-        || (e.Name.LocalName == "MenuItem" && IsColourLiteral((string)e.Attribute("Tag") ?? ""));
+      // A mark box shows its own colour (its Tag): a button in the Mark row.
+      Func<XElement, bool> isMarkBox = e => (e.Name.LocalName == "MenuItem" || e.Name.LocalName == "Button") && IsColourLiteral((string)e.Attribute("Tag") ?? "");
+      Func<XElement, bool> markColour = e => isMarkBox(e) || e.Ancestors().Any(isMarkBox);
       List<string> problems = Literals(menus, markColour).ToList();
       Assert.True(problems.Count == 0, "Hard-coded colours in panel menus:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
     }
@@ -562,8 +562,8 @@ namespace MDSHO.Tests {
       using (FakeAppServices services = new FakeAppServices()) {
         InApp(() => {
           using (WinForms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
-            WinForms.ToolStripItem newWindow = menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "New window");
-            WinForms.ToolStripMenuItem setups = (WinForms.ToolStripMenuItem)menu.Items[1];
+            WinForms.ToolStripItem newWindow = menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "New panel");
+            WinForms.ToolStripMenuItem setups = (WinForms.ToolStripMenuItem)menu.Items.Cast<WinForms.ToolStripItem>().Single(i => i.Text == "Screen setups");
             Assert.Equal(WinForms.ToolStripRenderMode.ManagerRenderMode, menu.RenderMode);
             Assert.True(Luminance(FirstInkPixel(newWindow.Image)) < 0.2, "Light: dark icons");
 
@@ -629,7 +629,7 @@ namespace MDSHO.Tests {
       using (ThemeSetup t = new ThemeSetup()) {
         WithSettings(window => {
           List<Label> labels = WpfAppHost.VisualDescendants<Label>(window).ToList();
-          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
+          Assert.Equal(new[] { "General", "Appearance", "Backups", "Sync shortcuts between PCs" }, labels.Select(l => l.Content as string).ToArray());
           Assert.Equal(window.FindResource("StyleSettingsCategory"), labels.Last().Style);
           RadioButton system = Named<RadioButton>(window, "RadioThemeSameAsWindows");
           RadioButton light = Named<RadioButton>(window, "RadioThemeLight");
@@ -639,10 +639,9 @@ namespace MDSHO.Tests {
           Assert.True(system.IsChecked);
           Assert.False(light.IsChecked);
           Assert.False(dark.IsChecked);
-          // The description is in the (i) after the Window theme label.
+          // The label says it all: no (i) after Window theme.
           Assert.Equal("Window theme", Named<TextBlock>(window, "TextWindowThemeLabel").Text);
-          Assert.Equal("For MDSHO's own windows and menus, on this PC. Panels and notes keep their own colours.",
-            Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoWindowTheme").ToolTip).Text);
+          Assert.Null(window.FindName("InfoWindowTheme"));
           Assert.Null(window.FindName("TextWindowThemeHint"));
           // Choosing a theme does not change the icon radio buttons.
           dark.IsChecked = true;

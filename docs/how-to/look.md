@@ -11,7 +11,7 @@ This page helps you choose the colours of your panels, the style of the icons an
 
 ## Colour a panel
 
-1. Click **More options** (•••) in the panel's title bar and choose **Colours...**.
+1. Click **More options** (•••) in the panel's title bar and choose **Change colours...**.
 2. Pick a part on the left: **Border**, **Title background**, **Title text**, **Background** or **Text**.
 3. Choose a colour in the palette. The panel changes as you pick.
 4. Click **Apply**. Closing the window without Apply puts the old colours back.
@@ -32,8 +32,8 @@ Notes have their own colours and defaults. See [Keep notes beside your work](not
 
 ## Mark a button with a colour
 
-1. Right-click a button and point to **Mark**.
-2. Choose a coloured mark. The empty first item, **No mark**, removes it.
+Right-click a button and click a colour in the row under **Mark**. The empty first box, **No mark**, removes it; the
+box of the current mark is outlined.
 
 ## Choose solid or outlined icons
 
@@ -49,5 +49,6 @@ MDSHO's own windows, comments and menus follow Windows' light or dark mode. To c
 
 The theme is for this PC. Panels and notes keep their own colours.
 
-> In **Settings** on the **General** page, **Show version in title** adds the MDSHO version after the panel's title, and
-> **Text history** sets how many earlier texts notes, snippets and comments keep (see [Notes](notes.md#go-back-to-earlier-text)).
+> In **Settings** on the **General** page, under **Panels**, **Show app version in title** adds the MDSHO version after
+> the panel's title. Under it, **Text history** sets how many earlier versions of each note, snippet and comment to keep
+> (see [Notes](notes.md#go-back-to-earlier-text)).

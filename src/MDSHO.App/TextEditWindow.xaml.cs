@@ -260,10 +260,10 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// The title menu (More options), only the items that apply: every command of the title bar buttons and the ones used less
-    /// often. Text history (the history list), Wrap text, Highlight current line, Keep on top (a note), Text size (the sizes),
-    /// Font (the font list), Note colours... (a note), Highlight whole words only, Highlight matching case only, Clear all
-    /// highlights (a note; greyed out without any) and Close. The on/off items have a tick while on.
+    /// The title menu (More options), only the items that apply, in groups: Text history (the history list); Font (the font
+    /// list), Text size (the sizes), Change colours... (a note); Wrap text, Highlight current line, Keep on top (a note); a grey
+    /// Highlights title over Whole words only, Matching case only and Clear all (a note; greyed out without highlights); Close.
+    /// The on/off items have a tick while on. Every group keeps at least one item, so no separators are doubled.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTitleMenu() {
       bool note = this.kind == TextKind.Note;
@@ -272,30 +272,37 @@ namespace MDSHO {
       MoveItems(BuildHistoryMenu(), history, skipTag: "Header");
       menu.Items.Add(history);
       menu.Items.Add(new System.Windows.Controls.Separator());
+      // How the text looks.
+      System.Windows.Controls.MenuItem font = TitleItem("Font", "Font", this.icons.Font, null);
+      MoveItems(BuildFontMenu(), font, skipTag: null);
+      menu.Items.Add(font);
+      // Text size: the size button's sizes with a tick on the current one, then Default (12 pt); Ctrl + wheel also sizes.
+      System.Windows.Controls.MenuItem size = new System.Windows.Controls.MenuItem { Header = "Text size", Tag = "Size" };
+      MoveItems(BuildSizeMenu(), size, skipTag: "Header");
+      menu.Items.Add(size);
+      if (note) {
+        menu.Items.Add(TitleItem("Change colours...", "Colours", this.icons.Brush, ShowNoteColours));
+      }
+      menu.Items.Add(new System.Windows.Controls.Separator());
+      // The on/off view options.
       menu.Items.Add(TitleToggle("Wrap text", "Wrap", this.icons.WrapText, this.IsWrapText, ToggleWrapText));
       menu.Items.Add(TitleToggle("Highlight current line", "CurrentLine", "", this.highlighter.CurrentLine, ToggleCurrentLine));
       if (note) {
         menu.Items.Add(TitleToggle("Keep on top", "Pin", this.Topmost ? this.icons.PinOn : this.icons.PinOff, this.Topmost, TogglePinned));
       }
-      // Text size: the size button's sizes with a tick on the current one, then Default (12 pt); Ctrl + wheel also sizes.
-      System.Windows.Controls.MenuItem size = new System.Windows.Controls.MenuItem { Header = "Text size", Tag = "Size" };
-      MoveItems(BuildSizeMenu(), size, skipTag: "Header");
-      menu.Items.Add(size);
-      System.Windows.Controls.MenuItem font = TitleItem("Font", "Font", this.icons.Font, null);
-      MoveItems(BuildFontMenu(), font, skipTag: null);
-      menu.Items.Add(font);
-      if (note) {
-        menu.Items.Add(TitleItem("Note colours...", "Colours", this.icons.Brush, ShowNoteColours));
-      }
       menu.Items.Add(new System.Windows.Controls.Separator());
-      System.Windows.Controls.MenuItem wholeWords = TitleToggle("Highlight whole words only", "WholeWords", "", this.highlighter.Options.WholeWords, ToggleWholeWords);
+      // A grey title over the highlight options; it can't be clicked or focused.
+      menu.Items.Add(new System.Windows.Controls.MenuItem {
+        Header = "Highlights", Tag = "HighlightsTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold
+      });
+      System.Windows.Controls.MenuItem wholeWords = TitleToggle("Whole words only", "WholeWords", "", this.highlighter.Options.WholeWords, ToggleWholeWords);
       wholeWords.ToolTip = WholeWordsToolTip;
       menu.Items.Add(wholeWords);
-      System.Windows.Controls.MenuItem matchCase = TitleToggle("Highlight matching case only", "MatchCase", "", this.highlighter.Options.MatchCase, ToggleMatchCase);
+      System.Windows.Controls.MenuItem matchCase = TitleToggle("Matching case only", "MatchCase", "", this.highlighter.Options.MatchCase, ToggleMatchCase);
       matchCase.ToolTip = MatchCaseToolTip;
       menu.Items.Add(matchCase);
       if (note) {
-        System.Windows.Controls.MenuItem clear = TitleItem("Clear all highlights", "ClearHighlights", this.icons.Delete, ClearHighlights);
+        System.Windows.Controls.MenuItem clear = TitleItem("Clear all", "ClearHighlights", this.icons.Delete, ClearHighlights);
         clear.IsEnabled = NoteHighlights.Parse(this.shortcut.NoteHighlights).Count > 0;
         menu.Items.Add(clear);
       }
@@ -344,9 +351,9 @@ namespace MDSHO {
       }
     }
 
-    /// <summary>The tooltip of Highlight whole words only.</summary>
+    /// <summary>The tooltip of Whole words only (under Highlights).</summary>
     public const string WholeWordsToolTip = "When on, selecting “art” won't light up “start”.";
-    /// <summary>The tooltip of Highlight matching case only.</summary>
+    /// <summary>The tooltip of Matching case only (under Highlights).</summary>
     public const string MatchCaseToolTip = "When on, selecting “art” won't light up “Art”.";
 
     // The saved More options settings of this window: the comment's, or the note's or snippet's text.
@@ -435,9 +442,9 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// A note's text menu: Cut, Copy, Paste, then the five highlight colours right in the menu (a tick on the selection's
-    /// colour; they need a selection of at least 2 letters) and Remove highlight (the saved term selected or around the
-    /// caret). Null for a comment or snippet.
+    /// A note's text menu: Cut, Copy, Paste, then a grey title over one row of boxes: an empty box (Remove highlight: the
+    /// saved term selected or around the caret) and the six colours (they need a selection of at least 2 letters; the
+    /// selection's colour is outlined). One click picks. Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {
       if (this.kind != TextKind.Note) {
@@ -455,21 +462,43 @@ namespace MDSHO {
       string selected = this.TextComment.SelectedText;
       bool searchable = TextMatches.IsSearchable(selected);
       SavedHighlight current = searchable ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
+      System.Windows.Controls.StackPanel row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+      System.Windows.Input.KeyboardNavigation.SetDirectionalNavigation(row, System.Windows.Input.KeyboardNavigationMode.Cycle);
+      bool removable = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options) != null;
+      row.Children.Add(ColorBox("RemoveHighlight", "Remove highlight", null, removable, false, RemoveHighlight));
       foreach (string color in HighlightColors.All) {
-        System.Windows.Controls.MenuItem item = new System.Windows.Controls.MenuItem {
-          Header = color, Tag = color, IsEnabled = searchable, IsChecked = current?.Color == color, Icon = Swatch(color)
-        };
         string picked = color;
-        item.Click += (s, e) => PickHighlight(picked);
-        menu.Items.Add(item);
+        row.Children.Add(ColorBox(color, color, color, searchable, current?.Color == color, () => PickHighlight(picked)));
       }
-      System.Windows.Controls.MenuItem remove = new System.Windows.Controls.MenuItem {
-        Header = "Remove highlight", Tag = "RemoveHighlight", Icon = Swatch(null),
-        IsEnabled = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options) != null
+      System.Windows.Controls.MenuItem rowItem = new System.Windows.Controls.MenuItem {
+        Tag = "HighlightRow", Header = row, Focusable = false, Template = ColorRowTemplate(), ToolTip = "Highlight colours"
       };
-      remove.Click += (s, e) => RemoveHighlight();
-      menu.Items.Add(remove);
+      System.Windows.Automation.AutomationProperties.SetName(rowItem, "Highlight colours");
+      menu.Items.Add(rowItem);
       return menu;
+    }
+
+    // The row's menu item shows just its boxes, lined up with the other items' text.
+    private static System.Windows.Controls.ControlTemplate ColorRowTemplate() {
+      FrameworkElementFactory content = new FrameworkElementFactory(typeof(System.Windows.Controls.ContentPresenter));
+      content.SetValue(System.Windows.Controls.ContentPresenter.ContentSourceProperty, "Header");
+      content.SetValue(FrameworkElement.MarginProperty, new Thickness(30, 1, 8, 4));
+      return new System.Windows.Controls.ControlTemplate(typeof(System.Windows.Controls.MenuItem)) { VisualTree = content };
+    }
+
+    // One box of the row: a colour square (empty for null); a click closes the menu, then acts.
+    private System.Windows.Controls.Button ColorBox(string tag, string name, string color, bool enabled, bool isCurrent, Action pick) {
+      System.Windows.Controls.Button box = new System.Windows.Controls.Button {
+        Tag = tag, ToolTip = name, IsEnabled = enabled, Content = color == null ? null : Swatch(color)
+      };
+      System.Windows.Automation.AutomationProperties.SetName(box, name);
+      box.SetResourceReference(StyleProperty, "StyleColorRowBox");
+      ColorRow.SetIsCurrent(box, isCurrent);
+      box.Click += (s, e) => {
+        ColorRow.CloseMenu(s, e);
+        pick();
+      };
+      return box;
     }
 
     private System.Windows.Controls.MenuItem CommandItem(string header, RoutedUICommand command, string glyph) {

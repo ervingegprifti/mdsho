@@ -151,7 +151,7 @@ rename is written to the log.
 existed before MDSHO was installed. The app itself sees the normal path either way, but File Explorer shows the real
 location, and uninstalling the package deletes the private folder.
 
-**Browse app data.** The tray menu and each panel's title menu have **Browse app data**, which opens the folder that
+**Browse app data.** The tray menu and each panel's title menu (under **MDSHO**) have **Browse app data**, which opens the folder that
 really holds the database and shortcuts: the package's private folder when MDSHO runs as a package and that folder
 exists, otherwise `%LOCALAPPDATA%\MDSHO`. The decision is made in `src/MDSHO.Common/AppDataFolder.cs`.
 
@@ -305,8 +305,16 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   to the top of its panel, a deleted panel with a living item comes back, and of two moves that make a loop the older
   one is undone; these fixes are new changes by this PC, so they reach the others. Writes set `ChangedAt` themselves,
   so the triggers keep the other PC's change record.
-- **Service** (`src/MDSHO.ViewModels/SyncService.cs`): a round at start, at the first 10-second check after a local
-  change (`SyncEngine.ChangeStamp`), every minute, at exit and on Sync now, each in the background. The exit round and
+- **Service** (`src/MDSHO.ViewModels/SyncService.cs`): no timed loops; a round runs when something changed, each in
+  the background. Rounds run at start, at exit, on Sync now, and `ChangeWait` (2 s) after a save here: the data layer
+  raises `DataChanges.Saved` after each write or commit, and the round runs only when `SyncEngine.ChangeStamp` moved
+  (more saves in the wait push it back; a save during a round means one more after it; a round's own saves start
+  nothing). With Folder, `ISyncFolderWatcher` (a FileSystemWatcher in the app) starts a round after the same wait when
+  a file in another PC's folder changes; this PC's own files and backups are ignored. Google Drive and OneDrive can't
+  notify, so `CheckForChanges` runs at wake (PowerModeChanged Resume), unlock (SessionSwitch SessionUnlock) and Bring
+  panels to front: `SyncEngine.OthersStamp` lists the PCs and reads each index's version from its metadata
+  (`ISyncFileVersions`, nothing downloaded) and a round runs only when it differs from the last round's. A round that
+  can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min). The exit round and
   the folder check when turning on give up after `WaitLimit` (5 s), so a hanging folder never blocks closing. Turning on makes a
   backup first (`BackupService.BackUpForSync`, never deleted). The app hands a round's result to
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
@@ -361,7 +369,7 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
 ## Places per screen setup
 
 MDSHO remembers, for each screen setup (each set of connected screens), where every panel, clone and open note window
-was, and moves them there when the screens change (on by default; **Remember places for each screen setup** in
+was, and moves them there when the screens change (on by default; **Remember panel places for each screen setup** in
 Settings). The parts:
 
 - `src/MDSHO.Common/ScreenSetups.cs`: plain logic. `ScreenSetup` identifies a setup from the screens' resolutions,
@@ -376,7 +384,7 @@ Settings). The parts:
   as one.
 - `src/MDSHO.ViewModels/ScreenSetupTracker.cs`: the tracker, created by `AppServices` and started after the windows and
   notes open. It saves places (`Remember`) for the current setup; panels and clones call it where their own place is
-  saved (end of a move or resize, dock, centre, Bring MDSHO windows to this screen, a new panel or clone), note windows when their
+  saved (end of a move or resize, dock, centre, Bring panels to this screen, a new panel or clone), note windows when their
   place is saved. On a display change it waits, then identifies the setup: a known one moves every item to its saved
   place, a new one only pulls items that are off screen back; then it saves every item's place for that setup. With
   the setting off it still tracks the setup and saves places, but moves nothing. It never saves while a change is

@@ -186,8 +186,9 @@ namespace MDSHO.Tests {
             ContextMenu menu = ((FrameworkElement)view.FindName("GridHeader")).ContextMenu;
             menu.DataContext = view.DataContext; // what opening the menu does
             WpfAppHost.Pump();
-            MenuItem about = menu.Items.OfType<MenuItem>().Single(i => (string)i.Header == "About");
-            MenuItem rate = menu.Items.OfType<MenuItem>().Single(i => (string)i.Header == "Rate...");
+            MenuItem mdsho = menu.Items.OfType<MenuItem>().Single(i => (string)i.Header == "MDSHO");
+            MenuItem about = mdsho.Items.OfType<MenuItem>().Single(i => (string)i.Header == "About");
+            MenuItem rate = mdsho.Items.OfType<MenuItem>().Single(i => (string)i.Header == "Rate...");
             TextBlock icon = Assert.IsType<TextBlock>(about.Icon);
             // A closed menu never resolves its bindings, so check the binding like the other title menu icons
             // (AppMenuTests.Title_menu_items_have_their_font_icons); it follows the solid/outline setting like them.
@@ -226,13 +227,13 @@ namespace MDSHO.Tests {
         IconGlyphs icons = new IconGlyphs(solid);
         using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null, () => icons)) {
           System.Collections.Generic.Dictionary<string, Func<IconGlyphs, string>> expected = new System.Collections.Generic.Dictionary<string, Func<IconGlyphs, string>> {
-            ["New window"] = g => g.Plus,
-            ["Bring MDSHO windows to this screen"] = g => g.Desktop,
+            ["New panel"] = g => g.Plus,
+            ["Bring panels to this screen"] = g => g.Desktop,
             ["Bring other windows to this screen"] = g => g.Desktop,
             ["Settings..."] = g => g.Settings,
             ["Browse app data"] = g => g.Folder,
             ["About"] = g => g.Info,
-            ["Exit application"] = g => g.Times,
+            ["Exit MDSHO"] = g => g.Times,
           };
           System.Windows.Forms.ToolStripItem Item(string text) => menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Single(i => i.Text == text);
           foreach (var pair in expected) {
