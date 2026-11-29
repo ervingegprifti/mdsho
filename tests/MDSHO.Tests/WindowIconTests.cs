@@ -226,13 +226,13 @@ namespace MDSHO.Tests {
         IconGlyphs icons = new IconGlyphs(solid);
         using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null, () => icons)) {
           System.Collections.Generic.Dictionary<string, Func<IconGlyphs, string>> expected = new System.Collections.Generic.Dictionary<string, Func<IconGlyphs, string>> {
-            ["New window"] = g => g.Plus,
-            ["Bring MDSHO windows to this screen"] = g => g.Desktop,
+            ["New panel"] = g => g.Plus,
+            ["Bring panels to this screen"] = g => g.Desktop,
             ["Bring other windows to this screen"] = g => g.Desktop,
             ["Settings..."] = g => g.Settings,
             ["Browse app data"] = g => g.Folder,
             ["About"] = g => g.Info,
-            ["Exit application"] = g => g.Times,
+            ["Exit MDSHO"] = g => g.Times,
           };
           System.Windows.Forms.ToolStripItem Item(string text) => menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Single(i => i.Text == text);
           foreach (var pair in expected) {

@@ -39,7 +39,7 @@ namespace MDSHO {
       MdshoMessage.Show(null, AutoStartController.MessageTitle, message, MessageIcon.Info);
     }
 
-    /// <summary>Exit application from the tray: true to exit.</summary>
+    /// <summary>Exit MDSHO from the tray: true to exit.</summary>
     public static bool ConfirmExit() {
       return MdshoMessage.Show(null, ExitCaption, "Are you sure you want to exit MDSHO?", MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
     }

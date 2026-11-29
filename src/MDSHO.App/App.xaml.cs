@@ -579,13 +579,13 @@ namespace MDSHO
     }
     /// <summary>The font icon of each tray menu item, by its text. Start with Windows has none: Windows draws its check mark in the icon spot.</summary>
     private static readonly (string Text, Func<IconGlyphs, string> Glyph)[] TrayIcons = {
-      ("New window", g => g.Plus),
-      ("Bring MDSHO windows to this screen", g => g.Desktop),
+      ("New panel", g => g.Plus),
+      ("Bring panels to this screen", g => g.Desktop),
       ("Bring other windows to this screen", g => g.Desktop),
       ("Settings...", g => g.Settings),
       ("Browse app data", g => g.Folder),
       ("About", g => g.Info),
-      ("Exit application", g => g.Times),
+      ("Exit MDSHO", g => g.Times),
     };
     /// <summary>Draws the tray menu's icons again from <paramref name="icons"/> (solid or outline); items already showing the right glyph are left alone.</summary>
     public static void UpdateTrayIcons(System.Windows.Forms.ContextMenuStrip menu, IconGlyphs icons) {
@@ -637,23 +637,24 @@ namespace MDSHO
       menu.Disposed += (s, e) => shortcut.Changed -= showShortcut;
       menu.Opening += (s, e) => showShortcut();
       menu.Items.Add(bringToFrontMenuItem);
-      // Screen setups submenu.
+      menu.Items.Add("New panel").Click += (s, e) => app.NewWindow(null);
+      menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+      // The tray only shows on the main taskbar, so "this screen" is the primary screen.
+      menu.Items.Add("Bring panels to this screen").Click += (s, e) => BringMdshoWindows(app?.DataContext, AppServices.Current.Screens.PrimaryScreen());
+      menu.Items.Add("Bring other windows to this screen").Click += (s, e) => BringOtherWindows(AppServices.Current.Screens.PrimaryScreen());
       menu.Items.Add(CreateScreenSetupsMenu());
       menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-      menu.Items.Add("New window").Click += (s, e) => app.NewWindow(null);
-      // The tray only shows on the main taskbar, so "this screen" is the primary screen.
-      menu.Items.Add("Bring MDSHO windows to this screen").Click += (s, e) => BringMdshoWindows(app?.DataContext, AppServices.Current.Screens.PrimaryScreen());
-      menu.Items.Add("Bring other windows to this screen").Click += (s, e) => BringOtherWindows(AppServices.Current.Screens.PrimaryScreen());
+      menu.Items.Add("Settings...").Click += (s, e) => ShowSettings(app?.DataContext);
       Common.AutoStartController autoStartController = new Common.AutoStartController(AppServices.Current.AutoStart, AppMessages.AutoStart);
       System.Windows.Forms.ToolStripMenuItem autoStartMenuItem = new System.Windows.Forms.ToolStripMenuItem("Start with Windows") { CheckOnClick = false };
       autoStartMenuItem.Click += (s, e) => autoStartController.Toggle();
       menu.Opening += (s, e) => autoStartMenuItem.Checked = autoStartController.IsChecked();
       menu.Items.Add(autoStartMenuItem);
-      menu.Items.Add("Settings...").Click += (s, e) => ShowSettings(app?.DataContext);
+      menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
       menu.Items.Add("Browse app data").Click += (s, e) => BrowseAppData();
       System.Windows.Forms.ToolStripItem aboutMenuItem = menu.Items.Add("About");
       aboutMenuItem.Click += (s, e) => app.ShowAboutWindow();
-      menu.Items.Add("Exit application").Click += (s, e) => app.ExitApplication(silent: false);
+      menu.Items.Add("Exit MDSHO").Click += (s, e) => app.ExitApplication(silent: false);
       UpdateTrayIcons(menu, icons());
       menu.Opening += (s, e) => UpdateTrayIcons(menu, icons());
       // The window theme: dark or the Windows look, now and whenever it changes, also for submenu items made on opening.
