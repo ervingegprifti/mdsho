@@ -57,7 +57,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Creates a new window in the database, adds its view model to Windows and returns it.</summary>
     public DesktopWindowViewModel AddWindow(string screenDeviceName, long left, long top) {
       // Create the new MDSHO window into the database.
-      DesktopWindow windowRecord = DataStore.Windows.Create(screenDeviceName, left, top);
+      Panel windowRecord = DataStore.Panels.Create(screenDeviceName, left, top);
       // Get the view model for the newly created MDSHO window.
       DesktopWindowViewModel desktopWindow = ViewModelFactory.WindowToViewModel(this, windowRecord);
       // Add the view model into the AppViewModel Windows list.
@@ -98,8 +98,8 @@ namespace MDSHO.ViewModels {
         DataStore.Clones.UpdateLeftTopWidthHeight(window.ID, window.Left, window.Top, window.Width, window.Height);
         DataStore.Clones.UpdateLeftTopScreenDeviceName(window.ID, window.Left, window.Top, screenDeviceName);
       } else {
-        DataStore.Windows.UpdateLeftTopWidthHeight(window.ID, window.Left, window.Top, window.Width, window.Height);
-        DataStore.Windows.UpdateLeftTopScreenDeviceName(window.ID, window.Left, window.Top, screenDeviceName);
+        DataStore.Panels.UpdateLeftTopWidthHeight(window.ID, window.Left, window.Top, window.Width, window.Height);
+        DataStore.Panels.UpdateLeftTopScreenDeviceName(window.ID, window.Left, window.Top, screenDeviceName);
       }
     }
     /// <summary>
@@ -111,8 +111,8 @@ namespace MDSHO.ViewModels {
     /// <param name="show">Opens the window of a new panel.</param>
     /// <param name="close">Closes the window of a panel (and is called for each of its clones).</param>
     public void ApplySync(SyncResult result, System.Action<DesktopWindowViewModel> show, System.Action<DesktopWindowViewModel> close) {
-      Dictionary<long, DesktopWindow> records = new Dictionary<long, DesktopWindow>();
-      foreach (DesktopWindow record in DataStore.Windows.LoadAll()) {
+      Dictionary<long, Panel> records = new Dictionary<long, Panel>();
+      foreach (Panel record in DataStore.Panels.LoadAll()) {
         records[record.ID] = record;
       }
       foreach (long id in result.RemovedPanels) {
@@ -132,12 +132,12 @@ namespace MDSHO.ViewModels {
       }
       foreach (long id in result.ChangedPanels) {
         DesktopWindowViewModel window = FindWindow(id);
-        if (window != null && records.TryGetValue(id, out DesktopWindow record)) {
+        if (window != null && records.TryGetValue(id, out Panel record)) {
           Reload(window, record);
         }
       }
       foreach (long id in result.AddedPanels) {
-        if (FindWindow(id) == null && records.TryGetValue(id, out DesktopWindow record)) {
+        if (FindWindow(id) == null && records.TryGetValue(id, out Panel record)) {
           DesktopWindowViewModel window = ViewModelFactory.WindowToViewModel(this, record);
           Windows.Add(window);
           show(window);
@@ -169,7 +169,7 @@ namespace MDSHO.ViewModels {
     }
 
     // The panel's look from its record, and its buttons built again (the clones share the same list).
-    private void Reload(DesktopWindowViewModel window, DesktopWindow record) {
+    private void Reload(DesktopWindowViewModel window, Panel record) {
       DesktopWindowAppearance a = window.Appearance;
       a.Title = record.Title;
       a.BorderColor = MDSHO.Common.ColorConversions.NormalizeHex(record.BorderColor);

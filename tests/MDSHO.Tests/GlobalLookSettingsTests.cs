@@ -52,11 +52,11 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_v28_database_takes_the_look_of_the_first_panel_and_drops_the_columns() {
-      long first = DataStore.Windows.GetAll().Single().ID;
-      DataStore.Windows.Create("D1", 0, 0);
+      long first = DataStore.Panels.GetAll().Single().ID;
+      DataStore.Panels.Create("D1", 0, 0);
       MakeV28();
       // The panel with the higher ID comes first by SortKey, and has the other values.
-      long second = DataStore.Windows.GetAll().Single(w => w.ID != first).ID;
+      long second = DataStore.Panels.GetAll().Single(w => w.ID != first).ID;
       db.Exec("UPDATE MDSHOWindows SET SortKey = 'a5', SolidIcons = 1, SingleClickToOpen = 0, ShowVersionInTitle = 1 WHERE ID = " + first + ";"
         + "UPDATE MDSHOWindows SET SortKey = 'a1', SolidIcons = 0, SingleClickToOpen = 1, ShowVersionInTitle = 0 WHERE ID = " + second + ";");
       DataStore.Upgrade();
@@ -71,7 +71,7 @@ namespace MDSHO.Tests {
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.SolidIconsKey));
       Assert.Equal("On", DataStore.AppSettings.Get(LookSettings.SingleClickToOpenKey));
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.ShowVersionInTitleKey));
-      Assert.Equal(2, DataStore.Windows.GetAll().Count);
+      Assert.Equal(2, DataStore.Panels.GetAll().Count);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ namespace MDSHO.Tests {
         }
       }
       DataImporter.Import(zip, ImportMode.Replace);
-      Assert.Single(DataStore.Windows.GetAll());
+      Assert.Single(DataStore.Panels.GetAll());
       Assert.True(LookSettings.SolidIcons);
       Assert.False(LookSettings.SingleClickToOpen);
       Assert.True(LookSettings.ShowVersionInTitle);
@@ -246,7 +246,7 @@ namespace MDSHO.Tests {
       a.Sync();
       b.Sync();
       b.Use();
-      Assert.Equal(2, DataStore.Windows.GetAll().Count);
+      Assert.Equal(2, DataStore.Panels.GetAll().Count);
       Assert.False(LookSettings.SolidIcons);
       Assert.True(LookSettings.SingleClickToOpen);
       Assert.False(LookSettings.ShowVersionInTitle);

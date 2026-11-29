@@ -56,7 +56,7 @@ namespace MDSHO.Tests {
         Assert.Contains(nameof(w.TitleDisplay), raised);
         Assert.False(MDSHO.Data.LookSettings.ShowVersionInTitle); // an app setting from database version 29
         // Read back as it starts next time.
-        DesktopWindowViewModel reloaded = ViewModelFactory.WindowToViewModel(app, MDSHO.Data.DataStore.Windows.Get(w.ID));
+        DesktopWindowViewModel reloaded = ViewModelFactory.WindowToViewModel(app, MDSHO.Data.DataStore.Panels.Get(w.ID));
         Assert.False(reloaded.Appearance.ShowVersionInTitle);
       }
     }

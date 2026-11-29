@@ -16,7 +16,7 @@ namespace MDSHO.Tests {
     public void Run_command_tooltip_shows_the_resolved_command_line_and_follows_a_group_rename() {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
-          var window = DataStore.Windows.LoadAll()[0];
+          var window = DataStore.Panels.LoadAll()[0];
           var group = DataStore.Shortcuts.CreateGroup(null, window.ID);
           DataStore.Shortcuts.UpdateName(group.ID, "Test {SRV01}");
           DataStore.Shortcuts.UpdateIsGroupExpanded(group.ID, true);

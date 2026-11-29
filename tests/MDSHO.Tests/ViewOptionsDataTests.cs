@@ -139,7 +139,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_old_shared_settings_are_gone() {
-      Assert.Null(typeof(DesktopWindow).GetProperty("CommentWrapText"));
+      Assert.Null(typeof(Panel).GetProperty("CommentWrapText"));
       Assert.Null(typeof(DesktopWindowAppearance).GetProperty("CommentWrapText"));
       Assert.DoesNotContain("HighlightCurrentLine", PortableSettings.Keys);
       Assert.Equal(0, Columns("MDSHOWindows", "CommentWrapText"));

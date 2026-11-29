@@ -168,7 +168,7 @@ namespace MDSHO.Tests {
           ChangeDelay = TimeSpan.FromSeconds(1)
         };
         sync.Start();
-        DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, "Changed");
+        DataStore.Panels.UpdateTitle(DataStore.Panels.GetAll()[0].ID, "Changed");
         Assert.Equal(TimeSpan.FromSeconds(1), timer.Delay);
         timer.Fire();
         Assert.Equal(2, runs);

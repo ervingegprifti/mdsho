@@ -119,11 +119,11 @@ namespace MDSHO.Tests {
 
       // What a restart loads is where Bring MDSHO windows to this screen put them.
       foreach (DesktopWindowViewModel w in new[] { win, second }) {
-        MDSHO.Core.DesktopWindow row = MDSHO.Data.DataStore.Windows.Get(w.ID);
+        MDSHO.Core.Panel row = MDSHO.Data.DataStore.Panels.Get(w.ID);
         Assert.Equal((w.Left, w.Top, w.Width, w.Height, "PRIMARY"), (row.Left, row.Top, row.Width, row.Height, row.ScreenDeviceName));
         Assert.True(bounds.Contains(new MDSHO.Common.ScreenPoint(w.Left, w.Top)), "window " + w.ID + " is on the primary screen");
       }
-      MDSHO.Core.DesktopWindowClone cloneRow = MDSHO.Data.DataStore.Clones.Get(clone.ID);
+      MDSHO.Core.PanelClone cloneRow = MDSHO.Data.DataStore.Clones.Get(clone.ID);
       Assert.Equal((clone.Left, clone.Top, clone.Width, clone.Height, "PRIMARY"), (cloneRow.Left, cloneRow.Top, cloneRow.Width, cloneRow.Height, cloneRow.ScreenDeviceName));
       Assert.True(bounds.Contains(new MDSHO.Common.ScreenPoint(clone.Left, clone.Top)));
       Assert.Equal("PRIMARY", clone.ScreenDeviceName);

@@ -24,7 +24,7 @@ namespace MDSHO.ViewModels {
   }
 
   /// <summary>
-  /// Represents the ViewModel of an DesktopWindow or an MDSHOClone object.
+  /// Represents the ViewModel of a panel or of a clone of a panel.
   /// </summary>
   public partial class DesktopWindowViewModel : ObservableObject, ICloseWindow {
     /// <summary>The version of the running application, shown after the title ("Show version in title").</summary>
@@ -109,7 +109,7 @@ namespace MDSHO.ViewModels {
         if (IsClone) {
           DataStore.Clones.UpdateLeftTopHeight(ID, left, top, height);
         } else {
-          DataStore.Windows.UpdateLeftTopHeight(ID, left, top, height);
+          DataStore.Panels.UpdateLeftTopHeight(ID, left, top, height);
         }
         tx.Commit();
       }
@@ -247,7 +247,7 @@ namespace MDSHO.ViewModels {
       long windowID = this.Appearance.ParentWindowID;
       // Save to Database. The colours are not saved here as they change too many times while the user picks one: ColorsWindow saves them.
       if (e.PropertyName == nameof(this.Appearance.Title)) {
-        DataStore.Windows.UpdateTitle(windowID, title: this.Appearance.Title);
+        DataStore.Panels.UpdateTitle(windowID, title: this.Appearance.Title);
       } else if (e.PropertyName == nameof(this.Appearance.SingleClickToOpen)) {
         // The snippets' tooltips say "Click to paste" or "Double-click to paste". The look itself is saved by GlobalLook.
         foreach (ShortcutViewModel shortcut in this.RootShortcuts) {
@@ -408,7 +408,7 @@ namespace MDSHO.ViewModels {
         foreach (ShortcutViewModel shortcut in rootShortcutsToDelete) {
           DataStore.Shortcuts.Delete(shortcut.ID);
         }
-        DataStore.Windows.Delete(this.ID);
+        DataStore.Panels.Delete(this.ID);
         tx.Commit();
       }
       this.RootShortcuts.Clear();
@@ -421,7 +421,7 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>Creates a clone of this window on the given screen at the given position, saves it and adds it to Clones.</summary>
     public void CloneWindow(string screenDeviceName, int left, int top) {
-      DesktopWindowClone cloneRecord = DataStore.Clones.Create(this.ID, screenDeviceName, left, top);
+      PanelClone cloneRecord = DataStore.Clones.Create(this.ID, screenDeviceName, left, top);
       ViewModelFactory.CloneWindow(appViewModel: this.AppViewModel, parentWindow: this, cloneRecord: cloneRecord);
     }
     #endregion FUNCTIONS

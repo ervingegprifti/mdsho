@@ -36,7 +36,7 @@ namespace MDSHO {
 
       // Data store and repositories (one SQLite store; the repositories are its own).
       services.AddSingleton<IDataStore>(_ => DataStore.CreateSqlite());
-      services.AddSingleton(sp => sp.GetRequiredService<IDataStore>().Windows);
+      services.AddSingleton(sp => sp.GetRequiredService<IDataStore>().Panels);
       services.AddSingleton(sp => sp.GetRequiredService<IDataStore>().Clones);
       services.AddSingleton(sp => sp.GetRequiredService<IDataStore>().Shortcuts);
 

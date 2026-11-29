@@ -123,7 +123,7 @@ namespace MDSHO.Tests {
 
     private static Color BackgroundOf(Window window, string name) {
       object element = window.FindName(name);
-      Brush brush = element is Panel p ? p.Background : element is Border b ? b.Background : element is Control c ? c.Background : null;
+      Brush brush = element is System.Windows.Controls.Panel p ? p.Background : element is Border b ? b.Background : element is Control c ? c.Background : null;
       return Assert.IsType<SolidColorBrush>(brush).Color;
     }
 

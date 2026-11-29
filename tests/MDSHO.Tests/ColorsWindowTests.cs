@@ -251,7 +251,7 @@ namespace MDSHO.Tests {
         }
         Named<Button>(window, "ButtonApply").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         WpfAppHost.Pump();
-        MDSHO.Core.DesktopWindow saved = MDSHO.Data.DataStore.Windows.LoadAll().Single(r => r.ID == id);
+        MDSHO.Core.Panel saved = MDSHO.Data.DataStore.Panels.LoadAll().Single(r => r.ID == id);
         Assert.Equal("#FF108034", saved.BorderColor);
         Assert.Equal("#FF118034", saved.TitleBackgroundColor);
         Assert.Equal("#FF128034", saved.TitleTextColor);

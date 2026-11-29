@@ -2,20 +2,20 @@ using System.Collections.Generic;
 
 namespace MDSHO.Core {
 
-  /// <summary>Persistence of <see cref="DesktopWindowClone"/> (MDSHOWindowClones table).</summary>
-  public interface IDesktopWindowCloneRepository {
+  /// <summary>Persistence of <see cref="PanelClone"/> (MDSHOWindowClones table).</summary>
+  public interface IPanelCloneRepository {
     /// <summary>The clone row or null.</summary>
-    DesktopWindowClone Get(long id);
+    PanelClone Get(long id);
     /// <summary>All clone rows.</summary>
-    List<DesktopWindowClone> GetAll();
+    List<PanelClone> GetAll();
     /// <summary>The clones of one window.</summary>
-    List<DesktopWindowClone> GetForWindow(long parentWindowID);
+    List<PanelClone> GetForPanel(long parentWindowID);
     /// <summary>Creates a clone with the default size and returns the stored row.</summary>
-    DesktopWindowClone Create(long parentWindowID, string screenDeviceName, long left, long top);
-    /// <summary>Inserts the clone row (with its ID when not 0, otherwise a new one is assigned), sets <see cref="DesktopWindowClone.ID"/> and returns it.</summary>
-    long Add(DesktopWindowClone clone);
+    PanelClone Create(long parentWindowID, string screenDeviceName, long left, long top);
+    /// <summary>Inserts the clone row (with its ID when not 0, otherwise a new one is assigned), sets <see cref="PanelClone.ID"/> and returns it.</summary>
+    long Add(PanelClone clone);
     /// <summary>Writes every column of the row.</summary>
-    void Update(DesktopWindowClone clone);
+    void Update(PanelClone clone);
     /// <summary>Deletes the clone.</summary>
     void Delete(long id);
 

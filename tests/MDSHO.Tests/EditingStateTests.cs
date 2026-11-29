@@ -103,7 +103,7 @@ namespace MDSHO.Tests {
     }
 
     private MDSHO.Core.Shortcut Row(ShortcutViewModel s) {
-      return MDSHO.Data.DataStore.Windows.LoadAll().Single(w => w.ID == win.ID).RootShortcuts.Single(r => r.ID == s.ID);
+      return MDSHO.Data.DataStore.Panels.LoadAll().Single(w => w.ID == win.ID).RootShortcuts.Single(r => r.ID == s.ID);
     }
     private static List<string> Changes(ShortcutViewModel s) {
       var l = new List<string>();

@@ -135,7 +135,7 @@ namespace MDSHO.Tests {
 
     // A note button in a new panel, as a row; returns its ID.
     private long AddNote() {
-      long windowID = DataStore.Windows.Create("D", 0, 0).ID;
+      long windowID = DataStore.Panels.Create("D", 0, 0).ID;
       db.Exec("INSERT INTO Shortcuts (ParentMDSHOWindowID,Name,Target,Ext,Guid,IsGroup,IsGroupExpanded,Comment,IsMarked,MarkColor,IsProcessCommand,ProcessFileName,ProcessArguments,IsNote,NoteText) VALUES "
         + "(" + windowID + ",'N','','','',0,0,'',0,'',0,'','',1,'text');");
       return db.Scalar("SELECT max(ID) FROM Shortcuts");
@@ -159,7 +159,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Startup_cleans_up_places_of_items_that_are_gone() {
-      DesktopWindow w = DataStore.Windows.Create("D", 0, 0);
+      Panel w = DataStore.Panels.Create("D", 0, 0);
       long setup = DataStore.ScreenSetups.Ensure("old", "old");
       DataStore.ScreenSetups.SavePlace(setup, new ScreenSetupPlace { Kind = 0, ItemID = w.ID + 50, ScreenDeviceName = "D", Width = 1, Height = 1 });
       screens.Screens = new List<ScreenInfo> { Laptop };
@@ -499,7 +499,7 @@ namespace MDSHO.Tests {
       item.MoveTo(new ItemPlace(@"\\.\DISPLAY2", new ScreenRect(2000, 50, 320, 1400), DockSide.None), new[] { Laptop, Monitor });
       Assert.Equal(new ScreenRect(2000, 50, 320, 1400), item.Rect);
       Assert.Equal(@"\\.\DISPLAY2", panel.ScreenDeviceName);
-      DesktopWindow row = DataStore.Windows.Get(panel.ID);
+      Panel row = DataStore.Panels.Get(panel.ID);
       Assert.Equal(2000, row.Left);
       Assert.Equal(1400, row.Height);
       Assert.Equal(@"\\.\DISPLAY2", row.ScreenDeviceName);

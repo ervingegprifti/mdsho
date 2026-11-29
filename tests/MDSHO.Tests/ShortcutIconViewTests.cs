@@ -32,9 +32,9 @@ namespace MDSHO.Tests {
     private static void WithWindow(Action<Ctx> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
-          var window = DataStore.Windows.LoadAll()[0];
+          var window = DataStore.Panels.LoadAll()[0];
           // A text colour that is neither the old folder yellow nor the old file black, so the checks can tell them apart.
-          DataStore.Windows.UpdateTextColor(window.ID, "#FF336699");
+          DataStore.Panels.UpdateTextColor(window.ID, "#FF336699");
           string doomed = Path.Combine(db.Folder, "doomed.txt");
           File.WriteAllText(doomed, "x");
           DataStore.Shortcuts.Create(null, window.ID, "Folder", Path.GetTempPath().TrimEnd('\\'), ".lnk", "22222222222222222222222222222222");

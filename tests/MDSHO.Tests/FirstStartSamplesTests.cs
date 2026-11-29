@@ -156,8 +156,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void LoadAll_SaysBrandNewOnlyTheFirstTime() {
       using (TempDb db = NewDatabase()) {
-        DataStore.Windows.LoadAll(out bool first);
-        DataStore.Windows.LoadAll(out bool second);
+        DataStore.Panels.LoadAll(out bool first);
+        DataStore.Panels.LoadAll(out bool second);
         Assert.True(first);
         Assert.False(second);
       }

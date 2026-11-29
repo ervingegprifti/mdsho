@@ -115,10 +115,10 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_view_model_no_longer_has_a_RoundedCorners_setting() {
       Assert.Null(typeof(DesktopWindowViewModel).GetProperty("RoundedCorners"));
-      Assert.Null(typeof(MDSHO.Core.DesktopWindow).GetProperty("RoundedCorners"));
-      Assert.Null(typeof(MDSHO.Core.DesktopWindowClone).GetProperty("RoundedCorners"));
-      Assert.Null(typeof(MDSHO.Core.IDesktopWindowRepository).GetMethod("UpdateRoundedCorners"));
-      Assert.Null(typeof(MDSHO.Core.IDesktopWindowCloneRepository).GetMethod("UpdateRoundedCorners"));
+      Assert.Null(typeof(MDSHO.Core.Panel).GetProperty("RoundedCorners"));
+      Assert.Null(typeof(MDSHO.Core.PanelClone).GetProperty("RoundedCorners"));
+      Assert.Null(typeof(MDSHO.Core.IPanelRepository).GetMethod("UpdateRoundedCorners"));
+      Assert.Null(typeof(MDSHO.Core.IPanelCloneRepository).GetMethod("UpdateRoundedCorners"));
     }
   }
 

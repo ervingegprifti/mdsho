@@ -2,26 +2,26 @@
 
 namespace MDSHO.Core {
 
-  /// <summary>Persistence of <see cref="DesktopWindow"/> (MDSHOWindows table).</summary>
-  public interface IDesktopWindowRepository {
+  /// <summary>Persistence of <see cref="Panel"/> (MDSHOWindows table).</summary>
+  public interface IPanelRepository {
     /// <summary>
     /// Loads every window with its whole shortcut tree (ordered by Position) and its clones, in a fixed number of queries.
-    /// The clones share their window's <see cref="DesktopWindow.RootShortcuts"/> list.
+    /// The clones share their window's <see cref="Panel.RootShortcuts"/> list.
     /// When there is no window yet (first run) the first one is created.
     /// </summary>
-    List<DesktopWindow> LoadAll();
+    List<Panel> LoadAll();
     /// <summary>Like <see cref="LoadAll()"/>; <paramref name="brandNew"/> is true when the database had never held a panel, a button or a screen setup.</summary>
-    List<DesktopWindow> LoadAll(out bool brandNew);
+    List<Panel> LoadAll(out bool brandNew);
     /// <summary>The window row (without shortcuts and clones) or null.</summary>
-    DesktopWindow Get(long id);
+    Panel Get(long id);
     /// <summary>All window rows (without shortcuts and clones).</summary>
-    List<DesktopWindow> GetAll();
+    List<Panel> GetAll();
     /// <summary>Creates a window with the default title, size and colors and returns the stored row.</summary>
-    DesktopWindow Create(string screenDeviceName = "", long left = 0, long top = 0);
-    /// <summary>Inserts the window row (with its ID when not 0, otherwise a new one is assigned), sets <see cref="DesktopWindow.ID"/> and returns it.</summary>
-    long Add(DesktopWindow window);
+    Panel Create(string screenDeviceName = "", long left = 0, long top = 0);
+    /// <summary>Inserts the window row (with its ID when not 0, otherwise a new one is assigned), sets <see cref="Panel.ID"/> and returns it.</summary>
+    long Add(Panel window);
     /// <summary>Writes every column of the row.</summary>
-    void Update(DesktopWindow window);
+    void Update(Panel window);
     /// <summary>Deletes the window; its clones and shortcuts are deleted by the database (cascade).</summary>
     void Delete(long id);
 

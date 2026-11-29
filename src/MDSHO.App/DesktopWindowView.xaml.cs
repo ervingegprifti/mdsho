@@ -466,7 +466,7 @@ namespace MDSHO {
 				if (desktopWindow.IsClone) {
 					DataStore.Clones.UpdateLeftTopScreenDeviceName(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, screenDeviceName);
 				} else {
-					DataStore.Windows.UpdateLeftTopScreenDeviceName(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, screenDeviceName);
+					DataStore.Panels.UpdateLeftTopScreenDeviceName(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, screenDeviceName);
 				}
 				App.RememberPlace(desktopWindow);
 			} catch (Exception ex) {
@@ -482,7 +482,7 @@ namespace MDSHO {
 				if (desktopWindow.IsClone) {
 					DataStore.Clones.UpdateWidthHeightScreenDeviceName(desktopWindow.ID, desktopWindow.Width, desktopWindow.Height, screenDeviceName);
 				} else {
-					DataStore.Windows.UpdateWidthHeightScreenDeviceName(desktopWindow.ID, desktopWindow.Width, desktopWindow.Height, screenDeviceName);
+					DataStore.Panels.UpdateWidthHeightScreenDeviceName(desktopWindow.ID, desktopWindow.Width, desktopWindow.Height, screenDeviceName);
 				}
 				App.RememberPlace(desktopWindow);
 			} catch (Exception ex) {
@@ -566,7 +566,7 @@ namespace MDSHO {
 			if (desktopWindow.IsClone) {
 				DataStore.Clones.UpdateLeftTopWidthHeight(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, desktopWindow.Width, desktopWindow.Height);
 			} else {
-				DataStore.Windows.UpdateLeftTopWidthHeight(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, desktopWindow.Width, desktopWindow.Height);
+				DataStore.Panels.UpdateLeftTopWidthHeight(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, desktopWindow.Width, desktopWindow.Height);
       }
 			RefreshDocked();
 			App.RememberPlace(desktopWindow);

@@ -32,7 +32,7 @@ namespace MDSHO.Tests {
       return (a, b, colliding);
     }
     private long Updates(long id) { return db.Scalar("SELECT COUNT(*) FROM UpdLog WHERE RowID=" + id); }
-    private DesktopWindow Row(long id) { return DataStore.Windows.LoadAll().Single(w => w.ID == id); }
+    private Panel Row(long id) { return DataStore.Panels.LoadAll().Single(w => w.ID == id); }
 
     [Fact]
     public void Title_change_saves_only_original_window_once() {

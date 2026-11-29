@@ -53,8 +53,8 @@ namespace MDSHO.Tests {
     }
 
     private static void ChangeData() {
-      DesktopWindow w = DataStore.Windows.GetAll()[0];
-      DataStore.Windows.UpdateTitle(w.ID, "Changed " + Guid.NewGuid().ToString("N"));
+      Panel w = DataStore.Panels.GetAll()[0];
+      DataStore.Panels.UpdateTitle(w.ID, "Changed " + Guid.NewGuid().ToString("N"));
     }
 
     #region EXPORT
@@ -85,7 +85,7 @@ namespace MDSHO.Tests {
       ChangeData();
       string second = DataExporter.DataHash();
       Assert.NotEqual(first, second);
-      DesktopWindow w = DataStore.Windows.GetAll()[0];
+      Panel w = DataStore.Panels.GetAll()[0];
       string guid = Identifiers.NewGuid();
       DataStore.Shortcuts.Create(null, w.ID, "a", @"C:\a.exe", ".lnk", guid);
       string file = Paths.GetShortcutFilePath(guid, ".lnk");
@@ -578,7 +578,7 @@ namespace MDSHO.Tests {
     #region BEFORE AN UPGRADE
     // A database from an older MDSHO: version 9, before the note colour columns.
     private void MakeOlderDatabase() {
-      DesktopWindow w = DataStore.Windows.GetAll()[0];
+      Panel w = DataStore.Panels.GetAll()[0];
       DataStore.Shortcuts.Create(null, w.ID, "old", @"C:\old.exe", ".lnk", Identifiers.NewGuid());
       DataStore.Clones.Create(w.ID, "S2", 1, 2);
       Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

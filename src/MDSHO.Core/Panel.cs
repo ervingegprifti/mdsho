@@ -4,9 +4,9 @@ using System.Text.Json.Serialization;
 namespace MDSHO.Core {
 
   /// <summary>
-  /// Represents an DesktopWindow database MDSHOWindows table record.
+  /// A panel: a record of the MDSHOWindows table (the table keeps its old name).
   /// </summary>
-  public class DesktopWindow {
+  public class Panel {
     #region PROPERTIES
     /// <summary>Database ID (primary key).</summary>
     public long ID { get; set; }
@@ -50,14 +50,14 @@ namespace MDSHO.Core {
     /// Children clones. Not a column and not part of export files (the clones are exported separately).
     /// </summary>
     [JsonIgnore]
-    public List<DesktopWindowClone> Clones { get; set; } = new List<DesktopWindowClone>();
+    public List<PanelClone> Clones { get; set; } = new List<PanelClone>();
     #endregion PROPERTIES
 
     /// <summary>Parameterless constructor for the data layer (row mapping) and serialization.</summary>
-    public DesktopWindow() { }
+    public Panel() { }
 
     /// <summary>Creates a window record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindow(
+    public Panel(
       string title,
       string screenDeviceName,
       long left,
@@ -86,7 +86,7 @@ namespace MDSHO.Core {
         notes) { }
 
     /// <summary>Creates a window record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindow(
+    public Panel(
       long id,
       string title,
       string screenDeviceName,

@@ -102,8 +102,8 @@ namespace MDSHO.Data {
 
   /// <summary>The content of data.json.</summary>
   internal sealed class DataFile {
-    public List<DesktopWindow> Windows { get; set; }
-    public List<DesktopWindowClone> Clones { get; set; }
+    public List<Panel> Windows { get; set; }
+    public List<PanelClone> Clones { get; set; }
     public List<Shortcut> Shortcuts { get; set; }
     /// <summary>The note window places (format 2); null in format 1 files.</summary>
     public List<NoteWindowPlace> NoteWindows { get; set; }
@@ -199,8 +199,8 @@ namespace MDSHO.Data {
     /// The panel's comment wrap read from a file of database version 25 or older (never written); the importer gives it to
     /// the panel's buttons (see <see cref="LegacyViewOptions"/>).
     /// </summary>
-    internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DesktopWindow, object> LegacyCommentWrap =
-      new System.Runtime.CompilerServices.ConditionalWeakTable<DesktopWindow, object>();
+    internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Panel, object> LegacyCommentWrap =
+      new System.Runtime.CompilerServices.ConditionalWeakTable<Panel, object>();
 
     /// <summary>
     /// The Position number read from a file of database version 26 or older (never written); the importer orders the
@@ -285,9 +285,9 @@ namespace MDSHO.Data {
           }
         }
         // Database version 25 and older kept comment wrap with the panel: read it aside, never write it.
-        if (info.Type == typeof(DesktopWindow)) {
+        if (info.Type == typeof(Panel)) {
           JsonPropertyInfo legacyWrap = info.CreateJsonPropertyInfo(typeof(bool), "commentWrapText");
-          legacyWrap.Set = (obj, value) => LegacyCommentWrap.AddOrUpdate((DesktopWindow)obj, (bool)value);
+          legacyWrap.Set = (obj, value) => LegacyCommentWrap.AddOrUpdate((Panel)obj, (bool)value);
           info.Properties.Add(legacyWrap);
         }
         // A history row is linked by its shortcut's ID; its own row ID is not written.
@@ -306,7 +306,7 @@ namespace MDSHO.Data {
             }
           }
         }
-        if (info.Type == typeof(DesktopWindow) || info.Type == typeof(DesktopWindowClone) || info.Type == typeof(Shortcut)) {
+        if (info.Type == typeof(Panel) || info.Type == typeof(PanelClone) || info.Type == typeof(Shortcut)) {
           for (int i = info.Properties.Count - 1; i >= 0; i--) {
             string name = info.Properties[i].Name;
             if (string.Equals(name, "shortcuts", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "rootShortcuts", StringComparison.OrdinalIgnoreCase)) {

@@ -25,7 +25,7 @@ namespace MDSHO.Tests {
     public SyncPortabilityTests() {
       work = Path.Combine(db.Folder, "work");
       Directory.CreateDirectory(work);
-      windowId = DataStore.Windows.GetAll().Single().ID;
+      windowId = DataStore.Panels.GetAll().Single().ID;
     }
 
     public void Dispose() { db.Dispose(); }
@@ -72,7 +72,7 @@ namespace MDSHO.Tests {
     }
 
     private static List<(string SyncId, string SortKey, long ChangedAt, string ChangedBy)> WindowSyncData() {
-      return DataStore.Windows.GetAll().Select(w => (w.SyncId, w.SortKey, w.ChangedAt, w.ChangedBy)).OrderBy(x => x.SyncId).ToList();
+      return DataStore.Panels.GetAll().Select(w => (w.SyncId, w.SortKey, w.ChangedAt, w.ChangedBy)).OrderBy(x => x.SyncId).ToList();
     }
 
     [Fact]
@@ -88,7 +88,7 @@ namespace MDSHO.Tests {
       Assert.Equal("pc-2", (string)shortcut["changedBy"]);
       Assert.Null(shortcut["position"]);
       JsonObject window = data["windows"].AsArray().Single().AsObject();
-      Assert.Equal(DataStore.Windows.Get(windowId).SyncId, (string)window["syncId"]);
+      Assert.Equal(DataStore.Panels.Get(windowId).SyncId, (string)window["syncId"]);
       Assert.Equal(7, (long)window["changedAt"]);
       Assert.False(string.IsNullOrEmpty((string)window["sortKey"]));
       JsonObject deleted = data["deletedItems"].AsArray().Single().AsObject();
@@ -121,7 +121,7 @@ namespace MDSHO.Tests {
       var windows = WindowSyncData();
       DataExporter.Export(Zip());
       DataStore.Shortcuts.UpdateName(DataStore.Shortcuts.GetAll().First().ID, "changed after the export");
-      DataStore.Windows.Create("S", 0, 0);
+      DataStore.Panels.Create("S", 0, 0);
       DataImporter.Import(Zip(), ImportMode.Replace);
       Assert.Equal(shortcuts, ShortcutSyncData());
       Assert.Equal(windows, WindowSyncData());
@@ -145,8 +145,8 @@ namespace MDSHO.Tests {
       DataStore.Shortcuts.Delete(c.ID);
       DataExporter.Export(Zip());
       db.Exec("DELETE FROM DeletedItems");
-      HashSet<string> before = new HashSet<string>(DataStore.Shortcuts.GetAll().Select(s => s.SyncId).Concat(DataStore.Windows.GetAll().Select(w => w.SyncId)));
-      string lastKey = DataStore.Windows.GetAll().Last().SortKey;
+      HashSet<string> before = new HashSet<string>(DataStore.Shortcuts.GetAll().Select(s => s.SyncId).Concat(DataStore.Panels.GetAll().Select(w => w.SyncId)));
+      string lastKey = DataStore.Panels.GetAll().Last().SortKey;
       long start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
       DataImporter.Import(Zip(), ImportMode.AddAsNew);
       List<Shortcut> added = DataStore.Shortcuts.GetAll().Where(s => !before.Contains(s.SyncId)).ToList();
@@ -156,7 +156,7 @@ namespace MDSHO.Tests {
         Assert.True(s.ChangedAt >= start - 1000);
         Assert.Equal(DeviceIdentity.Id, s.ChangedBy);
       });
-      DesktopWindow newPanel = DataStore.Windows.GetAll().Last();
+      Panel newPanel = DataStore.Panels.GetAll().Last();
       Assert.DoesNotContain(newPanel.SyncId, before);
       Assert.True(string.CompareOrdinal(lastKey, newPanel.SortKey) < 0);
       Assert.Empty(DataStore.DeletedItems.GetAll());
@@ -194,7 +194,7 @@ namespace MDSHO.Tests {
         Assert.Equal(DeviceIdentity.Id, s.ChangedBy);
       });
       Assert.Equal(3, rows.Select(s => s.SyncId).Distinct().Count());
-      Assert.All(DataStore.Windows.GetAll(), w => Assert.True(SortKeys.IsValid(w.SortKey) && GuidText.IsMatch(w.SyncId)));
+      Assert.All(DataStore.Panels.GetAll(), w => Assert.True(SortKeys.IsValid(w.SortKey) && GuidText.IsMatch(w.SyncId)));
     }
 
     [Fact]

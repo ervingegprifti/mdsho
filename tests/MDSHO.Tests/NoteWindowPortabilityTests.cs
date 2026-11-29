@@ -11,6 +11,7 @@ using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
 using MDSHO.Common;
 using MDSHO.Core;
+using Panel = MDSHO.Core.Panel;
 using MDSHO.Data;
 using MDSHO.ViewModels;
 using Xunit;
@@ -45,7 +46,7 @@ namespace MDSHO.Tests {
 
     // Two notes with places (one open, pinned, wrapped and sized, one closed and maximized) and one note without a place.
     private (Shortcut open, Shortcut closed, Shortcut none) Seed() {
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut open = DataStore.Shortcuts.CreateNote(null, windowId);
       Shortcut closed = DataStore.Shortcuts.CreateNote(null, windowId);
       Shortcut none = DataStore.Shortcuts.CreateNote(null, windowId);
@@ -125,7 +126,7 @@ namespace MDSHO.Tests {
       DataExporter.Export(Zip());
       db.Dispose();
       db = new TempDb();
-      foreach (DesktopWindow w in DataStore.Windows.GetAll()) { DataStore.Windows.Delete(w.ID); }
+      foreach (Panel w in DataStore.Panels.GetAll()) { DataStore.Panels.Delete(w.ID); }
       Assert.Empty(DataStore.Shortcuts.GetAll());
 
       DataImporter.Import(Zip(), ImportMode.Replace);
@@ -142,7 +143,7 @@ namespace MDSHO.Tests {
       string expected = Row(DataStore.NoteWindows.Get(open.ID));
       DataExporter.Export(Zip());
       DataStore.NoteWindows.Save(new NoteWindowPlace(open.ID, 1, 2, 300, 200, NoteWindowPlace.Minimized, isOpen: false) { FontSize = 40 });
-      long extra = DataStore.Shortcuts.CreateNote(null, DataStore.Windows.GetAll().First().ID).ID;
+      long extra = DataStore.Shortcuts.CreateNote(null, DataStore.Panels.GetAll().First().ID).ID;
       DataStore.NoteWindows.Save(new NoteWindowPlace(extra, 5, 5, 300, 200, NoteWindowPlace.Normal, isOpen: true));
 
       DataImporter.Import(Zip(), ImportMode.Replace);
@@ -370,7 +371,7 @@ namespace MDSHO.Tests {
         WithApp(() => {
           long noteId;
           using (TempDb source = new TempDb()) {
-            noteId = DataStore.Shortcuts.CreateNote(null, DataStore.Windows.GetAll().First().ID).ID;
+            noteId = DataStore.Shortcuts.CreateNote(null, DataStore.Panels.GetAll().First().ID).ID;
             DataStore.NoteWindows.Save(new NoteWindowPlace(noteId, -9400, -9300, 610, 470, NoteWindowPlace.Normal, isOpen: true) { FontSize = 20, IsWrapText = true });
             Directory.CreateDirectory(Path.GetDirectoryName(zip));
             DataExporter.Export(zip);

@@ -13,9 +13,9 @@ namespace MDSHO.ViewModels {
   public static class ViewModelFactory {
 
 
-    #region DesktopWindow
+    #region Panel
     /// <summary>Builds the view model of a clone and adds it to its window; the clone shares the window's appearance and shortcuts.</summary>
-    public static void CloneWindow(AppViewModel appViewModel, DesktopWindowViewModel parentWindow, DesktopWindowClone cloneRecord) {
+    public static void CloneWindow(AppViewModel appViewModel, DesktopWindowViewModel parentWindow, PanelClone cloneRecord) {
       DesktopWindowViewModel cloneWindow = new DesktopWindowViewModel(
         appViewModel: appViewModel,
         id: cloneRecord.ID,
@@ -31,7 +31,7 @@ namespace MDSHO.ViewModels {
       parentWindow.Clones.Add(cloneWindow);
     }
     /// <summary>Builds the view model of a window with its shortcuts and clones.</summary>
-    public static DesktopWindowViewModel WindowToViewModel(AppViewModel appViewModel, DesktopWindow windowRecord) {
+    public static DesktopWindowViewModel WindowToViewModel(AppViewModel appViewModel, Panel windowRecord) {
       DesktopWindowAppearance appearance = new DesktopWindowAppearance(
         appViewModel: appViewModel,
         parentWindowID: windowRecord.ID,
@@ -57,15 +57,15 @@ namespace MDSHO.ViewModels {
 
       desktopWindow.RootShortcuts = RootShortcutsToViewModels(appViewModel, windowRecord.RootShortcuts);
 
-      foreach (DesktopWindowClone cloneRecord in windowRecord.Clones) {
+      foreach (PanelClone cloneRecord in windowRecord.Clones) {
         CloneWindow(appViewModel: appViewModel, parentWindow: desktopWindow, cloneRecord: cloneRecord);
       }
       return desktopWindow;
     }
     /// <summary>Builds the view models of several windows.</summary>
-    public static ObservableCollection<DesktopWindowViewModel> WindowsToViewModels(AppViewModel appViewModel, List<DesktopWindow> windowRecords) {
+    public static ObservableCollection<DesktopWindowViewModel> WindowsToViewModels(AppViewModel appViewModel, List<Panel> windowRecords) {
       ObservableCollection<DesktopWindowViewModel> windows = new ObservableCollection<DesktopWindowViewModel>();
-      foreach (DesktopWindow windowRecord in windowRecords) {
+      foreach (Panel windowRecord in windowRecords) {
         DesktopWindowViewModel desktopWindow = WindowToViewModel(
           appViewModel: appViewModel,
           windowRecord: windowRecord);
@@ -73,7 +73,7 @@ namespace MDSHO.ViewModels {
       }
       return windows;
     }
-    #endregion DesktopWindow
+    #endregion Panel
 
 
     #region Shortcuts
@@ -170,14 +170,14 @@ namespace MDSHO.ViewModels {
     /// <summary>Loads everything and builds the app view model; a brand-new database first gets the first-start samples.</summary>
     public static AppViewModel CreateAppViewModel(string documentsFolder) {
       AppViewModel appViewModel = new AppViewModel();
-      List<DesktopWindow> windowRecords = null;
+      List<Panel> windowRecords = null;
       long? welcomeNoteID = null;
       string errorMessage = "";
       try {
-        windowRecords = DataStore.Windows.LoadAll(out bool brandNew);
+        windowRecords = DataStore.Panels.LoadAll(out bool brandNew);
         if (brandNew) {
           welcomeNoteID = FirstStartSamples.AddTo(windowRecords[0].ID, documentsFolder);
-          windowRecords = DataStore.Windows.LoadAll();
+          windowRecords = DataStore.Panels.LoadAll();
         }
       } catch (Exception ex) {
         errorMessage = ex.ToString();

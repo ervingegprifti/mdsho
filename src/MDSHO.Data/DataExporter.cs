@@ -125,7 +125,7 @@ namespace MDSHO.Data {
           data.History = OldSchemaReader.History();
           data.DeletedItems = OldSchemaReader.DeletedItems();
         } else {
-          data.Windows = DataStore.Windows.GetAll();
+          data.Windows = DataStore.Panels.GetAll();
           data.Clones = DataStore.Clones.GetAll();
           data.Shortcuts = DataStore.Shortcuts.GetAll();
           data.NoteWindows = DataStore.NoteWindows.GetAll();

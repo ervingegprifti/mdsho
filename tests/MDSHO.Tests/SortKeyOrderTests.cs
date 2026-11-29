@@ -39,7 +39,7 @@ namespace MDSHO.Tests {
 
     // The saved order as loaded from the database, the same as the panel shows after a restart.
     private long[] SavedRoots() {
-      return DataStore.Windows.LoadAll().Single(w => w.ID == win.ID).RootShortcuts.Select(s => s.ID).ToArray();
+      return DataStore.Panels.LoadAll().Single(w => w.ID == win.ID).RootShortcuts.Select(s => s.ID).ToArray();
     }
 
     [Fact]
@@ -86,12 +86,12 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Panels_get_increasing_keys_and_load_in_key_order() {
-      DesktopWindow first = DataStore.Windows.Get(win.ID);
-      DesktopWindow second = DataStore.Windows.Create("S", 0, 0);
+      Panel first = DataStore.Panels.Get(win.ID);
+      Panel second = DataStore.Panels.Create("S", 0, 0);
       Assert.True(Less(first.SortKey, second.SortKey));
       db.Exec("UPDATE MDSHOWindows SET SortKey = 'Zz' WHERE ID = " + second.ID);
-      Assert.Equal(second.ID, DataStore.Windows.GetAll().First().ID);
-      Assert.Equal(second.ID, DataStore.Windows.LoadAll().First().ID);
+      Assert.Equal(second.ID, DataStore.Panels.GetAll().First().ID);
+      Assert.Equal(second.ID, DataStore.Panels.LoadAll().First().ID);
     }
 
     [Fact]

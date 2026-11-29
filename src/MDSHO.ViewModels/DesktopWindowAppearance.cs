@@ -3,7 +3,7 @@
 namespace MDSHO.ViewModels {
 
   /// <summary>
-  /// Represents the common info ViewModel of an DesktopWindow or an MDSHOClone object.
+  /// Represents the common info ViewModel of a panel or of a clone of a panel.
   /// </summary>
   public partial class DesktopWindowAppearance : ObservableObject {
     private DesktopWindowViewModel parentWindow = null;

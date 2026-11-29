@@ -241,11 +241,11 @@ namespace MDSHO
     private void SetWindows() {
       try {
         foreach (DesktopWindowViewModel desktopWindow in DataContext.Windows) {
-          DesktopWindowView windowView = this.windows.DesktopWindow(desktopWindow);
+          DesktopWindowView windowView = this.windows.Panel(desktopWindow);
           windowView.Show();
           // Create the DesktopWindowView clones for this DesktopWindowView if any.
           foreach (DesktopWindowViewModel cloneWindow in desktopWindow.Clones) {
-            DesktopWindowView cloneView = this.windows.DesktopWindow(cloneWindow);
+            DesktopWindowView cloneView = this.windows.Panel(cloneWindow);
             cloneView.Show();
           }
         }
@@ -390,7 +390,7 @@ namespace MDSHO
     private void ShowSyncedChanges(Data.SyncResult result) {
       try {
         this.DataContext.ApplySync(result, window => {
-          DesktopWindowView view = this.windows.DesktopWindow(window);
+          DesktopWindowView view = this.windows.Panel(window);
           view.Show();
         }, window => window.CloseThisWindow(null));
         // Open note, comment and snippet windows with nothing typed since their last save show the new text.
@@ -720,7 +720,7 @@ namespace MDSHO
         int centerLeft = (int)center.X;
         int centerTop = (int)center.Y;
         DesktopWindowViewModel desktopWindow = appViewModel.AddWindow(screenDeviceName, centerLeft, centerTop);
-        DesktopWindowView windowView = this.windows.DesktopWindow(desktopWindow);
+        DesktopWindowView windowView = this.windows.Panel(desktopWindow);
         windowView.Show();
         RememberPlace(desktopWindow);
       } catch (Exception ex) {

@@ -4,9 +4,9 @@ using System.Text.Json.Serialization;
 namespace MDSHO.Core {
 
   /// <summary>
-  /// Represents an DesktopWindowClone database MDSHOWindowClones table record.
+  /// A clone of a panel on another screen: a record of the MDSHOWindowClones table.
   /// </summary>
-  public class DesktopWindowClone {
+  public class PanelClone {
     #region PROPERTIES
     /// <summary>Database ID (primary key).</summary>
     public long ID { get; set; }
@@ -30,14 +30,14 @@ namespace MDSHO.Core {
     #endregion PROPERTIES
 
     /// <summary>Parameterless constructor for the data layer (row mapping) and serialization.</summary>
-    public DesktopWindowClone() { }
+    public PanelClone() { }
 
     /// <summary>Creates a clone record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindowClone(long parentWindowID, string screenDeviceName, long left, long top, long width, long height) :
+    public PanelClone(long parentWindowID, string screenDeviceName, long left, long top, long width, long height) :
       this (id: 0, parentWindowID, screenDeviceName, left, top, width, height) { }
 
     /// <summary>Creates a clone record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindowClone(long id, long parentWindowID, string screenDeviceName, long left, long top, long width, long height) {
+    public PanelClone(long id, long parentWindowID, string screenDeviceName, long left, long top, long width, long height) {
       this.ID = id;
       this.ParentWindowID = parentWindowID;
       this.ScreenDeviceName = screenDeviceName;

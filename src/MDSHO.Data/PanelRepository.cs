@@ -6,7 +6,7 @@ using MDSHO.Core;
 
 namespace MDSHO.Data {
 
-  internal sealed class DesktopWindowRepository : RepositoryBase, IDesktopWindowRepository {
+  internal sealed class PanelRepository : RepositoryBase, IPanelRepository {
     private const string InsertSql = @"
       INSERT INTO MDSHOWindows (
         ID, Title, ScreenDeviceName, Left, Top, Width, Height, BorderColor, BackgroundColor, TextColor,
@@ -26,35 +26,35 @@ namespace MDSHO.Data {
         SortKey = CASE WHEN COALESCE(@SortKey, '') = '' THEN SortKey ELSE @SortKey END
       WHERE ID = @ID";
 
-    private readonly IDesktopWindowCloneRepository clones;
+    private readonly IPanelCloneRepository clones;
     private readonly IDefaultColorsRepository defaultColors;
 
-    public DesktopWindowRepository(IDesktopWindowCloneRepository clones, IDefaultColorsRepository defaultColors) {
+    public PanelRepository(IPanelCloneRepository clones, IDefaultColorsRepository defaultColors) {
       this.clones = clones;
       this.defaultColors = defaultColors;
     }
 
     #region LOAD
-    public List<DesktopWindow> LoadAll() {
+    public List<Panel> LoadAll() {
       return LoadAll(out _);
     }
 
-    public List<DesktopWindow> LoadAll(out bool brandNew) {
+    public List<Panel> LoadAll(out bool brandNew) {
       bool isNew = false;
       // One scope = one connection and one consistent snapshot for all the queries below.
-      List<DesktopWindow> loaded = InTransaction(() => {
-        List<DesktopWindow> windows = GetAll();
+      List<Panel> loaded = InTransaction(() => {
+        List<Panel> windows = GetAll();
         if (windows.Count == 0) {
           // Screen setups survive an import that replaces the data, so an imported file without panels is not new.
           isNew = One<long>("SELECT (SELECT COUNT(*) FROM Shortcuts) + (SELECT COUNT(*) FROM ScreenSetups)") == 0;
           windows.Add(Create());
         }
         List<Shortcut> allShortcuts = Many<Shortcut>("SELECT " + ShortcutRepository.SelectColumns + " FROM Shortcuts ORDER BY " + ShortcutRepository.Order);
-        List<DesktopWindowClone> allClones = clones.GetAll();
+        List<PanelClone> allClones = clones.GetAll();
 
         // Build the tree in memory. The lists keep the order of the query.
         Dictionary<long, Shortcut> byId = allShortcuts.ToDictionary(s => s.ID);
-        Dictionary<long, DesktopWindow> windowById = windows.ToDictionary(w => w.ID);
+        Dictionary<long, Panel> windowById = windows.ToDictionary(w => w.ID);
         foreach (Shortcut shortcut in allShortcuts) {
           if (shortcut.ParentShortcutID != null) {
             Shortcut parent;
@@ -62,14 +62,14 @@ namespace MDSHO.Data {
               parent.Shortcuts.Add(shortcut);
             }
           } else if (shortcut.ParentWindowID != null) {
-            DesktopWindow window;
+            Panel window;
             if (windowById.TryGetValue(shortcut.ParentWindowID.Value, out window)) {
               window.RootShortcuts.Add(shortcut);
             }
           }
         }
-        foreach (DesktopWindowClone clone in allClones) {
-          DesktopWindow window;
+        foreach (PanelClone clone in allClones) {
+          Panel window;
           if (windowById.TryGetValue(clone.ParentWindowID, out window)) {
             clone.Shortcuts = window.RootShortcuts; // clones show the window's shortcuts
             window.Clones.Add(clone);
@@ -83,19 +83,19 @@ namespace MDSHO.Data {
     #endregion LOAD
 
     #region CRUD
-    public DesktopWindow Get(long id) {
-      return One<DesktopWindow>("SELECT * FROM MDSHOWindows WHERE ID = @id", new { id });
+    public Panel Get(long id) {
+      return One<Panel>("SELECT * FROM MDSHOWindows WHERE ID = @id", new { id });
     }
 
-    public List<DesktopWindow> GetAll() {
-      return Many<DesktopWindow>("SELECT * FROM MDSHOWindows ORDER BY " + Order);
+    public List<Panel> GetAll() {
+      return Many<Panel>("SELECT * FROM MDSHOWindows ORDER BY " + Order);
     }
 
-    public DesktopWindow Create(string screenDeviceName = "", long left = 0, long top = 0) {
+    public Panel Create(string screenDeviceName = "", long left = 0, long top = 0) {
       return InTransaction(() => {
         // The panel defaults saved with "Set as default", else MDSHO's own colours.
         ColorSet colors = this.defaultColors.Get(ColorSetKind.Window);
-        DesktopWindow window = new DesktopWindow(
+        Panel window = new Panel(
           title: "MDSHO", // (Multi Desktop Shortcut Organizer)
           screenDeviceName: screenDeviceName,
           left: left,
@@ -112,7 +112,7 @@ namespace MDSHO.Data {
       });
     }
 
-    public long Add(DesktopWindow window) {
+    public long Add(Panel window) {
       return InTransaction(() => {
         if (string.IsNullOrEmpty(window.SyncId)) {
           window.SyncId = Guid.NewGuid().ToString();
@@ -131,7 +131,7 @@ namespace MDSHO.Data {
       });
     }
 
-    public void Update(DesktopWindow window) {
+    public void Update(Panel window) {
       Run(UpdateSql, window);
     }
 

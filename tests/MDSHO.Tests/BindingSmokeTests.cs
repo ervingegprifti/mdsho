@@ -84,7 +84,7 @@ namespace MDSHO.Tests {
 
     private static class DesktopWindowSeed {
       public static void Seed() {
-        var window = DataStore.Windows.LoadAll()[0];
+        var window = DataStore.Panels.LoadAll()[0];
         DataStore.Clones.Create(window.ID, "\\\\.\\DISPLAY1", 50, 50);
         DataStore.Shortcuts.Create(null, window.ID, "File", System.IO.Path.GetTempFileName(), ".lnk", "11111111111111111111111111111111");
         DataStore.Shortcuts.Create(null, window.ID, "Folder", System.IO.Path.GetTempPath(), ".lnk", "22222222222222222222222222222222");

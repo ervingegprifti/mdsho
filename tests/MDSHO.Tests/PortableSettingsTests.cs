@@ -117,7 +117,7 @@ namespace MDSHO.Tests {
 
     private static long AddScreenPlaces() {
       long setup = DataStore.ScreenSetups.Ensure("1920x1080*", "1 screen");
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       DataStore.ScreenSetups.SavePlace(setup, new ScreenSetupPlace { Kind = 0, ItemID = windowId, ScreenDeviceName = @"\\.\DISPLAY1", Left = 5, Top = 6, Width = 300, Height = 400 });
       return setup;
     }
@@ -273,7 +273,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_format_2_file_still_brings_back_the_note_window_places() {
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       DataStore.NoteWindows.Save(new NoteWindowPlace(note.ID, 70, 80, 500, 400, NoteWindowPlace.Normal, isOpen: true) { FontSize = 18 });
       DataExporter.Export(Zip());

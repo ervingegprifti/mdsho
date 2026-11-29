@@ -94,7 +94,7 @@ namespace MDSHO.Tests {
         }
       }
       // The data is still usable through the DAL.
-      Assert.Equal(2, DataStore.Windows.LoadAll().Count);
+      Assert.Equal(2, DataStore.Panels.LoadAll().Count);
     }
 
     [Fact]
@@ -175,12 +175,12 @@ namespace MDSHO.Tests {
     public void Failed_creation_leaves_no_database_file() {
       db = new TempDb(false);
       SchemaManager.CreateDatabaseTestHook = () => throw new InvalidOperationException("boom");
-      Assert.ThrowsAny<Exception>(() => DataStore.Windows.LoadAll());
+      Assert.ThrowsAny<Exception>(() => DataStore.Panels.LoadAll());
       SqliteConnection.ClearAllPools();
       Assert.False(File.Exists(db.DbPath));
       // After the failure a normal creation still works.
       SchemaManager.CreateDatabaseTestHook = null;
-      Assert.Single(DataStore.Windows.LoadAll());
+      Assert.Single(DataStore.Panels.LoadAll());
       Assert.Equal(AppConstants.DatabaseVersion, (int)Version());
     }
 
@@ -188,14 +188,14 @@ namespace MDSHO.Tests {
     public void Empty_leftover_file_is_treated_as_missing_database() {
       db = new TempDb(false);
       File.WriteAllBytes(db.DbPath, new byte[0]);
-      Assert.Single(DataStore.Windows.LoadAll());
+      Assert.Single(DataStore.Panels.LoadAll());
       Assert.Equal(3, Indexes());
     }
 
     [Fact]
     public void Transaction_scope_rolls_back_all_writes_on_exception() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       Assert.Throws<InvalidOperationException>((Action)(() => {
         using (DataStore.BeginTransaction()) {
           DataStore.Shortcuts.CreateGroup(null, win);
@@ -211,7 +211,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Transaction_scope_without_commit_rolls_back_and_with_commit_persists() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       using (DataStore.BeginTransaction()) {
         DataStore.Shortcuts.CreateGroup(null, win);
       }
@@ -227,7 +227,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void UpdateShortcutPositions_is_atomic() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       long a = DataStore.Shortcuts.CreateGroup(null, win).ID;
       long b = DataStore.Shortcuts.CreateGroup(null, win).ID;
       long c = DataStore.Shortcuts.CreateGroup(null, win).ID;
@@ -248,7 +248,7 @@ namespace MDSHO.Tests {
       long windows = db.Scalar("SELECT count(*) FROM MDSHOWindows");
       Assert.ThrowsAny<Exception>(() => {
         using (DataStore.BeginTransaction()) {
-          DataStore.Windows.Create("D", 0, 0);
+          DataStore.Panels.Create("D", 0, 0);
           DataStore.Clones.Create(99999, "D", 0, 0); // FK violation -> exception
         }
       });
@@ -284,7 +284,7 @@ namespace MDSHO.Tests {
       Assert.Equal(3, Indexes());
       Assert.Equal(vBefore < AppConstants.DatabaseVersion ? 1 : 0, Baks().Length); // a database that is already at the latest version is not backed up
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM pragma_foreign_key_check"));
-      Assert.NotEmpty(DataStore.Windows.LoadAll());
+      Assert.NotEmpty(DataStore.Panels.LoadAll());
     }
     private string Describe(string sql) {
       using (SqliteConnection c = db.Open()) {

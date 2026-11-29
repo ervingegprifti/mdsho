@@ -4,7 +4,7 @@ using MDSHO.Core;
 
 namespace MDSHO.Data {
 
-  internal sealed class DesktopWindowCloneRepository : RepositoryBase, IDesktopWindowCloneRepository {
+  internal sealed class PanelCloneRepository : RepositoryBase, IPanelCloneRepository {
     /// <summary>Column list for SELECTs: the database column ParentMDSHOWindowID is exposed as the property ParentWindowID.</summary>
     private const string SelectColumns = "ID, ParentMDSHOWindowID AS ParentWindowID, ScreenDeviceName, Left, Top, Width, Height";
 
@@ -18,31 +18,31 @@ namespace MDSHO.Data {
         Width = @Width, Height = @Height
       WHERE ID = @ID";
 
-    public DesktopWindowClone Get(long id) {
-      return One<DesktopWindowClone>("SELECT " + SelectColumns + " FROM MDSHOWindowClones WHERE ID = @id", new { id });
+    public PanelClone Get(long id) {
+      return One<PanelClone>("SELECT " + SelectColumns + " FROM MDSHOWindowClones WHERE ID = @id", new { id });
     }
 
-    public List<DesktopWindowClone> GetAll() {
-      return Many<DesktopWindowClone>("SELECT " + SelectColumns + " FROM MDSHOWindowClones ORDER BY ID ASC");
+    public List<PanelClone> GetAll() {
+      return Many<PanelClone>("SELECT " + SelectColumns + " FROM MDSHOWindowClones ORDER BY ID ASC");
     }
 
-    public List<DesktopWindowClone> GetForWindow(long parentWindowID) {
-      return Many<DesktopWindowClone>("SELECT " + SelectColumns + " FROM MDSHOWindowClones WHERE ParentMDSHOWindowID = @parentWindowID ORDER BY ID ASC", new { parentWindowID });
+    public List<PanelClone> GetForPanel(long parentWindowID) {
+      return Many<PanelClone>("SELECT " + SelectColumns + " FROM MDSHOWindowClones WHERE ParentMDSHOWindowID = @parentWindowID ORDER BY ID ASC", new { parentWindowID });
     }
 
-    public DesktopWindowClone Create(long parentWindowID, string screenDeviceName, long left, long top) {
+    public PanelClone Create(long parentWindowID, string screenDeviceName, long left, long top) {
       return InTransaction(() => {
-        DesktopWindowClone clone = new DesktopWindowClone(parentWindowID, screenDeviceName, left, top, AppConstants.InitialWindowWidth, AppConstants.InitialWindowHeight);
+        PanelClone clone = new PanelClone(parentWindowID, screenDeviceName, left, top, AppConstants.InitialWindowWidth, AppConstants.InitialWindowHeight);
         return Get(Add(clone));
       });
     }
 
-    public long Add(DesktopWindowClone clone) {
+    public long Add(PanelClone clone) {
       clone.ID = Insert(InsertSql, clone);
       return clone.ID;
     }
 
-    public void Update(DesktopWindowClone clone) {
+    public void Update(PanelClone clone) {
       Run(UpdateSql, clone);
     }
 

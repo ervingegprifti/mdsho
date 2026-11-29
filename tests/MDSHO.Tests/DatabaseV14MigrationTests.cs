@@ -47,7 +47,7 @@ namespace MDSHO.Tests {
       DataStore.Upgrade();
       Assert.True(db.Scalar("PRAGMA user_version") >= 14);
       Assert.Equal(0, Columns("MDSHOWindows", "ReserveDockedSpace"));
-      DesktopWindow window = DataStore.Windows.GetAll().Single();
+      Panel window = DataStore.Panels.GetAll().Single();
       Assert.Equal("W1", window.Title);
       Assert.True(LookSettings.SingleClickToOpen); // version 29 makes both app settings
       // Version 26 moves comment wrap from the panel to each button.
@@ -74,15 +74,15 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Exports_leave_it_out_and_an_export_that_has_it_still_imports() {
-      string json = System.Text.Json.JsonSerializer.Serialize(new DesktopWindow { Title = "W" }, PortabilityJson.Options);
+      string json = System.Text.Json.JsonSerializer.Serialize(new Panel { Title = "W" }, PortabilityJson.Options);
       Assert.DoesNotContain("reserveDockedSpace", json);
-      DesktopWindow old = System.Text.Json.JsonSerializer.Deserialize<DesktopWindow>("{\"id\":1,\"title\":\"W\",\"reserveDockedSpace\":true}", PortabilityJson.Options);
+      Panel old = System.Text.Json.JsonSerializer.Deserialize<Panel>("{\"id\":1,\"title\":\"W\",\"reserveDockedSpace\":true}", PortabilityJson.Options);
       Assert.Equal("W", old.Title);
     }
 
     [Fact]
     public void The_panel_has_no_reserve_setting_any_more() {
-      Assert.Null(typeof(DesktopWindow).GetProperty("ReserveDockedSpace"));
+      Assert.Null(typeof(Panel).GetProperty("ReserveDockedSpace"));
       Assert.Null(typeof(MDSHO.ViewModels.DesktopWindowAppearance).GetProperty("ReserveDockedSpace"));
       Assert.Null(typeof(AppConstants).Assembly.GetType("MDSHO.Common.DockedSpace"));
       Assert.Null(typeof(AppConstants).Assembly.GetType("MDSHO.Common.IAppBarService"));

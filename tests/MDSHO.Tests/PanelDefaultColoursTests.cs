@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using MDSHO.Common;
 using MDSHO.Core;
+using Panel = MDSHO.Core.Panel;
 using MDSHO.Data;
 using MDSHO.ViewModels;
 using Xunit;
@@ -60,8 +61,8 @@ namespace MDSHO.Tests {
       a.TitleTextColor = "#FF556677";
     }
 
-    private static DesktopWindow Stored(long id) {
-      return DataStore.Windows.GetAll().Single(w => w.ID == id);
+    private static Panel Stored(long id) {
+      return DataStore.Panels.GetAll().Single(w => w.ID == id);
     }
 
     [Fact]
@@ -96,7 +97,7 @@ namespace MDSHO.Tests {
     public void Default_colours_resets_only_the_five_colours_and_Apply_saves_them() {
       WithPanel(win => {
         Paint(win.Appearance);
-        DataStore.Windows.UpdateBorderColor(win.ID, win.Appearance.BorderColor);
+        DataStore.Panels.UpdateBorderColor(win.ID, win.Appearance.BorderColor);
         win.Appearance.SolidIcons = false;
         win.Appearance.SingleClickToOpen = true;
         ColorsWindow window = new ColorsWindow(win);

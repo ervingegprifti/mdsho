@@ -60,11 +60,11 @@ namespace MDSHO {
       this.save = () => {
         long windowID = (desktopWindow.IsClone) ? desktopWindow.ParentWindow.ID : desktopWindow.ID;
         using (MDSHO.Core.ITransactionScope tx = DataStore.BeginTransaction()) {
-          DataStore.Windows.UpdateBorderColor(windowID, a.BorderColor);
-          DataStore.Windows.UpdateBackgroundColor(windowID, a.BackgroundColor);
-          DataStore.Windows.UpdateTextColor(windowID, a.TextColor);
-          DataStore.Windows.UpdateTitleBackgroundColor(windowID, a.TitleBackgroundColor);
-          DataStore.Windows.UpdateTitleTextColor(windowID, a.TitleTextColor);
+          DataStore.Panels.UpdateBorderColor(windowID, a.BorderColor);
+          DataStore.Panels.UpdateBackgroundColor(windowID, a.BackgroundColor);
+          DataStore.Panels.UpdateTextColor(windowID, a.TextColor);
+          DataStore.Panels.UpdateTitleBackgroundColor(windowID, a.TitleBackgroundColor);
+          DataStore.Panels.UpdateTitleTextColor(windowID, a.TitleTextColor);
           tx.Commit();
         }
       };
@@ -289,7 +289,7 @@ namespace MDSHO {
 
     /// <summary>The visible label of a colour button ("Border", "Title background", ...).</summary>
     private static string ColorLabel(ListBoxItem item) {
-      return ((TextBlock)((Panel)item.Content).Children[1]).Text;
+      return ((TextBlock)((System.Windows.Controls.Panel)item.Content).Children[1]).Text;
     }
 
 #endregion FUNCTIONS

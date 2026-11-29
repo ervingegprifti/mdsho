@@ -13,8 +13,8 @@ namespace MDSHO.Data {
   internal sealed class OldSchemaReader : RepositoryBase {
 
     // Before version 27 panels had no sort key: they get keys in ID order, so the file keeps their order.
-    public static List<DesktopWindow> Windows() {
-      List<DesktopWindow> windows = Filled(Many<DesktopWindow>("SELECT * FROM MDSHOWindows ORDER BY ID ASC"));
+    public static List<Panel> Windows() {
+      List<Panel> windows = Filled(Many<Panel>("SELECT * FROM MDSHOWindows ORDER BY ID ASC"));
       if (!ColumnExists("MDSHOWindows", "SortKey")) {
         List<string> keys = MDSHO.Common.SortKeys.Sequence(windows.Count);
         for (int i = 0; i < windows.Count; i++) {
@@ -24,8 +24,8 @@ namespace MDSHO.Data {
       return windows;
     }
 
-    public static List<DesktopWindowClone> Clones() {
-      return Filled(Many<DesktopWindowClone>("SELECT *, ParentMDSHOWindowID AS ParentWindowID FROM MDSHOWindowClones ORDER BY ID ASC"));
+    public static List<PanelClone> Clones() {
+      return Filled(Many<PanelClone>("SELECT *, ParentMDSHOWindowID AS ParentWindowID FROM MDSHOWindowClones ORDER BY ID ASC"));
     }
 
     // Before version 27 buttons were ordered by Position, then ID: they get sort keys in that order.

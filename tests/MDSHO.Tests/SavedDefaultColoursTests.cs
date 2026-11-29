@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using MDSHO.Common;
 using MDSHO.Core;
+using Panel = MDSHO.Core.Panel;
 using MDSHO.Data;
 using MDSHO.ViewModels;
 using Xunit;
@@ -131,7 +132,7 @@ namespace MDSHO.Tests {
         Assert.Equal(Of(PanelSet), Of(f.Win.Appearance));
         DesktopWindowViewModel second = f.App.AddWindow("TEST2", 10, 10);
         Assert.Equal(Of(PanelSet), Of(second.Appearance));
-        DesktopWindow stored = DataStore.Windows.GetAll().Single(w => w.ID == second.ID);
+        Panel stored = DataStore.Panels.GetAll().Single(w => w.ID == second.ID);
         Assert.Equal(Of(PanelSet), new[] { stored.BorderColor, stored.TitleBackgroundColor, stored.TitleTextColor, stored.BackgroundColor, stored.TextColor });
       });
     }

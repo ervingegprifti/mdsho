@@ -78,7 +78,7 @@ namespace MDSHO.Tests {
     public void Fresh_database_round_trips_a_note() {
       db = new TempDb();
       Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.Append(new Shortcut(null, windowId, "Checklist", "", "", "gN", 0, 0, "", 0, "", 0, "", "",
         isNote: 1, noteText: "1. Tell the help desk.\r\n2. Restart SRV01."));
       Shortcut read = DataStore.Shortcuts.GetAll().Single(s => s.ID == note.ID);

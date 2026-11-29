@@ -46,7 +46,7 @@ namespace MDSHO.Tests {
       Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Assert.Equal(1, Tables("AppSettings"));
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM AppSettings WHERE Key NOT IN ('DeviceId', 'SolidIcons', 'SingleClickToOpen', 'ShowVersionInTitle')")); // the DeviceId comes with version 27, the look with 29
-      Assert.Equal("W1", DataStore.Windows.GetAll().Single().Title);
+      Assert.Equal("W1", DataStore.Panels.GetAll().Single().Title);
       Assert.Null(DataStore.AppSettings.Get("BringToFrontShortcut"));
     }
 

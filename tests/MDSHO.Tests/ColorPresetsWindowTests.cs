@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using MDSHO.Core;
+using Panel = MDSHO.Core.Panel;
 using MDSHO.Data;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
@@ -395,10 +396,10 @@ namespace MDSHO.Tests {
       WithPanel((window, w) => {
         string[] before = Colours(w.Appearance);
         Click(Presets(window)[0]);
-        DesktopWindow stored = DataStore.Windows.LoadAll().Single(r => r.ID == w.ID);
+        Panel stored = DataStore.Panels.LoadAll().Single(r => r.ID == w.ID);
         Assert.Equal(before, new[] { stored.BorderColor, stored.TitleBackgroundColor, stored.TitleTextColor, stored.BackgroundColor, stored.TextColor });
         Click(Named<Button>(window, "ButtonApply"));
-        stored = DataStore.Windows.LoadAll().Single(r => r.ID == w.ID);
+        stored = DataStore.Panels.LoadAll().Single(r => r.ID == w.ID);
         Assert.Equal(Colours(ColorPresets.All[0]), new[] { stored.BorderColor, stored.TitleBackgroundColor, stored.TitleTextColor, stored.BackgroundColor, stored.TextColor });
       });
     }

@@ -176,7 +176,7 @@ namespace MDSHO.Tests {
 
     /// <summary>A window with a clone and a nested tree of every kind of shortcut.</summary>
     private static void Seed() {
-      var window = DataStore.Windows.LoadAll()[0];
+      var window = DataStore.Panels.LoadAll()[0];
       DataStore.Clones.Create(window.ID, "\\\\.\\DISPLAY1", -10000, -10000);
       DataStore.Shortcuts.Create(null, window.ID, "File", System.IO.Path.GetTempFileName(), ".lnk", "11111111111111111111111111111111");
       DataStore.Shortcuts.Create(null, window.ID, "Url", "https://example.com/", ".url", "33333333333333333333333333333333");

@@ -56,8 +56,8 @@ namespace MDSHO.Tests {
       using (IHost host = AppHost.Build(null)) {
         IDataStore store = host.Services.GetRequiredService<IDataStore>();
         Assert.Same(store, host.Services.GetRequiredService<IDataStore>());
-        Assert.Same(store.Windows, host.Services.GetRequiredService<IDesktopWindowRepository>());
-        Assert.Same(store.Clones, host.Services.GetRequiredService<IDesktopWindowCloneRepository>());
+        Assert.Same(store.Panels, host.Services.GetRequiredService<IPanelRepository>());
+        Assert.Same(store.Clones, host.Services.GetRequiredService<IPanelCloneRepository>());
         Assert.Same(store.Shortcuts, host.Services.GetRequiredService<IShortcutRepository>());
       }
     }
@@ -74,7 +74,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Host_builds_the_app_view_model_from_the_database_once() {
       using (TempDb db = new TempDb()) {
-        DesktopWindow w = DataStore.Windows.Create("TEST", 1, 2);
+        Panel w = DataStore.Panels.Create("TEST", 1, 2);
         using (IHost host = AppHost.Build(null)) {
           AppViewModel app = host.Services.GetRequiredService<AppViewModel>();
           Assert.Same(app, host.Services.GetRequiredService<AppViewModel>());

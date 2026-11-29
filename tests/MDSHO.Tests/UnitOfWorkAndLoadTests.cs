@@ -17,7 +17,7 @@ namespace MDSHO.Tests {
     public UnitOfWorkAndLoadTests(ITestOutputHelper output) { this.output = output; }
     public void Dispose() { db.Dispose(); }
 
-    private long Win() { return DataStore.Windows.LoadAll()[0].ID; }
+    private long Win() { return DataStore.Panels.LoadAll()[0].ID; }
     private long Shortcuts() { return db.Scalar("SELECT count(*) FROM Shortcuts"); }
 
     #region CONNECTION FACTORY
@@ -71,15 +71,15 @@ namespace MDSHO.Tests {
       long before = ConnectionFactory.OpenCount;
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
         DataStore.Shortcuts.CreateGroup(null, win);
-        DataStore.Windows.UpdateTitle(win, "x");
+        DataStore.Panels.UpdateTitle(win, "x");
         DataStore.Clones.Create(win, "D", 0, 0);
-        DataStore.Windows.LoadAll();
+        DataStore.Panels.LoadAll();
         tx.Commit();
       }
       Assert.Equal(1, ConnectionFactory.OpenCount - before);
       before = ConnectionFactory.OpenCount;
-      DataStore.Windows.UpdateTitle(win, "y");
-      DataStore.Windows.UpdateTitle(win, "z");
+      DataStore.Panels.UpdateTitle(win, "y");
+      DataStore.Panels.UpdateTitle(win, "z");
       Assert.Equal(2, ConnectionFactory.OpenCount - before);
     }
 
@@ -152,7 +152,7 @@ namespace MDSHO.Tests {
       long windows = db.Scalar("SELECT count(*) FROM MDSHOWindows");
       Assert.ThrowsAny<Exception>(() => {
         using (DataStore.BeginTransaction()) {
-          DataStore.Windows.Create("D", 0, 0);
+          DataStore.Panels.Create("D", 0, 0);
           DataStore.Clones.Create(99999, "D", 0, 0); // FK violation -> exception
         }
       });
@@ -185,7 +185,7 @@ namespace MDSHO.Tests {
     private (long w1, long w2) BuildSample() {
       IShortcutRepository sc = DataStore.Shortcuts;
       long w1 = Win();
-      long w2 = DataStore.Windows.Create("D2", 0, 0).ID;
+      long w2 = DataStore.Panels.Create("D2", 0, 0).ID;
       Shortcut g1 = sc.CreateGroup(null, w1);
       g1.Name = "G1"; sc.UpdateName(g1.ID, "G1");
       Shortcut s3 = sc.Create(null, w1, "S3", "t", ".lnk", "g-s3");
@@ -216,10 +216,10 @@ namespace MDSHO.Tests {
     [Fact]
     public void LoadAll_returns_the_tree_in_the_saved_order() {
       (long w1, long w2) = BuildSample();
-      List<DesktopWindow> all = DataStore.Windows.LoadAll();
+      List<Panel> all = DataStore.Panels.LoadAll();
       Assert.Equal(2, all.Count);
-      DesktopWindow a = all.Single(w => w.ID == w1);
-      DesktopWindow b = all.Single(w => w.ID == w2);
+      Panel a = all.Single(w => w.ID == w1);
+      Panel b = all.Single(w => w.ID == w2);
       Assert.Equal("P,G1[G2[S2],S1],S3", Dump(a.RootShortcuts));
       Assert.Equal("S4", Dump(b.RootShortcuts));
       string[] keys = a.RootShortcuts.Select(s => s.SortKey).ToArray();
@@ -234,7 +234,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void LoadAll_equals_the_recursive_per_node_load() {
       (long w1, long w2) = BuildSample();
-      List<DesktopWindow> all = DataStore.Windows.LoadAll();
+      List<Panel> all = DataStore.Panels.LoadAll();
       foreach (long w in new[] { w1, w2 }) {
         List<Shortcut> expected = DataStore.Shortcuts.GetRoots(w).Select(r => Recursive(r.ID)).ToList();
         List<Shortcut> actual = all.Single(x => x.ID == w).RootShortcuts;
@@ -266,7 +266,7 @@ namespace MDSHO.Tests {
       }
       long before = ConnectionFactory.OpenCount;
       System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-      List<DesktopWindow> all = DataStore.Windows.LoadAll();
+      List<Panel> all = DataStore.Panels.LoadAll();
       sw.Stop();
       Assert.Equal(1, ConnectionFactory.OpenCount - before); // before: 1 connection per query, about 2 per shortcut (>400 here)
       Assert.Equal(10, all[0].RootShortcuts.Count);
@@ -279,7 +279,7 @@ namespace MDSHO.Tests {
       IShortcutRepository sc = DataStore.Shortcuts;
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
         for (int w = 0; w < windows; w++) {
-          long windowId = DataStore.Windows.Create("SEED" + w, w, w).ID;
+          long windowId = DataStore.Panels.Create("SEED" + w, w, w).ID;
           for (int c = 0; c < clonesPerWindow; c++) { DataStore.Clones.Create(windowId, "SEED" + w + "C" + c, c, c); }
           for (int g = 0; g < groupsPerWindow; g++) {
             Shortcut group = sc.CreateGroup(null, windowId);
@@ -311,24 +311,24 @@ namespace MDSHO.Tests {
       Assert.Equal(1, ConnectionFactory.OpenCount - connectionsBefore);
       return statements.Count(s => s.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase));
     }
-    private static int CountLoadAllStatements(out List<DesktopWindow> windows) {
-      return CountSelects(() => DataStore.Windows.LoadAll(), out windows);
+    private static int CountLoadAllStatements(out List<Panel> windows) {
+      return CountSelects(() => DataStore.Panels.LoadAll(), out windows);
     }
 
     [Fact]
     public void LoadAll_runs_the_same_three_queries_however_many_windows_clones_and_nested_groups_there_are() {
       Win();
       Seed(windows: 2, clonesPerWindow: 1, groupsPerWindow: 1, depth: 2, shortcutsPerGroup: 1);
-      int small = CountLoadAllStatements(out List<DesktopWindow> smallLoad);
+      int small = CountLoadAllStatements(out List<Panel> smallLoad);
       Seed(windows: 6, clonesPerWindow: 3, groupsPerWindow: 3, depth: 4, shortcutsPerGroup: 3);
-      int large = CountLoadAllStatements(out List<DesktopWindow> largeLoad);
+      int large = CountLoadAllStatements(out List<Panel> largeLoad);
       output.WriteLine("SELECTs: " + small + " for " + smallLoad.Count + " windows, " + large + " for " + largeLoad.Count + " windows");
       // One query each for the windows, the shortcuts and the clones; never one per window, clone or shortcut.
       Assert.Equal(3, small);
       Assert.Equal(3, large);
       Assert.Equal(9, largeLoad.Count);
       Assert.Equal(2 + 18, largeLoad.Sum(w => w.Clones.Count));
-      DesktopWindow seeded = largeLoad.Last();
+      Panel seeded = largeLoad.Last();
       Assert.Equal(3, seeded.Clones.Count);
       Assert.Equal(3, seeded.RootShortcuts.Count);
       // Four levels of groups below each root group, with three shortcuts on every level.

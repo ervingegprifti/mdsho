@@ -16,7 +16,7 @@ namespace MDSHO.Tests {
     public TitleEditTests() { win = app.AddWindow("TEST", 0, 0); }
     public void Dispose() { db.Dispose(); }
 
-    private string SavedTitle(long id) { return DataStore.Windows.LoadAll().Single(w => w.ID == id).Title; }
+    private string SavedTitle(long id) { return DataStore.Panels.LoadAll().Single(w => w.ID == id).Title; }
     private void LogUpdates() {
       db.Exec("CREATE TABLE UpdLog (RowID INTEGER NOT NULL);" +
               "CREATE TRIGGER trg_upd AFTER UPDATE ON MDSHOWindows WHEN NEW.ChangedAt IS OLD.ChangedAt BEGIN INSERT INTO UpdLog VALUES (NEW.ID); END;");

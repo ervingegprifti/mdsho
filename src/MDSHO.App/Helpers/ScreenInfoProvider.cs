@@ -29,8 +29,8 @@ namespace MDSHO.Helpers {
         DataStore.Clones.UpdateLeftTopScreenDeviceName(vm.ID, vm.Left, vm.Top, deviceName);
         DataStore.Clones.UpdateWidthHeightScreenDeviceName(vm.ID, vm.Width, vm.Height, deviceName);
       } else {
-        DataStore.Windows.UpdateLeftTopScreenDeviceName(vm.ID, vm.Left, vm.Top, deviceName);
-        DataStore.Windows.UpdateWidthHeightScreenDeviceName(vm.ID, vm.Width, vm.Height, deviceName);
+        DataStore.Panels.UpdateLeftTopScreenDeviceName(vm.ID, vm.Left, vm.Top, deviceName);
+        DataStore.Panels.UpdateWidthHeightScreenDeviceName(vm.ID, vm.Width, vm.Height, deviceName);
       }
     }
 

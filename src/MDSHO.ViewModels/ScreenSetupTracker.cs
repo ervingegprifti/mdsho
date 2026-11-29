@@ -343,8 +343,8 @@ namespace MDSHO.ViewModels {
           DataStore.Clones.UpdateLeftTopWidthHeight(ID, left, top, width, height);
           DataStore.Clones.UpdateLeftTopScreenDeviceName(ID, left, top, screen);
         } else {
-          DataStore.Windows.UpdateLeftTopWidthHeight(ID, left, top, width, height);
-          DataStore.Windows.UpdateLeftTopScreenDeviceName(ID, left, top, screen);
+          DataStore.Panels.UpdateLeftTopWidthHeight(ID, left, top, width, height);
+          DataStore.Panels.UpdateLeftTopScreenDeviceName(ID, left, top, screen);
         }
         tx.Commit();
       }
