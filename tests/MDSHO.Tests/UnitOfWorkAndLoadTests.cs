@@ -341,15 +341,16 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Building_the_app_view_model_at_startup_runs_the_same_three_queries_however_big_the_data_is() {
+    public void Building_the_app_view_model_at_startup_runs_the_same_four_queries_however_big_the_data_is() {
       Win();
       Seed(windows: 1, clonesPerWindow: 1, groupsPerWindow: 1, depth: 1, shortcutsPerGroup: 1);
       int small = CountSelects(() => MDSHO.ViewModels.ViewModelFactory.CreateAppViewModel(), out MDSHO.ViewModels.AppViewModel smallApp);
       Seed(windows: 5, clonesPerWindow: 2, groupsPerWindow: 3, depth: 3, shortcutsPerGroup: 4);
       int large = CountSelects(() => MDSHO.ViewModels.ViewModelFactory.CreateAppViewModel(), out MDSHO.ViewModels.AppViewModel largeApp);
       output.WriteLine("SELECTs: " + small + " for " + smallApp.Windows.Count + " windows, " + large + " for " + largeApp.Windows.Count + " windows");
-      Assert.Equal(3, small);
-      Assert.Equal(3, large);
+      // One more, once: the look settings every panel follows (database version 29).
+      Assert.Equal(4, small);
+      Assert.Equal(4, large);
       Assert.Equal(7, largeApp.Windows.Count);
       Assert.Equal(1 + 10, largeApp.Windows.Sum(w => w.Clones.Count));
       Assert.Equal(3, largeApp.Windows.Last().RootShortcuts.Count);

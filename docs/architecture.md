@@ -108,7 +108,7 @@ The view models use [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/
 - They derive from `ObservableObject`. Simple properties are generated from fields marked `[ObservableProperty]`,
   with `[NotifyPropertyChangedFor]` for values worked out from them (for example `Preview`, `ToolTipText`, the icon
   glyphs). Extra work after a change goes in the generated `OnXxxChanged` hook (`IsGroupExpanded` saves itself,
-  `Name` refreshes the commands in its group, `SolidIcons` switches the glyphs). `ShortcutViewModel` still saves its
+  `Name` refreshes the commands in its group). `ShortcutViewModel` still saves its
   other fields from its own `PropertyChanged` handler, so a move can update the parent in memory without saving it again.
 - Properties stay hand-written with `SetProperty` when a generated one cannot do the job: a private setter
   (`IsDocked`, `IsEditingTitle`, `EditField`), turning `null` into `""` (`ProcessWorkingFolder` and the Run Command

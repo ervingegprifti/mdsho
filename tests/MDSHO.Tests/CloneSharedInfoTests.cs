@@ -45,25 +45,13 @@ namespace MDSHO.Tests {
       Assert.Equal(0, Updates(b.ID));
     }
 
+    // Version 29: the look is an app setting, so changing it writes no panel row.
     [Fact]
-    public void SolidIcons_change_saves_only_original_window_once() {
+    public void Look_changes_write_no_panel_row() {
       var (a, b, _) = Arrange();
-      bool aOld = Row(a.ID).SolidIcons, bOld = Row(b.ID).SolidIcons;
-      a.Appearance.SolidIcons = !aOld;
-      Assert.Equal(!aOld, Row(a.ID).SolidIcons);
-      Assert.Equal(bOld, Row(b.ID).SolidIcons);
-      Assert.Equal(1, Updates(a.ID));
-      Assert.Equal(0, Updates(b.ID));
-    }
-
-    [Fact]
-    public void SingleClickToOpen_change_saves_only_original_window_once() {
-      var (a, b, _) = Arrange();
-      bool aOld = Row(a.ID).SingleClickToOpen, bOld = Row(b.ID).SingleClickToOpen;
-      a.Appearance.SingleClickToOpen = !aOld;
-      Assert.Equal(!aOld, Row(a.ID).SingleClickToOpen);
-      Assert.Equal(bOld, Row(b.ID).SingleClickToOpen);
-      Assert.Equal(1, Updates(a.ID));
+      a.Appearance.SolidIcons = !a.Appearance.SolidIcons;
+      a.Appearance.SingleClickToOpen = !a.Appearance.SingleClickToOpen;
+      Assert.Equal(0, Updates(a.ID));
       Assert.Equal(0, Updates(b.ID));
     }
 

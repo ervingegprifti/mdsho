@@ -248,16 +248,11 @@ namespace MDSHO.ViewModels {
       // Save to Database. The colours are not saved here as they change too many times while the user picks one: ColorsWindow saves them.
       if (e.PropertyName == nameof(this.Appearance.Title)) {
         DataStore.Windows.UpdateTitle(windowID, title: this.Appearance.Title);
-      } else if (e.PropertyName == nameof(this.Appearance.SolidIcons)) {
-        DataStore.Windows.UpdateSolidIcons(windowID, this.Appearance.SolidIcons);
       } else if (e.PropertyName == nameof(this.Appearance.SingleClickToOpen)) {
-        DataStore.Windows.UpdateSingleClickToOpen(windowID, this.Appearance.SingleClickToOpen);
-        // The snippets' tooltips say "Click to paste" or "Double-click to paste".
+        // The snippets' tooltips say "Click to paste" or "Double-click to paste". The look itself is saved by GlobalLook.
         foreach (ShortcutViewModel shortcut in this.RootShortcuts) {
           shortcut.RaisePasteHintChanged();
         }
-      } else if (e.PropertyName == nameof(this.Appearance.ShowVersionInTitle)) {
-        DataStore.Windows.UpdateShowVersionInTitle(windowID, this.Appearance.ShowVersionInTitle);
       }
     }
     private void Clones_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {

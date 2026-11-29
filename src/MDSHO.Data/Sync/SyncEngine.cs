@@ -391,8 +391,16 @@ namespace MDSHO.Data {
         foreach (string column in ItemColumns(Panels)) {
           item.Fields[column] = row[column];
         }
+        // Still written because MDSHO 2.1 and older can't add a panel without them (database version 29 made them app
+        // settings). Fixed values, so a settings change never rewrites the items. Never read: they don't change this PC's.
+        foreach ((string field, long value) in OldPanelFields) {
+          item.Fields[field] = value;
+        }
         return item;
       }
+
+      /// <summary>The values panel items still carry for older MDSHO: solid icons, double click, version shown.</summary>
+      internal static readonly (string Field, long Value)[] OldPanelFields = { ("SolidIcons", 1), ("SingleClickToOpen", 0), ("ShowVersionInTitle", 1) };
 
       // The item of a button row: parents as SyncIds, paths portable, the note window's synced columns.
       private SyncItem ButtonItem(Local local, Row row, bool withFile) {

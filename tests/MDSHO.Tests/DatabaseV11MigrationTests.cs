@@ -53,7 +53,7 @@ namespace MDSHO.Tests {
       Assert.Equal((10L, 20L, true, true, false), (place.Left, place.Top, place.IsOpen, place.IsTopmost, place.IsWrapText));
       DesktopWindow window = DataStore.Windows.GetAll().Single();
       Assert.Equal(0, DataStore.Shortcuts.Get(1).CommentWrapText);
-      Assert.True(window.SolidIcons);
+      Assert.True(LookSettings.SolidIcons); // version 29 makes it an app setting
       Assert.Contains(Directory.GetFiles(db.Folder, "test.sqlite3.bak-v*"), p => p.Contains("bak-v10-"));
     }
 

@@ -71,7 +71,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void V4_database_migrates_past_5_dropping_RoundedCorners_and_keeping_everything_else() {
       BuildV4Db(true);
-      string windowsBefore = Text("SELECT group_concat(ID||'|'||Title||'|'||ScreenDeviceName||'|'||Left||'|'||Top||'|'||Width||'|'||Height||'|'||BorderColor||'|'||BackgroundColor||'|'||TextColor||'|'||TitleBackgroundColor||'|'||TitleTextColor||'|'||Notes||'|'||SolidIcons||'|'||SingleClickToOpen, ';') FROM (SELECT * FROM MDSHOWindows ORDER BY ID)");
+      string windowsBefore = Text("SELECT group_concat(ID||'|'||Title||'|'||ScreenDeviceName||'|'||Left||'|'||Top||'|'||Width||'|'||Height||'|'||BorderColor||'|'||BackgroundColor||'|'||TextColor||'|'||TitleBackgroundColor||'|'||TitleTextColor||'|'||Notes, ';') FROM (SELECT * FROM MDSHOWindows ORDER BY ID)");
       string clonesBefore = Text("SELECT group_concat(ID||'|'||ParentMDSHOWindowID||'|'||ScreenDeviceName||'|'||Left||'|'||Top||'|'||Width||'|'||Height, ';') FROM (SELECT * FROM MDSHOWindowClones ORDER BY ID)");
       string shortcutsBefore = Text("SELECT group_concat(ID||'|'||ifnull(ParentShortcutID,'')||'|'||ifnull(ParentMDSHOWindowID,'')||'|'||Name||'|'||ProcessFileName||'|'||ProcessArguments||'|'||ProcessRunAsAdmin||'|'||ProcessWorkingFolder, ';') FROM (SELECT * FROM Shortcuts ORDER BY ID)");
 
@@ -80,7 +80,7 @@ namespace MDSHO.Tests {
       Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Assert.Equal(0, Columns("MDSHOWindows", "RoundedCorners"));
       Assert.Equal(0, Columns("MDSHOWindowClones", "RoundedCorners"));
-      Assert.Equal(windowsBefore, Text("SELECT group_concat(ID||'|'||Title||'|'||ScreenDeviceName||'|'||Left||'|'||Top||'|'||Width||'|'||Height||'|'||BorderColor||'|'||BackgroundColor||'|'||TextColor||'|'||TitleBackgroundColor||'|'||TitleTextColor||'|'||Notes||'|'||SolidIcons||'|'||SingleClickToOpen, ';') FROM (SELECT * FROM MDSHOWindows ORDER BY ID)"));
+      Assert.Equal(windowsBefore, Text("SELECT group_concat(ID||'|'||Title||'|'||ScreenDeviceName||'|'||Left||'|'||Top||'|'||Width||'|'||Height||'|'||BorderColor||'|'||BackgroundColor||'|'||TextColor||'|'||TitleBackgroundColor||'|'||TitleTextColor||'|'||Notes, ';') FROM (SELECT * FROM MDSHOWindows ORDER BY ID)"));
       Assert.Equal(clonesBefore, Text("SELECT group_concat(ID||'|'||ParentMDSHOWindowID||'|'||ScreenDeviceName||'|'||Left||'|'||Top||'|'||Width||'|'||Height, ';') FROM (SELECT * FROM MDSHOWindowClones ORDER BY ID)"));
       Assert.Equal(shortcutsBefore, Text("SELECT group_concat(ID||'|'||ifnull(ParentShortcutID,'')||'|'||ifnull(ParentMDSHOWindowID,'')||'|'||Name||'|'||ProcessFileName||'|'||ProcessArguments||'|'||ProcessRunAsAdmin||'|'||ProcessWorkingFolder, ';') FROM (SELECT * FROM Shortcuts ORDER BY ID)"));
       // Indexes, foreign keys and AUTOINCREMENT survive.

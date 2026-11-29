@@ -10,10 +10,10 @@ namespace MDSHO.Data {
     private const string InsertSql = @"
       INSERT INTO MDSHOWindows (
         ID, Title, ScreenDeviceName, Left, Top, Width, Height, BorderColor, BackgroundColor, TextColor,
-        TitleBackgroundColor, TitleTextColor, Notes, SolidIcons, SingleClickToOpen, ShowVersionInTitle, SyncId, SortKey, ChangedAt, ChangedBy)
+        TitleBackgroundColor, TitleTextColor, Notes, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @Title, @ScreenDeviceName, @Left, @Top, @Width, @Height, @BorderColor, @BackgroundColor, @TextColor,
-        @TitleBackgroundColor, @TitleTextColor, @Notes, @SolidIcons, @SingleClickToOpen, @ShowVersionInTitle, @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
+        @TitleBackgroundColor, @TitleTextColor, @Notes, @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
 
     /// <summary>The order of the panels: by sort key, then SyncId.</summary>
     private const string Order = "SortKey ASC, SyncId ASC";
@@ -23,8 +23,7 @@ namespace MDSHO.Data {
         Title = @Title, ScreenDeviceName = @ScreenDeviceName, Left = @Left, Top = @Top, Width = @Width, Height = @Height,
         BorderColor = @BorderColor, BackgroundColor = @BackgroundColor, TextColor = @TextColor,
         TitleBackgroundColor = @TitleBackgroundColor, TitleTextColor = @TitleTextColor, Notes = @Notes,
-        SolidIcons = @SolidIcons, SingleClickToOpen = @SingleClickToOpen,
-        ShowVersionInTitle = @ShowVersionInTitle, SortKey = CASE WHEN COALESCE(@SortKey, '') = '' THEN SortKey ELSE @SortKey END
+        SortKey = CASE WHEN COALESCE(@SortKey, '') = '' THEN SortKey ELSE @SortKey END
       WHERE ID = @ID";
 
     private readonly IDesktopWindowCloneRepository clones;
@@ -103,14 +102,12 @@ namespace MDSHO.Data {
           top: top,
           width: AppConstants.InitialWindowWidth,
           height: AppConstants.InitialWindowHeight,
-          solidIcons: true,
           borderColor: colors?.BorderColor ?? AppConstants.DefaultWindowBorderColor,
           backgroundColor: colors?.BackgroundColor ?? AppConstants.DefaultWindowBackgroundColor,
           textColor: colors?.TextColor ?? AppConstants.DefaultWindowTextColor,
           titleBackgroundColor: colors?.TitleBackgroundColor ?? AppConstants.DefaultWindowTitleBackgroundColor,
           titleTextColor: colors?.TitleTextColor ?? AppConstants.DefaultWindowTitleTextColor,
-          notes: "Notes for this window.",
-          singleClickToOpen: false);
+          notes: "Notes for this window.");
         return Get(Add(window));
       });
     }
@@ -161,15 +158,6 @@ namespace MDSHO.Data {
     }
     public void UpdateTitleTextColor(long id, string titleTextColor) {
       Run("UPDATE MDSHOWindows SET TitleTextColor = @titleTextColor WHERE ID = @id;", new { id, titleTextColor });
-    }
-    public void UpdateSolidIcons(long id, bool solidIcons) {
-      Run("UPDATE MDSHOWindows SET SolidIcons = @solidIcons WHERE ID = @id;", new { id, solidIcons });
-    }
-    public void UpdateSingleClickToOpen(long id, bool singleClickToOpen) {
-      Run("UPDATE MDSHOWindows SET SingleClickToOpen = @singleClickToOpen WHERE ID = @id;", new { id, singleClickToOpen });
-    }
-    public void UpdateShowVersionInTitle(long id, bool showVersionInTitle) {
-      Run("UPDATE MDSHOWindows SET ShowVersionInTitle = @showVersionInTitle WHERE ID = @id;", new { id, showVersionInTitle });
     }
     public void UpdateLeftTopHeight(long id, long left, long top, long height) {
       Run("UPDATE MDSHOWindows SET Left = @left, Top = @top, Height = @height WHERE ID = @id;", new { id, left, top, height });
