@@ -118,6 +118,10 @@ namespace MDSHO.ViewModels {
       this.fixLink = fixLink;
       StoreFor = DefaultStore;
       this.newPanelPlace = newPanelPlace;
+      // Backups kept in the sync place go through the store of the moment.
+      if (backups != null) {
+        backups.SyncStore = CurrentStore;
+      }
     }
 
     /// <summary>
@@ -173,6 +177,22 @@ namespace MDSHO.ViewModels {
     private void ForgetStore(string kind) {
       lock (this.cloudStores) {
         this.cloudStores.Remove(kind);
+      }
+    }
+
+    /// <summary>
+    /// The sync place while sync is on (may be called on any thread): the folder store, or the connected Google Drive or
+    /// OneDrive store. Null when sync is off, the cloud is not connected, or another kind of sync uses the place.
+    /// </summary>
+    public ISyncStore CurrentStore() {
+      if (!IsOn || this.state == SyncState.OtherKind) {
+        return null;
+      }
+      try {
+        return StoreFor?.Invoke(SyncSettings.Kind, SyncSettings.Folder);
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "The sync place could not be found");
+        return null;
       }
     }
 
@@ -490,6 +510,8 @@ namespace MDSHO.ViewModels {
       this.lastRound = null;
       this.state = SyncState.Syncing;
       Changed?.Invoke();
+      // Kept in the sync place too when the user asked (in the background, like every copy there).
+      this.backups?.CopyToSyncPlace(backup);
       this.runInBackground(Round);
       return new SyncJoin { Ok = true, BackupPath = backup };
     }

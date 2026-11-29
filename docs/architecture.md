@@ -179,9 +179,9 @@ nothing until the app plugs in a writer. The host's `ILogger<T>` goes to the sam
 The error window shows a short message and the exception's message, never the stack trace. **Copy details** puts the
 full exception text on the clipboard, and **Open logs folder** opens the logs folder.
 
-## Export and import
+## Export and restore
 
-**Export data...** (tray menu and each panel's header menu) saves everything to one `.zip` file, named
+**Export...** (Settings > Backups) saves everything to one `.zip` file, named
 `MDSHO-export-<PC>-<yyyy-MM-dd-HHmm>.zip` by default, where you choose. The file contains:
 
 - `manifest.json`: the format name (`MDSHO-export`) and version, the MDSHO version and database version that wrote it,
@@ -196,10 +196,13 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
   1.30.0, get new IDs, and older files' `position` numbers become sort keys in the same order;
 - `shortcuts/`: the shortcut files of the buttons.
 
-**Import data...** first checks the whole file (format, versions, counts, size limits) and then either:
-
-- **replaces** all current data, after saving an automatic export of the current data in the import backups folder, or
-- **adds** the imported panels next to the existing ones, with new IDs and new shortcut file names.
+**Restore...** (Settings > Backups) opens `RestoreWindow`: a table (When, PC, Where) of `BackupService.RestorePoints()`,
+the backups in this PC's backup folder and, when sync is on, every PC's backups in the sync place, newest first.
+**Browse...** picks any `.zip`. `App.RestoreFrom` first checks the whole file (format, versions, counts, size limits),
+asks once, and then **replaces** all current data (`ImportMode.Replace`), after saving an automatic export of the current
+data in the import backups folder. A backup in the sync place is copied to a temp file first. The data layer still has
+`ImportMode.AddAsNew` (the panels added next to the existing ones, with new IDs and new shortcut file names), but no
+menu or window offers it any more.
 
 The database part of an import runs in one transaction. The shortcut files are put in place just before it commits, in
 a way that can be undone: Replace renames the shortcuts folder aside and the new files' folder in its place, and deletes
@@ -247,7 +250,14 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
   write says the antivirus or Windows blocked MDSHO. A denied delete of an old backup is only logged.
 - A saved folder that is an old default (`MDSHO backups` in the profile or Documents folder, from 1.12.0 and 1.12.1)
   counts as no folder chosen, so the current default applies; files there are left alone.
-- The settings are in `AppSettings` (see [Database](database.md)). Import data's file dialog opens in the backup folder.
+- The settings are in `AppSettings` (see [Database](database.md)). Restore's Browse... dialog opens in the backup folder.
+- **Keep my backups in the sync place** (`BackupKeepInSyncPlace`, Local, off by default): while sync is on, every backup
+  (daily, on exit, Back up now, before sync) is also written through the sync store (`SyncService.CurrentStore()`) to
+  `<device id>/backups/<name>` in the sync place, and this PC's regular backups there are kept to the same count. The
+  copy runs in the background (at exit, within the 5-second limit); the place must answer within 5 seconds and the copy
+  finish within 2 minutes, or it is given up. A failure keeps the local backup and is saved as `BackupLastSyncError`
+  ("saved on this PC, but not in OneDrive: ..."). Older MDSHO versions ignore the `backups` folder (they read only
+  `index.json`, `items` and `blobs`), so `SyncIndex.CurrentFormat` is unchanged.
 
 ## Sync
 

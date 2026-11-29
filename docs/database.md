@@ -203,6 +203,8 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `BackupLastTime` | When the last regular backup was written (UTC, round-trip format). Added in 1.12.3; the database version stays 17. |
 | `BackupLastHash` | A SHA-256 of the data in the last regular backup, to tell when the data changed. Added in 1.12.3; the database version stays 17. |
 | `BackupLastError` | Why the last backup failed, shown in red in Settings; empty after a success. Added in 1.12.3; the database version stays 17. |
+| `BackupKeepInSyncPlace` | **Keep my backups here too** (Settings > Sync): `On` also writes each backup to this PC's `backups` folder in the sync place while sync is on. Without a row, or with any other value: off. Added with the Restore window; no new database version. |
+| `BackupLastSyncError` | Where and why the last copy to the sync place failed (for example `OneDrive: it can't be reached`), shown in red in Settings when the local backup worked; empty after a copy that worked. Added with the Restore window; no new database version. |
 | `ReviewFirstStart` | The local date (`yyyy-MM-dd`) of the first start this PC recorded, for the review prompt. Added in 1.13.0; the database version stays 17. |
 | `ReviewDaysUsed` | On how many different local days MDSHO ran, for the review prompt. Added in 1.13.0; the database version stays 17. |
 | `ReviewLastDay` | The last local day counted in `ReviewDaysUsed` (`yyyy-MM-dd`). Added in 1.13.0; the database version stays 17. |

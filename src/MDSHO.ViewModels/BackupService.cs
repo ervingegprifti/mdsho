@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using MDSHO.Common;
 using MDSHO.Data;
 
@@ -14,6 +16,8 @@ namespace MDSHO.ViewModels {
   /// picks another, such as a OneDrive or Google Drive folder). Checked at start and every hour: a backup is written when
   /// backups are on, the last one is 24 hours old or more, and the data changed. Keeps the last N regular backups of this
   /// PC. Settings are in AppSettings, on this PC only. A failure is logged and saved for Settings, never shown in a popup.
+  /// With "keep my backups in the sync place" on and sync on, each backup is also copied, in the background, to this PC's
+  /// area of the sync place (a folder, Google Drive or OneDrive) under backups/, keeping the same number there.
   /// </summary>
   public sealed class BackupService {
     /// <summary>AppSettings key: "On" or "Off". No row means on.</summary>
@@ -28,6 +32,13 @@ namespace MDSHO.ViewModels {
     public const string LastHashKey = "BackupLastHash";
     /// <summary>AppSettings key: the reason the last backup failed; "" after a success.</summary>
     public const string LastErrorKey = "BackupLastError";
+
+    /// <summary>AppSettings key: "On" keeps every backup in the sync place too. No row means off.</summary>
+    public const string KeepInSyncPlaceKey = "BackupKeepInSyncPlace";
+    /// <summary>AppSettings key: why the last copy to the sync place failed; "" after one that worked.</summary>
+    public const string LastSyncErrorKey = "BackupLastSyncError";
+    /// <summary>The subfolder of this PC's area in the sync place that holds its backups (older MDSHO ignores it).</summary>
+    public const string SyncPlaceFolder = "backups";
 
     /// <summary>The keep counts Settings offers.</summary>
     public static readonly int[] KeepChoices = { 3, 5, 10, 20, 30 };
@@ -124,12 +135,46 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    /// <summary>"The last backup failed: reason." after a failure, null after a success.</summary>
+    /// <summary>
+    /// "The last backup failed: reason." after a failure; "The last backup was saved on this PC, but not in OneDrive:
+    /// reason." when only the copy in the sync place failed; null when all went well.
+    /// </summary>
     public string LastErrorText {
       get {
         string reason = Read(LastErrorKey);
-        return string.IsNullOrEmpty(reason) ? null : "The last backup failed: " + reason + ".";
+        if (!string.IsNullOrEmpty(reason)) {
+          return "The last backup failed: " + reason + ".";
+        }
+        string sync = Read(LastSyncErrorKey);
+        return string.IsNullOrEmpty(sync) ? null : "The last backup was saved on this PC, but not in " + sync + ".";
       }
+    }
+
+    /// <summary>Keep my backups in the sync place too. Off unless turned on; saved at once.</summary>
+    public bool KeepInSyncPlace {
+      get => Read(KeepInSyncPlaceKey) == "On";
+      set {
+        DataStore.AppSettings.Set(KeepInSyncPlaceKey, value ? "On" : "Off");
+        if (!value) {
+          DataStore.AppSettings.Set(LastSyncErrorKey, "");
+        }
+        AppLog.Information("Backups in the sync place set to {On}", value ? "on" : "off");
+        Changed?.Invoke();
+      }
+    }
+
+    /// <summary>The sync place while sync is on, else null (SyncService.CurrentStore; SyncService sets it).</summary>
+    public Func<ISyncStore> SyncStore { get; set; }
+
+    /// <summary>How long a copy waits for the sync place to answer (like sync's limit for a folder that hangs).</summary>
+    public TimeSpan SyncPlaceReachLimit { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long a copy to the sync place, or reading its list of backups, may take before it is given up.</summary>
+    public TimeSpan SyncPlaceCopyLimit { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>The name of a sync place for the user: "Sync folder", "Google Drive" or "OneDrive".</summary>
+    public static string SyncPlaceName(string kind) {
+      return kind == SyncKinds.Folder ? "Sync folder" : SyncKinds.DisplayName(kind);
     }
 
     /// <summary>Saves the settings (Apply in Settings). The default folder is saved as no value, so it follows the profile folder.</summary>
@@ -140,7 +185,7 @@ namespace MDSHO.ViewModels {
       AppLog.Information("Backups set to {On}, keeping {Keep}", on ? "on" : "off", ValidKeep(keep));
     }
 
-    /// <summary>The folder Import data's file dialog opens in: the backup folder when it exists, else null.</summary>
+    /// <summary>The folder Restore's Browse... dialog opens in: the backup folder when it exists, else null.</summary>
     public string ImportStartFolder() {
       string folder = Folder;
       return Directory.Exists(folder) ? folder : null;
@@ -215,7 +260,14 @@ namespace MDSHO.ViewModels {
             return false;
           }
           folder = Folder;
-          Write(folder, Keep, hash);
+          int keep = Keep;
+          string path = Write(folder, keep, hash);
+          if (dailyOnly) {
+            CopyToSyncPlace(path, keep);
+          } else {
+            // At exit there is no later: copy now, within the time limit for a place that hangs.
+            CopyNow(path, keep, SyncPlaceReachLimit);
+          }
           return true;
         } catch (Exception ex) {
           Failed(ex, folder ?? Folder);
@@ -230,7 +282,8 @@ namespace MDSHO.ViewModels {
       lock (this.writing) {
         folder ??= Folder;
         try {
-          Write(folder, ValidKeep(keep ?? Keep), DataExporter.DataHash());
+          int count = ValidKeep(keep ?? Keep);
+          CopyToSyncPlace(Write(folder, count, DataExporter.DataHash()), count);
           return true;
         } catch (Exception ex) {
           Failed(ex, folder);
@@ -284,7 +337,8 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    private void Write(string folder, int keep, string hash) {
+    // Writes a regular backup and returns its file.
+    private string Write(string folder, int keep, string hash) {
       EnsureFolder(folder);
       string path = Path.Combine(folder, BackupFiles.RegularName(this.pc, this.clock.GetLocalNow().DateTime));
       DataExporter.Export(path, new ExportOptions { PcName = this.machineName });
@@ -294,6 +348,7 @@ namespace MDSHO.ViewModels {
       AppLog.Information("Backup written to {Path}", path);
       DeleteOld(folder, keep);
       Changed?.Invoke();
+      return path;
     }
 
     // Deletes the oldest regular backups of this PC past the keep count. Other files are never touched. A delete that
@@ -310,6 +365,154 @@ namespace MDSHO.ViewModels {
         }
       }
     }
+
+    #region SYNC PLACE
+    /// <summary>
+    /// Copies a backup to this PC's backups folder in the sync place, in the background, when the setting and sync are on.
+    /// A failure is logged and shown in Settings; the local backup stays.
+    /// </summary>
+    public void CopyToSyncPlace(string path) {
+      CopyToSyncPlace(path, Keep);
+    }
+
+    private void CopyToSyncPlace(string path, int keep) {
+      if (path == null || !KeepInSyncPlace || SyncStore?.Invoke() == null) {
+        return;
+      }
+      this.runInBackground(() => CopyNow(path, keep, SyncPlaceCopyLimit));
+    }
+
+    // The copy itself: the place must answer within SyncPlaceReachLimit, the copy and keeping within the limit given.
+    private void CopyNow(string path, int keep, TimeSpan limit) {
+      string where = "the sync place";
+      try {
+        if (path == null || !KeepInSyncPlace) {
+          return;
+        }
+        ISyncStore store = SyncStore?.Invoke();
+        if (store == null) {
+          return;
+        }
+        where = store.Kind == SyncKinds.Folder ? "the sync folder" : SyncKinds.DisplayName(store.Kind);
+        string device = DeviceIdentity.Id;
+        string name = Path.GetFileName(path);
+        byte[] bytes = File.ReadAllBytes(path);
+        if (!Within(() => store.IsReachable(), SyncPlaceReachLimit)) {
+          throw new SyncStoreException("The sync place can't be reached.");
+        }
+        Within(() => {
+          store.Write(device, SyncPlaceFolder + "/" + name, bytes);
+          DeleteOldInSyncPlace(store, device, keep);
+          return true;
+        }, limit);
+        DataStore.AppSettings.Set(LastSyncErrorKey, "");
+        AppLog.Information("Backup kept in {Where}: {Name}", where, name);
+      } catch (Exception ex) {
+        string reason = ex is TimeoutException ? "it did not answer in time" : ex is SyncStoreException ? "it can't be reached" : FailureReason(ex, where);
+        AppLog.Warning(ex, "The backup could not be kept in {Where}: {Reason}", where, reason);
+        try {
+          DataStore.AppSettings.Set(LastSyncErrorKey, where + ": " + reason);
+        } catch (Exception saveEx) {
+          AppLog.Warning(saveEx, "The backup failure could not be saved");
+        }
+      }
+      Changed?.Invoke();
+    }
+
+    // Runs the work on its own thread and waits at most the limit: a place that hangs is given up, never waited on.
+    private static bool Within(Func<bool> work, TimeSpan limit) {
+      Task<bool> task = Task.Run(work);
+      try {
+        if (!task.Wait(limit)) {
+          // Observed, so a late failure is no unobserved task exception.
+          task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+          throw new TimeoutException("The sync place did not answer in " + limit.TotalSeconds + " s.");
+        }
+      } catch (AggregateException ex) when (ex.InnerExceptions.Count == 1) {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+      }
+      return task.Result;
+    }
+
+    // Deletes the oldest regular backups of this PC in the sync place past the keep count; a failed delete is only logged.
+    private void DeleteOldInSyncPlace(ISyncStore store, string device, int keep) {
+      string[] mine = store.List(device, SyncPlaceFolder).Select(f => f.Name).Where(n => BackupFiles.IsRegularOf(this.pc, n))
+        .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+      foreach (string name in mine.Take(Math.Max(0, mine.Length - keep))) {
+        try {
+          store.Delete(device, SyncPlaceFolder + "/" + name);
+          AppLog.Information("Old backup deleted from the sync place: {Name}", name);
+        } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+          AppLog.Warning(ex, "An old backup could not be deleted from the sync place: {Name}", name);
+        }
+      }
+    }
+    #endregion SYNC PLACE
+
+    #region RESTORE POINTS
+    /// <summary>
+    /// Every backup that can be restored, newest first: the backups in this PC's backup folder and, when sync is on, the
+    /// backups of every PC in the sync place. Reads the sync place, so call it off the UI thread. Never throws for the
+    /// sync place: when it can't be read, <see cref="RestorePointList.Note"/> says so and this PC's backups are listed.
+    /// </summary>
+    public RestorePointList RestorePoints() {
+      List<RestorePoint> points = new List<RestorePoint>();
+      foreach (string folder in new[] { Folder, DefaultFolder }.Distinct(StringComparer.OrdinalIgnoreCase)) {
+        try {
+          if (!Directory.Exists(folder)) {
+            continue;
+          }
+          foreach (string file in Directory.GetFiles(folder, "*.zip")) {
+            if (BackupFiles.TryParse(Path.GetFileName(file), out string pcName, out DateTime time)) {
+              points.Add(new RestorePoint(time, pcName, RestorePoint.ThisPc, Path.GetFileName(file), file, null));
+            }
+          }
+        } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+          AppLog.Warning(ex, "The backups in {Folder} could not be listed", folder);
+        }
+      }
+      string note = null;
+      ISyncStore store = null;
+      try {
+        store = SyncStore?.Invoke();
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "The sync place could not be found");
+      }
+      if (store != null) {
+        string where = SyncPlaceName(store.Kind);
+        try {
+          if (!Within(() => store.IsReachable(), SyncPlaceReachLimit)) {
+            throw new SyncStoreException("The sync place can't be reached.");
+          }
+          List<RestorePoint> inPlace = null;
+          Within(() => {
+            inPlace = SyncPlacePoints(store, where);
+            return true;
+          }, SyncPlaceCopyLimit);
+          points.AddRange(inPlace);
+        } catch (Exception ex) {
+          AppLog.Warning(ex, "The backups in {Where} could not be listed", where);
+          note = where + " can't be reached, so only the backups on this PC are shown.";
+        }
+      }
+      RestorePointList list = new RestorePointList { Note = note };
+      list.Points.AddRange(points.OrderByDescending(p => p.Time).ThenBy(p => p.IsOnThisPc ? 0 : 1).ThenBy(p => p.Pc, StringComparer.OrdinalIgnoreCase));
+      return list;
+    }
+
+    private static List<RestorePoint> SyncPlacePoints(ISyncStore store, string where) {
+      List<RestorePoint> points = new List<RestorePoint>();
+      foreach (string device in store.Devices()) {
+        foreach (SyncStoreFile file in store.List(device, SyncPlaceFolder)) {
+          if (BackupFiles.TryParse(file.Name, out string pcName, out DateTime time)) {
+            string path = SyncPlaceFolder + "/" + file.Name;
+            points.Add(new RestorePoint(time, pcName, where, file.Name, null, () => store.Read(device, path)));
+          }
+        }
+      }
+      return points;
+    }
+    #endregion RESTORE POINTS
 
     private void Failed(Exception ex, string folder) {
       string reason = FailureReason(ex, folder);
@@ -419,6 +622,21 @@ namespace MDSHO.ViewModels {
       return "MDSHO-backup-" + pc + "-before-sync-" + local.ToString(Stamp, CultureInfo.InvariantCulture) + ".zip";
     }
 
+    private static readonly Regex AnyBackup = new Regex(@"^MDSHO-backup-(?<pc>.+?)-(?:before-.+?-)?(?<time>\d{4}-\d{2}-\d{2}-\d{6})\.zip$",
+      RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Any MDSHO backup name (regular, before an upgrade, before sync): the PC in it and its local time.</summary>
+    public static bool TryParse(string fileName, out string pc, out DateTime local) {
+      pc = null;
+      local = default;
+      Match match = AnyBackup.Match(fileName ?? "");
+      if (!match.Success || !DateTime.TryParseExact(match.Groups["time"].Value, Stamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out local)) {
+        return false;
+      }
+      pc = match.Groups["pc"].Value;
+      return true;
+    }
+
     /// <summary>True only for a regular backup of this PC with exactly that pattern.</summary>
     public static bool IsRegularOf(string pc, string fileName) {
       return Regex.IsMatch(fileName ?? "", "^MDSHO-backup-" + Regex.Escape(pc) + @"-\d{4}-\d{2}-\d{2}-\d{6}\.zip$",
@@ -426,18 +644,75 @@ namespace MDSHO.ViewModels {
     }
   }
 
-  /// <summary>The question Import data asks before Replace or Add as new windows.</summary>
-  public static class ImportQuestion {
-    /// <summary>"This file is from HOMEPC, 15 Nov 2026 09:12: 4 panels, 2 clones, 52 buttons." and the choices.</summary>
+  /// <summary>A backup the Restore window lists: when, which PC made it, and where it is.</summary>
+  public sealed class RestorePoint {
+    /// <summary>Where for a backup in this PC's backup folder.</summary>
+    public const string ThisPc = "This PC";
+
+    private readonly Func<byte[]> read;
+
+    internal RestorePoint(DateTime time, string pc, string where, string fileName, string localPath, Func<byte[]> read) {
+      Time = time;
+      Pc = pc;
+      Where = where;
+      FileName = fileName;
+      LocalPath = localPath;
+      this.read = read;
+    }
+
+    /// <summary>When it was made (local time, from its name).</summary>
+    public DateTime Time { get; }
+    /// <summary>"15 Nov 2026 09:12".</summary>
+    public string WhenText => Time.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture);
+    /// <summary>The PC that made it, as in its name.</summary>
+    public string Pc { get; }
+    /// <summary>"This PC", "Sync folder", "Google Drive" or "OneDrive".</summary>
+    public string Where { get; }
+    /// <summary>The file name.</summary>
+    public string FileName { get; }
+    /// <summary>The file on this PC, or null for one in the sync place.</summary>
+    public string LocalPath { get; }
+    /// <summary>True for a backup in this PC's backup folder.</summary>
+    public bool IsOnThisPc => LocalPath != null;
+
+    /// <summary>The zip's bytes (reads the sync place for one there; call it off the UI thread).</summary>
+    public byte[] ReadBytes() {
+      if (LocalPath != null) {
+        return File.ReadAllBytes(LocalPath);
+      }
+      return this.read() ?? throw new FileNotFoundException("The backup is no longer in " + Where + ".", FileName);
+    }
+
+    /// <summary>A file to restore from: the file itself on this PC, or a copy in <paramref name="tempFolder"/>.</summary>
+    public string LocalFile(string tempFolder) {
+      if (LocalPath != null) {
+        return LocalPath;
+      }
+      Directory.CreateDirectory(tempFolder);
+      string path = Path.Combine(tempFolder, FileName);
+      File.WriteAllBytes(path, ReadBytes());
+      return path;
+    }
+  }
+
+  /// <summary>The restore points and, when the sync place could not be read, why only this PC's backups are shown.</summary>
+  public sealed class RestorePointList {
+    /// <summary>The backups, newest first.</summary>
+    public List<RestorePoint> Points { get; } = new List<RestorePoint>();
+    /// <summary>Null, or "OneDrive can't be reached, so only the backups on this PC are shown."</summary>
+    public string Note { get; set; }
+  }
+
+  /// <summary>The question Restore asks once before it replaces this PC's data.</summary>
+  public static class RestoreQuestion {
+    /// <summary>"Restore the data from HOMEPC, 15 Nov 2026 09:12: 4 panels, 2 clones, 52 buttons?" and what happens.</summary>
     public static string Text(ExportManifest manifest, TimeZoneInfo zone) {
       DateTime when = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(manifest.ExportedAtUtc, DateTimeKind.Utc), zone);
       string date = when.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture);
       string from = string.IsNullOrEmpty(manifest.PcName) ? date : manifest.PcName + ", " + date;
-      return "This file is from " + from + ": " + Count(manifest.Counts.Windows, "panel") + ", " + Count(manifest.Counts.Clones, "clone") + ", " +
-        Count(manifest.Counts.Shortcuts, "button") + ".\n\n" +
-        "Yes = Replace: replace ALL current windows and shortcuts with this file. A backup of your current data is saved first.\n" +
-        "No = Add as new windows: keep your current data and add the imported windows next to it.\n" +
-        "Cancel = do nothing.";
+      return "Restore the data from " + from + ": " + Count(manifest.Counts.Windows, "panel") + ", " + Count(manifest.Counts.Clones, "clone") + ", " +
+        Count(manifest.Counts.Shortcuts, "button") + "?\n\n" +
+        "This replaces all panels and buttons on this PC with the ones in this file. A backup of your current data is saved first, then MDSHO restarts.";
     }
 
     private static string Count(int count, string what) {

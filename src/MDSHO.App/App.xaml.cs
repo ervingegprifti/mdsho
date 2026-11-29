@@ -551,8 +551,7 @@ namespace MDSHO
       ("New window", g => g.Plus),
       ("Bring MDSHO windows to this screen", g => g.Desktop),
       ("Bring other windows to this screen", g => g.Desktop),
-      ("Export data...", g => g.Send),
-      ("Import data...", g => g.Database),
+      ("Settings...", g => g.Settings),
       ("Browse app data", g => g.Folder),
       ("About", g => g.Info),
       ("Exit application", g => g.Times),
@@ -619,8 +618,7 @@ namespace MDSHO
       autoStartMenuItem.Click += (s, e) => autoStartController.Toggle();
       menu.Opening += (s, e) => autoStartMenuItem.Checked = autoStartController.IsChecked();
       menu.Items.Add(autoStartMenuItem);
-      menu.Items.Add("Export data...").Click += (s, e) => app.ExportData();
-      menu.Items.Add("Import data...").Click += (s, e) => app.ImportData();
+      menu.Items.Add("Settings...").Click += (s, e) => ShowSettings(app?.DataContext);
       menu.Items.Add("Browse app data").Click += (s, e) => BrowseAppData();
       System.Windows.Forms.ToolStripItem aboutMenuItem = menu.Items.Add("About");
       aboutMenuItem.Click += (s, e) => app.ShowAboutWindow();
@@ -636,6 +634,31 @@ namespace MDSHO
       Helpers.WindowThemes.Applied += applyTheme;
       menu.Disposed += (s, e) => Helpers.WindowThemes.Applied -= applyTheme;
       return menu;
+    }
+    /// <summary>
+    /// Settings... in the tray: Settings for the panel used last, else the first panel. When Settings is open already it
+    /// comes to the front instead.
+    /// </summary>
+    public static void ShowSettings(AppViewModel appViewModel) {
+      try {
+        Window open = DesktopWindowView.OpenSettings;
+        if (open != null) {
+          if (open.WindowState == WindowState.Minimized) {
+            open.WindowState = WindowState.Normal;
+          }
+          open.Activate();
+          return;
+        }
+        DesktopWindowView panel = DesktopWindowView.LastUsed;
+        DesktopWindowViewModel first = appViewModel?.Windows.FirstOrDefault();
+        if (panel == null && first != null) {
+          panel = WindowLookup.GetViewFromViewModel(first) as DesktopWindowView;
+        }
+        panel ??= Application.Current?.Windows.OfType<DesktopWindowView>().FirstOrDefault(v => v.IsVisible);
+        panel?.ShowSettingsWindow();
+      } catch (Exception ex) {
+        ErrorDialog.ShowDialog(ex);
+      }
     }
     /// <summary>Opens Explorer on the folder that really holds the database and the shortcuts (the package's private folder when Windows redirected it).</summary>
     public static void BrowseAppData() {
@@ -751,11 +774,14 @@ namespace MDSHO
     }
     #endregion CONTEXT MENU
 
-    #region EXPORT / IMPORT
+    #region EXPORT / RESTORE
     private bool restartAfterExit;
 
-    /// <summary>Asks for a zip file and exports all MDSHO data (windows, clones, shortcuts and shortcut files) to it.</summary>
-    public void ExportData() {
+    /// <summary>
+    /// Export... (Settings > Backups): asks for a zip file, over <paramref name="owner"/> when given, and exports all MDSHO
+    /// data (windows, clones, shortcuts and shortcut files) to it.
+    /// </summary>
+    public void ExportData(Window owner = null) {
       try {
         Microsoft.Win32.SaveFileDialog dialog = new Microsoft.Win32.SaveFileDialog {
           Title = "Export MDSHO data",
@@ -764,7 +790,7 @@ namespace MDSHO
           AddExtension = true,
           FileName = DataExporter.DefaultFileName(Environment.MachineName, DateTime.Now)
         };
-        if (dialog.ShowDialog() != true) {
+        if ((owner != null ? dialog.ShowDialog(owner) : dialog.ShowDialog()) != true) {
           return;
         }
         ExportManifest manifest = DataExporter.Export(dialog.FileName);
@@ -778,81 +804,85 @@ namespace MDSHO
       }
     }
 
-    /// <summary>Asks for a zip file made by Export data, lets the user pick Replace or Add as new windows, imports and restarts MDSHO.</summary>
-    public void ImportData() {
+    /// <summary>Shows the Restore window modally. Tests replace it so no modal window blocks them.</summary>
+    public static Func<Window, bool?> ShowRestoreDialog = w => w.ShowDialog();
+
+    /// <summary>
+    /// Restore... (Settings > Backups): the Restore window over <paramref name="owner"/>, listing this PC's backups and,
+    /// when sync is on, every PC's backups in the sync place. A restore replaces this PC's data and restarts MDSHO.
+    /// </summary>
+    public static void ShowRestoreWindow(Window owner) {
       try {
-        Microsoft.Win32.OpenFileDialog dialog = new Microsoft.Win32.OpenFileDialog {
-          Title = "Import MDSHO data",
-          Filter = "MDSHO export (*.zip)|*.zip",
-          CheckFileExists = true,
-          // Opens in the backup folder, so a backup is easy to restore.
-          InitialDirectory = ImportStartFolder()
-        };
-        if (dialog.ShowDialog() != true) {
-          return;
+        RestoreWindow window = new RestoreWindow(AppServices.Current.Backups);
+        if (owner != null && owner.IsVisible) {
+          window.Owner = owner;
+          window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        } else {
+          window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
-        ExportManifest manifest;
-        try {
-          manifest = DataImporter.Inspect(dialog.FileName);
-        } catch (DataPortabilityException ex) {
-          ErrorDialog.ShowDialog(ex.Message, ex);
-          return;
-        }
-        string question = ImportQuestion.Text(manifest, TimeZoneInfo.Local);
-        ImportMode? answer = AppMessages.AskImportMode(question);
-        if (answer == null) {
-          return;
-        }
-        ImportMode mode = answer.Value;
-        ImportResult result;
-        try {
-          // Typing and places of open notes first, so the backup made by Replace has them. The note windows close after
-          // the import, so typing that can't be saved would be lost: ask first.
-          IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotes();
-          if (unsaved.Count > 0 && !AppMessages.ConfirmImportOverUnsavedNotes(TextEditWindow.UnsavedNotesMessage(unsaved))) {
-            return;
-          }
-          result = DataImporter.Import(dialog.FileName, mode);
-        } catch (DataPortabilityException ex) {
-          ErrorDialog.ShowDialog(ex.Message, ex);
-          return;
-        } catch (ImportFilesNotRestoredException ex) {
-          // Rolled back, but the old shortcut files are not back in place: the message says where they are.
-          ErrorDialog.ShowDialog(ex.Message, ex);
-          return;
-        } catch (Exception ex) {
-          // A failed import rolls back the database and puts the shortcut files back, so this is true.
-          ErrorDialog.ShowDialog("The data could not be imported. Nothing was changed.", ex);
-          return;
-        }
-        // The open note windows belong to the old data: close them without saving over the imported data.
-        TextEditWindow.ForgetOpenNotes();
-        string done = "The data was imported.";
-        if (mode == ImportMode.Replace) {
-          // The imported shortcut: another app may hold its keys on this PC.
-          Common.Hotkey refused = AppServices.Current.BringToFront.ApplyImported();
-          if (refused != null) {
-            done += "\n\n" + BringToFrontShortcut.ImportedInUseMessage(refused);
-          }
-        }
-        if (result.BackupPath != null) {
-          done += "\nYour previous data was saved to:\n" + result.BackupPath;
-        }
-        done += "\n\nMDSHO will now restart to load the imported data.";
-        AppMessages.ImportDone(done);
-        RestartApplication();
+        ShowRestoreDialog(window);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }
     }
 
-    // The backup folder when it exists, else "" (the dialog's own choice).
-    private static string ImportStartFolder() {
+    /// <summary>
+    /// Replaces this PC's data with the zip (a backup or an export): checks it, asks once, saves the open notes, makes a
+    /// backup of the current data, imports and restarts MDSHO. Returns true when MDSHO restarts, false when the user said
+    /// no or the file could not be restored (an error was shown and nothing was changed).
+    /// </summary>
+    public bool RestoreFrom(string zip, Window owner) {
       try {
-        return AppServices.Current.Backups.ImportStartFolder() ?? "";
+        ExportManifest manifest;
+        try {
+          manifest = DataImporter.Inspect(zip);
+        } catch (DataPortabilityException ex) {
+          ErrorDialog.ShowDialog(ex.Message, ex);
+          return false;
+        }
+        if (!AppMessages.ConfirmRestore(owner, RestoreQuestion.Text(manifest, TimeZoneInfo.Local))) {
+          return false;
+        }
+        ImportResult result;
+        try {
+          // Typing and places of open notes first, so the backup made before the restore has them. The note windows close
+          // after it, so typing that can't be saved would be lost: ask first.
+          IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotes();
+          if (unsaved.Count > 0 && !AppMessages.ConfirmRestoreOverUnsavedNotes(owner, TextEditWindow.UnsavedNotesMessage(unsaved))) {
+            return false;
+          }
+          result = DataImporter.Import(zip, ImportMode.Replace);
+        } catch (DataPortabilityException ex) {
+          ErrorDialog.ShowDialog(ex.Message, ex);
+          return false;
+        } catch (ImportFilesNotRestoredException ex) {
+          // Rolled back, but the old shortcut files are not back in place: the message says where they are.
+          ErrorDialog.ShowDialog(ex.Message, ex);
+          return false;
+        } catch (Exception ex) {
+          // A failed import rolls back the database and puts the shortcut files back, so this is true.
+          ErrorDialog.ShowDialog("The data could not be restored. Nothing was changed.", ex);
+          return false;
+        }
+        Common.AppLog.Information("Data restored from {File}", System.IO.Path.GetFileName(zip));
+        // The open note windows belong to the old data: close them without saving over the restored data.
+        TextEditWindow.ForgetOpenNotes();
+        string done = "The data was restored.";
+        // The restored shortcut: another app may hold its keys on this PC.
+        Common.Hotkey refused = AppServices.Current.BringToFront.ApplyImported();
+        if (refused != null) {
+          done += "\n\n" + BringToFrontShortcut.ImportedInUseMessage(refused);
+        }
+        if (result.BackupPath != null) {
+          done += "\nYour previous data was saved to:\n" + result.BackupPath;
+        }
+        done += "\n\nMDSHO will now restart to load the restored data.";
+        AppMessages.RestoreDone(owner, done);
+        RestartApplication();
+        return true;
       } catch (Exception ex) {
-        Common.AppLog.Warning(ex, "The backup folder could not be found for Import data");
-        return "";
+        ErrorDialog.ShowDialog(ex);
+        return false;
       }
     }
 
@@ -861,7 +891,7 @@ namespace MDSHO
       this.restartAfterExit = true;
       ExitApplication();
     }
-    #endregion EXPORT / IMPORT
+    #endregion EXPORT / RESTORE
 
 
     // Every note is saved on its own; if some can't be saved, asks before exiting (No keeps MDSHO running). Then each

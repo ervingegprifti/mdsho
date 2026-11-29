@@ -41,23 +41,39 @@ If you sync through OneDrive or Google Drive, you can instead tick **Keep my bac
 
 Several PCs can share the same folder. Each PC deletes only its own old backups.
 
+## Keep backups in the sync place
+
+When this PC syncs (see [Sync your PCs](sync.md)), it can also keep its backups where it syncs: in the sync folder,
+Google Drive or OneDrive.
+
+1. Open **Settings** and choose **Sync**.
+2. Tick **Keep my backups here too**.
+
+Each backup then also goes to this PC's own place there, in a `backups` folder, and the same number is kept. Your
+backup folder on this PC keeps its backups as before. If the copy can't be made (no connection, say), the backup is
+still saved on this PC, and the reason shows in red on the Backups page.
+
 ## Restore a backup
 
-1. Right-click the MDSHO icon in the taskbar's notification area, or a panel's title, and choose **Import data...**.
-   It opens in the backup folder.
-2. Pick a file. MDSHO says when it was made, which PC it is from (for a backup), and how many panels, clones and
-   buttons it has.
-3. Choose **Yes** to replace all your current panels and buttons with the file. MDSHO saves a backup of your current
+1. Open **Settings** (from a panel's title menu, or **Settings...** in the menu of the MDSHO icon in the taskbar's
+   notification area) and choose **Backups**.
+2. Click **Restore...**. The list shows every backup MDSHO finds: when it was made, which PC made it, and where it is
+   (**This PC**, or the sync place when this PC syncs: the backups of all your PCs kept there).
+3. Pick one and click **Restore**. Or click **Browse...** to pick another `.zip` file, such as an export or a backup
+   kept elsewhere.
+4. MDSHO says when the file was made, which PC it is from, and how many panels, clones and buttons it has. Choose
+   **Yes** to replace all your current panels and buttons on this PC with it. MDSHO saves a backup of your current
    data first.
-4. Or choose **No** to keep your data and add the file's panels next to it.
 5. MDSHO restarts to load the data.
 
 ## Move to another PC
 
-1. On the old PC, choose **Export data...** from the same menu and save the `.zip` file. Or use the latest backup.
+1. On the old PC, open **Settings**, choose **Backups**, click **Export...** and save the `.zip` file. Or use the latest
+   backup.
 2. Copy the file to the new PC, or use a backup folder both PCs share.
 3. Install MDSHO on the new PC from the Microsoft Store.
-4. Choose **Import data...**, pick the file and choose **Yes** to replace the sample panel.
+4. Open **Settings** > **Backups** > **Restore...**, click **Browse...**, pick the file and choose **Yes** to replace
+   the sample panel.
 
 > Set the backup folder on the new PC too. In a shared folder, each PC keeps its own backups, so the backups of the
 > old PC stay until you delete them.
