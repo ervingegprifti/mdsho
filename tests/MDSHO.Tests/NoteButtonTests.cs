@@ -95,7 +95,7 @@ namespace MDSHO.Tests {
           Assert.Equal(Visibility.Visible, wrap.Visibility);
           Assert.Equal(note.OwningWindow.Appearance.Icons.WrapText, wrap.Content);
           FrameworkElement bar = Named<FrameworkElement>(window, "TitleBar");
-          // Note colours moved to the More options menu.
+          // Note colours moved to the More options menu (Change colours...).
           Assert.Null(window.FindName("ButtonColors"));
           Rect rFont = BoundsIn(Named<Button>(window, "ButtonFont"), bar), rWrap = BoundsIn(wrap, bar), rPin = BoundsIn(Named<Button>(window, "ButtonPin"), bar);
           Assert.Equal(rFont.Right, rWrap.Left, 1);

@@ -149,7 +149,7 @@ namespace MDSHO.Tests {
                   w.Close();
                   return false;
                 };
-                // Note colours... in the More options menu.
+                // Change colours... in the More options menu.
                 System.Windows.Controls.MenuItem colours = System.Linq.Enumerable.Single(System.Linq.Enumerable.OfType<System.Windows.Controls.MenuItem>(window.BuildTitleMenu().Items), i => i.Tag as string == "Colours");
                 colours.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent, colours));
                 WpfAppHost.Pump();
