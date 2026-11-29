@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         xmlns:local="clr-namespace:MDSHO"
+        xmlns:helpers="clr-namespace:MDSHO.Helpers"
         xmlns:viewmodels="clr-namespace:MDSHO.ViewModels;assembly=MDSHO.ViewModels"
         xmlns:converters="clr-namespace:MDSHO.Converters"
         xmlns:dd="urn:gong-wpf-dragdrop"
@@ -474,80 +475,92 @@
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <Separator Visibility="{Binding ShowNewShortcut, Converter={StaticResource BoolToVisibility}}"/>
-                                        <MenuItem Header="Mark">
-                                            <MenuItem.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <VirtualizingStackPanel Margin="0,0,0,0" Background="{DynamicResource Theme.MarkPanel}" Orientation="Horizontal" />
-                                                </ItemsPanelTemplate>
-                                            </MenuItem.ItemsPanel>
-                                            <MenuItem.ItemContainerStyle>
-                                                <Style TargetType="MenuItem">
+                                        <!--Mark: a grey title, then the colours in one row; one click marks the button. The empty box removes the mark.-->
+                                        <MenuItem Header="Mark" Tag="MarkTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
+                                        <MenuItem Tag="MarkRow" Focusable="False">
+                                            <MenuItem.Template>
+                                                <ControlTemplate TargetType="MenuItem">
+                                                    <ContentPresenter ContentSource="Header" Margin="30,1,8,4"/>
+                                                </ControlTemplate>
+                                            </MenuItem.Template>
+                                            <MenuItem.Resources>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Width" Value="22"/>
+                                                    <Setter Property="Height" Value="22"/>
+                                                    <Setter Property="Margin" Value="0,0,3,0"/>
                                                     <Setter Property="Command" Value="{Binding MarkShortcutCommand}"/>
                                                     <Setter Property="CommandParameter" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                                                    <Setter Property="Width" Value="23"/>
-                                                    <Setter Property="BorderThickness" Value="1"/>
+                                                    <Setter Property="ToolTipService.InitialShowDelay" Value="400"/>
+                                                    <Setter Property="helpers:MarkRow.IsCurrent">
+                                                        <Setter.Value>
+                                                            <MultiBinding Converter="{x:Static helpers:MarkRow.CurrentConverter}">
+                                                                <Binding Path="ShowMark"/>
+                                                                <Binding Path="MarkColor"/>
+                                                                <Binding Path="Tag" RelativeSource="{RelativeSource Self}"/>
+                                                            </MultiBinding>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <EventSetter Event="Click" Handler="MarkBox_Click"/>
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="Box" Background="{DynamicResource Theme.MarkPanel}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Theme.MenuHighlight}"/>
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Theme.MenuHighlight}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
                                                     <Setter Property="BorderBrush" Value="{DynamicResource Theme.MarkBorder}"/>
-                                                    <Setter Property="Margin" Value="1"/>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="helpers:MarkRow.IsCurrent" Value="True">
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource Theme.MenuHighlightBorder}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
                                                 </Style>
-                                            </MenuItem.ItemContainerStyle>
-                                            <MenuItem.Icon>
-                                                <TextBlock Foreground="{Binding MarkColor, Converter={StaticResource HexToBrush}}" Visibility="{Binding ShowMark, Converter={StaticResource BoolToVisibility}}" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                            </MenuItem.Icon>
-                                            <MenuItem Tag="" ToolTip="No mark" AutomationProperties.Name="No mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Text=""/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FFFF0000" ToolTip="Red mark" AutomationProperties.Name="Red mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FFFF0000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FFFFA500" ToolTip="Orange mark" AutomationProperties.Name="Orange mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FFFFA500" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FFFFFF00" ToolTip="Yellow mark" AutomationProperties.Name="Yellow mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FFFFFF00" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FFADFF2F" ToolTip="Green yellow mark" AutomationProperties.Name="Green yellow mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FFADFF2F" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FF008000" ToolTip="Green mark" AutomationProperties.Name="Green mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FF008000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FF00FFFF" ToolTip="Cyan mark" AutomationProperties.Name="Cyan mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FF00FFFF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FF0000FF" ToolTip="Blue mark" AutomationProperties.Name="Blue mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FF0000FF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FF8A2BE2" ToolTip="Blue violet mark" AutomationProperties.Name="Blue violet mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FF8A2BE2" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FFFFFFFF" ToolTip="White mark" AutomationProperties.Name="White mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FFFFFFFF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Tag="#FF000000" ToolTip="Black mark" AutomationProperties.Name="Black mark">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Foreground="#FF000000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
+                                            </MenuItem.Resources>
+                                            <MenuItem.Header>
+                                                <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
+                                                    <Button Tag="" ToolTip="No mark" AutomationProperties.Name="No mark"/>
+                                                    <Button Tag="#FFFF0000" ToolTip="Red mark" AutomationProperties.Name="Red mark">
+                                                        <TextBlock Foreground="#FFFF0000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FFFFA500" ToolTip="Orange mark" AutomationProperties.Name="Orange mark">
+                                                        <TextBlock Foreground="#FFFFA500" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FFFFFF00" ToolTip="Yellow mark" AutomationProperties.Name="Yellow mark">
+                                                        <TextBlock Foreground="#FFFFFF00" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FFADFF2F" ToolTip="Green yellow mark" AutomationProperties.Name="Green yellow mark">
+                                                        <TextBlock Foreground="#FFADFF2F" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FF008000" ToolTip="Green mark" AutomationProperties.Name="Green mark">
+                                                        <TextBlock Foreground="#FF008000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FF00FFFF" ToolTip="Cyan mark" AutomationProperties.Name="Cyan mark">
+                                                        <TextBlock Foreground="#FF00FFFF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FF0000FF" ToolTip="Blue mark" AutomationProperties.Name="Blue mark">
+                                                        <TextBlock Foreground="#FF0000FF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FF8A2BE2" ToolTip="Blue violet mark" AutomationProperties.Name="Blue violet mark">
+                                                        <TextBlock Foreground="#FF8A2BE2" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FFFFFFFF" ToolTip="White mark" AutomationProperties.Name="White mark">
+                                                        <TextBlock Foreground="#FFFFFFFF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                    <Button Tag="#FF000000" ToolTip="Black mark" AutomationProperties.Name="Black mark">
+                                                        <TextBlock Foreground="#FF000000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Bookmark}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </MenuItem.Header>
                                         </MenuItem>
                                         <Separator/>
                                         <MenuItem Header="Rename" Command="{Binding RenameCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Rename}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}">

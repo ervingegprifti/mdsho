@@ -112,6 +112,11 @@ namespace MDSHO {
 			this.syncDotFading = fade;
 		}
 
+		// A box in the menu's Mark row: closes the menu; the box's command sets the mark.
+		private void MarkBox_Click(object sender, RoutedEventArgs e) {
+			MDSHO.Helpers.MarkRow.CloseMenu(sender, e);
+		}
+
 		// IconGlyphs.More: three dots in Segoe UI, as on the note title bar; a glyph of the icon font keeps the icon font.
 		private void ShowMoreIcon() {
 			IconGlyphs icons = (this.DataContext as DesktopWindowViewModel)?.Appearance?.Icons;
