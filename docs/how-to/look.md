@@ -32,8 +32,8 @@ Notes have their own colours and defaults. See [Keep notes beside your work](not
 
 ## Mark a button with a colour
 
-1. Right-click a button and point to **Mark**.
-2. Choose a coloured mark. The empty first item, **No mark**, removes it.
+Right-click a button and click a colour in the row under **Mark**. The empty first box, **No mark**, removes it; the
+box of the current mark is outlined.
 
 ## Choose solid or outlined icons
 

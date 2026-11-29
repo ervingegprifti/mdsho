@@ -44,13 +44,14 @@ selection and go away when nothing is selected. This works in comments and snipp
 ## Keep words in colour
 
 1. Select a word (or any text of at least 2 letters) in the note.
-2. Right-click it and pick **Yellow**, **Green**, **Blue**, **Pink** or **Orange**.
+2. Right-click it and click a colour in the row under **Highlight selected text**: yellow, orange, pink, green, blue
+   or purple.
 
 Every place in the note with that text gets the colour, like the live highlights: case doesn't matter, and it also
 colours it inside other words. The note keeps the word, not its place, so the colour follows when you change the text.
-Highlight the same word again to change its colour; the current one has a tick.
+Highlight the same word again to change its colour; the current one is outlined.
 
-To take a colour off, right-click the coloured word and choose **Remove highlight**. The note's text itself stays
+To take a colour off, right-click the coloured word and click the empty first box, **Remove highlight**. The note's text itself stays
 plain: copying it, exports of the text and the button's tooltip don't change. Exports and backups keep the colours.
 To take all the colours off at once, click **More options** (⋯) and choose **Clear all highlights**.
 
