@@ -30,8 +30,9 @@ The button is named after the page or link title when the browser gives one, oth
 
 ## Open a button
 
-1. Click or double-click the button. Which one depends on **Open buttons with one click instead of two**, in the
-   panel's **Settings** on the **General** page.
+1. Click or double-click the button. Which one depends on **Open buttons with one click instead of two**, in
+   **Settings** on the **General** page (**More options** (•••) in the title bar › **Settings...**). It is the same
+   for every panel.
 2. Hover over a button to see what it opens (**Opens:** and its target, or **Runs:** and the command line) and its
    comment, if it has one.
 
@@ -55,9 +56,10 @@ The button is named after the page or link title when the browser gives one, oth
 
 ## Add another panel
 
-1. Right-click the panel's title and choose **New panel**.
+1. Click **More options** (•••) in the panel's title bar, or right-click the title, and choose **New panel** (under
+   **All panels**). The tray menu has **New panel** too.
 2. The new panel opens in the middle of the same screen. Drag it by its title to where you want it.
-3. To name it, right-click its title and choose **Rename panel**, or click the title text, wait a moment, and
+3. To name it, right-click its title and choose **Rename panel** (under **This panel**), or click the title text, wait a moment, and
    click it again.
 
 The first time you start MDSHO, its panel has a **Getting started** group with a sample of each kind of button. Delete

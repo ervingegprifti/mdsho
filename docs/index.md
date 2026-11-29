@@ -25,20 +25,26 @@ window with your own buttons, and you can have as many panels as you like, on as
 - **Docking:** dock a panel to the left or right edge of a screen.
 - **Screen setups:** MDSHO remembers where your panels and notes were for each set of connected screens. Undock your
   laptop and dock it again, and they go back where they were with those screens. The tray menu's **Screen setups** lists
-  the setups MDSHO knows and can put the panels back; turn it off in a panel's Settings on the **Screens** page.
+  the setups MDSHO knows and can put the panels back; turn it off in **Settings** on the **General** page.
 - **Bring panels to front:** press **Ctrl+Shift+Alt+M** (or use the first item of the tray menu) to bring every panel
   above your other windows, then pick a button with the arrow keys and Enter. Press it again, or Esc, to send them back.
-  Change or turn off the shortcut in a panel's Settings on the **Keyboard** page.
+  Change or turn off the shortcut in **Settings** on the **General** page.
 - **Window theme:** MDSHO's own windows, comments and menus follow Windows' light or dark mode. Choose Light or Dark
-  instead in a panel's Settings on the **Appearance** page. Panels and notes keep their own colours.
-- **Colors:** set the colors of each panel and note in its Colours window, save your own defaults, and mark buttons with a color.
-- **Export and restore:** save all your panels and buttons to one `.zip` file and load them back.
+  instead in **Settings** on the **Appearance** page. Panels and notes keep their own colours.
+- **Colours:** set the colours of each panel and note in its **Colours** window, save your own defaults, mark buttons
+  with a colour, and keep words in a note in colour.
+- **Export and restore:** save all your panels and buttons to one `.zip` file and load them back, in **Settings** on
+  the **Backups** page.
 - **Automatic backups:** every day your data changes, when you exit after a change, and always before a database
   upgrade, MDSHO saves the same
-  `.zip` to an `mdsho-backups` folder in your user folder (`C:\Users\<you>\mdsho-backups`). Pick another folder, such as a OneDrive or Google Drive folder, in a panel's
-  Settings on the **Backups** page. Restore a backup with **Restore...** there.
-- **Sync:** keep the same panels, buttons and notes on all your PCs through a folder they all reach (Google Drive or
-  OneDrive for desktop, Dropbox, a network drive). Turn it on in a panel's Settings on the **Sync** page.
+  `.zip` to an `mdsho-backups` folder in your user folder (`C:\Users\<you>\mdsho-backups`). Pick another folder, such as a OneDrive or Google Drive folder, in
+  **Settings** on the **Backups** page. Restore a backup with **Restore...** there.
+- **Sync:** keep the same panels, buttons and notes on all your PCs, through your Google Drive, your OneDrive or a
+  folder they all reach (such as Dropbox or a network drive). A change syncs a moment after you make it. Turn it on in
+  **Settings** on the **Sync** page.
+
+Open **Settings** with **More options** (•••) in a panel's title bar › **Settings...**, or with **Settings...** in
+the menu of the MDSHO icon in the taskbar's notification area. Every change there acts at once.
 
 ## How-to
 

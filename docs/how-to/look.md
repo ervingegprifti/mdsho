@@ -37,18 +37,18 @@ box of the current mark is outlined.
 
 ## Choose solid or outlined icons
 
-1. Open a panel's **Settings** and choose **Appearance**.
+1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **Appearance**.
 2. Under **Icons**, choose **Solid icons** or **Outlined icons**. It's for every panel on this PC.
 
 ## Choose the window theme
 
 MDSHO's own windows, comments and menus follow Windows' light or dark mode. To choose:
 
-1. Open a panel's **Settings** and choose **Appearance**.
+1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **Appearance**.
 2. Under **Window theme**, choose **Same as Windows**, **Light** or **Dark**. It changes at once.
 
 The theme is for this PC. Panels and notes keep their own colours.
 
 > In **Settings** on the **General** page, under **Panels**, **Show app version in title** adds the MDSHO version after
-> the panel's title. Under it, **Text history** sets how many earlier versions of each note, snippet and comment to keep
-> (see [Notes](notes.md#go-back-to-earlier-text)).
+> each panel's title. Further down, **Text history** sets how many earlier versions of each note, snippet and comment to
+> keep (see [Notes](notes.md#go-back-to-earlier-text)).

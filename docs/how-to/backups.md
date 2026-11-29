@@ -20,11 +20,11 @@ MDSHO backs up your panels, buttons and notes on its own, to `C:\Users\<you>\mds
 It keeps the latest 10 backups of each PC and deletes older ones. Backups made before a database upgrade are never
 deleted. Each file name has the PC's name and the date, for example `MDSHO-backup-<PC>-2026-11-15-091200.zip`.
 
-To see them, open a panel's **Settings**, choose **Backups** and click **Open**.
+To see them, click **More options** (•••) in a panel's title bar and choose **Settings...**, choose **Backups** and click **Open** next to the folder.
 
 ## Change the backup settings
 
-1. Open a panel's **Settings** and choose **Backups**.
+1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **Backups**.
 2. Tick or clear **Back up my shortcuts once a day**. It backs up only on days when something changed.
 3. Under **Backups to keep**, choose how many of this PC's latest backups to keep: 3, 5, 10, 20 or 30.
 
@@ -33,8 +33,8 @@ red at the bottom of the window.
 
 ## Keep a copy in the cloud
 
-1. Open a panel's **Settings** and choose **Backups**.
-2. Click **...** (Change folder) and pick a OneDrive or Google Drive folder, for example `G:\My Drive\mdsho-backups`.
+1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **Backups**.
+2. Click **...** (Change folder) next to **Folder** and pick a OneDrive or Google Drive folder, for example `G:\My Drive\mdsho-backups`.
 3. Click **Back up now** to check that it works.
 
 If you sync through OneDrive or Google Drive, you can instead tick **Keep my backups here too** on the **Sync** page.
@@ -46,7 +46,7 @@ Several PCs can share the same folder. Each PC deletes only its own old backups.
 When this PC syncs (see [Sync your PCs](sync.md)), it can also keep its backups where it syncs: in the sync folder,
 Google Drive or OneDrive.
 
-1. Open **Settings** and choose **Sync**.
+1. Open **Settings** (••• › **Settings...**) and choose **Sync**.
 2. Tick **Keep my backups here too**.
 
 Each backup then also goes to this PC's own place there, in a `backups` folder, and the same number is kept. Your
@@ -55,7 +55,7 @@ still saved on this PC, and the reason shows in red on the Backups page.
 
 ## Restore a backup
 
-1. Open **Settings** (from a panel's title menu, or **Settings...** in the menu of the MDSHO icon in the taskbar's
+1. Open **Settings** (**More options** (•••) in a panel's title bar › **Settings...**, or **Settings...** in the menu of the MDSHO icon in the taskbar's
    notification area) and choose **Backups**.
 2. Click **Restore...**. The list shows every backup MDSHO finds: when it was made, which PC made it, and where it is
    (**This PC**, or the sync place when this PC syncs: the backups of all your PCs kept there).
