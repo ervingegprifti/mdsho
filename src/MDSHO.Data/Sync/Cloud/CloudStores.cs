@@ -59,13 +59,21 @@ namespace MDSHO.Data {
         attempt++;
         string token = await this.accessToken(cancel).ConfigureAwait(false);
         HttpResponseMessage response;
+        string method = "";
+        string api = "";
         try {
           using (HttpRequestMessage request = make()) {
+            method = request.Method.Method;
+            api = ApiName(request.RequestUri);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             response = await this.http.SendAsync(request, cancel).ConfigureAwait(false);
+            // Ensure tells which call failed (its method and API, never its address).
+            response.RequestMessage ??= request;
           }
         } catch (Exception ex) when ((ex is HttpRequestException || ex is TaskCanceledException) && !cancel.IsCancellationRequested) {
           if (attempt >= MaxAttempts) {
+            // The type only: a network error's text may name the server.
+            AppLog.Information("{Kind}: {Method} to {Api} failed: {Error}", DisplayName, method, api, ex.GetType().Name);
             throw new SyncStoreException("Can't reach " + DisplayName, ex);
           }
           await this.Wait(Backoff(attempt), cancel).ConfigureAwait(false);
@@ -74,6 +82,7 @@ namespace MDSHO.Data {
         if (response.StatusCode == HttpStatusCode.Unauthorized) {
           response.Dispose();
           if (refreshed) {
+            AppLog.Information("{Kind}: {Method} to {Api} answered 401 with a new sign-in too", DisplayName, method, api);
             throw new CloudSignedOutException(DisplayName + " did not take this PC's sign-in");
           }
           refreshed = true;
@@ -86,6 +95,7 @@ namespace MDSHO.Data {
           int code = (int)response.StatusCode;
           response.Dispose();
           if (attempt >= MaxAttempts) {
+            AppLog.Information("{Kind}: {Method} to {Api} answered {Status} {Tries} times", DisplayName, method, api, code, attempt);
             throw new SyncStoreException(DisplayName + " is busy or down (" + code + ")");
           }
           AppLog.Information("{Kind} answered {Status}; trying again in {Seconds} s", DisplayName, code, wait.TotalSeconds);
@@ -130,11 +140,28 @@ namespace MDSHO.Data {
       return JsonDocument.Parse(Bytes(r));
     }
 
-    /// <summary>Throws for anything but success.</summary>
+    /// <summary>Throws for anything but success, and logs the call (method, API and status only).</summary>
     internal void Ensure(HttpResponseMessage r) {
       if (!r.IsSuccessStatusCode) {
+        AppLog.Information("{Kind}: {Method} to {Api} answered {Status}", DisplayName, r.RequestMessage?.Method.Method ?? "?",
+          ApiName(r.RequestMessage?.RequestUri), (int)r.StatusCode);
         throw new SyncStoreException(DisplayName + " answered " + (int)r.StatusCode + " " + r.ReasonPhrase);
       }
+    }
+
+    // Which API a call went to, for the log: never the address (it holds file IDs and names).
+    internal static string ApiName(Uri uri) {
+      string host = uri?.Host ?? "";
+      if (host.StartsWith("oauth2.", StringComparison.OrdinalIgnoreCase) || host.StartsWith("login.", StringComparison.OrdinalIgnoreCase)) {
+        return "sign-in";
+      }
+      if (host.EndsWith("googleapis.com", StringComparison.OrdinalIgnoreCase)) {
+        return "Drive";
+      }
+      if (host.EndsWith("graph.microsoft.com", StringComparison.OrdinalIgnoreCase)) {
+        return "Graph";
+      }
+      return "another server";
     }
 
     internal static DateTime Time(JsonElement e, string name) {
@@ -200,6 +227,11 @@ namespace MDSHO.Data {
       return all;
     }
 
+    // The parent folder of a new file or folder is no longer there (deleted in Drive while MDSHO runs).
+    private sealed class ParentGoneException : SyncStoreException {
+      public ParentGoneException(string message) : base(message) { }
+    }
+
     private string Create(string parentId, string name, bool folder) {
       Dictionary<string, object> meta = new Dictionary<string, object> { ["name"] = name, ["parents"] = new[] { parentId } };
       if (folder) {
@@ -208,9 +240,13 @@ namespace MDSHO.Data {
       byte[] body = JsonSerializer.SerializeToUtf8Bytes(meta);
       using (HttpResponseMessage r = this.http.Send(() => new HttpRequestMessage(HttpMethod.Post, Api + "?fields=id") {
         Content = new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } }
-      }))
-      using (JsonDocument doc = this.http.Json(r)) {
-        return doc.RootElement.GetProperty("id").GetString();
+      })) {
+        if (r.StatusCode == HttpStatusCode.NotFound) {
+          throw new ParentGoneException(this.http.DisplayName + " no longer has the folder of " + name);
+        }
+        using (JsonDocument doc = this.http.Json(r)) {
+          return doc.RootElement.GetProperty("id").GetString();
+        }
       }
     }
 
@@ -277,7 +313,21 @@ namespace MDSHO.Data {
       }
     }
 
+    // Writes a file. The folder IDs are kept while MDSHO runs; when a folder was deleted in Drive meanwhile, they are
+    // forgotten and the folders made again, once.
     private void Put(string device, string path, byte[] content) {
+      try {
+        PutOnce(device, path, content);
+      } catch (ParentGoneException ex) {
+        AppLog.Information("{Kind}: {Reason}; its folders are found or made again", this.http.DisplayName, ex.Message);
+        lock (this.gate) {
+          this.folders.Clear();
+        }
+        PutOnce(device, path, content);
+      }
+    }
+
+    private void PutOnce(string device, string path, byte[] content) {
       (string folder, string name) = Split(device, path);
       string parent = Folder(folder, create: true);
       Entry existing = Children(parent, name).FirstOrDefault(e => !e.IsFolder);
@@ -407,13 +457,20 @@ namespace MDSHO.Data {
       return all;
     }
 
-    /// <summary>The signed-in account's email (or its sign-in name), so every PC can be checked for the same account; or "".</summary>
+    /// <summary>
+    /// The signed-in account, so every PC can be checked for the same account: the email Graph puts on the app folder's
+    /// creator, else its name; or "". Read from the app folder, because MDSHO asks only for Files.ReadWrite.AppFolder:
+    /// reading the user (/me) would need User.Read, which Graph refuses.
+    /// </summary>
     public string Account() {
-      using (HttpResponseMessage r = this.http.Send(() => new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName")))
+      using (HttpResponseMessage r = this.http.Send(() => new HttpRequestMessage(HttpMethod.Get, Base + "?$select=createdBy")))
       using (JsonDocument doc = this.http.Json(r)) {
-        foreach (string field in new[] { "mail", "userPrincipalName", "displayName" }) {
-          if (doc.RootElement.TryGetProperty(field, out JsonElement v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(v.GetString())) {
-            return v.GetString();
+        if (doc.RootElement.TryGetProperty("createdBy", out JsonElement by) && by.ValueKind == JsonValueKind.Object
+          && by.TryGetProperty("user", out JsonElement user) && user.ValueKind == JsonValueKind.Object) {
+          foreach (string field in new[] { "email", "displayName" }) {
+            if (user.TryGetProperty(field, out JsonElement v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(v.GetString())) {
+              return v.GetString();
+            }
           }
         }
         return "";

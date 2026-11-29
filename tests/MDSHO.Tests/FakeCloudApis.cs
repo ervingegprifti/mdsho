@@ -83,6 +83,11 @@ namespace MDSHO.Tests {
         if (r.Method == "POST" && path == "/drive/v3/files") {
           using (JsonDocument doc = JsonDocument.Parse(r.Body)) {
             JsonElement m = doc.RootElement;
+            // Like Drive: a parent that isn't there (deleted) is "File not found".
+            string parentId = m.TryGetProperty("parents", out JsonElement pp) ? pp[0].GetString() : "root";
+            if (parentId != "root" && !Files.Any(x => x.Id == parentId)) {
+              return FakeHttp.Status(HttpStatusCode.NotFound);
+            }
             File f = new File {
               Id = "id" + (this.next++), Name = m.GetProperty("name").GetString(),
               Parent = m.TryGetProperty("parents", out JsonElement ps) ? ps[0].GetString() : "root",
@@ -128,8 +133,8 @@ namespace MDSHO.Tests {
   /// </summary>
   public sealed class FakeOneDrive {
     private const string Root = "/v1.0/me/drive/special/approot";
-    /// <summary>The user's mail on /me; null for an account without one (then userPrincipalName is used).</summary>
-    public string Mail { get; set; } = "ann@example.com";
+    /// <summary>The email Graph puts on the app folder's creator, or null (then only the name).</summary>
+    public string CreatorEmail { get; set; }
     private readonly object gate = new object();
 
     public Dictionary<string, (byte[] Bytes, DateTime Modified)> Files { get; } = new Dictionary<string, (byte[], DateTime)>(StringComparer.OrdinalIgnoreCase);
@@ -160,16 +165,17 @@ namespace MDSHO.Tests {
         Uri u = new Uri(r.Url);
         string path = Uri.UnescapeDataString(u.AbsolutePath);
         var q = System.Web.HttpUtility.ParseQueryString(u.Query);
-        // The signed-in user (User.Read).
+        // The signed-in user needs User.Read; MDSHO asks only for Files.ReadWrite.AppFolder, so Graph refuses it.
         if (path == "/v1.0/me" && r.Method == "GET") {
-          return Json(new { displayName = "Ann", mail = Mail, userPrincipalName = "ann@outlook.com" });
+          return Json(new { error = new { code = "Authorization_RequestDenied" } }, HttpStatusCode.Forbidden);
         }
         if (!path.StartsWith(Root, StringComparison.Ordinal)) {
           return FakeHttp.Status(HttpStatusCode.BadRequest);
         }
         string rest = path.Substring(Root.Length);
         if (rest == "" && r.Method == "GET") {
-          return Json(new { id = "approot", createdBy = new { user = new { displayName = "Ann" } } });
+          object user = CreatorEmail == null ? new { displayName = "Ann" } : new { displayName = "Ann", email = CreatorEmail };
+          return Json(new { id = "approot", createdBy = new { user } });
         }
         string item;
         string action;

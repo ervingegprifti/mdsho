@@ -47,9 +47,6 @@
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="0,0,0,10"/>
             </Style>
-            <Style x:Key="StylePropertyContainer" TargetType="{x:Type StackPanel}">
-                <Setter Property="Margin" Value="0"/>
-            </Style>
             <!--The colour swatch inside each colour button-->
             <Style x:Key="StyleSwatch" TargetType="{x:Type Border}">
                 <Setter Property="Width" Value="26"/>

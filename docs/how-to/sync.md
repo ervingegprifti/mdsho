@@ -33,7 +33,8 @@ backups, text history) stay on that PC.
 2. Tick **Keep this PC's shortcuts in sync with my other PCs**. Until then, the rest of the page is grey.
 3. Under **Sync through**, choose **OneDrive** (the first choice), **Google Drive** or **Folder**.
    - OneDrive or Google Drive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
-     close the tab. Settings shows **Connected:** and the account's email. Use the same account on each PC.
+     close the tab. Settings shows **Connected:** and the account (its email, or for OneDrive the account's name).
+     Use the same account on each PC.
    - Folder: click **...** and pick the folder, for example `G:\My Drive\MDSHO Sync`. Pick the same folder on each PC.
 4. Check **This PC's name**. Your other PCs show it, and so does Text history. It's saved when you leave the box.
 

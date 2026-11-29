@@ -108,6 +108,20 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void Google_Drive_makes_the_folders_again_when_they_were_deleted_while_MDSHO_runs() {
+      FakeGoogleDrive drive = new FakeGoogleDrive();
+      ISyncStore store = new GoogleDriveStore(Http(drive.Http()));
+      store.Write("pc", "items/x.json", new byte[] { 1 });
+      // The user deletes "MDSHO Sync" in Drive (its files go with it); this store still knows the old folder IDs.
+      drive.Files.Clear();
+      store.Write("pc", "items/y.json", new byte[] { 2 });
+      // Another store (another PC, or MDSHO started again) finds the new file.
+      ISyncStore fresh = new GoogleDriveStore(Http(drive.Http()));
+      Assert.Equal(new byte[] { 2 }, fresh.Read("pc", "items/y.json"));
+      Assert.Single(drive.Files, f => f.Name == GoogleDriveStore.RootFolderName && f.Parent == "root");
+    }
+
+    [Fact]
     public void A_missing_Google_Drive_file_is_null() {
       FakeGoogleDrive drive = new FakeGoogleDrive();
       ISyncStore store = new GoogleDriveStore(Http(drive.Http()));
@@ -200,10 +214,14 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void OneDrive_tells_the_account() {
-      // The email, so the user can check every PC uses the same account; the sign-in name when there is no mail.
-      Assert.Equal("ann@example.com", new OneDriveStore(Http(new FakeOneDrive().Http())).Account());
-      Assert.Equal("ann@outlook.com", new OneDriveStore(Http(new FakeOneDrive { Mail = null }.Http())).Account());
+    public void OneDrive_tells_the_account_from_the_app_folder_with_no_new_permission() {
+      // MDSHO asks only for its app folder (Files.ReadWrite.AppFolder); reading the user (/me) needs User.Read, which
+      // Graph refuses. The account comes from the app folder's creator: the email when Graph gives one, else the name.
+      FakeOneDrive one = new FakeOneDrive();
+      FakeHttp http = one.Http();
+      Assert.Equal("Ann", new OneDriveStore(Http(http)).Account());
+      Assert.DoesNotContain(http.Requests, r => new Uri(r.Url).AbsolutePath == "/v1.0/me");
+      Assert.Equal("ann@example.com", new OneDriveStore(Http(new FakeOneDrive { CreatorEmail = "ann@example.com" }.Http())).Account());
     }
 
     // ---- The shared HTTP layer ----

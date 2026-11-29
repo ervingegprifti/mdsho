@@ -294,6 +294,20 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void A_folder_picked_with_the_box_cleared_is_kept_and_sync_stays_off() {
+      using (Setup s = new Setup()) {
+        SettingsWindow.PickSyncFolder = start => s.SyncFolder;
+        WithSettings(window => {
+          Click(window, "ButtonSyncFolderChange");
+          Assert.False(SyncSettings.IsOn);
+          Assert.Equal(s.SyncFolder, SyncSettings.Folder);
+        });
+        // Opened again, the folder is still there.
+        WithSettings(window => Assert.Equal(s.SyncFolder, Named<TextBox>(window, "TextSyncFolder").Text));
+      }
+    }
+
+    [Fact]
     public void Picking_a_folder_with_the_box_ticked_turns_sync_on_at_once_after_a_backup() {
       using (Setup s = new Setup()) {
         SettingsWindow.PickSyncFolder = start => s.SyncFolder;
