@@ -220,11 +220,11 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `SyncSeen` | How far this PC has merged each other PC: `deviceId=seq` pairs split by `;`. Added in 2.0.0 (version 28). |
 | `SyncLastTime` | When this PC last synced (UTC, round-trip format). Added in 2.0.0 (version 28). |
 | `SyncBackupNotice` | The backup made when this PC joined sync, until Settings has said so once. Added in 2.0.0 (version 28). |
-| `SyncKind` | What this PC syncs through (**Sync through**, Settings > Sync): `Folder`, `GoogleDrive` or `OneDrive`. Without a row, or with any other value: `Folder`. Added in 2.1.0; the database version stays 28. Settings shows OneDrive for a PC with neither this row nor a `SyncFolder`. |
-| `SyncGoogleToken` | The Google Drive refresh token after **Connect...**, protected by Windows for this user (DPAPI, `CryptProtectData`) and stored as base64; only this Windows user on this PC can open it. Never in the sync place, exported or synced. **Disconnect** revokes and deletes it. Added in 2.1.0; the database version stays 28. |
-| `SyncOneDriveToken` | The OneDrive refresh token, kept like `SyncGoogleToken`. Microsoft has no revoke call for it, so **Disconnect** deletes it. Added in 2.1.0; the database version stays 28. |
-| `SyncGoogleAccount` | The Google account shown as **Connected:** in Settings. Added in 2.1.0; the database version stays 28. |
-| `SyncOneDriveAccount` | The Microsoft account shown as **Connected:** in Settings. Added in 2.1.0; the database version stays 28. |
+| `SyncKind` | What this PC syncs through (**Sync through**, Settings > Sync): `Folder`, `GoogleDrive` or `OneDrive`. Without a row, or with any other value: `Folder`. Added in 2.2.0. Settings shows OneDrive for a PC with neither this row nor a `SyncFolder`. |
+| `SyncGoogleToken` | The Google Drive refresh token after **Connect...**, protected by Windows for this user (DPAPI, `CryptProtectData`) and stored as base64; only this Windows user on this PC can open it. Never in the sync place, exported or synced. **Disconnect** revokes and deletes it. Added in 2.2.0. |
+| `SyncOneDriveToken` | The OneDrive refresh token, kept like `SyncGoogleToken`. Microsoft has no revoke call for it, so **Disconnect** deletes it. Added in 2.2.0. |
+| `SyncGoogleAccount` | The Google account shown as **Connected:** in Settings. Added in 2.2.0. |
+| `SyncOneDriveAccount` | The Microsoft account shown as **Connected:** in Settings. Added in 2.2.0. |
 
 ### ScreenSetups
 
