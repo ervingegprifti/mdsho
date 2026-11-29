@@ -16,7 +16,8 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// 2.1.0: each panel's title bar shows the sync dot just right of the title text. It follows <see cref="SyncIndicator"/>:
-  /// a blue heartbeat while syncing, a steady orange dot on a problem; a click opens Settings on the Sync page.
+  /// a blue dot that fades away and comes back while syncing, a steady orange dot on a problem; a click opens Settings
+  /// on the Sync page.
   /// </summary>
   public class PanelSyncDotTests {
 
@@ -59,10 +60,9 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_long_round_shows_a_beating_blue_dot_just_right_of_the_title_text() {
-      bool visible = false, beating = false;
-      Point origin = new Point();
-      Rect dotPlace = Rect.Empty, dock = Rect.Empty;
+    public void A_long_round_shows_a_fading_blue_dot_a_little_right_of_the_title_text() {
+      bool visible = false, fading = false, scaled = true;
+      Rect dotPlace = Rect.Empty, borderPlace = Rect.Empty, dock = Rect.Empty;
       double textRight = double.NaN;
       WithPanel(o => new SyncResult { FolderReachable = true }, (sync, timer, view) => {
         // Start a round, then let the second pass while it runs.
@@ -73,10 +73,12 @@ namespace MDSHO.Tests {
             FrameworkElement border = Named<FrameworkElement>(view, "BorderSyncDot");
             Ellipse dot = Named<Ellipse>(view, "EllipseSyncDot");
             visible = border.IsVisible;
-            beating = dot.RenderTransform is ScaleTransform scale && scale.HasAnimatedProperties;
-            origin = dot.RenderTransformOrigin;
+            // Just the dot fading: its opacity is animated, nothing scales it.
+            fading = DependencyPropertyHelper.GetValueSource(dot, UIElement.OpacityProperty).IsAnimated;
+            scaled = dot.RenderTransform is ScaleTransform;
             FrameworkElement header = Named<FrameworkElement>(view, "GridHeader");
-            dotPlace = border.TransformToAncestor(header).TransformBounds(new Rect(border.RenderSize));
+            dotPlace = dot.TransformToAncestor(header).TransformBounds(new Rect(dot.RenderSize));
+            borderPlace = border.TransformToAncestor(header).TransformBounds(new Rect(border.RenderSize));
             Control title = Named<Control>(view, "EditableTextBlockHeaderTitle");
             TextBlock text = Assert.IsType<TextBlock>(title.Template.FindName("PART_Display", title));
             textRight = text.TransformToAncestor(header).Transform(new Point(0, 0)).X + text.DesiredSize.Width;
@@ -88,34 +90,37 @@ namespace MDSHO.Tests {
         sync.SyncNow();
         WpfAppHost.Pump();
         Assert.True(visible);
-        Assert.True(beating);
-        Assert.Equal(new Point(0.5, 0.5), origin);
-        // Right after the text, well left of the dock buttons.
-        Assert.InRange(dotPlace.Left, textRight - 0.5, textRight + 4);
-        Assert.True(dotPlace.Right < dock.Left - 20);
-        // Done: gone, and no animation left.
+        Assert.True(fading);
+        Assert.False(scaled);
+        // 12 px after the text, about 6 px of room after the dot, well left of the dock buttons.
+        Assert.InRange(dotPlace.Left - textRight, 11.5, 12.5);
+        Assert.InRange(borderPlace.Right - dotPlace.Right, 5.5, 6.5);
+        Assert.True(borderPlace.Right < dock.Left - 20);
+        // Done: gone, no animation left, at full opacity for next time.
         Assert.False(Named<FrameworkElement>(view, "BorderSyncDot").IsVisible);
         Ellipse after = Named<Ellipse>(view, "EllipseSyncDot");
-        Assert.False(after.RenderTransform is ScaleTransform s && s.HasAnimatedProperties);
         Assert.False(after.HasAnimatedProperties);
+        Assert.Equal(1, after.Opacity);
       });
     }
 
     [Fact]
-    public void The_heartbeat_is_a_strong_beat_a_smaller_beat_then_a_rest_about_once_a_second() {
-      System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames beat = DesktopWindowView.SyncDotHeartbeat();
-      double[] values = beat.KeyFrames.Cast<System.Windows.Media.Animation.DoubleKeyFrame>().Select(k => k.Value).ToArray();
-      TimeSpan[] times = beat.KeyFrames.Cast<System.Windows.Media.Animation.DoubleKeyFrame>().Select(k => k.KeyTime.TimeSpan).ToArray();
-      Assert.Equal(System.Windows.Media.Animation.RepeatBehavior.Forever, beat.RepeatBehavior);
-      Assert.InRange(beat.Duration.TimeSpan.TotalMilliseconds, 1000, 1200);
-      // Peaks: the first about 1.6, the second about 1.3, back to 1 in between and at the end.
-      Assert.Equal(1.6, values.Max(), 1);
-      int first = Array.IndexOf(values, values.Max());
-      Assert.InRange(times[first].TotalMilliseconds, 80, 160);
-      double second = values.Skip(first + 1).SkipWhile(v => v > 1.05).Max();
-      Assert.Equal(1.3, second, 1);
-      Assert.Equal(1, values.Last());
-      Assert.True(times.Last().TotalMilliseconds <= 600, "a rest after the two beats");
+    public void The_fade_comes_on_at_once_then_fades_away_over_about_a_second_and_a_bit() {
+      System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames fade = DesktopWindowView.SyncDotFade();
+      System.Windows.Media.Animation.DoubleKeyFrame[] frames = fade.KeyFrames.Cast<System.Windows.Media.Animation.DoubleKeyFrame>().ToArray();
+      Assert.Equal(System.Windows.Media.Animation.RepeatBehavior.Forever, fade.RepeatBehavior);
+      Assert.InRange(fade.Duration.TimeSpan.TotalMilliseconds, 1300, 1500);
+      Assert.True(fade.IsFrozen);
+      // Full at once at the start of each cycle...
+      Assert.Equal(2, frames.Length);
+      Assert.IsType<System.Windows.Media.Animation.DiscreteDoubleKeyFrame>(frames[0]);
+      Assert.Equal(TimeSpan.Zero, frames[0].KeyTime.TimeSpan);
+      Assert.Equal(1, frames[0].Value);
+      // ...then a smooth fade to almost nothing over about 1.2 s, which stays until the next cycle.
+      Assert.IsNotType<System.Windows.Media.Animation.DiscreteDoubleKeyFrame>(frames[1]);
+      Assert.InRange(frames[1].KeyTime.TimeSpan.TotalMilliseconds, 1100, 1300);
+      Assert.InRange(frames[1].Value, 0, 0.1);
+      Assert.True(frames[1].KeyTime.TimeSpan < fade.Duration.TimeSpan, "a short rest before it comes on again");
     }
 
     [Fact]
