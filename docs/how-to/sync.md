@@ -90,9 +90,9 @@ The table above it lists your other PCs, when they last synced and their MDSHO v
 
 ## The sync dot on the panels
 
-You don't need Settings open to see sync. Each panel's title bar shows a small dot at the right of the title:
+You don't need Settings open to see sync. Each panel's title bar shows a small dot just after the title:
 
-- **Blue, fading in and out**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
+- **Blue, beating like a heart**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
   blink every minute. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 files, about 1 minute
   left."
 - **Orange**: something is wrong. Point at it to see what; click it to open **Settings > Sync**.

@@ -11,7 +11,8 @@ This page helps you show panels on more than one screen, dock them to a screen e
 
 ## Show a panel on every screen
 
-1. Click **Clone this window to all screens** in the panel's title bar, or right-click the title and choose it there.
+1. Click **More options** (•••) in the panel's title bar, or right-click the title, and choose **Clone this window to all
+   screens**.
 2. A clone of the panel opens in the middle of each screen that doesn't show it yet.
 3. A change on one clone, such as a new button or a new colour, shows on all of them.
 

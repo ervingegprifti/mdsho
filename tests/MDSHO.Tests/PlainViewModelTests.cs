@@ -76,9 +76,9 @@ namespace MDSHO.Tests {
             view.Show();
             try {
               WpfAppHost.Pump();
-              Visibility cloneButton = Named<Button>(view, "ButtonHeaderCloneThisWindowToAllScreens").Visibility;
+              // Clone this window to all screens is only in the title menu.
+              Assert.Null(view.FindName("ButtonHeaderCloneThisWindowToAllScreens"));
               Visibility closeButton = Named<Button>(view, "ButtonHeaderCloseWindow").Visibility;
-              Assert.Equal(vm.IsClone ? Visibility.Collapsed : Visibility.Visible, cloneButton);
               Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, closeButton);
               // The title menu binds once it has the window's data context (as when it opens).
               MenuItem cloneItem = Named<MenuItem>(view, "MenuItemHeaderCloneThisWindowToAllScreens");
@@ -142,13 +142,13 @@ namespace MDSHO.Tests {
             Assert.False(w.IsDocked);
             Assert.Equal(new CornerRadius(5, 5, 0, 0), Named<Border>(view, "BorderHeaderRoundedCorners").CornerRadius);
             Assert.Equal(new CornerRadius(0, 0, 5, 5), Named<Border>(view, "BorderBodyRoundedCorners").CornerRadius);
-            Assert.Equal(new CornerRadius(0, 5, 0, 0), ButtonCorners(Named<Button>(view, "ButtonHeaderCloneThisWindowToAllScreens")));
+            Assert.Equal(new CornerRadius(0, 5, 0, 0), ButtonCorners(Named<Button>(view, "ButtonHeaderMore")));
 
             w.ApplyDock(-10000, -10000, 500);
             WpfAppHost.Pump();
             Assert.Equal(new CornerRadius(0), Named<Border>(view, "BorderHeaderRoundedCorners").CornerRadius);
             Assert.Equal(new CornerRadius(0), Named<Border>(view, "BorderBodyRoundedCorners").CornerRadius);
-            Assert.Equal(new CornerRadius(0), ButtonCorners(Named<Button>(view, "ButtonHeaderCloneThisWindowToAllScreens")));
+            Assert.Equal(new CornerRadius(0), ButtonCorners(Named<Button>(view, "ButtonHeaderMore")));
           } finally {
             view.Close();
           }

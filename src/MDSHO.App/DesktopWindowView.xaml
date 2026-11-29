@@ -344,12 +344,16 @@
                         Foreground="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}}"
                         EditPadding="1"
                         VerticalAlignment="Center"/>
-                    <!--The sync dot (2.1.0): at the right of the title, before the dock buttons. Set in code from SyncIndicator;
-                        a click opens Settings on the Sync page.-->
-                    <Border x:Name="BorderSyncDot" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    <!--The sync dot (2.1.0): just right of the title text (its left margin is set in code). Set in code from
+                        SyncIndicator; a click opens Settings on the Sync page.-->
+                    <Border x:Name="BorderSyncDot" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center"
                         Width="16" Height="16" Background="Transparent" Cursor="Hand" Visibility="Collapsed"
                         ToolTipService.InitialShowDelay="200" AutomationProperties.Name="Sync status">
-                        <Ellipse x:Name="EllipseSyncDot" Width="7" Height="7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="EllipseSyncDot" Width="7" Height="7" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <ScaleTransform/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
                     </Border>
                     <!--Header Buttons-->
                     <Button x:Name="ButtonHeaderDockWindowLeft" Grid.Row="0" Grid.Column="2"
@@ -362,17 +366,12 @@
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="Dock window right"
                         AutomationProperties.Name="Dock window right" />
-                    <!--More options opens the title menu (Alt+F too). Its text and font are set in ShowMoreIcon.-->
+                    <!--More options opens the title menu (Alt+F too). Its text and font are set in ShowMoreIcon. Last on a main
+                        panel (rounded corner, set in code), before Close this clone on a clone.-->
                     <Button x:Name="ButtonHeaderMore" Grid.Row="0" Grid.Column="4"
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="More options"
                         AutomationProperties.Name="More options" />
-                    <Button x:Name="ButtonHeaderCloneThisWindowToAllScreens" Grid.Row="0" Grid.Column="5"
-                        Content="{Binding Appearance.Icons.Clones}"
-                        Style="{StaticResource StyleHeaderMostRightButton}"
-                        Visibility="{Binding ShowCloneWindow, Converter={StaticResource BoolToVisibility}}"
-                        ToolTip="Clone this window to all screens"
-                        AutomationProperties.Name="Clone this window to all screens" />
                     <Button x:Name="ButtonHeaderCloseWindow" Grid.Row="0" Grid.Column="5"
                         Content="{Binding Appearance.Icons.Times}"
                         Style="{StaticResource StyleHeaderMostRightButton}"
