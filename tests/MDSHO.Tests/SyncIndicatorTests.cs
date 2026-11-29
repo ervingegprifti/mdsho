@@ -79,7 +79,7 @@ namespace MDSHO.Tests {
       List<string> changed = new List<string>();
       dot.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
       sync.SyncNow();
-      Assert.Equal(new[] { (SyncDot.Syncing, "Syncing..."), (SyncDot.Syncing, "Syncing 42%, 84 of 200 files, about 1 minute left.") }, seen.ToArray());
+      Assert.Equal(new[] { (SyncDot.Syncing, "Syncing..."), (SyncDot.Syncing, "Syncing 42%, 84 of 200 items, about 1 minute left.") }, seen.ToArray());
       Assert.Equal(SyncDot.None, dot.Dot);
       Assert.Contains(nameof(SyncIndicator.Dot), changed);
       Assert.Contains(nameof(SyncIndicator.ToolTip), changed);

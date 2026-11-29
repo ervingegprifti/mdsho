@@ -67,6 +67,8 @@ namespace MDSHO.Tests {
     public ISyncStore Store { get; set; }
     /// <summary>Gets the progress of its rounds (files done, files in all), or null.</summary>
     public Action<int, int> Progress { get; set; }
+    /// <summary>The sync format its rounds write (1: one file per item, as MDSHO 2.2.3 and older).</summary>
+    public int WriteFormat { get; set; } = SyncIndex.CurrentFormat;
     /// <summary>The panel made with the database.</summary>
     public long FirstPanelId { get; }
 
@@ -103,7 +105,8 @@ namespace MDSHO.Tests {
         NowMs = () => pcs.NowMs,
         NewPanelPlace = NewPanelPlace,
         Store = Store,
-        Progress = Progress
+        Progress = Progress,
+        WriteFormat = WriteFormat
       });
     }
 

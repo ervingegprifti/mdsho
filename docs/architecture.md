@@ -261,8 +261,8 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
   `<device id>/backups/<name>` in the sync place, and this PC's regular backups there are kept to the same count. The
   copy runs in the background (at exit, within the 5-second limit); the place must answer within 5 seconds and the copy
   finish within 2 minutes, or it is given up. A failure keeps the local backup and is saved as `BackupLastSyncError`
-  ("saved on this PC, but not in OneDrive: ..."). Older MDSHO versions ignore the `backups` folder (they read only
-  `index.json`, `items` and `blobs`), so `SyncIndex.CurrentFormat` is unchanged.
+  ("saved on this PC, but not in OneDrive: ..."). Sync ignores the `backups` folder (it reads only `index.json`,
+  `packs`, `items` and `blobs`), so backups don't change `SyncIndex.CurrentFormat`.
 
 ## Sync
 
@@ -273,7 +273,7 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
 - **Store** (`src/MDSHO.Data/Sync/SyncStore.cs`, 2.1.0): the engine does all its file work through `ISyncStore` (the
   PCs there, read, write a new file, replace the index, list and delete old files). `FolderSyncStore` is the folder as in
   2.0; `GoogleDriveStore` and `OneDriveStore` (`Sync/Cloud/CloudStores.cs`) replace the index in one content update, so
-  there is no rename step, and keep the item-files-first order. `sync.json` at the root names the kind (`Folder`,
+  there is no rename step, and keep the pack-files-first order. `sync.json` at the root names the kind (`Folder`,
   `GoogleDrive`, `OneDrive`) and format; the first PC writes it, and a PC of another kind reads and writes nothing
   (`SyncResult.OtherKind`, the OtherKind state).
 - **Google Drive**: Drive API v3 over `HttpClient`, scope `drive.file`. A folder **MDSHO Sync** in My Drive (the oldest
@@ -297,13 +297,23 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   `SyncClients`; while they are empty, Connect says the choice is not set up yet.
 
 - **Folder files** (`src/MDSHO.Data/Sync/SyncFolder.cs`): one subfolder per PC, named by its `DeviceId`; only that PC writes
-  in it. `index.json` lists the PC's items (`syncId` → hash, change record, `seq`), its deletes and how far it merged
-  each other PC (`seen`), with a `check` (SHA-256 of the rest). Item files (`items/<sha256>.json`) and shortcut files
-  (`blobs/<sha256>.bin`) are named by the hash of their content and never change; a file whose hash doesn't match is
-  still being copied and is read next round. A write puts new files first, then `index.tmp`, then renames
-  `index.json` to `index.prev.json` and `index.tmp` to `index.json`; a bad `index.json` means `index.prev.json` is read.
-  Files no index uses are deleted after 7 days. A PC with a newer `format` is not read.
-- **Engine** (`SyncEngine.Run`): reads the entries of each other PC with a `seq` above the last one merged, merges
+  in it. `index.json` lists the PC's items (`syncId` → hash of the item, its `pack`, change record, `seq`), its
+  shortcut files (`blobs`, and `blobPacks`: hash → pack), its deletes and how far it merged each other PC (`seen`), with
+  a `check` (SHA-256 of the rest). Format 2 (2.2.4) puts the items in item packs and the shortcut files in blob packs,
+  `packs/<sha256>.json`, so a first sync makes a handful of requests, not one per item: an item pack is a JSON array
+  of the item files, a blob pack maps each file's hash to its base64 bytes. An item goes to a pack by a hash of its
+  `syncId`, a blob by its hash, over `itemBuckets` / `blobBuckets` packs: a power of two so each holds about 200
+  items or 1 MB, kept while it needs between a quarter and twice as many (`SyncFolder.Buckets`), so a change rewrites
+  only the pack that holds it. Packs are named by the hash of their content and never change; a pack whose hash
+  doesn't match is still being copied (or broken): its items wait for the next round (`SyncResult.Waiting`). A write
+  puts the packs the last index didn't list first, then `index.tmp`, then renames `index.json` to `index.prev.json` and
+  `index.tmp` to `index.json`; a bad `index.json` means `index.prev.json` is read. Packs no index uses are deleted
+  after 7 days. A PC with a newer `format` is not read (MDSHO 2.2.3 and older show a format 2 PC as having a newer
+  MDSHO). Format 1 folders (one file per item, `items/<sha256>.json`, and per shortcut file, `blobs/<sha256>.bin`) are
+  still read; a PC's first format 2 round writes its index twice (so `index.prev.json` is in packs too) and then
+  deletes its own format 1 files at once.
+- **Engine** (`SyncEngine.Run`): reads the entries of each other PC with a `seq` above the last one merged (downloading
+  only the packs that hold them, each once a round, and no shortcut file this PC already has for that button), merges
   them into this PC's data in one transaction, then writes this PC's index when an item or delete changed (a round
   that only read writes nothing; `seen` is also kept in the `SyncSeen` setting). Items are matched only by `SyncId`.
   Per item the newer `ChangedAt` wins, a tie goes to the higher device id. Each item file carries the version it was
@@ -333,9 +343,9 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
   at `SyncOptions.NewPanelPlace` (the app passes `SyncService.CentreOf` the primary screen, like New panel), each next
   one in the round 30 px right and down; without it, at 100, 100.
-- **Progress and the sync dot**: a round calls `SyncOptions.Progress` (files done, files in all) after each file it reads
-  or writes; `SyncService` turns that into the percent, "84 of 200 files" and the time left for rounds of more than
-  `BigRound` (20) files. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
+- **Progress and the sync dot**: a round calls `SyncOptions.Progress` (items done, items in all) after each item it
+  reads or writes (the items and shortcut files in each pack it writes); `SyncService` turns that into the percent,
+  "84 of 200 items" and the time left for rounds of more than `BigRound` (20) items. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
   blue after a round has run a second, orange on a problem. `AppServices.Sync`'s setter moves it to the service the app
   starts after the panels opened.
 

@@ -68,7 +68,7 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>
-    /// "Syncing...", "Syncing 42%, 84 of 200 files, about 1 minute left." or the problem and "Click for Sync settings.".
+    /// "Syncing...", "Syncing 42%, 84 of 200 items, about 1 minute left." or the problem and "Click for Sync settings.".
     /// </summary>
     public string ToolTip {
       get { return this.toolTip; }
