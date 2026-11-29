@@ -20,8 +20,8 @@ namespace MDSHO.Tests {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          PanelViewModel windowVm = appVm.Windows[0];
-          PanelView view = new PanelView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false, ShowInTaskbar = false };
           List<IconGlyphs> aboutOpened = new List<IconGlyphs>();
           view.ShowAbout = icons => aboutOpened.Add(icons);
           try {
@@ -30,8 +30,8 @@ namespace MDSHO.Tests {
             view.Top = -10000;
             WpfAppHost.Pump();
             // Not the centred size, so a centring would show.
-            windowVm.Width = AppConstants.InitialPanelWidth + 37;
-            check(view, windowVm, aboutOpened);
+            panelVm.Width = AppConstants.InitialPanelWidth + 37;
+            check(view, panelVm, aboutOpened);
           } finally {
             view.Close();
             WpfAppHost.Pump();
@@ -53,37 +53,37 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Double_clicking_the_title_icon_opens_about_with_the_window_icons_and_does_not_centre() {
-      WithPanel((view, windowVm, aboutOpened) => {
+      WithPanel((view, panelVm, aboutOpened) => {
         DoubleClickOn(view, view.FindName("TextBlockHeaderIcon"));
         Assert.Single(aboutOpened);
-        Assert.Same(windowVm.Appearance.Icons, aboutOpened[0]);
-        Assert.Equal((long)(AppConstants.InitialPanelWidth + 37), windowVm.Width);
+        Assert.Same(panelVm.Appearance.Icons, aboutOpened[0]);
+        Assert.Equal((long)(AppConstants.InitialPanelWidth + 37), panelVm.Width);
       });
     }
 
     [Fact]
     public void Double_clicking_the_rest_of_the_title_bar_still_centres_and_does_not_open_about() {
-      WithPanel((view, windowVm, aboutOpened) => {
+      WithPanel((view, panelVm, aboutOpened) => {
         DoubleClickOn(view, view.FindName("GridHeader"));
         Assert.Empty(aboutOpened);
-        Assert.Equal((long)AppConstants.InitialPanelWidth, windowVm.Width);
+        Assert.Equal((long)AppConstants.InitialPanelWidth, panelVm.Width);
       });
     }
 
     [Fact]
     public void The_title_menu_about_opens_about_the_same_way() {
-      WithPanel((view, windowVm, aboutOpened) => {
+      WithPanel((view, panelVm, aboutOpened) => {
         MenuItem about = (MenuItem)view.FindName("MenuItemHeaderAbout");
         about.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, about));
         WpfAppHost.Pump();
         Assert.Single(aboutOpened);
-        Assert.Same(windowVm.Appearance.Icons, aboutOpened[0]);
+        Assert.Same(panelVm.Appearance.Icons, aboutOpened[0]);
       });
     }
 
     [Fact]
     public void The_title_icon_is_hit_on_its_whole_box_not_only_on_the_glyph() {
-      WithPanel((view, windowVm, aboutOpened) => {
+      WithPanel((view, panelVm, aboutOpened) => {
         TextBlock icon = (TextBlock)view.FindName("TextBlockHeaderIcon");
         Assert.NotNull(icon.Background);
       });

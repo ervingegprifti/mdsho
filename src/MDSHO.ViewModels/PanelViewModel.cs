@@ -70,7 +70,7 @@ namespace MDSHO.ViewModels {
       get {
         if (this.parentPanel == null) {
           if (parentWindowID != null) {
-            foreach (PanelViewModel panel in this.AppViewModel.Windows) {
+            foreach (PanelViewModel panel in this.AppViewModel.Panels) {
               if (panel.ID == this.parentWindowID) {
                 parentPanel = panel;
               }
@@ -412,7 +412,7 @@ namespace MDSHO.ViewModels {
         tx.Commit();
       }
       this.RootShortcuts.Clear();
-      this.AppViewModel.Windows.Remove(this);
+      this.AppViewModel.Panels.Remove(this);
       foreach (ShortcutViewModel shortcut in rootShortcutsToDelete) {
         this.AppViewModel.ForgetDeleted(shortcut);
         ShortcutViewModel.NotesDeleted?.Invoke(shortcut);

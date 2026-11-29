@@ -157,11 +157,11 @@ namespace MDSHO.Tests {
         TwoScreens screens = new TwoScreens();
         services.Services.Screens = screens;
         WithTitleMenu((menu, view) => {
-          PanelViewModel windowVm = (PanelViewModel)view.DataContext;
-          PanelViewModel second = windowVm.AppViewModel.AddPanel("GONE", 9000, 9000);
+          PanelViewModel panelVm = (PanelViewModel)view.DataContext;
+          PanelViewModel second = panelVm.AppViewModel.AddPanel("GONE", 9000, 9000);
           Item(menu, "MenuItemHeaderBringPanels").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
           WpfAppHost.Pump();
-          foreach (PanelViewModel w in new[] { windowVm, second }) {
+          foreach (PanelViewModel w in new[] { panelVm, second }) {
             Assert.Equal("OTHER", w.ScreenDeviceName);
             Assert.True(screens.Other.BoundsDip.Contains(new ScreenPoint(w.Left, w.Top)), "panel " + w.ID + " is not on the panel's screen");
           }
@@ -203,8 +203,8 @@ namespace MDSHO.Tests {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          PanelViewModel windowVm = appVm.Windows[0];
-          PanelView view = new PanelView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false, ShowInTaskbar = false };
           view.Left = -10000;
           view.Top = -10000;
           try {

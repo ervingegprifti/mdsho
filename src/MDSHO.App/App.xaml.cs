@@ -240,7 +240,7 @@ namespace MDSHO
 
     private void SetWindows() {
       try {
-        foreach (PanelViewModel panel in DataContext.Windows) {
+        foreach (PanelViewModel panel in DataContext.Panels) {
           PanelView windowView = this.windows.Panel(panel);
           windowView.Show();
           // Create the PanelView clones for this PanelView if any.
@@ -466,7 +466,7 @@ namespace MDSHO
     public static IList<IPlacedItem> PlacedItems(AppViewModel app) {
       List<IPlacedItem> items = new List<IPlacedItem>();
       if (app != null) {
-        foreach (PanelViewModel panel in app.Windows) {
+        foreach (PanelViewModel panel in app.Panels) {
           items.Add(new PanelPlacedItem(panel));
           foreach (PanelViewModel clone in panel.Clones) {
             items.Add(new PanelPlacedItem(clone));
@@ -574,7 +574,7 @@ namespace MDSHO
     #region CONTEXT MENU
     /// <summary>The icon set (solid or outline) of the first desktop window, which the tray menu and About from the tray follow; solid when there is no window.</summary>
     public static IconGlyphs FirstWindowIcons(AppViewModel appViewModel) {
-      PanelViewModel first = appViewModel?.Windows.FirstOrDefault();
+      PanelViewModel first = appViewModel?.Panels.FirstOrDefault();
       return first?.Appearance?.Icons ?? new IconGlyphs(true);
     }
     /// <summary>The font icon of each tray menu item, by its text. Start with Windows has none: Windows draws its check mark in the icon spot.</summary>
@@ -682,7 +682,7 @@ namespace MDSHO
           return;
         }
         PanelView panel = PanelView.LastUsed;
-        PanelViewModel first = appViewModel?.Windows.FirstOrDefault();
+        PanelViewModel first = appViewModel?.Panels.FirstOrDefault();
         if (panel == null && first != null) {
           panel = WindowLookup.GetViewFromViewModel(first) as PanelView;
         }
@@ -746,14 +746,14 @@ namespace MDSHO
         if (appViewModel == null || screen == null) {
           return;
         }
-        foreach (PanelViewModel panel in appViewModel.Windows) {
+        foreach (PanelViewModel panel in appViewModel.Panels) {
           RestoreWindowState(panel);
           foreach (PanelViewModel clone in panel.Clones) {
             RestoreWindowState(clone);
           }
         }
         appViewModel.BringPanels(screen);
-        foreach (PanelViewModel panel in appViewModel.Windows) {
+        foreach (PanelViewModel panel in appViewModel.Panels) {
           RememberPlace(panel);
           foreach (PanelViewModel clone in panel.Clones) {
             RememberPlace(clone);

@@ -657,7 +657,7 @@ namespace MDSHO.Tests {
         ShortcutViewModel note = NewNoteInGroup(f);
         note.NoteText = "kept";
         AppViewModel reloaded = ViewModelFactory.CreateAppViewModel();
-        ShortcutViewModel loaded = reloaded.Windows.SelectMany(w => w.RootShortcuts).SelectMany(s => s.Children).Single(s => s.ID == note.ID);
+        ShortcutViewModel loaded = reloaded.Panels.SelectMany(w => w.RootShortcuts).SelectMany(s => s.Children).Single(s => s.ID == note.ID);
         Assert.True(loaded.IsNote);
         Assert.Equal("kept", loaded.NoteText);
       });

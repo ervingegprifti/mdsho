@@ -50,8 +50,8 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.UpdateName(group.ID, "Group");
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          PanelViewModel windowVm = appVm.Windows[0];
-          PanelView view = new PanelView(windowVm) { ShowActivated = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false };
           try {
             view.Show();
             view.UpdateLayout();
@@ -65,7 +65,7 @@ namespace MDSHO.Tests {
               return WpfAppHost.VisualDescendants<TextBlock>(item)
                 .Single(t => t.DataContext == item.DataContext && Grid.GetColumn(t) == 0 && t.Visibility == Visibility.Visible && t.FontSize == 16);
             };
-            check(new Ctx { Vm = windowVm, View = view, IconOf = iconOf, DoomedFile = doomed });
+            check(new Ctx { Vm = panelVm, View = view, IconOf = iconOf, DoomedFile = doomed });
           } finally {
             view.Close();
             WpfAppHost.Pump();

@@ -78,7 +78,7 @@ namespace MDSHO.Tests {
         using (IHost host = AppHost.Build(null)) {
           AppViewModel app = host.Services.GetRequiredService<AppViewModel>();
           Assert.Same(app, host.Services.GetRequiredService<AppViewModel>());
-          Assert.Single(app.Windows, x => x.ID == w.ID);
+          Assert.Single(app.Panels, x => x.ID == w.ID);
         }
       }
     }

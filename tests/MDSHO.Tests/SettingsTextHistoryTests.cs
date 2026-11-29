@@ -91,7 +91,7 @@ namespace MDSHO.Tests {
       using (Setup s = new Setup()) {
         TextHistorySetting.SetKeep(25);
         WithGeneralPage((window, app) => {
-          PanelViewModel win = app.Windows.Single();
+          PanelViewModel win = app.Panels.Single();
           win.NewNoteShortcutCommand.Execute(null);
           ShortcutViewModel note = win.RootShortcuts.Last();
           note.CancelEdit();

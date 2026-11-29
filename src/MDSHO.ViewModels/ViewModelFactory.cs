@@ -185,9 +185,9 @@ namespace MDSHO.ViewModels {
       if (panelRecords == null) {
         throw new Exception("Database must be updated. " + errorMessage);
       } else {
-        appViewModel.Windows = PanelsToViewModels(appViewModel: appViewModel, panelRecords: panelRecords);
+        appViewModel.Panels = PanelsToViewModels(appViewModel: appViewModel, panelRecords: panelRecords);
         if (welcomeNoteID != null) {
-          appViewModel.FirstStartNote = appViewModel.Windows.SelectMany(w => w.RootShortcuts).SelectMany(g => g.Children)
+          appViewModel.FirstStartNote = appViewModel.Panels.SelectMany(w => w.RootShortcuts).SelectMany(g => g.Children)
             .FirstOrDefault(s => s.ID == welcomeNoteID);
         }
       }

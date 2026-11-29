@@ -76,7 +76,7 @@ namespace MDSHO.Tests {
           Assert.False(closed, "Alt+F4 must not close a real window");
           Assert.True(view.IsVisible);
           Assert.Equal(1, PanelRows(win.ID));
-          Assert.Contains(win, app.Windows);
+          Assert.Contains(win, app.Panels);
         } finally {
           // Closing from code (what app exit does) still closes it, and deletes nothing.
           view.Close();

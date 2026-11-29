@@ -117,9 +117,9 @@ namespace MDSHO.Tests {
 
             AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
             List<Window> windows = new List<Window>();
-            foreach (PanelViewModel windowVm in appVm.Windows) {
-              windows.Add(new PanelView(windowVm));
-              foreach (PanelViewModel cloneVm in windowVm.Clones) {
+            foreach (PanelViewModel panelVm in appVm.Panels) {
+              windows.Add(new PanelView(panelVm));
+              foreach (PanelViewModel cloneVm in panelVm.Clones) {
                 windows.Add(new PanelView(cloneVm));
               }
             }
@@ -175,7 +175,7 @@ namespace MDSHO.Tests {
             Assert.Equal("Share", new System.Windows.Documents.TextRange(((System.Windows.Documents.Hyperlink)about.FindName("HyperlinkShare")).ContentStart, ((System.Windows.Documents.Hyperlink)about.FindName("HyperlinkShare")).ContentEnd).Text.Trim());
             about.Close();
             // Run Command window and its Examples popup, over the seeded run command (shown off screen, never activated).
-            ShortcutViewModel command = appVm.Windows[0].RootShortcuts.Single(s => s.IsProcessCommand);
+            ShortcutViewModel command = appVm.Panels[0].RootShortcuts.Single(s => s.IsProcessCommand);
             RunCommandViewModel runVm = new RunCommandViewModel(command, false);
             RunCommandWindow runWindow = new RunCommandWindow(runVm);
             ShowOffScreen(runWindow);
@@ -195,11 +195,11 @@ namespace MDSHO.Tests {
             Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
             ShortcutViewModel.OpenNoteEditor = s => { };
             try {
-              appVm.Windows[0].NewNoteShortcutCommand.Execute(null);
+              appVm.Panels[0].NewNoteShortcutCommand.Execute(null);
             } finally {
               ShortcutViewModel.OpenNoteEditor = oldNoteEditor;
             }
-            ShortcutViewModel note = appVm.Windows[0].RootShortcuts.Last();
+            ShortcutViewModel note = appVm.Panels[0].RootShortcuts.Last();
             TextEditWindow noteWindow = TextEditWindow.ForNote(note);
             ShowOffScreen(noteWindow);
             ColorsWindow noteColours = new ColorsWindow(note);

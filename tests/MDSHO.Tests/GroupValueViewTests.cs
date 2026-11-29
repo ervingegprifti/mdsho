@@ -26,8 +26,8 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.UpdateProcessArguments(command.ID, "/K ping {=1}");
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          PanelViewModel windowVm = appVm.Windows[0];
-          PanelView view = new PanelView(windowVm) { ShowActivated = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false };
           try {
             view.Show();
             view.UpdateLayout();
@@ -59,7 +59,7 @@ namespace MDSHO.Tests {
             };
 
             Assert.Equal("cmd.exe /K ping SRV01", toolTipOf("Ping"));
-            ShortcutViewModel groupVm = windowVm.RootShortcuts.Single(s => s.Name == "Test {SRV01}");
+            ShortcutViewModel groupVm = panelVm.RootShortcuts.Single(s => s.Name == "Test {SRV01}");
             groupVm.Name = "Test {SRV02}";
             Assert.Equal("cmd.exe /K ping SRV02", toolTipOf("Ping"));
             // The group itself is shown exactly as typed.

@@ -347,13 +347,13 @@ namespace MDSHO.Tests {
       int small = CountSelects(() => MDSHO.ViewModels.ViewModelFactory.CreateAppViewModel(), out MDSHO.ViewModels.AppViewModel smallApp);
       Seed(windows: 5, clonesPerPanel: 2, groupsPerPanel: 3, depth: 3, shortcutsPerGroup: 4);
       int large = CountSelects(() => MDSHO.ViewModels.ViewModelFactory.CreateAppViewModel(), out MDSHO.ViewModels.AppViewModel largeApp);
-      output.WriteLine("SELECTs: " + small + " for " + smallApp.Windows.Count + " windows, " + large + " for " + largeApp.Windows.Count + " windows");
+      output.WriteLine("SELECTs: " + small + " for " + smallApp.Panels.Count + " windows, " + large + " for " + largeApp.Panels.Count + " windows");
       // One more, once: the look settings every panel follows (database version 29).
       Assert.Equal(4, small);
       Assert.Equal(4, large);
-      Assert.Equal(7, largeApp.Windows.Count);
-      Assert.Equal(1 + 10, largeApp.Windows.Sum(w => w.Clones.Count));
-      Assert.Equal(3, largeApp.Windows.Last().RootShortcuts.Count);
+      Assert.Equal(7, largeApp.Panels.Count);
+      Assert.Equal(1 + 10, largeApp.Panels.Sum(w => w.Clones.Count));
+      Assert.Equal(3, largeApp.Panels.Last().RootShortcuts.Count);
     }
     #endregion TREE LOAD
   }

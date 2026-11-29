@@ -32,7 +32,7 @@ namespace MDSHO.Tests {
     }
 
     private static ShortcutViewModel SampleGroup(AppViewModel app) {
-      return app.Windows.Single().RootShortcuts.Single();
+      return app.Panels.Single().RootShortcuts.Single();
     }
 
     [Fact]
@@ -115,7 +115,7 @@ namespace MDSHO.Tests {
     public void ExistingDatabase_GetsNoSamples() {
       using (TempDb db = new TempDb()) {
         AppViewModel app = ViewModelFactory.CreateAppViewModel(DocumentsFolder(db));
-        Assert.Empty(app.Windows.Single().RootShortcuts);
+        Assert.Empty(app.Panels.Single().RootShortcuts);
         Assert.Null(app.FirstStartNote);
       }
     }
@@ -126,7 +126,7 @@ namespace MDSHO.Tests {
         string documents = DocumentsFolder(db);
         ViewModelFactory.CreateAppViewModel(documents);
         AppViewModel second = ViewModelFactory.CreateAppViewModel(documents);
-        Assert.Single(second.Windows.Single().RootShortcuts);
+        Assert.Single(second.Panels.Single().RootShortcuts);
         Assert.Null(second.FirstStartNote);
       }
     }
@@ -138,7 +138,7 @@ namespace MDSHO.Tests {
         AppViewModel first = ViewModelFactory.CreateAppViewModel(documents);
         DataStore.Shortcuts.Delete(SampleGroup(first).ID);
         AppViewModel second = ViewModelFactory.CreateAppViewModel(documents);
-        Assert.Empty(second.Windows.Single().RootShortcuts);
+        Assert.Empty(second.Panels.Single().RootShortcuts);
       }
     }
 
@@ -148,7 +148,7 @@ namespace MDSHO.Tests {
       using (TempDb db = NewDatabase()) {
         DataStore.ScreenSetups.Ensure("1920x1080*@c0r0", "1 screen: 1920×1080");
         AppViewModel app = ViewModelFactory.CreateAppViewModel(DocumentsFolder(db));
-        Assert.Empty(app.Windows.Single().RootShortcuts);
+        Assert.Empty(app.Panels.Single().RootShortcuts);
         Assert.Null(app.FirstStartNote);
       }
     }

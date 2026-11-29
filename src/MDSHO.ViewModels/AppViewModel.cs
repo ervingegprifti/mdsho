@@ -27,7 +27,7 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>All real windows (not clones); each one holds its own clones.</summary>
-    public ObservableCollection<PanelViewModel> Windows { get; set; } = new ObservableCollection<PanelViewModel>();
+    public ObservableCollection<PanelViewModel> Panels { get; set; } = new ObservableCollection<PanelViewModel>();
     /// <summary>The welcome note added on a brand-new database; null otherwise or once it was opened.</summary>
     public ShortcutViewModel FirstStartNote { get; set; }
     #endregion PROPERTIES
@@ -39,7 +39,7 @@ namespace MDSHO.ViewModels {
     public AppViewModel() {
       // A look change shows on every open panel at once (clones share their panel's appearance).
       this.Look.PropertyChanged += (s, e) => {
-        foreach (PanelViewModel window in this.Windows.ToList()) {
+        foreach (PanelViewModel window in this.Panels.ToList()) {
           window.Appearance?.LookChanged(e.PropertyName);
         }
       };
@@ -61,7 +61,7 @@ namespace MDSHO.ViewModels {
       // Get the view model for the newly created MDSHO window.
       PanelViewModel panel = ViewModelFactory.PanelToViewModel(this, panelRecord);
       // Add the view model into the AppViewModel Windows list.
-      this.Windows.Add(panel);
+      this.Panels.Add(panel);
       //
       return panel;
     }
@@ -76,7 +76,7 @@ namespace MDSHO.ViewModels {
       const int offsetStep = 40;
       // Saved too (one transaction), so a restart opens them where they were found, not off screen again.
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
-        foreach (PanelViewModel panel in this.Windows) {
+        foreach (PanelViewModel panel in this.Panels) {
           PlaceFoundPanel(panel, bounds, offset, screen.DeviceName);
           offset += offsetStep;
           foreach (PanelViewModel clone in panel.Clones) {
@@ -124,7 +124,7 @@ namespace MDSHO.ViewModels {
           close(clone);
         }
         close(window);
-        Windows.Remove(window);
+        Panels.Remove(window);
         foreach (ShortcutViewModel gone in Tree(window.RootShortcuts)) {
           ForgetDeleted(gone);
           ShortcutViewModel.NotesDeleted?.Invoke(gone);
@@ -139,14 +139,14 @@ namespace MDSHO.ViewModels {
       foreach (long id in result.AddedPanels) {
         if (FindPanel(id) == null && records.TryGetValue(id, out Panel record)) {
           PanelViewModel window = ViewModelFactory.PanelToViewModel(this, record);
-          Windows.Add(window);
+          Panels.Add(window);
           show(window);
         }
       }
     }
 
     private PanelViewModel FindPanel(long id) {
-      foreach (PanelViewModel window in Windows) {
+      foreach (PanelViewModel window in Panels) {
         if (!window.IsClone && window.ID == id) {
           return window;
         }
@@ -200,7 +200,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Number of real windows (clones not counted).</summary>
     public int CountPanels() {
       int counter = 0;
-      foreach (PanelViewModel panel in Windows) {
+      foreach (PanelViewModel panel in Panels) {
         if (!panel.IsClone) {
           counter += 1;
         }
@@ -323,7 +323,7 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public void NotifyPasteTargetsChanged() {
       Stack<ShortcutViewModel> groups = new Stack<ShortcutViewModel>();
-      foreach (PanelViewModel window in this.Windows) {
+      foreach (PanelViewModel window in this.Panels) {
         window.PasteShortcutCommand.NotifyCanExecuteChanged();
         foreach (PanelViewModel clone in window.Clones) {
           clone.PasteShortcutCommand.NotifyCanExecuteChanged();

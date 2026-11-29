@@ -126,7 +126,7 @@ namespace MDSHO.Tests {
       WithNote(f => {
         f.Note.NoteColors.BackgroundColor = "#FFFFF8DC";
         f.Note.SaveNoteColors();
-        ShortcutViewModel loaded = ViewModelFactory.CreateAppViewModel().Windows.SelectMany(w => w.RootShortcuts).Single(s => s.ID == f.Note.ID);
+        ShortcutViewModel loaded = ViewModelFactory.CreateAppViewModel().Panels.SelectMany(w => w.RootShortcuts).Single(s => s.ID == f.Note.ID);
         Assert.Equal("#FFFFF8DC", loaded.NoteColors.BackgroundColor);
         f.Note.CopyShortcutCommand.Execute(null);
         f.Win.PasteShortcutCommand.Execute(null);

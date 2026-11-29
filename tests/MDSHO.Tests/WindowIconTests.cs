@@ -180,7 +180,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = ViewModelFactory.CreateAppViewModel();
-          PanelViewModel w = app.Windows[0];
+          PanelViewModel w = app.Panels[0];
           PanelView view = new PanelView(w);
           Shown(view, () => {
             ContextMenu menu = ((FrameworkElement)view.FindName("GridHeader")).ContextMenu;

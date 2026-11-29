@@ -167,7 +167,7 @@ namespace MDSHO.Tests {
         Assert.Equal(MdshoNote, Of(oldNote.NoteColors));
         // Also after loading everything again, as at the next start.
         AppViewModel reloaded = ViewModelFactory.CreateAppViewModel();
-        PanelViewModel win = reloaded.Windows.Single(w => w.ID == f.Win.ID);
+        PanelViewModel win = reloaded.Panels.Single(w => w.ID == f.Win.ID);
         Assert.Equal(panelBefore, Of(win.Appearance));
         ShortcutViewModel note = win.RootShortcuts.Single(s => s.ID == oldNote.ID);
         Assert.Equal(MdshoNote, Of(note.NoteColors));

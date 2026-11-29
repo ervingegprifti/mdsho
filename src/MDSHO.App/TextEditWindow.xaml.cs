@@ -985,7 +985,7 @@ namespace MDSHO {
     /// <summary>At start: opens every note window that was open, where it was; a saved window of a note that is gone is marked closed.</summary>
     public static void ReopenOpenNotes(AppViewModel app) {
       List<ShortcutViewModel> all = new List<ShortcutViewModel>();
-      foreach (PanelViewModel panel in app.Windows) {
+      foreach (PanelViewModel panel in app.Panels) {
         AddWithChildren(panel.RootShortcuts, all);
       }
       foreach (NoteWindowPlace place in DataStore.NoteWindows.GetOpen()) {

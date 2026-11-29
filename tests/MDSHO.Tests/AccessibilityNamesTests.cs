@@ -201,11 +201,11 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Seed();
             AppViewModel app = ViewModelFactory.CreateAppViewModel();
-            PanelViewModel windowVm = app.Windows[0];
-            PanelViewModel cloneVm = windowVm.Clones.Single();
+            PanelViewModel panelVm = app.Panels[0];
+            PanelViewModel cloneVm = panelVm.Clones.Single();
 
             // The window and its clone (the clone shows "Close this clone" instead of "Clone this Window").
-            foreach (PanelViewModel vm in new[] { windowVm, cloneVm }) {
+            foreach (PanelViewModel vm in new[] { panelVm, cloneVm }) {
               problems.AddRange(Check(new PanelView(vm), view => {
                 ExpandTree(view);
                 foreach (Button button in Descendants(view).OfType<Button>().Where(b => b.Name == "ButtonShortcut")) {
@@ -215,12 +215,12 @@ namespace MDSHO.Tests {
               }));
             }
 
-            ShortcutViewModel command = windowVm.RootShortcuts.Single(s => s.IsProcessCommand);
+            ShortcutViewModel command = panelVm.RootShortcuts.Single(s => s.IsProcessCommand);
             RunCommandViewModel runCommand = new RunCommandViewModel(command, false);
             problems.AddRange(Check(new RunCommandWindow(runCommand)));
             problems.AddRange(Check(new RunCommandExamplesWindow(runCommand)));
-            problems.AddRange(Check(new SettingsWindow(windowVm)));
-            problems.AddRange(Check(new ColorsWindow(windowVm)));
+            problems.AddRange(Check(new SettingsWindow(panelVm)));
+            problems.AddRange(Check(new ColorsWindow(panelVm)));
             problems.AddRange(Check(new AboutWindow()));
             problems.AddRange(Check(new ErrorWindow(new InvalidOperationException("Test error"))));
           }

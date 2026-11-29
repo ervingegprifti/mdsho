@@ -513,7 +513,7 @@ namespace MDSHO.Tests {
     public void The_panel_reloaded_from_the_database_keeps_the_snippet() {
       ShortcutViewModel clip = NewSnippet();
       AppViewModel reloaded = ViewModelFactory.CreateAppViewModel(work);
-      ShortcutViewModel again = reloaded.Windows.SelectMany(w => w.RootShortcuts).Single(s => s.ID == clip.ID);
+      ShortcutViewModel again = reloaded.Panels.SelectMany(w => w.RootShortcuts).Single(s => s.ID == clip.ID);
       Assert.True(again.IsSnippet);
       Assert.Equal("Main Street 12\r\n1000 Sample Town", again.SnippetText);
     }

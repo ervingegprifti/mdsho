@@ -39,7 +39,7 @@ namespace MDSHO.ViewModels {
     public PanelViewModel ParentPanel {
       get {
         if (this.parentPanel == null) {
-          foreach(PanelViewModel panel in this.AppViewModel.Windows) {
+          foreach(PanelViewModel panel in this.AppViewModel.Panels) {
             if (panel.ID == this.parentWindowID) {
               parentPanel = panel;
             }

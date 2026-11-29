@@ -62,7 +62,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = ViewModelFactory.CreateAppViewModel();
-          PanelViewModel win = app.Windows[0];
+          PanelViewModel win = app.Panels[0];
           win.ClonePanel("TEST", 0, 0);
           PanelViewModel clone = win.Clones[0];
           Assert.True(win.ShowCloneToAllScreens);
