@@ -123,6 +123,22 @@ namespace MDSHO.Tests {
       Assert.Equal("ann@example.com", new GoogleDriveStore(Http(drive.Http())).Account());
     }
 
+    [Fact]
+    public void Google_Drive_tells_when_another_PC_wrote_without_downloading_anything() {
+      FakeGoogleDrive drive = new FakeGoogleDrive();
+      FakeHttp http = drive.Http();
+      ISyncStore store = new GoogleDriveStore(Http(http));
+      store.ReplaceIndex("me", new byte[] { 1 });
+      store.ReplaceIndex("other", new byte[] { 1 });
+      int before = http.Requests.Count;
+      string first = SyncEngine.OthersStamp(store, "me");
+      Assert.DoesNotContain(http.Requests.Skip(before), r => r.Url.Contains("alt=media"));
+      store.ReplaceIndex("me", new byte[] { 2 });
+      Assert.Equal(first, SyncEngine.OthersStamp(store, "me"));
+      store.ReplaceIndex("other", new byte[] { 2 });
+      Assert.NotEqual(first, SyncEngine.OthersStamp(store, "me"));
+    }
+
     // ---- OneDrive ----
 
     [Fact]
@@ -165,6 +181,22 @@ namespace MDSHO.Tests {
       store.Delete("pc", "items/f0.json");
       store.Delete("pc", "items/gone.json");
       Assert.Equal(4, store.List("pc", "items").Count);
+    }
+
+    [Fact]
+    public void OneDrive_tells_when_another_PC_wrote_without_downloading_anything() {
+      FakeOneDrive one = new FakeOneDrive();
+      FakeHttp http = one.Http();
+      ISyncStore store = new OneDriveStore(Http(http));
+      store.ReplaceIndex("me", new byte[] { 1 });
+      store.ReplaceIndex("other", new byte[] { 1 });
+      int before = http.Requests.Count;
+      string first = SyncEngine.OthersStamp(store, "me");
+      Assert.DoesNotContain(http.Requests.Skip(before), r => r.Url.Contains(":/content"));
+      store.ReplaceIndex("me", new byte[] { 2 });
+      Assert.Equal(first, SyncEngine.OthersStamp(store, "me"));
+      store.ReplaceIndex("other", new byte[] { 2 });
+      Assert.NotEqual(first, SyncEngine.OthersStamp(store, "me"));
     }
 
     [Fact]

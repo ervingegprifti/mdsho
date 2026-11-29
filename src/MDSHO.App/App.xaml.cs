@@ -287,6 +287,10 @@ namespace MDSHO
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }
+      // The user looks at the panels: anything new from the other PCs?
+      if (AppServices.Current.PanelsToFront?.IsInFront == true) {
+        CheckSyncForChanges();
+      }
     }
 
     /// <summary>
@@ -360,10 +364,13 @@ namespace MDSHO
           (path, target) => ui.BeginInvoke(new Action(() => FixSyncedLink(path, target))),
           // Panels from other PCs open in the centre of the primary screen, like New panel (read on the round's thread).
           newPanelPlace: () => SyncService.CentreOf(AppServices.Current.Screens.PrimaryScreen()));
+        // Other PCs' changes in a sync folder start a round; Google Drive and OneDrive are checked on wake and unlock.
+        AppServices.Current.Sync.FolderWatcher = new SyncFolderWatcher();
+        Microsoft.Win32.SystemEvents.PowerModeChanged += SyncOnResume;
+        Microsoft.Win32.SystemEvents.SessionSwitch += SyncOnUnlock;
         Common.LabOptions lab = Common.LabOptions.Current;
         if (lab.SyncEvery != null) {
-          AppServices.Current.Sync.CheckDelay = lab.SyncEvery.Value;
-          AppServices.Current.Sync.ReadInterval = lab.SyncEvery.Value;
+          AppServices.Current.Sync.ChangeDelay = lab.SyncEvery.Value;
         }
         if (lab.SyncFolder != null && !(AppServices.Current.Sync.IsOn && string.Equals(Data.SyncSettings.Folder, lab.SyncFolder, StringComparison.OrdinalIgnoreCase))) {
           // A lab profile started with --sync-folder turns sync on to it, the way Settings does (with the backup first).
@@ -402,9 +409,33 @@ namespace MDSHO
       }
     }
 
+    // The PC woke from sleep: anything new from the other PCs?
+    private static void SyncOnResume(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) {
+      if (e.Mode == Microsoft.Win32.PowerModes.Resume) {
+        CheckSyncForChanges();
+      }
+    }
+
+    // The user unlocked Windows: anything new from the other PCs?
+    private static void SyncOnUnlock(object sender, Microsoft.Win32.SessionSwitchEventArgs e) {
+      if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) {
+        CheckSyncForChanges();
+      }
+    }
+
+    private static void CheckSyncForChanges() {
+      try {
+        AppServices.Current.Sync.CheckForChanges();
+      } catch (Exception ex) {
+        Common.AppLog.Warning(ex, "The check for sync changes failed");
+      }
+    }
+
     /// <summary>On the way out: a last sync round when sync is on. Never throws.</summary>
     public static void SyncOnExit() {
       try {
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= SyncOnResume;
+        Microsoft.Win32.SystemEvents.SessionSwitch -= SyncOnUnlock;
         AppServices.Current.Sync.Stop();
         AppServices.Current.Sync.RunOnExit();
       } catch (Exception ex) {

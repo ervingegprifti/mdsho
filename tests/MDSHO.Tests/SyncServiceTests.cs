@@ -10,8 +10,8 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// 2.0.0: when sync runs (at start, about 10 seconds after a change, every minute, at exit and on Sync now), turning it
-  /// on (a backup first, then a plain merge) and off, and the status Settings shows.
+  /// 2.0.0: sync at start, at exit and on Sync now (the change triggers are in SyncOnChangeTests), turning it on (a
+  /// backup first, then a plain merge) and off, and the status Settings shows.
   /// </summary>
   public class SyncServiceTests : IDisposable {
     private readonly TempDb db = new TempDb();
@@ -115,30 +115,8 @@ namespace MDSHO.Tests {
       sync.Start();
       Assert.True(MySeq > 0);
       Assert.Equal(1, backgroundRuns);
-      Assert.Equal(SyncService.CheckEvery, timer.Delay);
-    }
-
-    [Fact]
-    public void A_local_change_syncs_at_the_next_check_and_otherwise_once_a_minute() {
-      SyncSettings.Save(true, folder);
-      SyncService sync = Service();
-      sync.Start();
-      long seq = MySeq;
-      // No change and under a minute: nothing.
-      clock.Now = clock.Now.AddSeconds(10);
-      timer.Fire();
-      Assert.Equal(1, backgroundRuns);
-      // A change: the next check (about 10 seconds later) syncs it.
-      DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, "Changed");
-      clock.Now = clock.Now.AddSeconds(10);
-      timer.Fire();
-      Assert.Equal(2, backgroundRuns);
-      Assert.Equal(seq + 1, MySeq);
-      // A minute later the other PCs are read again.
-      clock.Now = clock.Now.AddSeconds(61);
-      timer.Fire();
-      Assert.Equal(3, backgroundRuns);
-      Assert.Equal(SyncService.CheckEvery, timer.Delay);
+      // No timed check waits after it.
+      Assert.False(timer.Running);
     }
 
     [Fact]
@@ -229,7 +207,7 @@ namespace MDSHO.Tests {
       SyncService sync = Service();
       sync.Start();
       Assert.Equal(SyncState.NewerPc, sync.State);
-      Assert.Equal("Synced just now, but not with Work PC.", sync.StatusText);
+      Assert.Equal("Shortcuts synced just now, but not with Work PC.", sync.StatusText);
       Assert.Equal("Work PC has a newer MDSHO. Update this PC to sync with it.", sync.StatusHint);
       Assert.True(sync.IsProblem);
     }
@@ -240,13 +218,13 @@ namespace MDSHO.Tests {
       SyncSettings.Save(true, folder);
       SyncService sync = Service();
       sync.Start();
-      Assert.Equal("Synced just now.", sync.StatusText);
+      Assert.Equal("Shortcuts synced just now.", sync.StatusText);
       Assert.Null(sync.StatusHint);
       Assert.False(sync.IsProblem);
       clock.Now = clock.Now.AddMinutes(2);
-      Assert.Equal("Synced 2 minutes ago.", sync.StatusText);
+      Assert.Equal("Shortcuts synced 2 minutes ago.", sync.StatusText);
       clock.Now = clock.Now.AddHours(2);
-      Assert.Equal("Synced today at 09:12.", sync.StatusText);
+      Assert.Equal("Shortcuts synced today at 09:12.", sync.StatusText);
       SyncPeerRow row = sync.PeerRows().Single();
       Assert.Equal(("Work PC", "2.0.0"), (row.Name, row.Version));
       Assert.Equal("Today 09:12", row.LastSync);
@@ -284,7 +262,7 @@ namespace MDSHO.Tests {
       // Done: no progress left over.
       Assert.False(sync.IsBigRound);
       Assert.Null(sync.ProgressText);
-      Assert.Equal("Synced just now.", sync.StatusText);
+      Assert.Equal("Shortcuts synced just now.", sync.StatusText);
     }
 
     [Fact]
@@ -301,7 +279,7 @@ namespace MDSHO.Tests {
       reachable = false;
       clock.Now = clock.Now.AddHours(1);
       sync.SyncNow();
-      Assert.Equal("Can't sync, last synced today at 09:12.", sync.StatusText);
+      Assert.Equal("Can't sync. Shortcuts last synced today at 09:12.", sync.StatusText);
     }
 
     [Theory]

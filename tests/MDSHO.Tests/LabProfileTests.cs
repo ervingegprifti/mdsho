@@ -156,7 +156,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_shorter_sync_interval_sets_the_check_delay_and_the_read_interval() {
+    public void A_shorter_sync_wait_sets_the_wait_after_a_change() {
       using (TempDb db = new TempDb()) {
         ScreenSetupTests.FakeTimer timer = new ScreenSetupTests.FakeTimer();
         string folder = Path.Combine(db.Folder, "Sync");
@@ -165,24 +165,21 @@ namespace MDSHO.Tests {
         int runs = 0;
         FakeClock clock = new FakeClock();
         SyncService sync = new SyncService(clock, "2.0.1", timer, action => { runs++; action(); }, null, null, null) {
-          CheckDelay = TimeSpan.FromSeconds(2),
-          ReadInterval = TimeSpan.FromSeconds(2)
+          ChangeDelay = TimeSpan.FromSeconds(1)
         };
         sync.Start();
-        Assert.Equal(TimeSpan.FromSeconds(2), timer.Delay);
-        // No change: still read again after the short interval.
-        clock.Now = clock.Now.AddSeconds(2);
+        DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, "Changed");
+        Assert.Equal(TimeSpan.FromSeconds(1), timer.Delay);
         timer.Fire();
         Assert.Equal(2, runs);
-        Assert.Equal(TimeSpan.FromSeconds(2), timer.Delay);
+        sync.Stop();
       }
     }
 
     [Fact]
-    public void Normal_runs_keep_the_usual_sync_intervals() {
+    public void Normal_runs_keep_the_usual_sync_wait() {
       SyncService sync = new SyncService(TimeProvider.System, "2.0.1", new ScreenSetupTests.FakeTimer(), action => action(), null, null, null);
-      Assert.Equal(SyncService.CheckEvery, sync.CheckDelay);
-      Assert.Equal(SyncService.ReadEvery, sync.ReadInterval);
+      Assert.Equal(SyncService.ChangeWait, sync.ChangeDelay);
     }
   }
 }

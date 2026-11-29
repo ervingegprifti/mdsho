@@ -306,7 +306,7 @@ namespace MDSHO.Tests {
           Assert.True(window.IsVisible);
           Assert.True(SyncSettings.IsOn);
           Assert.Equal(s.SyncFolder, SyncSettings.Folder);
-          Assert.StartsWith("Synced ", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Assert.StartsWith("Shortcuts synced ", Named<TextBlock>(window, "TextSyncStatus").Text);
           Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
           // The backup notice shows once, in the footer.
           TextBlock footer = Named<TextBlock>(window, "TextFooterMessage");
@@ -403,7 +403,7 @@ namespace MDSHO.Tests {
         SyncSettings.Save(true, s.SyncFolder);
         WithSettings(window => {
           Click(window, "ButtonSyncNow");
-          Assert.Equal("Synced just now.", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Assert.Equal("Shortcuts synced just now.", Named<TextBlock>(window, "TextSyncStatus").Text);
           ItemsControl peers = Named<ItemsControl>(window, "ListSyncPeers");
           SyncPeerRow row = Assert.IsType<SyncPeerRow>(peers.Items.Cast<object>().Single());
           Assert.Equal(("Work PC", "Today 09:12", "2.0.0"), (row.Name, row.LastSync, row.Version));
