@@ -83,7 +83,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_panel_has_no_reserve_setting_any_more() {
       Assert.Null(typeof(Panel).GetProperty("ReserveDockedSpace"));
-      Assert.Null(typeof(MDSHO.ViewModels.DesktopWindowAppearance).GetProperty("ReserveDockedSpace"));
+      Assert.Null(typeof(MDSHO.ViewModels.PanelAppearance).GetProperty("ReserveDockedSpace"));
       Assert.Null(typeof(AppConstants).Assembly.GetType("MDSHO.Common.DockedSpace"));
       Assert.Null(typeof(AppConstants).Assembly.GetType("MDSHO.Common.IAppBarService"));
     }

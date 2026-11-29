@@ -96,7 +96,7 @@ namespace MDSHO {
       InitializeComponent();
       this.shortcut = shortcut ?? throw new ArgumentNullException(nameof(shortcut));
       this.kind = kind;
-      this.icons = shortcut.OwningWindow?.Appearance?.Icons ?? new IconGlyphs(true);
+      this.icons = shortcut.OwningPanel?.Appearance?.Icons ?? new IconGlyphs(true);
       // Just the button's name: the icon already says whether it is a note or a comment. It follows renames while open.
       ShowTitle();
       System.ComponentModel.PropertyChangedEventHandler nameChanged = (s, e) => {
@@ -985,7 +985,7 @@ namespace MDSHO {
     /// <summary>At start: opens every note window that was open, where it was; a saved window of a note that is gone is marked closed.</summary>
     public static void ReopenOpenNotes(AppViewModel app) {
       List<ShortcutViewModel> all = new List<ShortcutViewModel>();
-      foreach (DesktopWindowViewModel panel in app.Windows) {
+      foreach (PanelViewModel panel in app.Windows) {
         AddWithChildren(panel.RootShortcuts, all);
       }
       foreach (NoteWindowPlace place in DataStore.NoteWindows.GetOpen()) {

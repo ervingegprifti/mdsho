@@ -7,7 +7,7 @@ using Xunit;
 
 namespace MDSHO.Tests {
 
-  /// <summary>Bug 1: clones share the parent's DesktopWindowAppearance; only the real window row may be saved, once.</summary>
+  /// <summary>Bug 1: clones share the parent's PanelAppearance; only the real window row may be saved, once.</summary>
   public class CloneSharedInfoTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
@@ -15,14 +15,14 @@ namespace MDSHO.Tests {
     public void Dispose() { db.Dispose(); }
 
     // Arrange: windows A and B; clones of A get IDs 1..n, so one clone's ID collides with unrelated window B's ID.
-    private (DesktopWindowViewModel a, DesktopWindowViewModel b, DesktopWindowViewModel clone) Arrange() {
-      DesktopWindowViewModel a = app.AddWindow("TEST", 0, 0);
-      DesktopWindowViewModel b = app.AddWindow("TEST", 0, 0);
+    private (PanelViewModel a, PanelViewModel b, PanelViewModel clone) Arrange() {
+      PanelViewModel a = app.AddPanel("TEST", 0, 0);
+      PanelViewModel b = app.AddPanel("TEST", 0, 0);
       // Clone IDs start at 1 and increment, so cloning A enough times makes a clone ID equal B's window ID.
       for (long i = 1; i <= b.ID; i++) {
-        a.CloneWindow("TEST", 10 * (int)i, 10 * (int)i);
+        a.ClonePanel("TEST", 10 * (int)i, 10 * (int)i);
       }
-      DesktopWindowViewModel colliding = a.Clones.SingleOrDefault(c => c.ID == b.ID);
+      PanelViewModel colliding = a.Clones.SingleOrDefault(c => c.ID == b.ID);
       Assert.True(colliding != null, "a=" + a.ID + " b=" + b.ID + " clones=" + string.Join(",", a.Clones.Select(c => c.ID)));
       Assert.True(colliding.IsClone);
       Assert.NotEqual(a.ID, b.ID);

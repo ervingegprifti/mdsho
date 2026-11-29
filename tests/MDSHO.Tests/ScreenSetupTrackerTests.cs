@@ -492,8 +492,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_panel_item_moves_its_view_model_and_saves_the_panels_own_place_too() {
-      DesktopWindowViewModel panel = new AppViewModel().AddWindow(@"\\.\DISPLAY1", 100, 100);
-      DesktopWindowPlacedItem item = new DesktopWindowPlacedItem(panel);
+      PanelViewModel panel = new AppViewModel().AddPanel(@"\\.\DISPLAY1", 100, 100);
+      PanelPlacedItem item = new PanelPlacedItem(panel);
       Assert.Equal(PlacedKind.Panel, item.Kind);
       Assert.Equal(panel.ID, item.ID);
       item.MoveTo(new ItemPlace(@"\\.\DISPLAY2", new ScreenRect(2000, 50, 320, 1400), DockSide.None), new[] { Laptop, Monitor });
@@ -510,10 +510,10 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_clone_item_saves_the_clones_own_place() {
-      DesktopWindowViewModel panel = new AppViewModel().AddWindow(@"\\.\DISPLAY1", 100, 100);
-      panel.CloneWindow(@"\\.\DISPLAY2", 2000, 100);
-      DesktopWindowViewModel clone = panel.Clones.Single();
-      DesktopWindowPlacedItem item = new DesktopWindowPlacedItem(clone);
+      PanelViewModel panel = new AppViewModel().AddPanel(@"\\.\DISPLAY1", 100, 100);
+      panel.ClonePanel(@"\\.\DISPLAY2", 2000, 100);
+      PanelViewModel clone = panel.Clones.Single();
+      PanelPlacedItem item = new PanelPlacedItem(clone);
       Assert.Equal(PlacedKind.Clone, item.Kind);
       Assert.Equal(clone.ID, item.ID);
       item.MoveTo(new ItemPlace(@"\\.\DISPLAY1", new ScreenRect(10, 20, 300, 400)), new[] { Laptop });

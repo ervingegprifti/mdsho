@@ -33,10 +33,10 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
-          if (twoPanels) { app.AddWindow("SECOND", 200, 200); }
+          PanelViewModel w = app.AddPanel("TEST", 100, 100);
+          if (twoPanels) { app.AddPanel("SECOND", 200, 200); }
           if (clone) {
-            w.CloneWindow("TEST", 0, 0);
+            w.ClonePanel("TEST", 0, 0);
             w = w.Clones[0];
           }
           DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
@@ -120,11 +120,11 @@ namespace MDSHO.Tests {
     private static readonly string[] Tail = { "-", "Mark", "(row)", "-", "Cut", "Copy", "Paste", "-", "Delete" };
 
     /// <summary>A panel with one button of the kind <paramref name="make"/> makes; gives that button's menu, bound to it.</summary>
-    private static void WithButtonMenu(Func<AppViewModel, DesktopWindowViewModel, ShortcutViewModel> make, Action<ShortcutViewModel, ContextMenu> check) {
+    private static void WithButtonMenu(Func<AppViewModel, PanelViewModel, ShortcutViewModel> make, Action<ShortcutViewModel, ContextMenu> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+          PanelViewModel win = app.AddPanel("TEST", 0, 0);
           ShortcutViewModel shortcut = make(app, win);
           win.RootShortcuts.Add(shortcut);
           DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
@@ -144,7 +144,7 @@ namespace MDSHO.Tests {
       });
     }
 
-    private static void AssertMenu(Func<AppViewModel, DesktopWindowViewModel, ShortcutViewModel> make, params string[] head) {
+    private static void AssertMenu(Func<AppViewModel, PanelViewModel, ShortcutViewModel> make, params string[] head) {
       WithButtonMenu(make, (shortcut, menu) => Assert.Equal(head.Concat(Tail).ToArray(), Visible(menu).ToArray()));
     }
 
@@ -182,7 +182,7 @@ namespace MDSHO.Tests {
     public void The_run_command_items_use_their_commands() {
       WithButtonMenu((app, win) => ViewModelFactory.NewProcessCommandShortcut(app, null, win), (shortcut, menu) => {
         MenuItem copy = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == "Copy command text");
-        Assert.Same(shortcut.CopyCommandToMemoryCommand, copy.Command);
+        Assert.Same(shortcut.CopyCommandTextCommand, copy.Command);
         MenuItem setName = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == "Set name the same as value");
         Assert.Same(shortcut.SetNameTheSameAsValueCommand, setName.Command);
       });

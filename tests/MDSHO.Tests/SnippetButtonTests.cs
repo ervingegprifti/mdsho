@@ -27,7 +27,7 @@ namespace MDSHO.Tests {
   public class SnippetButtonTests : IDisposable {
     private TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly Action<string> oldCopy = ShortcutViewModel.CopyText;
     private readonly Func<string, Task<PasteOutcome>> oldPaste = ShortcutViewModel.PasteValue;
     private readonly Action<ShortcutViewModel> oldValueEditor = ShortcutViewModel.OpenSnippetEditor;
@@ -48,7 +48,7 @@ namespace MDSHO.Tests {
       ShortcutViewModel.OpenSnippetEditor = s => edited.Add(s);
       Dialogs.ShowInfo = (caption, heading, text) => infos.Add((caption, heading, text));
       Dialogs.ShowError = (caption, error, detail) => errors.Add((caption, error, detail));
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
 
     public void Dispose() {
@@ -176,8 +176,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void New_snippet_in_a_clone_goes_to_its_panel() {
-      ViewModelFactory.CloneWindow(app, win, DataStore.Clones.Create(win.ID, "D9", 1, 2));
-      DesktopWindowViewModel clone = win.Clones.Single();
+      ViewModelFactory.ClonePanel(app, win, DataStore.Clones.Create(win.ID, "D9", 1, 2));
+      PanelViewModel clone = win.Clones.Single();
       clone.NewSnippetShortcutCommand.Execute(null);
       Assert.True(Assert.Single(win.RootShortcuts).IsSnippet);
     }
@@ -197,18 +197,18 @@ namespace MDSHO.Tests {
     public void It_shows_the_snippet_items_and_not_the_ones_of_other_kinds() {
       ShortcutViewModel clip = NewSnippet();
       Assert.True(clip.ShowSnippet);
-      Assert.True(clip.ShowCopySnippetToMemory);
+      Assert.True(clip.ShowCopySnippetText);
       Assert.True(clip.ShowComment);
       Assert.False(clip.ShowShortcut);
-      Assert.False(clip.ShowCopyTargetToMemory);
+      Assert.False(clip.ShowCopyTarget);
       Assert.False(clip.ShowSetNameTheSameAsTarget);
       Assert.False(clip.ShowNote);
       Assert.False(clip.ShowCommand);
-      Assert.False(clip.ShowCopyCommandToMemory);
+      Assert.False(clip.ShowCopyCommandText);
       Assert.False(clip.ShowGroup);
       ShortcutViewModel group = Group("G");
       Assert.False(group.ShowSnippet);
-      Assert.False(group.ShowCopySnippetToMemory);
+      Assert.False(group.ShowCopySnippetText);
     }
 
     [Fact]
@@ -281,7 +281,7 @@ namespace MDSHO.Tests {
       ShortcutViewModel clip = group.Children.Single();
       clip.CancelEdit();
       clip.SnippetText = "ping {=1}\r\nsecond line";
-      clip.CopySnippetToMemoryCommand.Execute(null);
+      clip.CopySnippetTextCommand.Execute(null);
       Assert.Equal(new[] { "ping {=1}\r\nsecond line" }, copied);
       Assert.Empty(pasted);
     }
@@ -289,7 +289,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Copy_snippet_to_memory_of_an_empty_text_copies_nothing() {
       ShortcutViewModel clip = NewSnippet(value: "");
-      clip.CopySnippetToMemoryCommand.Execute(null);
+      clip.CopySnippetTextCommand.Execute(null);
       Assert.Empty(copied);
     }
 
@@ -476,7 +476,7 @@ namespace MDSHO.Tests {
         ShortcutViewModel clip = NewSnippet(value: "P@ssw0rd-123");
         clip.SaveSnippetText("P@ssw0rd-456");
         clip.DoubleClick(false);
-        clip.CopySnippetToMemoryCommand.Execute(null);
+        clip.CopySnippetTextCommand.Execute(null);
         Assert.DoesNotContain(log.Events, e => LogCapture.FullText(e).Contains("P@ssw0rd"));
       }
     }
@@ -602,7 +602,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Group;
       public ShortcutViewModel Clip;
     }
@@ -615,7 +615,7 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Fixture f = new Fixture();
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Group = ViewModelFactory.NewGroupShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(f.Group);
             f.Group.NewSnippetShortcutCommand.Execute(null);
@@ -690,7 +690,7 @@ namespace MDSHO.Tests {
         List<string> names = visible.Select(Describe).ToList();
         Assert.Equal("New snippet", names[names.IndexOf("New note") + 1]);
         Assert.Same(f.Group.NewSnippetShortcutCommand, ((MenuItem)visible[names.IndexOf("New snippet")]).Command);
-        Assert.Equal("OwningWindow.Appearance.Icons.Snippet", IconPath((MenuItem)visible[names.IndexOf("New snippet")]));
+        Assert.Equal("OwningPanel.Appearance.Icons.Snippet", IconPath((MenuItem)visible[names.IndexOf("New snippet")]));
         Assert.DoesNotContain("New snippet", Visible(MenuOf(view, f.Clip)).Select(Describe));
       }));
     }
@@ -707,11 +707,11 @@ namespace MDSHO.Tests {
         Assert.Same(f.Clip.SetNameTheSameAsValueCommand, setName.Command);
         Assert.Null(setName.Icon);
         MenuItem copy = (MenuItem)visible[names.IndexOf("Copy snippet text")];
-        Assert.Same(f.Clip.CopySnippetToMemoryCommand, copy.Command);
+        Assert.Same(f.Clip.CopySnippetTextCommand, copy.Command);
         Assert.Null(copy.Icon);
         MenuItem edit = (MenuItem)visible[names.IndexOf("Edit snippet...")];
         Assert.Same(f.Clip.EditSnippetCommand, edit.Command);
-        Assert.Equal("OwningWindow.Appearance.Icons.Snippet", IconPath(edit));
+        Assert.Equal("OwningPanel.Appearance.Icons.Snippet", IconPath(edit));
         foreach (string other in new[] { "Edit note...", "Edit run command...", "Copy target", "Copy command text", "Set name the same as target" }) {
           Assert.DoesNotContain(other, names);
         }

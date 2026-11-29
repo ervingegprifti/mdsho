@@ -45,8 +45,8 @@ namespace MDSHO.Tests {
       Assert.Equal(new[] { (640L, 270L), (670L, 300L), (700L, 330L) }, arrived.Select(p => (p.Left, p.Top)).ToArray());
       Assert.All(arrived, p => {
         Assert.Equal(@"\.\DISPLAY1", p.ScreenDeviceName);
-        Assert.Equal((long)AppConstants.InitialWindowWidth, p.Width);
-        Assert.Equal((long)AppConstants.InitialWindowHeight, p.Height);
+        Assert.Equal((long)AppConstants.InitialPanelWidth, p.Width);
+        Assert.Equal((long)AppConstants.InitialPanelHeight, p.Height);
       });
       // The panel this PC already had stays where it was.
       Assert.NotEqual(640L, b.Panels().Single(p => p.ID == b.FirstPanelId).Left);

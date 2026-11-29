@@ -1,6 +1,6 @@
 namespace MDSHO.ViewModels {
 
-  /// <summary>The keys <see cref="DesktopWindowViewModel.HandleKey"/> acts on; the view maps its keyboard keys to these.</summary>
+  /// <summary>The keys <see cref="PanelViewModel.HandleKey"/> acts on; the view maps its keyboard keys to these.</summary>
   public enum ShortcutKey {
     /// <summary>Any other key.</summary>
     Other,

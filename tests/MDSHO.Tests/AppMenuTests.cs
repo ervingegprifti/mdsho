@@ -157,11 +157,11 @@ namespace MDSHO.Tests {
         TwoScreens screens = new TwoScreens();
         services.Services.Screens = screens;
         WithTitleMenu((menu, view) => {
-          DesktopWindowViewModel windowVm = (DesktopWindowViewModel)view.DataContext;
-          DesktopWindowViewModel second = windowVm.AppViewModel.AddWindow("GONE", 9000, 9000);
+          PanelViewModel windowVm = (PanelViewModel)view.DataContext;
+          PanelViewModel second = windowVm.AppViewModel.AddPanel("GONE", 9000, 9000);
           Item(menu, "MenuItemHeaderBringMdshoWindows").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
           WpfAppHost.Pump();
-          foreach (DesktopWindowViewModel w in new[] { windowVm, second }) {
+          foreach (PanelViewModel w in new[] { windowVm, second }) {
             Assert.Equal("OTHER", w.ScreenDeviceName);
             Assert.True(screens.Other.BoundsDip.Contains(new ScreenPoint(w.Left, w.Top)), "panel " + w.ID + " is not on the panel's screen");
           }
@@ -203,7 +203,7 @@ namespace MDSHO.Tests {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
+          PanelViewModel windowVm = appVm.Windows[0];
           DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
           view.Left = -10000;
           view.Top = -10000;
@@ -272,7 +272,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Footer_button_styles_are_gone() {
-      Assert.Null(typeof(DesktopWindowViewModel).GetProperty("FooterMostRightButtonCornerRadius"));
+      Assert.Null(typeof(PanelViewModel).GetProperty("FooterMostRightButtonCornerRadius"));
       WithTitleMenu((menu, view) => {
         Assert.Null(view.TryFindResource("StyleFooterButton"));
         Assert.Null(view.TryFindResource("StyleFooterMostRightButton"));

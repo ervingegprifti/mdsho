@@ -125,29 +125,29 @@ namespace MDSHO.Tests {
     [Fact]
     public void Setting_the_icons_on_one_panel_sets_them_on_every_panel() {
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel w1 = app.AddWindow("TEST", 0, 0);
-      DesktopWindowViewModel w2 = app.AddWindow("TEST", 0, 0);
+      PanelViewModel w1 = app.AddPanel("TEST", 0, 0);
+      PanelViewModel w2 = app.AddPanel("TEST", 0, 0);
       List<string> raised = new List<string>();
       w2.Appearance.PropertyChanged += (s, e) => raised.Add(e.PropertyName);
       w1.Appearance.SolidIcons = false;
       Assert.False(w2.Appearance.SolidIcons);
       Assert.False(w2.Appearance.Icons.SolidIcons);
-      Assert.Contains(nameof(DesktopWindowAppearance.SolidIcons), raised);
+      Assert.Contains(nameof(PanelAppearance.SolidIcons), raised);
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.SolidIconsKey));
     }
 
     [Fact]
     public void Single_click_and_the_version_follow_on_every_panel() {
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel w1 = app.AddWindow("TEST", 0, 0);
-      DesktopWindowViewModel w2 = app.AddWindow("TEST", 0, 0);
+      PanelViewModel w1 = app.AddPanel("TEST", 0, 0);
+      PanelViewModel w2 = app.AddPanel("TEST", 0, 0);
       List<string> titles = new List<string>();
       w2.PropertyChanged += (s, e) => titles.Add(e.PropertyName);
       w1.Appearance.SingleClickToOpen = true;
       w1.Appearance.ShowVersionInTitle = false;
       Assert.True(w2.Appearance.SingleClickToOpen);
       Assert.False(w2.Appearance.ShowVersionInTitle);
-      Assert.Contains(nameof(DesktopWindowViewModel.TitleDisplay), titles);
+      Assert.Contains(nameof(PanelViewModel.TitleDisplay), titles);
       Assert.Equal("On", DataStore.AppSettings.Get(LookSettings.SingleClickToOpenKey));
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.ShowVersionInTitleKey));
     }
@@ -158,7 +158,7 @@ namespace MDSHO.Tests {
       LookSettings.SingleClickToOpen = true;
       LookSettings.ShowVersionInTitle = false;
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel w = app.AddWindow("TEST", 0, 0);
+      PanelViewModel w = app.AddPanel("TEST", 0, 0);
       Assert.False(w.Appearance.SolidIcons);
       Assert.False(w.Appearance.Icons.SolidIcons);
       Assert.True(w.Appearance.SingleClickToOpen);

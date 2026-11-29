@@ -21,7 +21,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
     }
 
     private static void WithApp(Action<Fixture> body) {
@@ -31,7 +31,7 @@ namespace MDSHO.Tests {
         try {
           using (TempDb db = new TempDb()) {
             Fixture f = new Fixture { App = new AppViewModel() };
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             body(f);
           }
         } finally {
@@ -55,13 +55,13 @@ namespace MDSHO.Tests {
     private static string[] Of(ColorSet c) {
       return new[] { c.BorderColor, c.TitleBackgroundColor, c.TitleTextColor, c.BackgroundColor, c.TextColor };
     }
-    private static string[] Of(DesktopWindowAppearance a) {
+    private static string[] Of(PanelAppearance a) {
       return new[] { a.BorderColor, a.TitleBackgroundColor, a.TitleTextColor, a.BackgroundColor, a.TextColor };
     }
     private static string[] Of(NoteColors c) {
       return new[] { c.BorderColor, c.TitleBackgroundColor, c.TitleTextColor, c.BackgroundColor, c.TextColor };
     }
-    private static void Paint(DesktopWindowAppearance a, ColorSet c) {
+    private static void Paint(PanelAppearance a, ColorSet c) {
       a.BorderColor = c.BorderColor; a.TitleBackgroundColor = c.TitleBackgroundColor; a.TitleTextColor = c.TitleTextColor;
       a.BackgroundColor = c.BackgroundColor; a.TextColor = c.TextColor;
     }
@@ -70,8 +70,8 @@ namespace MDSHO.Tests {
     }
 
     private static readonly string[] MdshoPanel = {
-      AppConstants.DefaultWindowBorderColor, AppConstants.DefaultWindowTitleBackgroundColor, AppConstants.DefaultWindowTitleTextColor,
-      AppConstants.DefaultWindowBackgroundColor, AppConstants.DefaultWindowTextColor
+      AppConstants.DefaultPanelBorderColor, AppConstants.DefaultPanelTitleBackgroundColor, AppConstants.DefaultPanelTitleTextColor,
+      AppConstants.DefaultPanelBackgroundColor, AppConstants.DefaultPanelTextColor
     };
     private static readonly string[] MdshoNote = {
       NoteColors.DefaultBorder, NoteColors.DefaultTitleBackground, NoteColors.DefaultTitleText, NoteColors.DefaultBackground, NoteColors.DefaultText
@@ -130,7 +130,7 @@ namespace MDSHO.Tests {
         f.Win.Appearance.BorderColor = "#FFFFFFFF";
         f.Win.Appearance.ResetColorsToDefaults();
         Assert.Equal(Of(PanelSet), Of(f.Win.Appearance));
-        DesktopWindowViewModel second = f.App.AddWindow("TEST2", 10, 10);
+        PanelViewModel second = f.App.AddPanel("TEST2", 10, 10);
         Assert.Equal(Of(PanelSet), Of(second.Appearance));
         Panel stored = DataStore.Panels.GetAll().Single(w => w.ID == second.ID);
         Assert.Equal(Of(PanelSet), new[] { stored.BorderColor, stored.TitleBackgroundColor, stored.TitleTextColor, stored.BackgroundColor, stored.TextColor });
@@ -167,7 +167,7 @@ namespace MDSHO.Tests {
         Assert.Equal(MdshoNote, Of(oldNote.NoteColors));
         // Also after loading everything again, as at the next start.
         AppViewModel reloaded = ViewModelFactory.CreateAppViewModel();
-        DesktopWindowViewModel win = reloaded.Windows.Single(w => w.ID == f.Win.ID);
+        PanelViewModel win = reloaded.Windows.Single(w => w.ID == f.Win.ID);
         Assert.Equal(panelBefore, Of(win.Appearance));
         ShortcutViewModel note = win.RootShortcuts.Single(s => s.ID == oldNote.ID);
         Assert.Equal(MdshoNote, Of(note.NoteColors));

@@ -19,9 +19,9 @@ namespace MDSHO.Tests {
   public class MvvmToolkitPinTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
-    public MvvmToolkitPinTests() { win = app.AddWindow("TEST", 0, 0); }
+    public MvvmToolkitPinTests() { win = app.AddPanel("TEST", 0, 0); }
     public void Dispose() { db.Dispose(); }
 
     private static List<string> Record(INotifyPropertyChanged source) {
@@ -201,7 +201,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Appearance_raises_title_only_on_change_and_colours_and_notes_on_set() {
-      DesktopWindowAppearance a = win.Appearance;
+      PanelAppearance a = win.Appearance;
       List<string> raised = Record(a);
       a.Title = a.Title;
       Assert.Empty(raised);
@@ -214,7 +214,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Appearance_SolidIcons_switches_the_glyphs_and_SingleClickToOpen_raises_only_on_change() {
-      DesktopWindowAppearance a = win.Appearance;
+      PanelAppearance a = win.Appearance;
       bool solid = a.SolidIcons, single = a.SingleClickToOpen;
       List<string> raised = Record(a);
       a.SolidIcons = solid;
@@ -268,9 +268,9 @@ namespace MDSHO.Tests {
     [Fact]
     public void Command_properties_keep_the_names_the_views_bind_to() {
       string[] Commands(Type t) => t.GetProperties().Where(p => typeof(ICommand).IsAssignableFrom(p.PropertyType)).Select(p => p.Name).OrderBy(n => n).ToArray();
-      Assert.Equal(new[] { "BeginEditTitleCommand", "CancelEditTitleCommand", "CloseWindowCommand", "CommitEditTitleCommand",
-        "NewGroupShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand" }, Commands(typeof(DesktopWindowViewModel)));
-      Assert.Equal(new[] { "CancelEditCommand", "CommitEditCommand", "CopyCommandToMemoryCommand", "CopyShortcutCommand", "CopySnippetToMemoryCommand", "CopyTargetToMemoryCommand", "CutShortcutCommand",
+      Assert.Equal(new[] { "BeginEditTitleCommand", "CancelEditTitleCommand", "CloseCloneCommand", "CommitEditTitleCommand",
+        "NewGroupShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand" }, Commands(typeof(PanelViewModel)));
+      Assert.Equal(new[] { "CancelEditCommand", "CommitEditCommand", "CopyCommandTextCommand", "CopyShortcutCommand", "CopySnippetTextCommand", "CopyTargetCommand", "CutShortcutCommand",
         "DeleteShortcutCommand", "EditCommentCommand", "EditNoteCommand", "EditRunCommandCommand", "EditSnippetCommand", "MarkShortcutCommand", "NewGroupShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand",
         "RenameCommand", "SetNameTheSameAsTargetCommand", "SetNameTheSameAsValueCommand" }, Commands(typeof(ShortcutViewModel)));
       Assert.Equal(new[] { "TestRunCommand" }, Commands(typeof(RunCommandViewModel)));

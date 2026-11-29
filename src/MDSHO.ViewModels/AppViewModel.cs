@@ -16,7 +16,7 @@ namespace MDSHO.ViewModels {
 
     private ShortcutViewModel copiedShortcut;
     private ShortcutViewModel cutFromParentShortcut;
-    private DesktopWindowViewModel cutFromParentWindow;
+    private PanelViewModel cutFromParentPanel;
     private bool isCut;
 
     #region PROPERTIES
@@ -27,7 +27,7 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>All real windows (not clones); each one holds its own clones.</summary>
-    public ObservableCollection<DesktopWindowViewModel> Windows { get; set; } = new ObservableCollection<DesktopWindowViewModel>();
+    public ObservableCollection<PanelViewModel> Windows { get; set; } = new ObservableCollection<PanelViewModel>();
     /// <summary>The welcome note added on a brand-new database; null otherwise or once it was opened.</summary>
     public ShortcutViewModel FirstStartNote { get; set; }
     #endregion PROPERTIES
@@ -39,7 +39,7 @@ namespace MDSHO.ViewModels {
     public AppViewModel() {
       // A look change shows on every open panel at once (clones share their panel's appearance).
       this.Look.PropertyChanged += (s, e) => {
-        foreach (DesktopWindowViewModel window in this.Windows.ToList()) {
+        foreach (PanelViewModel window in this.Windows.ToList()) {
           window.Appearance?.LookChanged(e.PropertyName);
         }
       };
@@ -55,41 +55,41 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>Creates a new window in the database, adds its view model to Windows and returns it.</summary>
-    public DesktopWindowViewModel AddWindow(string screenDeviceName, long left, long top) {
+    public PanelViewModel AddPanel(string screenDeviceName, long left, long top) {
       // Create the new MDSHO window into the database.
-      Panel windowRecord = DataStore.Panels.Create(screenDeviceName, left, top);
+      Panel panelRecord = DataStore.Panels.Create(screenDeviceName, left, top);
       // Get the view model for the newly created MDSHO window.
-      DesktopWindowViewModel desktopWindow = ViewModelFactory.WindowToViewModel(this, windowRecord);
+      PanelViewModel panel = ViewModelFactory.PanelToViewModel(this, panelRecord);
       // Add the view model into the AppViewModel Windows list.
-      this.Windows.Add(desktopWindow);
+      this.Windows.Add(panel);
       //
-      return desktopWindow;
+      return panel;
     }
     /// <summary>
     /// Bring MDSHO windows to this screen: gathers every window and clone to the middle of <paramref name="screen"/> at the
     /// initial size, each one slightly offset from the previous, so none is lost off screen.
     /// </summary>
-    public void BringWindows(MDSHO.Common.ScreenInfo screen) {
+    public void BringPanels(MDSHO.Common.ScreenInfo screen) {
       // Bounds in DIPs (screen bounds are physical pixels).
       MDSHO.Common.ScreenRect bounds = screen.BoundsDip;
       int offset = 0;
       const int offsetStep = 40;
       // Saved too (one transaction), so a restart opens them where they were found, not off screen again.
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
-        foreach (DesktopWindowViewModel desktopWindow in this.Windows) {
-          PlaceFoundWindow(desktopWindow, bounds, offset, screen.DeviceName);
+        foreach (PanelViewModel panel in this.Windows) {
+          PlaceFoundPanel(panel, bounds, offset, screen.DeviceName);
           offset += offsetStep;
-          foreach (DesktopWindowViewModel cloneWindow in desktopWindow.Clones) {
-            PlaceFoundWindow(cloneWindow, bounds, offset, screen.DeviceName);
+          foreach (PanelViewModel clone in panel.Clones) {
+            PlaceFoundPanel(clone, bounds, offset, screen.DeviceName);
             offset += offsetStep;
           }
         }
         tx.Commit();
       }
     }
-    private static void PlaceFoundWindow(DesktopWindowViewModel window, MDSHO.Common.ScreenRect bounds, int offset, string screenDeviceName) {
-      window.Width = MDSHO.Common.AppConstants.InitialWindowWidth;
-      window.Height = MDSHO.Common.AppConstants.InitialWindowHeight;
+    private static void PlaceFoundPanel(PanelViewModel window, MDSHO.Common.ScreenRect bounds, int offset, string screenDeviceName) {
+      window.Width = MDSHO.Common.AppConstants.InitialPanelWidth;
+      window.Height = MDSHO.Common.AppConstants.InitialPanelHeight;
       window.Left = (int)bounds.Left + (((int)bounds.Width - (int)window.Width) / 2) + offset;
       window.Top = (int)bounds.Top + (((int)bounds.Height - (int)window.Height) / 2) + offset;
       window.ScreenDeviceName = screenDeviceName;
@@ -110,17 +110,17 @@ namespace MDSHO.ViewModels {
     /// <param name="result">What the sync round changed.</param>
     /// <param name="show">Opens the window of a new panel.</param>
     /// <param name="close">Closes the window of a panel (and is called for each of its clones).</param>
-    public void ApplySync(SyncResult result, System.Action<DesktopWindowViewModel> show, System.Action<DesktopWindowViewModel> close) {
+    public void ApplySync(SyncResult result, System.Action<PanelViewModel> show, System.Action<PanelViewModel> close) {
       Dictionary<long, Panel> records = new Dictionary<long, Panel>();
       foreach (Panel record in DataStore.Panels.LoadAll()) {
         records[record.ID] = record;
       }
       foreach (long id in result.RemovedPanels) {
-        DesktopWindowViewModel window = FindWindow(id);
+        PanelViewModel window = FindPanel(id);
         if (window == null) {
           continue;
         }
-        foreach (DesktopWindowViewModel clone in new List<DesktopWindowViewModel>(window.Clones)) {
+        foreach (PanelViewModel clone in new List<PanelViewModel>(window.Clones)) {
           close(clone);
         }
         close(window);
@@ -131,22 +131,22 @@ namespace MDSHO.ViewModels {
         }
       }
       foreach (long id in result.ChangedPanels) {
-        DesktopWindowViewModel window = FindWindow(id);
+        PanelViewModel window = FindPanel(id);
         if (window != null && records.TryGetValue(id, out Panel record)) {
           Reload(window, record);
         }
       }
       foreach (long id in result.AddedPanels) {
-        if (FindWindow(id) == null && records.TryGetValue(id, out Panel record)) {
-          DesktopWindowViewModel window = ViewModelFactory.WindowToViewModel(this, record);
+        if (FindPanel(id) == null && records.TryGetValue(id, out Panel record)) {
+          PanelViewModel window = ViewModelFactory.PanelToViewModel(this, record);
           Windows.Add(window);
           show(window);
         }
       }
     }
 
-    private DesktopWindowViewModel FindWindow(long id) {
-      foreach (DesktopWindowViewModel window in Windows) {
+    private PanelViewModel FindPanel(long id) {
+      foreach (PanelViewModel window in Windows) {
         if (!window.IsClone && window.ID == id) {
           return window;
         }
@@ -169,8 +169,8 @@ namespace MDSHO.ViewModels {
     }
 
     // The panel's look from its record, and its buttons built again (the clones share the same list).
-    private void Reload(DesktopWindowViewModel window, Panel record) {
-      DesktopWindowAppearance a = window.Appearance;
+    private void Reload(PanelViewModel window, Panel record) {
+      PanelAppearance a = window.Appearance;
       a.Title = record.Title;
       a.BorderColor = MDSHO.Common.ColorConversions.NormalizeHex(record.BorderColor);
       a.BackgroundColor = MDSHO.Common.ColorConversions.NormalizeHex(record.BackgroundColor);
@@ -198,20 +198,20 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>Number of real windows (clones not counted).</summary>
-    public int CountWindows() {
+    public int CountPanels() {
       int counter = 0;
-      foreach (DesktopWindowViewModel desktopWindow in Windows) {
-        if (!desktopWindow.IsClone) {
+      foreach (PanelViewModel panel in Windows) {
+        if (!panel.IsClone) {
           counter += 1;
         }
       }
       return counter;
     }
     /// <summary>Remembers a shortcut to move on the next paste, and where it came from.</summary>
-    public void CutShortcut(ShortcutViewModel copiedShortcut, ShortcutViewModel cutFromParentShortcut, DesktopWindowViewModel cutFromParentWindow) {
+    public void CutShortcut(ShortcutViewModel copiedShortcut, ShortcutViewModel cutFromParentShortcut, PanelViewModel cutFromParentPanel) {
       this.copiedShortcut = copiedShortcut;
       this.cutFromParentShortcut = cutFromParentShortcut;
-      this.cutFromParentWindow = cutFromParentWindow;
+      this.cutFromParentPanel = cutFromParentPanel;
       this.isCut = true;
       NotifyPasteTargetsChanged();
     }
@@ -242,7 +242,7 @@ namespace MDSHO.ViewModels {
       }
       this.copiedShortcut = null;
       this.cutFromParentShortcut = null;
-      this.cutFromParentWindow = null;
+      this.cutFromParentPanel = null;
       this.isCut = false;
       NotifyPasteTargetsChanged();
     }
@@ -262,7 +262,7 @@ namespace MDSHO.ViewModels {
       return false;
     }
     /// <summary>Pastes the remembered shortcut into a group or onto a window root: moves it after a cut, copies it (with its files) after a copy.</summary>
-    public void PasteShortcut(ShortcutViewModel pasteToParentShortcut, DesktopWindowViewModel pasteToParentWindow) {
+    public void PasteShortcut(ShortcutViewModel pasteToParentShortcut, PanelViewModel pasteToParentPanel) {
       if (!this.CanPasteTo(pasteToParentShortcut)) {
         // Invalid target (e.g. cut group pasted into itself or a descendant): do nothing and keep the clipboard.
         return;
@@ -271,49 +271,49 @@ namespace MDSHO.ViewModels {
         if (this.isCut) {
           // Cut: the parent change and the position renumbering are one transaction; the collections change only after it committed.
           // Where the item is now: it may have been dragged elsewhere since it was cut.
-          IList sourceList = (IList)this.copiedShortcut.ParentShortcut?.Children ?? this.copiedShortcut.ParentWindow?.RootShortcuts;
+          IList sourceList = (IList)this.copiedShortcut.ParentShortcut?.Children ?? this.copiedShortcut.ParentPanel?.RootShortcuts;
           if (sourceList != null) {
             // Found from the item itself.
-          } else if (cutFromParentShortcut != null && cutFromParentWindow == null) {
+          } else if (cutFromParentShortcut != null && cutFromParentPanel == null) {
             sourceList = cutFromParentShortcut.Children;
-          } else if (cutFromParentShortcut == null && cutFromParentWindow != null) {
-            sourceList = cutFromParentWindow.RootShortcuts;
+          } else if (cutFromParentShortcut == null && cutFromParentPanel != null) {
+            sourceList = cutFromParentPanel.RootShortcuts;
           }
           ShortcutViewModel[] moved = new[] { this.copiedShortcut };
-          if (pasteToParentShortcut != null && pasteToParentWindow == null) {
+          if (pasteToParentShortcut != null && pasteToParentPanel == null) {
             // Paste to Shortcut.
             ViewModelFactory.ApplyShortcutMove(sourceList, pasteToParentShortcut.Children, pasteToParentShortcut.Children.Count, pasteToParentShortcut, null, moved, null);
-          } else if (pasteToParentShortcut == null && pasteToParentWindow != null) {
+          } else if (pasteToParentShortcut == null && pasteToParentPanel != null) {
             // Paste to Window (a clone pastes into its parent window).
-            DesktopWindowViewModel targetWindow = (pasteToParentWindow.IsClone) ? pasteToParentWindow.ParentWindow : pasteToParentWindow;
-            ViewModelFactory.ApplyShortcutMove(sourceList, pasteToParentWindow.RootShortcuts, pasteToParentWindow.RootShortcuts.Count, null, targetWindow, moved, null);
+            PanelViewModel targetPanel = (pasteToParentPanel.IsClone) ? pasteToParentPanel.ParentPanel : pasteToParentPanel;
+            ViewModelFactory.ApplyShortcutMove(sourceList, pasteToParentPanel.RootShortcuts, pasteToParentPanel.RootShortcuts.Count, null, targetPanel, moved, null);
           }
         } else {
           // Copy: the whole subtree is inserted in one transaction; it is added to the collection only after it committed.
-          if (pasteToParentShortcut != null && pasteToParentWindow == null) {
+          if (pasteToParentShortcut != null && pasteToParentPanel == null) {
             // Paste to Shortcut.
             ShortcutViewModel deepCloneShortcut;
             using (var tx = DataStore.BeginTransaction()) {
-              deepCloneShortcut = ViewModelFactory.CopyShortcut(copiedShortcut, pasteToParentShortcut, pasteToParentWindow);
+              deepCloneShortcut = ViewModelFactory.CopyShortcut(copiedShortcut, pasteToParentShortcut, pasteToParentPanel);
               tx.Commit();
             }
             pasteToParentShortcut.Children.Add(deepCloneShortcut);
-          } else if (pasteToParentShortcut == null && pasteToParentWindow != null) {
+          } else if (pasteToParentShortcut == null && pasteToParentPanel != null) {
             // Paste to Window.
-            DesktopWindowViewModel toParentWindow = (pasteToParentWindow.IsClone) ? pasteToParentWindow.ParentWindow : pasteToParentWindow;
+            PanelViewModel toParentPanel = (pasteToParentPanel.IsClone) ? pasteToParentPanel.ParentPanel : pasteToParentPanel;
             ShortcutViewModel deepCloneShortcut;
             using (var tx = DataStore.BeginTransaction()) {
-              deepCloneShortcut = ViewModelFactory.CopyShortcut(copiedShortcut, pasteToParentShortcut, toParentWindow);
+              deepCloneShortcut = ViewModelFactory.CopyShortcut(copiedShortcut, pasteToParentShortcut, toParentPanel);
               tx.Commit();
             }
-            toParentWindow.RootShortcuts.Add(deepCloneShortcut);
+            toParentPanel.RootShortcuts.Add(deepCloneShortcut);
           }
         }
       }
       // Reset.
       this.copiedShortcut = null;
       this.cutFromParentShortcut = null;
-      this.cutFromParentWindow = null;
+      this.cutFromParentPanel = null;
       this.isCut = false;
       NotifyPasteTargetsChanged();
     }
@@ -323,9 +323,9 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public void NotifyPasteTargetsChanged() {
       Stack<ShortcutViewModel> groups = new Stack<ShortcutViewModel>();
-      foreach (DesktopWindowViewModel window in this.Windows) {
+      foreach (PanelViewModel window in this.Windows) {
         window.PasteShortcutCommand.NotifyCanExecuteChanged();
-        foreach (DesktopWindowViewModel clone in window.Clones) {
+        foreach (PanelViewModel clone in window.Clones) {
           clone.PasteShortcutCommand.NotifyCanExecuteChanged();
         }
         foreach (ShortcutViewModel shortcut in window.RootShortcuts) {

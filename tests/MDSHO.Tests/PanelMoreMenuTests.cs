@@ -16,12 +16,12 @@ namespace MDSHO.Tests {
   /// </summary>
   public class PanelMoreMenuTests {
 
-    private static void WithView(bool clone, Action<DesktopWindowViewModel, DesktopWindowView> body) {
+    private static void WithView(bool clone, Action<PanelViewModel, DesktopWindowView> body) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           if (clone) {
-            w.CloneWindow("TEST", 0, 0);
+            w.ClonePanel("TEST", 0, 0);
             w = w.Clones[0];
           }
           DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };

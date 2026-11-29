@@ -24,7 +24,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Group;
       public ShortcutViewModel Command;
       public List<ShortcutViewModel> Opened = new List<ShortcutViewModel>();
@@ -42,7 +42,7 @@ namespace MDSHO.Tests {
         try {
           using (TempDb db = new TempDb()) {
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Group = ViewModelFactory.NewGroupShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(f.Group);
             f.Command = ViewModelFactory.NewProcessCommandShortcut(f.App, f.Group, null);
@@ -192,7 +192,7 @@ namespace MDSHO.Tests {
           Assert.Equal("Call Anna first.", text.Text);
           Assert.True(text.AcceptsReturn);
           Assert.Equal(TextWrapping.NoWrap, text.TextWrapping); // the same look as the Note window
-          Assert.Equal(f.Command.OwningWindow.Appearance.Icons.Comment, Named<TextBlock>(window, "TextTitleIcon").Text);
+          Assert.Equal(f.Command.OwningPanel.Appearance.Icons.Comment, Named<TextBlock>(window, "TextTitleIcon").Text);
         });
       });
     }
@@ -274,7 +274,7 @@ namespace MDSHO.Tests {
       WithButtons(f => {
         TextEditWindow window = TextEditWindow.ForComment(f.Command);
         Shown(window, () => {
-          Assert.Equal(f.Command.OwningWindow.Appearance.Icons.Comment, GlyphIcon.GlyphOf(window.Icon));
+          Assert.Equal(f.Command.OwningPanel.Appearance.Icons.Comment, GlyphIcon.GlyphOf(window.Icon));
         });
       });
     }
@@ -303,7 +303,7 @@ namespace MDSHO.Tests {
       WithButtons(f => WithView(f, (view, button) => {
         MenuItem comment = button.ContextMenu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "Comment...");
         Assert.Equal(nameof(ShortcutViewModel.EditCommentCommand), BindingOperations.GetBinding(comment, MenuItem.CommandProperty).Path.Path);
-        Assert.Equal("OwningWindow.Appearance.Icons.Comment", BindingOperations.GetBinding((TextBlock)comment.Icon, TextBlock.TextProperty).Path.Path);
+        Assert.Equal("OwningPanel.Appearance.Icons.Comment", BindingOperations.GetBinding((TextBlock)comment.Icon, TextBlock.TextProperty).Path.Path);
         Assert.Equal(Visibility.Visible, comment.Visibility);
       }));
     }

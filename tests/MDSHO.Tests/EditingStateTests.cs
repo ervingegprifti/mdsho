@@ -11,10 +11,10 @@ namespace MDSHO.Tests {
   public class EditingStateTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly List<ShortcutViewModel> started = new List<ShortcutViewModel>();
 
-    public EditingStateTests() { win = app.AddWindow("TEST", 0, 0); }
+    public EditingStateTests() { win = app.AddPanel("TEST", 0, 0); }
     public void Dispose() { db.Dispose(); }
 
     private ShortcutViewModel Group() {

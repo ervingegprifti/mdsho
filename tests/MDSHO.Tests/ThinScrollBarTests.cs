@@ -152,7 +152,7 @@ namespace MDSHO.Tests {
     public void A_panel_list_scroll_bar_uses_the_panel_text_colour() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           w.Appearance.TextColor = "#FF40C0A0";
           for (int i = 0; i < 40; i++) {
             w.NewGroupShortcutCommand.Execute(null);

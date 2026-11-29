@@ -16,11 +16,11 @@ namespace MDSHO.Tests {
   public class TitleIconDoubleClickTests {
 
     /// <summary>Builds a real panel off screen, with About replaced by a recorder.</summary>
-    private static void WithPanel(Action<DesktopWindowView, DesktopWindowViewModel, List<IconGlyphs>> check) {
+    private static void WithPanel(Action<DesktopWindowView, PanelViewModel, List<IconGlyphs>> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
+          PanelViewModel windowVm = appVm.Windows[0];
           DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
           List<IconGlyphs> aboutOpened = new List<IconGlyphs>();
           view.ShowAbout = icons => aboutOpened.Add(icons);
@@ -30,7 +30,7 @@ namespace MDSHO.Tests {
             view.Top = -10000;
             WpfAppHost.Pump();
             // Not the centred size, so a centring would show.
-            windowVm.Width = AppConstants.InitialWindowWidth + 37;
+            windowVm.Width = AppConstants.InitialPanelWidth + 37;
             check(view, windowVm, aboutOpened);
           } finally {
             view.Close();
@@ -57,7 +57,7 @@ namespace MDSHO.Tests {
         DoubleClickOn(view, view.FindName("TextBlockHeaderIcon"));
         Assert.Single(aboutOpened);
         Assert.Same(windowVm.Appearance.Icons, aboutOpened[0]);
-        Assert.Equal((long)(AppConstants.InitialWindowWidth + 37), windowVm.Width);
+        Assert.Equal((long)(AppConstants.InitialPanelWidth + 37), windowVm.Width);
       });
     }
 
@@ -66,7 +66,7 @@ namespace MDSHO.Tests {
       WithPanel((view, windowVm, aboutOpened) => {
         DoubleClickOn(view, view.FindName("GridHeader"));
         Assert.Empty(aboutOpened);
-        Assert.Equal((long)AppConstants.InitialWindowWidth, windowVm.Width);
+        Assert.Equal((long)AppConstants.InitialPanelWidth, windowVm.Width);
       });
     }
 

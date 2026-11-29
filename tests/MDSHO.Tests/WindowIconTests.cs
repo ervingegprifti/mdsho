@@ -84,7 +84,7 @@ namespace MDSHO.Tests {
     public void Settings_window_icon_is_the_gear_of_its_window_set(bool solid, string glyph) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           w.Appearance.SolidIcons = solid;
           SettingsWindow window = new SettingsWindow(w);
           Shown(window, () => Assert.Equal(glyph, GlyphIcon.GlyphOf(window.Icon)));
@@ -96,7 +96,7 @@ namespace MDSHO.Tests {
     public void Settings_window_icon_changes_when_solid_icons_is_toggled_in_it() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           w.Appearance.SolidIcons = true;
           SettingsWindow window = new SettingsWindow(w);
           Shown(window, () => {
@@ -143,7 +143,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel w = app.AddWindow("TEST", 0, 0);
+          PanelViewModel w = app.AddPanel("TEST", 0, 0);
           w.Appearance.SolidIcons = solid;
           ShortcutViewModel command = ViewModelFactory.NewProcessCommandShortcut(app, null, w);
           w.RootShortcuts.Add(command);
@@ -160,8 +160,8 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel first = app.AddWindow("FIRST", 0, 0);
-          DesktopWindowViewModel second = app.AddWindow("SECOND", 0, 0);
+          PanelViewModel first = app.AddPanel("FIRST", 0, 0);
+          PanelViewModel second = app.AddPanel("SECOND", 0, 0);
           first.Appearance.SolidIcons = solid;
           second.Appearance.SolidIcons = !solid;
           Assert.Same(first.Appearance.Icons, App.FirstWindowIcons(app));
@@ -180,7 +180,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel w = app.Windows[0];
+          PanelViewModel w = app.Windows[0];
           DesktopWindowView view = new DesktopWindowView(w);
           Shown(view, () => {
             ContextMenu menu = ((FrameworkElement)view.FindName("GridHeader")).ContextMenu;

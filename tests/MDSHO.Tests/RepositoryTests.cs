@@ -36,8 +36,8 @@ namespace MDSHO.Tests {
       Assert.Equal("\\\\.\\DISPLAY2", w.ScreenDeviceName);
       Assert.Equal(11, w.Left);
       Assert.Equal(22, w.Top);
-      Assert.Equal(MDSHO.Common.AppConstants.InitialWindowWidth, w.Width);
-      Assert.Equal(MDSHO.Common.AppConstants.InitialWindowHeight, w.Height);
+      Assert.Equal(MDSHO.Common.AppConstants.InitialPanelWidth, w.Width);
+      Assert.Equal(MDSHO.Common.AppConstants.InitialPanelHeight, w.Height);
       Assert.Equal("#FF000000", w.BorderColor);
       Assert.Equal("#80000000", w.BackgroundColor);
       Assert.Equal("#FFFFFFFF", w.TextColor);
@@ -160,8 +160,8 @@ namespace MDSHO.Tests {
       Assert.True(c.ID > 0);
       Assert.Equal(w.ID, c.ParentWindowID);
       Assert.Equal(("DC", 3L, 4L), (c.ScreenDeviceName, c.Left, c.Top));
-      Assert.Equal(MDSHO.Common.AppConstants.InitialWindowWidth, c.Width);
-      Assert.Equal(MDSHO.Common.AppConstants.InitialWindowHeight, c.Height);
+      Assert.Equal(MDSHO.Common.AppConstants.InitialPanelWidth, c.Width);
+      Assert.Equal(MDSHO.Common.AppConstants.InitialPanelHeight, c.Height);
 
       PanelClone added = new PanelClone(w.ID, "DA", 1, 2, 30, 40);
       long id = Clones.Add(added);

@@ -7,13 +7,13 @@ using Xunit;
 
 namespace MDSHO.Tests {
 
-  /// <summary>Window title edit API on DesktopWindowViewModel (same pattern as ShortcutViewModel.BeginEdit/CommitEdit/CancelEdit).</summary>
+  /// <summary>Window title edit API on PanelViewModel (same pattern as ShortcutViewModel.BeginEdit/CommitEdit/CancelEdit).</summary>
   public class TitleEditTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
-    public TitleEditTests() { win = app.AddWindow("TEST", 0, 0); }
+    public TitleEditTests() { win = app.AddPanel("TEST", 0, 0); }
     public void Dispose() { db.Dispose(); }
 
     private string SavedTitle(long id) { return DataStore.Panels.LoadAll().Single(w => w.ID == id).Title; }
@@ -82,8 +82,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void Edit_started_from_a_clone_renames_the_master_and_saves_once() {
       win.Appearance.Title = "Original";
-      win.CloneWindow("TEST", 10, 10);
-      DesktopWindowViewModel clone = win.Clones.Single();
+      win.ClonePanel("TEST", 10, 10);
+      PanelViewModel clone = win.Clones.Single();
       LogUpdates();
       clone.BeginEditTitle();
       Assert.Equal("Original", clone.TitleEditText);
@@ -117,11 +117,11 @@ namespace MDSHO.Tests {
       var changes = new System.Collections.Generic.List<string>();
       win.PropertyChanged += (o, e) => changes.Add(e.PropertyName);
       win.BeginEditTitle();
-      Assert.Contains(nameof(DesktopWindowViewModel.IsEditingTitle), changes);
-      Assert.Contains(nameof(DesktopWindowViewModel.TitleEditText), changes);
+      Assert.Contains(nameof(PanelViewModel.IsEditingTitle), changes);
+      Assert.Contains(nameof(PanelViewModel.TitleEditText), changes);
       changes.Clear();
       win.CancelEditTitle();
-      Assert.Contains(nameof(DesktopWindowViewModel.IsEditingTitle), changes);
+      Assert.Contains(nameof(PanelViewModel.IsEditingTitle), changes);
     }
 
     [Fact]

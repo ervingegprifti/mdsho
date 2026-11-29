@@ -16,10 +16,10 @@ namespace MDSHO.Tests {
   public class BugHuntTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public BugHuntTests() {
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
     public void Dispose() { db.Dispose(); }
 
@@ -100,12 +100,12 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Pasting_after_the_window_of_the_cut_item_was_deleted_adds_nothing() {
-      DesktopWindowViewModel other = app.AddWindow("TEST", 0, 0);
+      PanelViewModel other = app.AddPanel("TEST", 0, 0);
       ShortcutViewModel cut = ViewModelFactory.NewGroupShortcut(app, null, other);
       other.RootShortcuts.Add(cut);
       ShortcutViewModel target = RootGroup();
       app.CutShortcut(cut, null, other);
-      other.DeleteWindowAndShortcuts();
+      other.DeletePanelAndShortcuts();
       Assert.False(app.CanPaste);
       app.PasteShortcut(target, null);
       Assert.Empty(target.Children);

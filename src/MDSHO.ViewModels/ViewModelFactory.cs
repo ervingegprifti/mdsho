@@ -15,61 +15,61 @@ namespace MDSHO.ViewModels {
 
     #region Panel
     /// <summary>Builds the view model of a clone and adds it to its window; the clone shares the window's appearance and shortcuts.</summary>
-    public static void CloneWindow(AppViewModel appViewModel, DesktopWindowViewModel parentWindow, PanelClone cloneRecord) {
-      DesktopWindowViewModel cloneWindow = new DesktopWindowViewModel(
+    public static void ClonePanel(AppViewModel appViewModel, PanelViewModel parentPanel, PanelClone cloneRecord) {
+      PanelViewModel clone = new PanelViewModel(
         appViewModel: appViewModel,
         id: cloneRecord.ID,
-        parentWindowID: parentWindow.ID,
+        parentWindowID: parentPanel.ID,
         isClone: true,
         screenDeviceName: cloneRecord.ScreenDeviceName,
         left: cloneRecord.Left,
         top: cloneRecord.Top,
         width: cloneRecord.Width,
         height: cloneRecord.Height,
-        appearance: parentWindow.Appearance);
-      cloneWindow.RootShortcuts = parentWindow.RootShortcuts;
-      parentWindow.Clones.Add(cloneWindow);
+        appearance: parentPanel.Appearance);
+      clone.RootShortcuts = parentPanel.RootShortcuts;
+      parentPanel.Clones.Add(clone);
     }
     /// <summary>Builds the view model of a window with its shortcuts and clones.</summary>
-    public static DesktopWindowViewModel WindowToViewModel(AppViewModel appViewModel, Panel windowRecord) {
-      DesktopWindowAppearance appearance = new DesktopWindowAppearance(
+    public static PanelViewModel PanelToViewModel(AppViewModel appViewModel, Panel panelRecord) {
+      PanelAppearance appearance = new PanelAppearance(
         appViewModel: appViewModel,
-        parentWindowID: windowRecord.ID,
-        title: windowRecord.Title,
-        borderColor: ColorConversions.NormalizeHex(windowRecord.BorderColor),
-        backgroundColor: ColorConversions.NormalizeHex(windowRecord.BackgroundColor),
-        textColor: ColorConversions.NormalizeHex(windowRecord.TextColor),
-        titleBackgroundColor: ColorConversions.NormalizeHex(windowRecord.TitleBackgroundColor),
-        titleTextColor: ColorConversions.NormalizeHex(windowRecord.TitleTextColor),
-        notes: windowRecord.Notes);
+        parentWindowID: panelRecord.ID,
+        title: panelRecord.Title,
+        borderColor: ColorConversions.NormalizeHex(panelRecord.BorderColor),
+        backgroundColor: ColorConversions.NormalizeHex(panelRecord.BackgroundColor),
+        textColor: ColorConversions.NormalizeHex(panelRecord.TextColor),
+        titleBackgroundColor: ColorConversions.NormalizeHex(panelRecord.TitleBackgroundColor),
+        titleTextColor: ColorConversions.NormalizeHex(panelRecord.TitleTextColor),
+        notes: panelRecord.Notes);
 
-      DesktopWindowViewModel desktopWindow = new DesktopWindowViewModel(
+      PanelViewModel panel = new PanelViewModel(
         appViewModel: appViewModel,
-        id: windowRecord.ID,
+        id: panelRecord.ID,
         parentWindowID: null,
         isClone: false,
-        screenDeviceName: windowRecord.ScreenDeviceName,
-        left: windowRecord.Left,
-        top: windowRecord.Top,
-        width: windowRecord.Width,
-        height: windowRecord.Height,
+        screenDeviceName: panelRecord.ScreenDeviceName,
+        left: panelRecord.Left,
+        top: panelRecord.Top,
+        width: panelRecord.Width,
+        height: panelRecord.Height,
         appearance: appearance);
 
-      desktopWindow.RootShortcuts = RootShortcutsToViewModels(appViewModel, windowRecord.RootShortcuts);
+      panel.RootShortcuts = RootShortcutsToViewModels(appViewModel, panelRecord.RootShortcuts);
 
-      foreach (PanelClone cloneRecord in windowRecord.Clones) {
-        CloneWindow(appViewModel: appViewModel, parentWindow: desktopWindow, cloneRecord: cloneRecord);
+      foreach (PanelClone cloneRecord in panelRecord.Clones) {
+        ClonePanel(appViewModel: appViewModel, parentPanel: panel, cloneRecord: cloneRecord);
       }
-      return desktopWindow;
+      return panel;
     }
     /// <summary>Builds the view models of several windows.</summary>
-    public static ObservableCollection<DesktopWindowViewModel> WindowsToViewModels(AppViewModel appViewModel, List<Panel> windowRecords) {
-      ObservableCollection<DesktopWindowViewModel> windows = new ObservableCollection<DesktopWindowViewModel>();
-      foreach (Panel windowRecord in windowRecords) {
-        DesktopWindowViewModel desktopWindow = WindowToViewModel(
+    public static ObservableCollection<PanelViewModel> PanelsToViewModels(AppViewModel appViewModel, List<Panel> panelRecords) {
+      ObservableCollection<PanelViewModel> windows = new ObservableCollection<PanelViewModel>();
+      foreach (Panel panelRecord in panelRecords) {
+        PanelViewModel panel = PanelToViewModel(
           appViewModel: appViewModel,
-          windowRecord: windowRecord);
-        windows.Add(desktopWindow);
+          panelRecord: panelRecord);
+        windows.Add(panel);
       }
       return windows;
     }
@@ -131,8 +131,8 @@ namespace MDSHO.ViewModels {
 
     #region DEEP CLONE
     /// <summary>Copies a shortcut (and all its children) into the database and returns the view model of the copy. The caller owns the transaction.</summary>
-    public static ShortcutViewModel DeepCloneShortcut(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow, Action<string> fileCreated = null) {
-      Shortcut copyRecord = CreateShortcutCopy(shortcut, parentShortcut, parentWindow, fileCreated);
+    public static ShortcutViewModel DeepCloneShortcut(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, Action<string> fileCreated = null) {
+      Shortcut copyRecord = CreateShortcutCopy(shortcut, parentShortcut, parentPanel, fileCreated);
       ShortcutViewModel copy = ShortcutToViewModel(shortcut.AppViewModel, parentShortcut, copyRecord);
       foreach (ShortcutViewModel child in shortcut.Children) {
         ShortcutViewModel childCopy = DeepCloneShortcut(child, copy, null, fileCreated);
@@ -144,11 +144,11 @@ namespace MDSHO.ViewModels {
     /// Deep clones (copy/paste) a shortcut or group as ONE database transaction. The physical files copied for the clone are
     /// removed again if anything fails, so a failed copy leaves neither rows nor orphan files.
     /// </summary>
-    public static ShortcutViewModel CopyShortcut(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow) {
+    public static ShortcutViewModel CopyShortcut(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
       List<string> createdFiles = new List<string>();
       try {
         using (var tx = DataStore.BeginTransaction()) {
-          ShortcutViewModel deepCloneShortcut = DeepCloneShortcut(shortcut, parentShortcut, parentWindow, createdFiles.Add);
+          ShortcutViewModel deepCloneShortcut = DeepCloneShortcut(shortcut, parentShortcut, parentPanel, createdFiles.Add);
           tx.Commit();
           return deepCloneShortcut;
         }
@@ -170,22 +170,22 @@ namespace MDSHO.ViewModels {
     /// <summary>Loads everything and builds the app view model; a brand-new database first gets the first-start samples.</summary>
     public static AppViewModel CreateAppViewModel(string documentsFolder) {
       AppViewModel appViewModel = new AppViewModel();
-      List<Panel> windowRecords = null;
+      List<Panel> panelRecords = null;
       long? welcomeNoteID = null;
       string errorMessage = "";
       try {
-        windowRecords = DataStore.Panels.LoadAll(out bool brandNew);
+        panelRecords = DataStore.Panels.LoadAll(out bool brandNew);
         if (brandNew) {
-          welcomeNoteID = FirstStartSamples.AddTo(windowRecords[0].ID, documentsFolder);
-          windowRecords = DataStore.Panels.LoadAll();
+          welcomeNoteID = FirstStartSamples.AddTo(panelRecords[0].ID, documentsFolder);
+          panelRecords = DataStore.Panels.LoadAll();
         }
       } catch (Exception ex) {
         errorMessage = ex.ToString();
       }
-      if (windowRecords == null) {
+      if (panelRecords == null) {
         throw new Exception("Database must be updated. " + errorMessage);
       } else {
-        appViewModel.Windows = WindowsToViewModels(appViewModel: appViewModel, windowRecords: windowRecords);
+        appViewModel.Windows = PanelsToViewModels(appViewModel: appViewModel, panelRecords: panelRecords);
         if (welcomeNoteID != null) {
           appViewModel.FirstStartNote = appViewModel.Windows.SelectMany(w => w.RootShortcuts).SelectMany(g => g.Children)
             .FirstOrDefault(s => s.ID == welcomeNoteID);
@@ -194,10 +194,10 @@ namespace MDSHO.ViewModels {
       return appViewModel;
     }
     /// <summary>The real window a shortcut belongs to: the window of its top level shortcut or group (null if that is not attached to a window).</summary>
-    public static DesktopWindowViewModel GetOwningWindow(ShortcutViewModel shortcut) {
+    public static PanelViewModel GetOwningPanel(ShortcutViewModel shortcut) {
       ShortcutViewModel rootShortcut = GetRootShortcut(shortcut);
       if (rootShortcut != null) {
-        return rootShortcut.ParentWindow;
+        return rootShortcut.ParentPanel;
       }
       return null;
     }
@@ -213,10 +213,10 @@ namespace MDSHO.ViewModels {
 
     #region NEW
     /// <summary>Inserts a copy of a shortcut (new GUID, last position) under a group or window and copies its file; the caller owns the transaction.</summary>
-    public static Shortcut CreateShortcutCopy(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow, Action<string> fileCreated = null) {
-      RequireOneParent(parentShortcut, parentWindow);
+    public static Shortcut CreateShortcutCopy(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, Action<string> fileCreated = null) {
+      RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
-      long? parentWindowID = parentWindow?.ID;
+      long? parentWindowID = parentPanel?.ID;
       // The copy gets its own Guid and is appended as the last child of the new parent.
       Shortcut template = new Shortcut(
         parentShortcutID: parentShortcutID,
@@ -273,27 +273,27 @@ namespace MDSHO.ViewModels {
       return savedRecord;
     }
     // A new shortcut goes either into a group or to a window root, never both or neither.
-    private static void RequireOneParent(ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow) {
-      if (parentShortcut == null && parentWindow == null) {
-        throw new Exception("Both parentShortcut and parentWindow cannot be null.");
-      } else if (parentShortcut != null && parentWindow != null) {
-        throw new Exception("Both parentShortcut and parentWindow cannot be NOT null.");
+    private static void RequireOneParent(ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
+      if (parentShortcut == null && parentPanel == null) {
+        throw new Exception("Both parentShortcut and parentPanel cannot be null.");
+      } else if (parentShortcut != null && parentPanel != null) {
+        throw new Exception("Both parentShortcut and parentPanel cannot be NOT null.");
       }
     }
     /// <summary>Creates a new empty group under a group or window root.</summary>
-    public static ShortcutViewModel NewGroupShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow) {
-      RequireOneParent(parentShortcut, parentWindow);
+    public static ShortcutViewModel NewGroupShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
+      RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
-      long? parentWindowID = parentWindow?.ID;
+      long? parentWindowID = parentPanel?.ID;
       Shortcut shortcutRecord = DataStore.Shortcuts.CreateGroup(parentShortcutID, parentWindowID);
       ShortcutViewModel shortcut = ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
       return shortcut;
     }
     /// <summary>Creates a new shortcut and its .lnk or .url file under a group or window root.</summary>
-    public static ShortcutViewModel NewShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow, string name, string target, string ext, string guid) {
-      RequireOneParent(parentShortcut, parentWindow);
+    public static ShortcutViewModel NewShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, string name, string target, string ext, string guid) {
+      RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
-      long? parentWindowID = parentWindow?.ID;
+      long? parentWindowID = parentPanel?.ID;
       Shortcut shortcutRecord = DataStore.Shortcuts.Create(parentShortcutID, parentWindowID, name, target, ext, guid);
       ShortcutViewModel shortcut = ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
 
@@ -320,10 +320,10 @@ namespace MDSHO.ViewModels {
       return shortcut;
     }
     /// <summary>Creates a new run-command shortcut under a group or window root.</summary>
-    public static ShortcutViewModel NewProcessCommandShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow) {
-      RequireOneParent(parentShortcut, parentWindow);
+    public static ShortcutViewModel NewProcessCommandShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
+      RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
-      long? parentWindowID = parentWindow?.ID;
+      long? parentWindowID = parentPanel?.ID;
       Shortcut shortcutRecord = DataStore.Shortcuts.CreateProcessCommand(parentShortcutID, parentWindowID);
       ShortcutViewModel shortcut = ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
       return shortcut;
@@ -332,10 +332,10 @@ namespace MDSHO.ViewModels {
     /// Creates a new empty note named "New note" under a group or a window (exactly one of the two). It starts with the
     /// note defaults saved with "Set as default", if any.
     /// </summary>
-    public static ShortcutViewModel NewNoteShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow) {
-      RequireOneParent(parentShortcut, parentWindow);
+    public static ShortcutViewModel NewNoteShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
+      RequireOneParent(parentShortcut, parentPanel);
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
-        Shortcut shortcutRecord = DataStore.Shortcuts.CreateNote(parentShortcut?.ID, parentWindow?.ID);
+        Shortcut shortcutRecord = DataStore.Shortcuts.CreateNote(parentShortcut?.ID, parentPanel?.ID);
         ShortcutViewModel note = ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
         if (DataStore.DefaultColors.Get(ColorSetKind.Note) != null) {
           note.NoteColors.ResetToDefaults();
@@ -346,9 +346,9 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>Creates a new empty snippet named "New snippet" under a group or a window (exactly one of the two).</summary>
-    public static ShortcutViewModel NewSnippetShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, DesktopWindowViewModel parentWindow) {
-      RequireOneParent(parentShortcut, parentWindow);
-      Shortcut shortcutRecord = DataStore.Shortcuts.CreateSnippet(parentShortcut?.ID, parentWindow?.ID);
+    public static ShortcutViewModel NewSnippetShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
+      RequireOneParent(parentShortcut, parentPanel);
+      Shortcut shortcutRecord = DataStore.Shortcuts.CreateSnippet(parentShortcut?.ID, parentPanel?.ID);
       return ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
     }
     #endregion NEW
@@ -368,10 +368,10 @@ namespace MDSHO.ViewModels {
     /// <param name="destinationList">The list the shortcuts are moved or added to.</param>
     /// <param name="insertIndex">Index in destinationList BEFORE the moved items are removed from it.</param>
     /// <param name="newParentShortcut">The group the shortcuts go into (null when they go to a window root).</param>
-    /// <param name="newParentWindow">The real window whose root the shortcuts go to (null when they go into a group).</param>
+    /// <param name="newParentPanel">The real window whose root the shortcuts go to (null when they go into a group).</param>
     /// <param name="moved">The existing shortcuts that are moved.</param>
     /// <param name="create">Optional: creates new shortcuts (DB rows + files) and adds them to the given list.</param>
-    public static void ApplyShortcutMove(IList sourceList, IList destinationList, int insertIndex, ShortcutViewModel newParentShortcut, DesktopWindowViewModel newParentWindow, IList<ShortcutViewModel> moved, Action<List<ShortcutViewModel>> create) {
+    public static void ApplyShortcutMove(IList sourceList, IList destinationList, int insertIndex, ShortcutViewModel newParentShortcut, PanelViewModel newParentPanel, IList<ShortcutViewModel> moved, Action<List<ShortcutViewModel>> create) {
       List<ShortcutViewModel> created = new List<ShortcutViewModel>();
       // Work out the final order on copies, without touching the real collections.
       List<object> finalDest = destinationList.Cast<object>().ToList();
@@ -389,7 +389,7 @@ namespace MDSHO.ViewModels {
           }
         }
       }
-      bool setParent = (newParentShortcut == null) != (newParentWindow == null);
+      bool setParent = (newParentShortcut == null) != (newParentPanel == null);
       List<ShortcutViewModel> toAdd;
       try {
         using (var tx = DataStore.BeginTransaction()) {
@@ -401,7 +401,7 @@ namespace MDSHO.ViewModels {
           }
           if (setParent) {
             foreach (ShortcutViewModel m in moved) {
-              DataStore.Shortcuts.UpdateParentShortcutIDAndParentWindowID(m.ID, newParentShortcut?.ID, newParentWindow?.ID);
+              DataStore.Shortcuts.UpdateParentShortcutIDAndParentWindowID(m.ID, newParentShortcut?.ID, newParentPanel?.ID);
             }
           }
           DataStore.Shortcuts.UpdatePositions(finalDest.OfType<ShortcutViewModel>().Select(s => s.ID));
@@ -427,7 +427,7 @@ namespace MDSHO.ViewModels {
       }
       if (setParent) {
         foreach (ShortcutViewModel m in moved) {
-          m.SetParentInMemory(newParentShortcut, newParentWindow?.ID);
+          m.SetParentInMemory(newParentShortcut, newParentPanel?.ID);
         }
       }
       // A move can change where a cut group may be pasted (not into itself or its own children).

@@ -32,7 +32,7 @@ namespace MDSHO.Data {
 
     public PanelClone Create(long parentWindowID, string screenDeviceName, long left, long top) {
       return InTransaction(() => {
-        PanelClone clone = new PanelClone(parentWindowID, screenDeviceName, left, top, AppConstants.InitialWindowWidth, AppConstants.InitialWindowHeight);
+        PanelClone clone = new PanelClone(parentWindowID, screenDeviceName, left, top, AppConstants.InitialPanelWidth, AppConstants.InitialPanelHeight);
         return Get(Add(clone));
       });
     }

@@ -133,7 +133,7 @@ namespace MDSHO.ViewModels {
     public IReadOnlyList<RunCommandExample> Examples { get { return RunCommandExamples.All; } }
     /// <summary>The icon glyphs of the command's window (they follow its Solid icons setting).</summary>
     public IconGlyphs Icons {
-      get { return this.shortcut.OwningWindow?.Appearance?.Icons ?? fallbackIcons; }
+      get { return this.shortcut.OwningPanel?.Appearance?.Icons ?? fallbackIcons; }
     }
     private static readonly IconGlyphs fallbackIcons = new IconGlyphs(true);
     /// <summary>True when the user has typed arguments or a working folder.</summary>

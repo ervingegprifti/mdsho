@@ -117,9 +117,9 @@ namespace MDSHO.Tests {
 
             AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
             List<Window> windows = new List<Window>();
-            foreach (DesktopWindowViewModel windowVm in appVm.Windows) {
+            foreach (PanelViewModel windowVm in appVm.Windows) {
               windows.Add(new DesktopWindowView(windowVm));
-              foreach (DesktopWindowViewModel cloneVm in windowVm.Clones) {
+              foreach (PanelViewModel cloneVm in windowVm.Clones) {
                 windows.Add(new DesktopWindowView(cloneVm));
               }
             }
@@ -154,13 +154,13 @@ namespace MDSHO.Tests {
             }
             // Settings dialog content (not shown modally: shown as a normal window).
             Window first = windows[0];
-            SettingsWindow settings = new SettingsWindow((DesktopWindowViewModel)first.DataContext);
+            SettingsWindow settings = new SettingsWindow((PanelViewModel)first.DataContext);
             settings.ShowActivated = false;
             settings.Show();
             settings.UpdateLayout();
             Pump();
             settings.Close();
-            ColorsWindow colors = new ColorsWindow((DesktopWindowViewModel)first.DataContext);
+            ColorsWindow colors = new ColorsWindow((PanelViewModel)first.DataContext);
             colors.ShowActivated = false;
             colors.Show();
             colors.UpdateLayout();

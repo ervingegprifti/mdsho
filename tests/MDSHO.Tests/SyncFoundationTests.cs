@@ -179,7 +179,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_copy_gets_new_sync_ids_and_a_move_keeps_them() {
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+      PanelViewModel win = app.AddPanel("TEST", 0, 0);
       ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
       win.RootShortcuts.Add(group);
       ShortcutViewModel note = ViewModelFactory.NewNoteShortcut(app, group, null);

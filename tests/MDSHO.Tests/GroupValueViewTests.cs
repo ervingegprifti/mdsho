@@ -26,7 +26,7 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.UpdateProcessArguments(command.ID, "/K ping {=1}");
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
+          PanelViewModel windowVm = appVm.Windows[0];
           DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false };
           try {
             view.Show();

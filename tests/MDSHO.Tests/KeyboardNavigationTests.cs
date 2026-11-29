@@ -225,7 +225,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           SettingsWindow window = ShowOffScreen(new SettingsWindow(w));
           try {
             check(window);
@@ -305,7 +305,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           ColorsWindow window = ShowOffScreen(new ColorsWindow(w));
           try {
             ListBox targets = Named<ListBox>(window, "ListColorTargets");

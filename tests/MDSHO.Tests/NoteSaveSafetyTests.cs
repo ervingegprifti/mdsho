@@ -19,7 +19,7 @@ namespace MDSHO.Tests {
     private sealed class Fixture {
       public TempDb Db;
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Group;
       public List<ErrorWindow> Errors = new List<ErrorWindow>();
       public List<string> Confirms = new List<string>();
@@ -78,7 +78,7 @@ namespace MDSHO.Tests {
             f.Db = db;
             Dialogs.Confirm = (message, caption) => { f.Confirms.Add(message); return f.ConfirmAnswer; };
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Group = ViewModelFactory.NewGroupShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(f.Group);
             try {
@@ -240,7 +240,7 @@ namespace MDSHO.Tests {
         WpfAppHost.Pump();
         Assert.Equal(new[] { keep }, TextEditWindow.OpenNoteWindows.Select(w => w.Shortcut));
 
-        f.Win.DeleteWindowAndShortcuts();
+        f.Win.DeletePanelAndShortcuts();
         WpfAppHost.Pump();
         Assert.Empty(TextEditWindow.OpenNoteWindows);
         Assert.Empty(f.Errors);

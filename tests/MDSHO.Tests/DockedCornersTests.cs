@@ -21,36 +21,36 @@ namespace MDSHO.Tests {
     private static List<ScreenInfo> Screens() => new List<ScreenInfo> { Primary100(), Left150() };
 
     // The view turns IsDocked into the corner radii (DockedCornerRadiusConverter; see PlainViewModelTests for the view).
-    private static void AssertRounded(DesktopWindowViewModel w) {
+    private static void AssertRounded(PanelViewModel w) {
       Assert.False(w.IsDocked);
     }
-    private static void AssertSquare(DesktopWindowViewModel w) {
+    private static void AssertSquare(PanelViewModel w) {
       Assert.True(w.IsDocked);
     }
 
     [Fact]
     public void A_new_floating_window_has_rounded_corners() {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
       Assert.False(w.IsDocked);
       AssertRounded(w);
     }
 
     [Fact]
     public void Docking_makes_the_corners_square_at_once_and_raises_change_events() {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
       List<string> changed = new List<string>();
       w.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
       w.ApplyDock(0, 0, 1040);
       Assert.True(w.IsDocked);
       AssertSquare(w);
-      Assert.Contains(nameof(DesktopWindowViewModel.IsDocked), changed);
+      Assert.Contains(nameof(PanelViewModel.IsDocked), changed);
     }
 
     [Fact]
     public void Docking_a_clone_makes_only_the_clone_square() {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
-      w.CloneWindow("TEST", 5, 5);
-      DesktopWindowViewModel c = w.Clones.Single();
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
+      w.ClonePanel("TEST", 5, 5);
+      PanelViewModel c = w.Clones.Single();
       c.ApplyDock(0, 0, 1040);
       AssertSquare(c);
       AssertRounded(w);
@@ -58,7 +58,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Docking_still_saves_the_geometry() {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.ApplyDock(11, 22, 333);
       Assert.Equal(11, db.Scalar("SELECT Left FROM MDSHOWindows WHERE ID=" + w.ID));
       Assert.Equal(22, db.Scalar("SELECT Top FROM MDSHOWindows WHERE ID=" + w.ID));
@@ -67,7 +67,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Moving_a_docked_window_away_makes_it_rounded_again() {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.ApplyDock(0, 0, 1040);
       w.Left = 300; w.Top = 200; w.Height = 500;
       w.RefreshDocked(Screens());
@@ -81,7 +81,7 @@ namespace MDSHO.Tests {
     [InlineData(-2000, 0, 250, 1160)]   // left edge of the 150% screen
     [InlineData(-250, 0, 250, 1160)]    // right edge of the 150% screen
     public void A_window_restored_at_a_docked_position_is_square(long left, long top, long width, long height) {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.Left = left; w.Top = top; w.Width = width; w.Height = height;
       w.RefreshDocked(Screens());
       Assert.True(w.IsDocked);
@@ -94,7 +94,7 @@ namespace MDSHO.Tests {
     [InlineData(0, 50, 300, 990)]       // at the left edge but not at the top
     [InlineData(800, 300, 300, 400)]    // floating in the middle
     public void A_window_not_at_a_docked_position_is_rounded(long left, long top, long width, long height) {
-      DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+      PanelViewModel w = app.AddPanel("TEST", 100, 100);
       w.ApplyDock(0, 0, 1040);
       w.Left = left; w.Top = top; w.Width = width; w.Height = height;
       w.RefreshDocked(Screens());
@@ -114,7 +114,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_view_model_no_longer_has_a_RoundedCorners_setting() {
-      Assert.Null(typeof(DesktopWindowViewModel).GetProperty("RoundedCorners"));
+      Assert.Null(typeof(PanelViewModel).GetProperty("RoundedCorners"));
       Assert.Null(typeof(MDSHO.Core.Panel).GetProperty("RoundedCorners"));
       Assert.Null(typeof(MDSHO.Core.PanelClone).GetProperty("RoundedCorners"));
       Assert.Null(typeof(MDSHO.Core.IPanelRepository).GetMethod("UpdateRoundedCorners"));
@@ -129,7 +129,7 @@ namespace MDSHO.Tests {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel w = app.AddWindow("TEST", 0, 0);
+          PanelViewModel w = app.AddPanel("TEST", 0, 0);
           SettingsWindow settings = new SettingsWindow(w);
           settings.WindowStartupLocation = WindowStartupLocation.Manual;
           settings.Left = -10000; settings.Top = -10000;
@@ -152,7 +152,7 @@ namespace MDSHO.Tests {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel w = app.AddWindow("TEST", 0, 0);
+          PanelViewModel w = app.AddPanel("TEST", 0, 0);
           ScreenInfo primary = new MDSHO.Infrastructure.ScreenService().AllScreens().First(s => s.IsPrimary);
           ScreenRect dock = ScreenGeometry.DockLeft(primary, 300);
           w.Left = (long)dock.Left; w.Top = (long)dock.Top; w.Width = 300; w.Height = (long)dock.Height;

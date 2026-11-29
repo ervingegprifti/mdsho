@@ -26,7 +26,7 @@ namespace MDSHO.ViewModels {
   /// <summary>
   /// Represents the ViewModel of a panel or of a clone of a panel.
   /// </summary>
-  public partial class DesktopWindowViewModel : ObservableObject, ICloseWindow {
+  public partial class PanelViewModel : ObservableObject, ICloseWindow {
     /// <summary>The version of the running application, shown after the title ("Show version in title").</summary>
     private static readonly string appVersion = VersionForTitle(Assembly.GetEntryAssembly()?.GetName().Version);
     /// <summary>
@@ -38,7 +38,7 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>The version shown after the title, for example "v1.5.1", or "v1.5.1.7" for a sideload test build (empty when it can't be read).</summary>
     public static string VersionText => string.IsNullOrEmpty(appVersion) ? string.Empty : $"v{appVersion}";
-    private DesktopWindowViewModel parentWindow = null;
+    private PanelViewModel parentPanel = null;
     private long id;
     private long? parentWindowID;
     private bool isClone;
@@ -58,26 +58,26 @@ namespace MDSHO.ViewModels {
     [ObservableProperty]
     private long height;
     private bool isDocked;
-    private DesktopWindowAppearance appearance;
-    private ObservableCollection<DesktopWindowViewModel> cloneWindows = new ObservableCollection<DesktopWindowViewModel>();
+    private PanelAppearance appearance;
+    private ObservableCollection<PanelViewModel> clones = new ObservableCollection<PanelViewModel>();
     private ObservableCollection<ShortcutViewModel> rootShortcuts = new ObservableCollection<ShortcutViewModel>();
 
     #region PROPERTIES
     /// <summary>The application view model this window belongs to.</summary>
     public AppViewModel AppViewModel { get; private set; }
     /// <summary>For a clone, the real window it copies; null for a real window.</summary>
-    public DesktopWindowViewModel ParentWindow {
+    public PanelViewModel ParentPanel {
       get {
-        if (this.parentWindow == null) {
+        if (this.parentPanel == null) {
           if (parentWindowID != null) {
-            foreach (DesktopWindowViewModel desktopWindow in this.AppViewModel.Windows) {
-              if (desktopWindow.ID == this.parentWindowID) {
-                parentWindow = desktopWindow;
+            foreach (PanelViewModel panel in this.AppViewModel.Windows) {
+              if (panel.ID == this.parentWindowID) {
+                parentPanel = panel;
               }
             }
           }
         }
-        return this.parentWindow;
+        return this.parentPanel;
       }
     }
     /// <summary>Database ID: of the window row, or of the clone row for a clone.</summary>
@@ -136,12 +136,12 @@ namespace MDSHO.ViewModels {
     /// <summary>True only while the window has no shortcuts, to show the drag items here hint.</summary>
     public bool ShowDragItemsHereInfo => RootShortcuts.Count == 0;
     /// <summary>True for a real window (only real windows can be cloned).</summary>
-    public bool ShowCloneWindow => !this.isClone;
+    public bool ShowCloneToAllScreens => !this.isClone;
     /// <summary>True for a clone (a clone can be closed, a real window is deleted).</summary>
-    public bool ShowCloseWindow => this.isClone;
+    public bool ShowCloseClone => this.isClone;
     //
     /// <summary>Title, colours and settings, shared by a window and all its clones.</summary>
-    public DesktopWindowAppearance Appearance { get { return appearance; } set { appearance = value; } }
+    public PanelAppearance Appearance { get { return appearance; } set { appearance = value; } }
     /// <summary>Checks every shortcut target again, so a target deleted or restored since loading gets the right icon.</summary>
     public void RefreshTargetKinds() {
       RefreshTargetKinds(this.rootShortcuts);
@@ -163,20 +163,20 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>The clones of this window (empty for a clone).</summary>
-    public ObservableCollection<DesktopWindowViewModel> Clones {
+    public ObservableCollection<PanelViewModel> Clones {
       get {
-        return cloneWindows;
+        return clones;
       }
       set {
-        this.cloneWindows.CollectionChanged -= Clones_CollectionChanged;
-        cloneWindows = value;
-        this.cloneWindows.CollectionChanged += Clones_CollectionChanged;
+        this.clones.CollectionChanged -= Clones_CollectionChanged;
+        clones = value;
+        this.clones.CollectionChanged += Clones_CollectionChanged;
       }
     }
     // Commands: NewGroupShortcutCommand, NewProcessCommandShortcutCommand, PasteShortcutCommand, BeginEditTitleCommand,
     // CommitEditTitleCommand and CancelEditTitleCommand are generated from the [RelayCommand] methods.
     /// <summary>Closes the window (for a clone: deletes the clone). Not generated: the CloseWindow name is taken by <see cref="ICloseWindow"/>.</summary>
-    public IRelayCommand CloseWindowCommand { get; }
+    public IRelayCommand CloseCloneCommand { get; }
 
     #region TITLE EDIT
     private bool isEditingTitle;
@@ -213,7 +213,7 @@ namespace MDSHO.ViewModels {
     #endregion PROPERTIES
 
     /// <summary>Creates the view model of a window or clone from its stored values.</summary>
-    public DesktopWindowViewModel(AppViewModel appViewModel, long id, long? parentWindowID, bool isClone, string screenDeviceName, long left, long top, long width, long height, DesktopWindowAppearance appearance) {
+    public PanelViewModel(AppViewModel appViewModel, long id, long? parentWindowID, bool isClone, string screenDeviceName, long left, long top, long width, long height, PanelAppearance appearance) {
       this.AppViewModel = appViewModel;
       this.id = id;
       this.parentWindowID = parentWindowID;
@@ -226,9 +226,9 @@ namespace MDSHO.ViewModels {
       this.appearance = appearance;
       // Events.
       this.appearance.PropertyChanged += Appearance_PropertyChanged;
-      this.cloneWindows.CollectionChanged += Clones_CollectionChanged;
+      this.clones.CollectionChanged += Clones_CollectionChanged;
       // Commands.
-      this.CloseWindowCommand = new RelayCommand<object>(CloseThisWindow);
+      this.CloseCloneCommand = new RelayCommand<object>(CloseThisWindow);
     }
 
 
@@ -239,7 +239,7 @@ namespace MDSHO.ViewModels {
       if (e.PropertyName == nameof(this.Appearance.Title) || e.PropertyName == nameof(this.Appearance.ShowVersionInTitle)) {
         OnPropertyChanged(nameof(this.TitleDisplay)); // So to refresh the Title View with the new change.
       }
-      // DesktopWindowAppearance is shared between the window and its clones. Only the window (non clone) saves it, so it is saved once and against the Windows table ID.
+      // PanelAppearance is shared between the window and its clones. Only the window (non clone) saves it, so it is saved once and against the Windows table ID.
       // For a clone this.ID is the clones table ID and must not be used with the Windows repository update methods.
       if (this.IsClone) {
         return;
@@ -258,8 +258,8 @@ namespace MDSHO.ViewModels {
     private void Clones_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
       // A clone removed from its window (closed/deleted) stops listening to the shared objects of the window.
       if (e.OldItems != null) {
-        foreach (DesktopWindowViewModel cloneWindow in e.OldItems) {
-          cloneWindow.DetachFromSharedObjects();
+        foreach (PanelViewModel clone in e.OldItems) {
+          clone.DetachFromSharedObjects();
         }
       }
     }
@@ -280,41 +280,41 @@ namespace MDSHO.ViewModels {
     private void NewGroupShortcut() {
       // This is a Root Command Shortcut.
       ShortcutViewModel parentShortcut = null;
-      DesktopWindowViewModel shortcutParentWindow = this.IsClone ? this.ParentWindow : this;
-      ShortcutViewModel shortcut = ViewModelFactory.NewGroupShortcut(this.AppViewModel, parentShortcut, shortcutParentWindow);
-      shortcutParentWindow.RootShortcuts.Add(shortcut);
+      PanelViewModel shortcutParentPanel = this.IsClone ? this.ParentPanel : this;
+      ShortcutViewModel shortcut = ViewModelFactory.NewGroupShortcut(this.AppViewModel, parentShortcut, shortcutParentPanel);
+      shortcutParentPanel.RootShortcuts.Add(shortcut);
     }
     /// <summary>Adds a new run-command shortcut at the window root.</summary>
     [RelayCommand]
     private void NewProcessCommandShortcut() {
       // This is a Root Command Shortcut.
       ShortcutViewModel parentShortcut = null;
-      DesktopWindowViewModel shortcutParentWindow = this.IsClone ? this.ParentWindow : this;
-      ShortcutViewModel shortcut = ViewModelFactory.NewProcessCommandShortcut(this.AppViewModel, parentShortcut, shortcutParentWindow);
-      shortcutParentWindow.RootShortcuts.Add(shortcut);
+      PanelViewModel shortcutParentPanel = this.IsClone ? this.ParentPanel : this;
+      ShortcutViewModel shortcut = ViewModelFactory.NewProcessCommandShortcut(this.AppViewModel, parentShortcut, shortcutParentPanel);
+      shortcutParentPanel.RootShortcuts.Add(shortcut);
       // A new command opens the Run Command window; on Cancel the new command stays.
       ShortcutViewModel.OpenRunCommandEditor?.Invoke(shortcut, true);
     }
     /// <summary>Adds a new note at the window root and opens the Note window; on Cancel the new note stays.</summary>
     [RelayCommand]
     private void NewNoteShortcut() {
-      DesktopWindowViewModel shortcutParentWindow = this.IsClone ? this.ParentWindow : this;
-      ShortcutViewModel note = ViewModelFactory.NewNoteShortcut(this.AppViewModel, null, shortcutParentWindow);
-      shortcutParentWindow.RootShortcuts.Add(note);
+      PanelViewModel shortcutParentPanel = this.IsClone ? this.ParentPanel : this;
+      ShortcutViewModel note = ViewModelFactory.NewNoteShortcut(this.AppViewModel, null, shortcutParentPanel);
+      shortcutParentPanel.RootShortcuts.Add(note);
       ShortcutViewModel.OpenNoteEditor?.Invoke(note);
     }
     /// <summary>Adds a new snippet at the window root and starts its rename.</summary>
     [RelayCommand]
     private void NewSnippetShortcut() {
-      DesktopWindowViewModel shortcutParentWindow = this.IsClone ? this.ParentWindow : this;
-      ShortcutViewModel clip = ViewModelFactory.NewSnippetShortcut(this.AppViewModel, null, shortcutParentWindow);
-      shortcutParentWindow.RootShortcuts.Add(clip);
+      PanelViewModel shortcutParentPanel = this.IsClone ? this.ParentPanel : this;
+      ShortcutViewModel clip = ViewModelFactory.NewSnippetShortcut(this.AppViewModel, null, shortcutParentPanel);
+      shortcutParentPanel.RootShortcuts.Add(clip);
       clip.BeginEdit(EditField.Name);
     }
     /// <summary>Pastes the cut or copied shortcut at the window root.</summary>
     [RelayCommand(CanExecute = nameof(CanExecutePasteShortcut))]
     private void PasteShortcut() {
-      this.AppViewModel.PasteShortcut(pasteToParentShortcut: null, pasteToParentWindow: this);
+      this.AppViewModel.PasteShortcut(pasteToParentShortcut: null, pasteToParentPanel: this);
     }
 
     /// <summary>What Enter does on a non-group shortcut. Replaceable so tests do not start processes.</summary>
@@ -385,7 +385,7 @@ namespace MDSHO.ViewModels {
         throw new InvalidOperationException("Only a clone can be deleted with DeleteClone.");
       }
       DataStore.Clones.Delete(this.ID);
-      this.ParentWindow?.Clones.Remove(this);
+      this.ParentPanel?.Clones.Remove(this);
     }
     /// <summary>
     /// Unsubscribe from the objects shared with the parent window (used when a clone is removed).
@@ -402,7 +402,7 @@ namespace MDSHO.ViewModels {
     /// Deletes this (non-clone) window and all its shortcuts from the database in one transaction, then updates the view models
     /// and deletes the physical shortcut files. Its clones must already be closed.
     /// </summary>
-    public void DeleteWindowAndShortcuts() {
+    public void DeletePanelAndShortcuts() {
       List<ShortcutViewModel> rootShortcutsToDelete = this.RootShortcuts.ToList();
       using (var tx = DataStore.BeginTransaction()) {
         foreach (ShortcutViewModel shortcut in rootShortcutsToDelete) {
@@ -420,9 +420,9 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>Creates a clone of this window on the given screen at the given position, saves it and adds it to Clones.</summary>
-    public void CloneWindow(string screenDeviceName, int left, int top) {
+    public void ClonePanel(string screenDeviceName, int left, int top) {
       PanelClone cloneRecord = DataStore.Clones.Create(this.ID, screenDeviceName, left, top);
-      ViewModelFactory.CloneWindow(appViewModel: this.AppViewModel, parentWindow: this, cloneRecord: cloneRecord);
+      ViewModelFactory.ClonePanel(appViewModel: this.AppViewModel, parentPanel: this, cloneRecord: cloneRecord);
     }
     #endregion FUNCTIONS
 
@@ -433,7 +433,7 @@ namespace MDSHO.ViewModels {
     /// the shortcuts folder, anything else gets a new .lnk. Each new shortcut is added to <paramref name="created"/>.
     /// The view's drop handler calls this inside the drop's transaction.
     /// </summary>
-    public void AddDroppedFiles(IEnumerable<string> droppedFilePaths, ShortcutViewModel shortcutParentShortcut, DesktopWindowViewModel shortcutParentWindow, List<ShortcutViewModel> created) {
+    public void AddDroppedFiles(IEnumerable<string> droppedFilePaths, ShortcutViewModel shortcutParentShortcut, PanelViewModel shortcutParentPanel, List<ShortcutViewModel> created) {
       string guid;
       foreach (string droppedFilePath in droppedFilePaths) {
         // Each dropped item gets its own GUID (copied file name and shortcut row).
@@ -455,15 +455,15 @@ namespace MDSHO.ViewModels {
             string shortcutLnkFilePath = Common.Paths.GetShortcutFilePath(guid, Common.AppConstants.LnkExtension);
             File.Copy(droppedFilePath, shortcutLnkFilePath);
             copiedFilePath = shortcutLnkFilePath;
-            shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentWindow, name, shortcutLnkFilePath, Common.AppConstants.LnkExtension, guid);
+            shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentPanel, name, shortcutLnkFilePath, Common.AppConstants.LnkExtension, guid);
           } else if (Path.GetExtension(droppedFilePath).Equals(Common.AppConstants.UrlExtension, StringComparison.InvariantCultureIgnoreCase)) {
             // If the dropped file is a .url file. We just copy the .url files to the sortcuts folder and use them from there.
             string shortcutUrlFilePath = Common.Paths.GetShortcutFilePath(guid, Common.AppConstants.UrlExtension);
             File.Copy(droppedFilePath, shortcutUrlFilePath);
             copiedFilePath = shortcutUrlFilePath;
-            shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentWindow, name, shortcutUrlFilePath, Common.AppConstants.UrlExtension, guid);
+            shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentPanel, name, shortcutUrlFilePath, Common.AppConstants.UrlExtension, guid);
           } else {
-            shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentWindow, name, droppedFilePath, Common.AppConstants.LnkExtension, guid);
+            shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentPanel, name, droppedFilePath, Common.AppConstants.LnkExtension, guid);
           }
         } catch (Exception) {
           // The copied file has no shortcut row yet (so it is not in "created"): remove it.
@@ -499,19 +499,19 @@ namespace MDSHO.ViewModels {
       return $"{volumeLabel} ({driveInfo.Name.Replace(@"\", "")})";
     }
     /// <summary>Makes a web shortcut for dropped text when it is an absolute address; other text is ignored.</summary>
-    public void AddDroppedText(string dataText, ShortcutViewModel shortcutParentShortcut, DesktopWindowViewModel shortcutParentWindow, List<ShortcutViewModel> created) {
-      AddDroppedText(dataText, null, shortcutParentShortcut, shortcutParentWindow, created);
+    public void AddDroppedText(string dataText, ShortcutViewModel shortcutParentShortcut, PanelViewModel shortcutParentPanel, List<ShortcutViewModel> created) {
+      AddDroppedText(dataText, null, shortcutParentShortcut, shortcutParentPanel, created);
     }
     /// <summary>
     /// Makes a web shortcut for dropped text when it is an absolute address, named after <paramref name="title"/> (the
     /// page or link title from the browser) when it is usable, else after the address. Other text is ignored.
     /// </summary>
-    public void AddDroppedText(string dataText, string title, ShortcutViewModel shortcutParentShortcut, DesktopWindowViewModel shortcutParentWindow, List<ShortcutViewModel> created) {
+    public void AddDroppedText(string dataText, string title, ShortcutViewModel shortcutParentShortcut, PanelViewModel shortcutParentPanel, List<ShortcutViewModel> created) {
       Uri uri;
       bool isAbsoluteUri = Uri.TryCreate(dataText, UriKind.Absolute, out uri);
       if (isAbsoluteUri) {
         string guid = Common.Identifiers.NewGuid();
-        ShortcutViewModel shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentWindow, Core.DroppedLinkTitle.NameFor(uri.AbsoluteUri, title), uri.AbsoluteUri, Common.AppConstants.UrlExtension, guid);
+        ShortcutViewModel shortcutToAdd = ViewModelFactory.NewShortcut(this.AppViewModel, shortcutParentShortcut, shortcutParentPanel, Core.DroppedLinkTitle.NameFor(uri.AbsoluteUri, title), uri.AbsoluteUri, Common.AppConstants.UrlExtension, guid);
 
         if (shortcutToAdd != null) {
           created.Add(shortcutToAdd);

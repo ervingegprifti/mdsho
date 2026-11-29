@@ -13,10 +13,10 @@ namespace MDSHO.Tests {
   /// </summary>
   public class PanelTitleBarSettingsTests {
 
-    private static void WithView(Action<DesktopWindowViewModel, DesktopWindowView> body) {
+    private static void WithView(Action<PanelViewModel, DesktopWindowView> body) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {

@@ -161,7 +161,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           DesktopWindowView panel = ShowOffScreen(new DesktopWindowView(w));
           Func<Window> oldPanel = ReviewWindow.LastUsedPanel;
           Action<ReviewWindow> oldShow = ReviewWindow.ShowWindow;
@@ -234,7 +234,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           DesktopWindowView a = ShowOffScreen(new DesktopWindowView(w));
           DesktopWindowView b = ShowOffScreen(new DesktopWindowView(w));
           MethodInfo onActivated = typeof(Window).GetMethod("OnActivated", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -260,7 +260,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           DesktopWindowView panel = ShowOffScreen(new DesktopWindowView(w));
           Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
           ShortcutViewModel.OpenNoteEditor = s => { };

@@ -277,12 +277,12 @@ namespace MDSHO.Tests {
     private readonly List<ProcessStartInfo> started = new List<ProcessStartInfo>();
     private readonly List<(string Caption, string Error, string Detail)> errors = new List<(string, string, string)>();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public GroupValueViewModelTests() {
       ShortcutViewModel.ProcessStarter = psi => started.Add(psi);
       Dialogs.ShowError = (caption, error, detail) => errors.Add((caption, error, detail));
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
     public void Dispose() {
       ShortcutViewModel.ProcessStarter = oldStarter;

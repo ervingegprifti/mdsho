@@ -21,13 +21,13 @@ namespace MDSHO.Tests {
   public class TextHistoryTableTests : IDisposable {
     private TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly string work = Path.Combine(Path.GetTempPath(), "MDSHO.Tests", "history-table-" + Guid.NewGuid().ToString("N"));
     private DateTime now = new DateTime(2026, 11, 21, 9, 0, 0);
 
     public TextHistoryTableTests() {
       Directory.CreateDirectory(work);
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
 
     public void Dispose() {

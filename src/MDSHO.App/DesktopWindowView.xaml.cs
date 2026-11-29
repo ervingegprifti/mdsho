@@ -19,30 +19,30 @@ namespace MDSHO {
 		public Action<IconGlyphs> ShowAbout { get; set; } = icons => ((App)Application.Current).ShowAboutWindow(icons);
 
 		/// <summary>Creates the window for a view model (a real window or a clone) and moves it back on screen if its saved position is no longer visible.</summary>
-		public DesktopWindowView(DesktopWindowViewModel desktopWindow) {
+		public DesktopWindowView(PanelViewModel panel) {
       InitializeComponent();
 			this.InitializeWindowEvents();
 			this.InitializeControlEvents();
 			// Restore: a window saved on a disconnected monitor must not reopen invisible.
 			try {
-				ScreenInfoProvider.EnsureWindowOnScreen(desktopWindow);
+				ScreenInfoProvider.EnsureWindowOnScreen(panel);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
-			this.DataContext = desktopWindow;
+			this.DataContext = panel;
 			// Drops on the shortcut tree go through the App's drop handler, which uses this window's view model.
-			GongSolutions.Wpf.DragDrop.DragDrop.SetDropHandler(this.TreeViewShortcuts, new ShortcutDropHandler(desktopWindow));
+			GongSolutions.Wpf.DragDrop.DragDrop.SetDropHandler(this.TreeViewShortcuts, new ShortcutDropHandler(panel));
 			// A window restored at a docked position starts with square corners.
 			RefreshDocked();
 			// The More options dots follow the icon set (bold with solid icons).
 			ShowMoreIcon();
 			// On a main panel More options is the last button, so it takes the rounded corner.
-			if (!desktopWindow.ShowCloseWindow) {
+			if (!panel.ShowCloseClone) {
 				this.ButtonHeaderMore.Style = (Style)FindResource("StyleHeaderMostRightButton");
 			}
 			System.ComponentModel.PropertyChangedEventHandler iconsChanged = (s, e) => ShowMoreIcon();
-			desktopWindow.Appearance.PropertyChanged += iconsChanged;
-			this.Closed += (s, e) => desktopWindow.Appearance.PropertyChanged -= iconsChanged;
+			panel.Appearance.PropertyChanged += iconsChanged;
+			this.Closed += (s, e) => panel.Appearance.PropertyChanged -= iconsChanged;
 			InitializeSyncDot();
 		}
 
@@ -60,9 +60,9 @@ namespace MDSHO {
 			};
 			// A little right of the title text: follow the text's width. Hidden while the title is edited.
 			this.EditableTextBlockHeaderTitle.LayoutUpdated += (s, e) => PlaceSyncDot();
-			if (this.DataContext is DesktopWindowViewModel window) {
+			if (this.DataContext is PanelViewModel window) {
 				System.ComponentModel.PropertyChangedEventHandler editing = (s, e) => {
-					if (e.PropertyName == nameof(DesktopWindowViewModel.IsEditingTitle)) { ShowSyncDot(indicator); }
+					if (e.PropertyName == nameof(PanelViewModel.IsEditingTitle)) { ShowSyncDot(indicator); }
 				};
 				window.PropertyChanged += editing;
 				this.Closed += (s, e) => window.PropertyChanged -= editing;
@@ -100,7 +100,7 @@ namespace MDSHO {
 		// Blue and fading while syncing, orange and steady on a problem, none otherwise.
 		private void ShowSyncDot(SyncIndicator indicator) {
 			SyncDot dot = indicator.Dot;
-			bool editing = (this.DataContext as DesktopWindowViewModel)?.IsEditingTitle == true;
+			bool editing = (this.DataContext as PanelViewModel)?.IsEditingTitle == true;
 			this.BorderSyncDot.Visibility = dot == SyncDot.None || editing ? Visibility.Collapsed : Visibility.Visible;
 			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
 			this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dot == SyncDot.Problem ? "Theme.SyncProblemDot" : "Theme.SyncDot");
@@ -119,7 +119,7 @@ namespace MDSHO {
 
 		// IconGlyphs.More: three dots in Segoe UI, as on the note title bar; a glyph of the icon font keeps the icon font.
 		private void ShowMoreIcon() {
-			IconGlyphs icons = (this.DataContext as DesktopWindowViewModel)?.Appearance?.Icons;
+			IconGlyphs icons = (this.DataContext as PanelViewModel)?.Appearance?.Icons;
 			if (icons == null) {
 				return;
 			}
@@ -165,7 +165,7 @@ namespace MDSHO {
 		/// <summary>Works out again whether the window is docked to a screen side, which decides rounded or square corners.</summary>
 		private void RefreshDocked() {
 			try {
-				(this.DataContext as DesktopWindowViewModel)?.RefreshDocked(AppServices.Current.Screens.AllScreens());
+				(this.DataContext as PanelViewModel)?.RefreshDocked(AppServices.Current.Screens.AllScreens());
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -176,7 +176,7 @@ namespace MDSHO {
 		protected override void OnActivated(EventArgs e) {
 			base.OnActivated(e);
 			lastUsed = new WeakReference<DesktopWindowView>(this);
-			(this.DataContext as DesktopWindowViewModel)?.RefreshTargetKinds();
+			(this.DataContext as PanelViewModel)?.RefreshTargetKinds();
 		}
 
 		private static WeakReference<DesktopWindowView> lastUsed;
@@ -245,13 +245,13 @@ namespace MDSHO {
 
     /// <summary>Shows or hides the title menu items that depend on the panel: Delete panel is hidden on clones and on the last panel.</summary>
     public void UpdateHeaderMenuItems() {
-			DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
-			if (desktopWindow != null) {
-				if (desktopWindow.IsClone) {
+			PanelViewModel panel = (PanelViewModel)this.DataContext;
+			if (panel != null) {
+				if (panel.IsClone) {
 					this.MenuItemHeaderDeleteWindow.Visibility = Visibility.Collapsed;
 				} else {
 					// The last panel can't be deleted.
-					this.MenuItemHeaderDeleteWindow.Visibility = (desktopWindow.AppViewModel.CountWindows() > 1) ? Visibility.Visible : Visibility.Collapsed;
+					this.MenuItemHeaderDeleteWindow.Visibility = (panel.AppViewModel.CountPanels() > 1) ? Visibility.Visible : Visibility.Collapsed;
         }
 				// Exit MDSHO is always under the separator above Close or Delete, so it always shows.
 			}
@@ -290,17 +290,17 @@ namespace MDSHO {
 		}
 		// "This screen" is the screen this panel is on.
 		private void MenuItemHeaderBringMdshoWindows_Click(object sender, RoutedEventArgs e) {
-			App.BringMdshoWindows((this.DataContext as DesktopWindowViewModel)?.AppViewModel, WindowLookup.GetScreenFromWindow(this));
+			App.BringMdshoWindows((this.DataContext as PanelViewModel)?.AppViewModel, WindowLookup.GetScreenFromWindow(this));
 		}
 		private void MenuItemHeaderBringOtherWindows_Click(object sender, RoutedEventArgs e) {
 			App.BringOtherWindows(WindowLookup.GetScreenFromWindow(this));
 		}
 		private void MenuItemHeaderDeleteWindow_Click(object sender, RoutedEventArgs e) {
       try {
-				if (AppMessages.ConfirmDeleteWindow(this, (this.DataContext as DesktopWindowViewModel)?.Appearance?.SolidIcons ?? true)) {
+				if (AppMessages.ConfirmDeleteWindow(this, (this.DataContext as PanelViewModel)?.Appearance?.SolidIcons ?? true)) {
 					{
-						DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
-						if (desktopWindow.IsClone) {
+						PanelViewModel panel = (PanelViewModel)this.DataContext;
+						if (panel.IsClone) {
 							// Just check and make sure we do not delete a window from its clone.
 							return;
 						}
@@ -308,14 +308,14 @@ namespace MDSHO {
 						// So one thing is for sure that this is not a clone.
 
 						// Delete all clones belonging to this window.
-						for (int i = desktopWindow.Clones.Count - 1; i >= 0; i--) {
-							DesktopWindowViewModel cloneWindow = desktopWindow.Clones[i];
-							cloneWindow.CloseThisWindow(null);
-							// The implementation of cloneWindow.CloseThisWindow(null); is at DesktopWindowView_Loaded.
+						for (int i = panel.Clones.Count - 1; i >= 0; i--) {
+							PanelViewModel clone = panel.Clones[i];
+							clone.CloseThisWindow(null);
+							// The implementation of clone.CloseThisWindow(null); is at DesktopWindowView_Loaded.
 						}
 
 						// Delete all shortcuts and this window (one transaction, then view models and files).
-						desktopWindow.DeleteWindowAndShortcuts();
+						panel.DeletePanelAndShortcuts();
 						this.Close();
 					}
 				}
@@ -340,7 +340,7 @@ namespace MDSHO {
 		}
 		private void OpenAbout() {
 			try {
-				this.ShowAbout(((DesktopWindowViewModel)this.DataContext).Appearance.Icons);
+				this.ShowAbout(((PanelViewModel)this.DataContext).Appearance.Icons);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -380,16 +380,16 @@ namespace MDSHO {
 		private bool windowWasResized = false;
 		private void DesktopWindowView_Loaded(object sender, RoutedEventArgs e) {
 			try {
-				if (this.DataContext is DesktopWindowViewModel keyedWindow && !keyboardWired) {
+				if (this.DataContext is PanelViewModel keyedWindow && !keyboardWired) {
 					keyboardWired = true;
 					this.TreeViewShortcuts.PreviewKeyDown += TreeViewShortcuts_PreviewKeyDown;
 				}
 				if (this.DataContext is ICloseWindow vm) {
 					vm.CloseWindow += () => {
-						DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)(this.DataContext);
-						if (desktopWindow.IsClone) {
+						PanelViewModel panel = (PanelViewModel)(this.DataContext);
+						if (panel.IsClone) {
 							// Database first, then the parent's Clones (frees the screen), then close.
-							desktopWindow.DeleteClone();
+							panel.DeleteClone();
 							this.Close();
             }
 					};
@@ -411,8 +411,8 @@ namespace MDSHO {
 		/// </summary>
 		private void SystemCloseRequested() {
 			try {
-				if (this.DataContext is DesktopWindowViewModel desktopWindow && desktopWindow.IsClone) {
-					desktopWindow.CloseThisWindow(null);
+				if (this.DataContext is PanelViewModel panel && panel.IsClone) {
+					panel.CloseThisWindow(null);
 				}
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
@@ -460,15 +460,15 @@ namespace MDSHO {
 		private void MoveWindowStoped() {
 			try {
 				// Save.
-				DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
+				PanelViewModel panel = (PanelViewModel)this.DataContext;
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
 				string screenDeviceName = screen.DeviceName;
-				if (desktopWindow.IsClone) {
-					DataStore.Clones.UpdateLeftTopScreenDeviceName(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, screenDeviceName);
+				if (panel.IsClone) {
+					DataStore.Clones.UpdateLeftTopScreenDeviceName(panel.ID, panel.Left, panel.Top, screenDeviceName);
 				} else {
-					DataStore.Panels.UpdateLeftTopScreenDeviceName(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, screenDeviceName);
+					DataStore.Panels.UpdateLeftTopScreenDeviceName(panel.ID, panel.Left, panel.Top, screenDeviceName);
 				}
-				App.RememberPlace(desktopWindow);
+				App.RememberPlace(panel);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -476,15 +476,15 @@ namespace MDSHO {
 		private void SizeWindowStoped() {
 			try {
 				// Save.
-				DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
+				PanelViewModel panel = (PanelViewModel)this.DataContext;
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
 				string screenDeviceName = screen.DeviceName;
-				if (desktopWindow.IsClone) {
-					DataStore.Clones.UpdateWidthHeightScreenDeviceName(desktopWindow.ID, desktopWindow.Width, desktopWindow.Height, screenDeviceName);
+				if (panel.IsClone) {
+					DataStore.Clones.UpdateWidthHeightScreenDeviceName(panel.ID, panel.Width, panel.Height, screenDeviceName);
 				} else {
-					DataStore.Panels.UpdateWidthHeightScreenDeviceName(desktopWindow.ID, desktopWindow.Width, desktopWindow.Height, screenDeviceName);
+					DataStore.Panels.UpdateWidthHeightScreenDeviceName(panel.ID, panel.Width, panel.Height, screenDeviceName);
 				}
-				App.RememberPlace(desktopWindow);
+				App.RememberPlace(panel);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -511,8 +511,8 @@ namespace MDSHO {
 				OpenSettings.Activate();
 				return;
 			}
-			ShowDialogBesideThis(desktopWindow => {
-				SettingsWindow settings = new SettingsWindow(desktopWindow);
+			ShowDialogBesideThis(panel => {
+				SettingsWindow settings = new SettingsWindow(panel);
 				if (page != null) {
 					settings.ShowPage(page);
 				}
@@ -523,13 +523,13 @@ namespace MDSHO {
 		}
 
 		private void ShowColorsWindow() {
-			ShowDialogBesideThis(desktopWindow => new ColorsWindow(desktopWindow));
+			ShowDialogBesideThis(panel => new ColorsWindow(panel));
 		}
 
 		// Opens the dialog beside this panel, DialogGap away: on its right when there is room, otherwise on its left.
-		private void ShowDialogBesideThis(Func<DesktopWindowViewModel, Window> create) {
+		private void ShowDialogBesideThis(Func<PanelViewModel, Window> create) {
 			try {
-				Window dialog = create((DesktopWindowViewModel)this.DataContext);
+				Window dialog = create((PanelViewModel)this.DataContext);
 				DialogPlacement.BesideWindow(dialog, this, DialogGap);
 				try {
 					ShowSettingsDialog(dialog);
@@ -544,32 +544,32 @@ namespace MDSHO {
 			}
 		}
 		private void CenterWindowToItsOwnScreen() {
-			DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)this.DataContext;
+			PanelViewModel panel = (PanelViewModel)this.DataContext;
 			Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
 			Common.ScreenPoint center = Common.ScreenGeometry.CenterNewWindow(screen);
 			int centerLeft = (int)center.X;
 			int centerTop = (int)center.Y;
-			int centerWidth = Common.AppConstants.InitialWindowWidth;
-			int centerHeight = Common.AppConstants.InitialWindowHeight;
+			int centerWidth = Common.AppConstants.InitialPanelWidth;
+			int centerHeight = Common.AppConstants.InitialPanelHeight;
 
-			if (desktopWindow.Left == (long)centerLeft && desktopWindow.Top == (long)centerTop && desktopWindow.Width == (long)centerWidth && desktopWindow.Height == (long)centerHeight) {
+			if (panel.Left == (long)centerLeft && panel.Top == (long)centerTop && panel.Width == (long)centerWidth && panel.Height == (long)centerHeight) {
 				// Do nothing.
       } else {
 				// Center Window
-				desktopWindow.Left = (long)centerLeft;
-				desktopWindow.Top = (long)centerTop;
-				desktopWindow.Width = (long)centerWidth;
-				desktopWindow.Height = (long)centerHeight;
+				panel.Left = (long)centerLeft;
+				panel.Top = (long)centerTop;
+				panel.Width = (long)centerWidth;
+				panel.Height = (long)centerHeight;
       }
 
 			// Save to Database.
-			if (desktopWindow.IsClone) {
-				DataStore.Clones.UpdateLeftTopWidthHeight(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, desktopWindow.Width, desktopWindow.Height);
+			if (panel.IsClone) {
+				DataStore.Clones.UpdateLeftTopWidthHeight(panel.ID, panel.Left, panel.Top, panel.Width, panel.Height);
 			} else {
-				DataStore.Panels.UpdateLeftTopWidthHeight(desktopWindow.ID, desktopWindow.Left, desktopWindow.Top, desktopWindow.Width, desktopWindow.Height);
+				DataStore.Panels.UpdateLeftTopWidthHeight(panel.ID, panel.Left, panel.Top, panel.Width, panel.Height);
       }
 			RefreshDocked();
-			App.RememberPlace(desktopWindow);
+			App.RememberPlace(panel);
 		}
 		#endregion FUNCTIONS
 
@@ -583,24 +583,24 @@ namespace MDSHO {
 			}
 		}
 		private void CloneThisWindowToAllScreens() {
-			DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)(this.DataContext);
+			PanelViewModel panel = (PanelViewModel)(this.DataContext);
 			// If invoked from a clone, clone the original window instead.
-			if (desktopWindow.IsClone) {
-				desktopWindow = desktopWindow.ParentWindow;
-				if (desktopWindow == null) {
+			if (panel.IsClone) {
+				panel = panel.ParentPanel;
+				if (panel == null) {
 					return;
 				}
 			}
 
 			// Screens that already show the original window or one of its clones.
 			HashSet<string> occupiedScreenDeviceNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-			occupiedScreenDeviceNames.Add(GetScreenDeviceNameOfWindow(desktopWindow));
-			foreach (DesktopWindowViewModel existingClone in desktopWindow.Clones) {
+			occupiedScreenDeviceNames.Add(GetScreenDeviceNameOfWindow(panel));
+			foreach (PanelViewModel existingClone in panel.Clones) {
 				occupiedScreenDeviceNames.Add(GetScreenDeviceNameOfWindow(existingClone));
 			}
 
 			// Loop through all available screens and clone only to the free ones.
-			List<DesktopWindowViewModel> newCloneWindows = new List<DesktopWindowViewModel>();
+			List<PanelViewModel> newClones = new List<PanelViewModel>();
 			foreach (Common.ScreenInfo screen in AppServices.Current.Screens.AllScreens()) {
 				string screenDeviceName = screen.DeviceName;
 				if (occupiedScreenDeviceNames.Contains(screenDeviceName)) {
@@ -610,28 +610,28 @@ namespace MDSHO {
 				Common.ScreenPoint cloneCenter = Common.ScreenGeometry.CenterNewWindow(screen);
 				int left = (int)cloneCenter.X;
 				int top = (int)cloneCenter.Y;
-				int countBefore = desktopWindow.Clones.Count;
-				desktopWindow.CloneWindow(screenDeviceName, left, top);
-				for (int i = countBefore; i < desktopWindow.Clones.Count; i++) {
-					newCloneWindows.Add(desktopWindow.Clones[i]);
+				int countBefore = panel.Clones.Count;
+				panel.ClonePanel(screenDeviceName, left, top);
+				for (int i = countBefore; i < panel.Clones.Count; i++) {
+					newClones.Add(panel.Clones[i]);
 				}
 				occupiedScreenDeviceNames.Add(screenDeviceName);
 			}
 
 			// Create windows only for the clones created in this call.
-			foreach (DesktopWindowViewModel cloneWindow in newCloneWindows) {
-				DesktopWindowView windowView = new DesktopWindowView(cloneWindow);
+			foreach (PanelViewModel clone in newClones) {
+				DesktopWindowView windowView = new DesktopWindowView(clone);
 				windowView.Show();
-				App.RememberPlace(cloneWindow);
+				App.RememberPlace(clone);
 			}
 		}
-		private static string GetScreenDeviceNameOfWindow(DesktopWindowViewModel desktopWindow) {
+		private static string GetScreenDeviceNameOfWindow(PanelViewModel panel) {
 			// Prefer the screen the open window is actually on, fall back to the saved screen.
-			Common.ScreenInfo screen = WindowLookup.GetScreenFromViewModel(desktopWindow);
+			Common.ScreenInfo screen = WindowLookup.GetScreenFromViewModel(panel);
 			if (screen != null) {
 				return screen.DeviceName;
 			}
-			return desktopWindow.ScreenDeviceName ?? string.Empty;
+			return panel.ScreenDeviceName ?? string.Empty;
 		}
 		#endregion CLONE THIS WINDOW TO OTHER SCREENS
 
@@ -639,7 +639,7 @@ namespace MDSHO {
 		#region RENAME WINDOW TITLE
 		private void MenuItemHeaderRenameWindowTitle_Click(object sender, RoutedEventArgs e) {
 			try {
-				((DesktopWindowViewModel)this.DataContext).BeginEditTitle();
+				((PanelViewModel)this.DataContext).BeginEditTitle();
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -654,7 +654,7 @@ namespace MDSHO {
 				// Ignore while typing in any TextBox (rename etc.): it handles its own Enter/Esc.
 				bool isEditing = Keyboard.FocusedElement is TextBox;
 				ShortcutViewModel selected = this.TreeViewShortcuts.SelectedItem as ShortcutViewModel;
-				if (this.DataContext is DesktopWindowViewModel desktopWindow && desktopWindow.HandleKey(KeyInput.ToShortcutKey(e.Key), KeyInput.ToShortcutModifiers(Keyboard.Modifiers), selected, isEditing)) {
+				if (this.DataContext is PanelViewModel panel && panel.HandleKey(KeyInput.ToShortcutKey(e.Key), KeyInput.ToShortcutModifiers(Keyboard.Modifiers), selected, isEditing)) {
 					e.Handled = true;
 				}
 			} catch (Exception ex) {
@@ -673,7 +673,7 @@ namespace MDSHO {
 				return;
 			}
 			try {
-				bool isEditing = Keyboard.FocusedElement is TextBox || (this.DataContext as DesktopWindowViewModel)?.IsEditingTitle == true;
+				bool isEditing = Keyboard.FocusedElement is TextBox || (this.DataContext as PanelViewModel)?.IsEditingTitle == true;
 				if (AppServices.Current.PanelsToFront?.HandleEscape(isEditing) == true) {
 					e.Handled = true;
 				}
@@ -720,13 +720,13 @@ namespace MDSHO {
 				this.slowClick.Cancel();
 				return;
 			}
-			DesktopWindowViewModel window = this.DataContext as DesktopWindowViewModel;
+			PanelViewModel window = this.DataContext as PanelViewModel;
 			Point at = e.GetPosition(this);
 			object target = null;
 			bool canRename = false;
 			for (DependencyObject d = e.OriginalSource as DependencyObject; d != null; d = GetParent(d)) {
 				if (d is Button button && button.Name == "ButtonShortcut" && button.DataContext is ShortcutViewModel shortcut) {
-					if (!shortcut.OwningWindow.Appearance.SingleClickToOpen) {
+					if (!shortcut.OwningPanel.Appearance.SingleClickToOpen) {
 						target = shortcut;
 						canRename = shortcut.IsSelected && !shortcut.IsEditing;
 					}
@@ -766,10 +766,10 @@ namespace MDSHO {
 			try {
 				if (!this.IsActive) { return; }
 				if (target is ShortcutViewModel shortcut) {
-					if (shortcut.IsSelected && !shortcut.IsEditing && !shortcut.OwningWindow.Appearance.SingleClickToOpen) {
+					if (shortcut.IsSelected && !shortcut.IsEditing && !shortcut.OwningPanel.Appearance.SingleClickToOpen) {
 						shortcut.RenameCommand.Execute(null);
 					}
-				} else if (target is DesktopWindowViewModel window && !window.IsEditingTitle) {
+				} else if (target is PanelViewModel window && !window.IsEditingTitle) {
 					window.BeginEditTitle();
 				}
 			} catch (Exception ex) {
@@ -784,7 +784,7 @@ namespace MDSHO {
 			try {
 				ShortcutViewModel shortcut = (ShortcutViewModel)((Button)sender).DataContext;
 				shortcut.IsSelected = true;
-				bool singleClick = shortcut.OwningWindow.Appearance.SingleClickToOpen;
+				bool singleClick = shortcut.OwningPanel.Appearance.SingleClickToOpen;
 				shortcut.Click(singleClick);
 				if (!singleClick) {
 					e.Handled = true;
@@ -797,7 +797,7 @@ namespace MDSHO {
 			try {
 				ShortcutViewModel shortcut = (ShortcutViewModel)((Button)sender).DataContext;
 				shortcut.IsSelected = true;
-				bool singleClick = shortcut.OwningWindow.Appearance.SingleClickToOpen;
+				bool singleClick = shortcut.OwningPanel.Appearance.SingleClickToOpen;
 				shortcut.DoubleClick(singleClick);
 				if (singleClick) {
 					e.Handled = true;
@@ -826,22 +826,22 @@ namespace MDSHO {
 		}
 		private void DockWindowLeft() {
 			try {
-				DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)(this.DataContext);
+				PanelViewModel panel = (PanelViewModel)(this.DataContext);
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
-				Common.ScreenRect dock = Common.ScreenGeometry.DockLeft(screen, desktopWindow.Width);
-				desktopWindow.ApplyDock((long)dock.Left, (long)dock.Top, (long)dock.Height); // saves geometry, corners turn square
-				App.RememberPlace(desktopWindow);
+				Common.ScreenRect dock = Common.ScreenGeometry.DockLeft(screen, panel.Width);
+				panel.ApplyDock((long)dock.Left, (long)dock.Top, (long)dock.Height); // saves geometry, corners turn square
+				App.RememberPlace(panel);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
 		}
 		private void DockWindowRight() {
 			try {
-				DesktopWindowViewModel desktopWindow = (DesktopWindowViewModel)(this.DataContext);
+				PanelViewModel panel = (PanelViewModel)(this.DataContext);
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
-				Common.ScreenRect dock = Common.ScreenGeometry.DockRight(screen, desktopWindow.Width);
-				desktopWindow.ApplyDock((long)dock.Left, (long)dock.Top, (long)dock.Height); // saves geometry, corners turn square
-				App.RememberPlace(desktopWindow);
+				Common.ScreenRect dock = Common.ScreenGeometry.DockRight(screen, panel.Width);
+				panel.ApplyDock((long)dock.Left, (long)dock.Top, (long)dock.Height); // saves geometry, corners turn square
+				App.RememberPlace(panel);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}

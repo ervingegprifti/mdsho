@@ -12,11 +12,11 @@ namespace MDSHO.Tests {
     private readonly TempDb db = new TempDb();
     private readonly Action<ShortcutViewModel, bool> oldEditor = ShortcutViewModel.OpenRunCommandEditor;
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public SetNameFromCommandTests() {
       ShortcutViewModel.OpenRunCommandEditor = (s, isNew) => { };
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
     public void Dispose() {
       ShortcutViewModel.OpenRunCommandEditor = oldEditor;

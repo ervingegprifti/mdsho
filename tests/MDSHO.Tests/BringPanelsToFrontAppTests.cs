@@ -137,7 +137,7 @@ namespace MDSHO.Tests {
 
     private static void WithSettings(Setup s, Action<SettingsWindow> check) {
       WpfAppHost.Run(() => {
-        DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+        PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
         SettingsWindow settings = new SettingsWindow(w) {
           WindowStartupLocation = WindowStartupLocation.Manual,
           Left = -10000,
@@ -408,7 +408,7 @@ namespace MDSHO.Tests {
         using (TempDb db = new TempDb()) {
           ShortcutViewModel.Opened = () => opened.Add("opened");
           AppViewModel app = new AppViewModel();
-          DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+          PanelViewModel win = app.AddPanel("TEST", 0, 0);
           ShortcutViewModel command = ViewModelFactory.NewProcessCommandShortcut(app, null, win);
           win.RootShortcuts.Add(command);
           command.StartProcessAction = (v, admin) => { };

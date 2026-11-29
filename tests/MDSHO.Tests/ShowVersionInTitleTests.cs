@@ -15,29 +15,29 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_version_text_has_three_parts_after_a_v_or_four_for_a_test_build() {
-      string version = DesktopWindowViewModel.VersionText;
+      string version = PanelViewModel.VersionText;
       if (version.Length > 0) {
         Assert.Matches(@"^v\d+\.\d+\.\d+(\.\d+)?$", version);
       }
-      Assert.Equal("1.5.1", DesktopWindowViewModel.VersionForTitle(new System.Version(1, 5, 1, 0)));
-      Assert.Equal("1.5.1.7", DesktopWindowViewModel.VersionForTitle(new System.Version(1, 5, 1, 7)));
-      Assert.Null(DesktopWindowViewModel.VersionForTitle(null));
+      Assert.Equal("1.5.1", PanelViewModel.VersionForTitle(new System.Version(1, 5, 1, 0)));
+      Assert.Equal("1.5.1.7", PanelViewModel.VersionForTitle(new System.Version(1, 5, 1, 7)));
+      Assert.Null(PanelViewModel.VersionForTitle(null));
     }
 
     [Fact]
     public void The_title_shows_the_version_while_the_setting_is_on() {
       using (TempDb db = new TempDb()) {
-        DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+        PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
         w.Appearance.Title = "Work";
         Assert.True(w.Appearance.ShowVersionInTitle);
         Assert.StartsWith("Work", w.TitleDisplay);
-        if (DesktopWindowViewModel.VersionText.Length > 0) {
-          Assert.EndsWith(" " + DesktopWindowViewModel.VersionText, w.TitleDisplay);
+        if (PanelViewModel.VersionText.Length > 0) {
+          Assert.EndsWith(" " + PanelViewModel.VersionText, w.TitleDisplay);
         }
         w.Appearance.ShowVersionInTitle = false;
         Assert.StartsWith("Work", w.TitleDisplay);
-        if (DesktopWindowViewModel.VersionText.Length > 0) {
-          Assert.DoesNotContain(DesktopWindowViewModel.VersionText, w.TitleDisplay);
+        if (PanelViewModel.VersionText.Length > 0) {
+          Assert.DoesNotContain(PanelViewModel.VersionText, w.TitleDisplay);
         }
       }
     }
@@ -46,9 +46,9 @@ namespace MDSHO.Tests {
     public void Turning_it_off_refreshes_the_title_and_is_saved_once_for_the_panel_and_its_clones() {
       using (TempDb db = new TempDb()) {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
-        w.CloneWindow("TEST", 5, 5);
-        DesktopWindowViewModel clone = w.Clones.Single();
+        PanelViewModel w = app.AddPanel("TEST", 100, 100);
+        w.ClonePanel("TEST", 5, 5);
+        PanelViewModel clone = w.Clones.Single();
         Assert.Same(w.Appearance, clone.Appearance);
         List<string> raised = new List<string>();
         w.PropertyChanged += (s, e) => raised.Add(e.PropertyName);
@@ -56,7 +56,7 @@ namespace MDSHO.Tests {
         Assert.Contains(nameof(w.TitleDisplay), raised);
         Assert.False(MDSHO.Data.LookSettings.ShowVersionInTitle); // an app setting from database version 29
         // Read back as it starts next time.
-        DesktopWindowViewModel reloaded = ViewModelFactory.WindowToViewModel(app, MDSHO.Data.DataStore.Panels.Get(w.ID));
+        PanelViewModel reloaded = ViewModelFactory.PanelToViewModel(app, MDSHO.Data.DataStore.Panels.Get(w.ID));
         Assert.False(reloaded.Appearance.ShowVersionInTitle);
       }
     }
@@ -65,7 +65,7 @@ namespace MDSHO.Tests {
     public void Settings_has_the_checkbox_below_single_click_to_open_and_it_takes_effect_at_once() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           SettingsWindow settings = new SettingsWindow(w) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
           settings.Show();
           try {

@@ -19,7 +19,7 @@ namespace MDSHO.Tests {
   public class ShortcutIconViewTests {
 
     private sealed class Ctx {
-      public DesktopWindowViewModel Vm;
+      public PanelViewModel Vm;
       public DesktopWindowView View;
       public Func<string, TextBlock> IconOf;
       public string DoomedFile;
@@ -50,7 +50,7 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.UpdateName(group.ID, "Group");
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
+          PanelViewModel windowVm = appVm.Windows[0];
           DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false };
           try {
             view.Show();

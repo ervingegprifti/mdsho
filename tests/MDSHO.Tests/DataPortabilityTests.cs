@@ -30,9 +30,9 @@ namespace MDSHO.Tests {
     private static string ShortcutsDir { get { return Paths.GetShortcutsPath(); } }
 
     #region HELPERS
-    private Shortcut FileShortcut(long? parentShortcut, long? parentWindow, string name) {
+    private Shortcut FileShortcut(long? parentShortcut, long? parentPanel, string name) {
       string guid = Identifiers.NewGuid();
-      Shortcut s = DataStore.Shortcuts.Create(parentShortcut, parentWindow, name, @"C:\Target\" + name + ".exe", ".lnk", guid);
+      Shortcut s = DataStore.Shortcuts.Create(parentShortcut, parentPanel, name, @"C:\Target\" + name + ".exe", ".lnk", guid);
       File.WriteAllText(Path.Combine(ShortcutsDir, guid + ".lnk"), "content of " + name);
       return s;
     }

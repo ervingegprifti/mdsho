@@ -201,11 +201,11 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Seed();
             AppViewModel app = ViewModelFactory.CreateAppViewModel();
-            DesktopWindowViewModel windowVm = app.Windows[0];
-            DesktopWindowViewModel cloneVm = windowVm.Clones.Single();
+            PanelViewModel windowVm = app.Windows[0];
+            PanelViewModel cloneVm = windowVm.Clones.Single();
 
             // The window and its clone (the clone shows "Close this clone" instead of "Clone this Window").
-            foreach (DesktopWindowViewModel vm in new[] { windowVm, cloneVm }) {
+            foreach (PanelViewModel vm in new[] { windowVm, cloneVm }) {
               problems.AddRange(Check(new DesktopWindowView(vm), view => {
                 ExpandTree(view);
                 foreach (Button button in Descendants(view).OfType<Button>().Where(b => b.Name == "ButtonShortcut")) {

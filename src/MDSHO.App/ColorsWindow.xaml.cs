@@ -30,9 +30,9 @@ namespace MDSHO {
     private Func<ColorPreset> matchingPreset = () => null;
 
     /// <summary>Creates the window as "Window colours" for a panel (a clone edits its window's colours).</summary>
-    public ColorsWindow(DesktopWindowViewModel desktopWindow) {
-      DesktopWindowAppearance a = desktopWindow.Appearance;
-      Init(desktopWindow, a.Icons);
+    public ColorsWindow(PanelViewModel panel) {
+      PanelAppearance a = panel.Appearance;
+      Init(panel, a.Icons);
       this.Title = "Window colours: " + a.Title;
       SetTitle();
       this.ButtonDefaultColours.Click += (s, e) => a.ResetColorsToDefaults();
@@ -58,7 +58,7 @@ namespace MDSHO {
         a.TitleTextColor = old.titleText;
       };
       this.save = () => {
-        long windowID = (desktopWindow.IsClone) ? desktopWindow.ParentWindow.ID : desktopWindow.ID;
+        long windowID = (panel.IsClone) ? panel.ParentPanel.ID : panel.ID;
         using (MDSHO.Core.ITransactionScope tx = DataStore.BeginTransaction()) {
           DataStore.Panels.UpdateBorderColor(windowID, a.BorderColor);
           DataStore.Panels.UpdateBackgroundColor(windowID, a.BackgroundColor);
@@ -72,7 +72,7 @@ namespace MDSHO {
 
     /// <summary>Creates the window as "Note colours" for a note.</summary>
     public ColorsWindow(ShortcutViewModel note) {
-      Init(new NoteColorsTarget(note), note.OwningWindow?.Appearance?.Icons ?? new IconGlyphs(true));
+      Init(new NoteColorsTarget(note), note.OwningPanel?.Appearance?.Icons ?? new IconGlyphs(true));
       this.Title = "Note colours: " + note.Name;
       SetTitle();
       this.LabelAppearanceHeading.Content = "Note colours";

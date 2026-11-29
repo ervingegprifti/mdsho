@@ -16,10 +16,10 @@ namespace MDSHO.Tests {
   public class SortKeyOrderTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public SortKeyOrderTests() {
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
 
     public void Dispose() { db.Dispose(); }

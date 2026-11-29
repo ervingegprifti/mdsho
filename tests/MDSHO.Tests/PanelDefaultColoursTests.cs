@@ -18,11 +18,11 @@ namespace MDSHO.Tests {
   /// </summary>
   public class PanelDefaultColoursTests {
 
-    private static void WithPanel(Action<DesktopWindowViewModel> body) {
+    private static void WithPanel(Action<PanelViewModel> body) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel app = new AppViewModel();
-          body(app.AddWindow("TEST", 0, 0));
+          body(app.AddPanel("TEST", 0, 0));
         }
       });
     }
@@ -53,7 +53,7 @@ namespace MDSHO.Tests {
       WpfAppHost.Pump();
     }
 
-    private static void Paint(DesktopWindowAppearance a) {
+    private static void Paint(PanelAppearance a) {
       a.BorderColor = "#FF112233";
       a.BackgroundColor = "#FF223344";
       a.TextColor = "#FF334455";
@@ -68,13 +68,13 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_new_panel_gets_the_default_colours() {
       WithPanel(win => {
-        DesktopWindowAppearance a = win.Appearance;
-        Assert.Equal((AppConstants.DefaultWindowBorderColor, AppConstants.DefaultWindowBackgroundColor, AppConstants.DefaultWindowTextColor,
-          AppConstants.DefaultWindowTitleBackgroundColor, AppConstants.DefaultWindowTitleTextColor),
+        PanelAppearance a = win.Appearance;
+        Assert.Equal((AppConstants.DefaultPanelBorderColor, AppConstants.DefaultPanelBackgroundColor, AppConstants.DefaultPanelTextColor,
+          AppConstants.DefaultPanelTitleBackgroundColor, AppConstants.DefaultPanelTitleTextColor),
           (a.BorderColor, a.BackgroundColor, a.TextColor, a.TitleBackgroundColor, a.TitleTextColor));
         Assert.Equal(("#FF000000", "#80000000", "#FFFFFFFF", "#FF000000", "#FFFFFFFF"), // Autumn: Halloween (50 % body since 1.21.0)
-          (AppConstants.DefaultWindowBorderColor, AppConstants.DefaultWindowBackgroundColor, AppConstants.DefaultWindowTextColor,
-           AppConstants.DefaultWindowTitleBackgroundColor, AppConstants.DefaultWindowTitleTextColor));
+          (AppConstants.DefaultPanelBorderColor, AppConstants.DefaultPanelBackgroundColor, AppConstants.DefaultPanelTextColor,
+           AppConstants.DefaultPanelTitleBackgroundColor, AppConstants.DefaultPanelTitleTextColor));
       });
     }
 
@@ -103,17 +103,17 @@ namespace MDSHO.Tests {
         ColorsWindow window = new ColorsWindow(win);
         Shown(window, () => {
           Click(DefaultColours(window));
-          Assert.Equal(AppConstants.DefaultWindowBorderColor, win.Appearance.BorderColor);
-          Assert.Equal(AppConstants.DefaultWindowBackgroundColor, win.Appearance.BackgroundColor);
-          Assert.Equal(AppConstants.DefaultWindowTextColor, win.Appearance.TextColor);
-          Assert.Equal(AppConstants.DefaultWindowTitleBackgroundColor, win.Appearance.TitleBackgroundColor);
-          Assert.Equal(AppConstants.DefaultWindowTitleTextColor, win.Appearance.TitleTextColor);
+          Assert.Equal(AppConstants.DefaultPanelBorderColor, win.Appearance.BorderColor);
+          Assert.Equal(AppConstants.DefaultPanelBackgroundColor, win.Appearance.BackgroundColor);
+          Assert.Equal(AppConstants.DefaultPanelTextColor, win.Appearance.TextColor);
+          Assert.Equal(AppConstants.DefaultPanelTitleBackgroundColor, win.Appearance.TitleBackgroundColor);
+          Assert.Equal(AppConstants.DefaultPanelTitleTextColor, win.Appearance.TitleTextColor);
           Assert.False(win.Appearance.SolidIcons);
           Assert.True(win.Appearance.SingleClickToOpen);
           Click(Assert.IsAssignableFrom<Button>(window.FindName("ButtonApply")));
         });
-        Assert.Equal(AppConstants.DefaultWindowBorderColor, Stored(win.ID).BorderColor);
-        Assert.Equal(AppConstants.DefaultWindowTitleBackgroundColor, Stored(win.ID).TitleBackgroundColor);
+        Assert.Equal(AppConstants.DefaultPanelBorderColor, Stored(win.ID).BorderColor);
+        Assert.Equal(AppConstants.DefaultPanelTitleBackgroundColor, Stored(win.ID).TitleBackgroundColor);
       });
     }
 
@@ -124,7 +124,7 @@ namespace MDSHO.Tests {
         ColorsWindow window = new ColorsWindow(win);
         Shown(window, () => {
           Click(DefaultColours(window));
-          Assert.Equal(AppConstants.DefaultWindowTextColor, win.Appearance.TextColor);
+          Assert.Equal(AppConstants.DefaultPanelTextColor, win.Appearance.TextColor);
         });
         Assert.Equal("#FF334455", win.Appearance.TextColor);
         Assert.Equal("#FF112233", win.Appearance.BorderColor);

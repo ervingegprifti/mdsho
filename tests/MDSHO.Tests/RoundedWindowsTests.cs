@@ -23,7 +23,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Group;
       public ShortcutViewModel Note;
       public ShortcutViewModel Command;
@@ -39,7 +39,7 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Fixture f = new Fixture();
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Group = ViewModelFactory.NewGroupShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(f.Group);
             f.Group.NewNoteShortcutCommand.Execute(null);

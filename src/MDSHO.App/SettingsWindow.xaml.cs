@@ -57,14 +57,14 @@ namespace MDSHO {
     public static System.Func<System.Windows.Input.ModifierKeys> KeyboardModifiers { get; set; } = () => System.Windows.Input.Keyboard.Modifiers;
 
     /// <summary>Creates the Settings window, opened from a panel (its icons and title).</summary>
-    public SettingsWindow(DesktopWindowViewModel desktopWindow) {
+    public SettingsWindow(PanelViewModel panel) {
       InitializeComponent();
-      DesktopWindowAppearance a = desktopWindow.Appearance;
+      PanelAppearance a = panel.Appearance;
       this.Title = "Settings: " + a.Title + Common.LabOptions.Current.TitleSuffix;
 #if DEBUG
       this.Title += " DEBUG";
 #endif
-      this.DataContext = desktopWindow;
+      this.DataContext = panel;
       // Opens on the page used last, on this PC.
       ShowPage(ReadSavedPage());
       ShowFooter();

@@ -24,8 +24,8 @@ namespace MDSHO {
     }
 
     /// <summary>A new view of a window or clone.</summary>
-    public DesktopWindowView Panel(DesktopWindowViewModel desktopWindow) {
-      return new DesktopWindowView(desktopWindow);
+    public DesktopWindowView Panel(PanelViewModel panel) {
+      return new DesktopWindowView(panel);
     }
   }
 }

@@ -179,7 +179,7 @@ namespace MDSHO.Tests {
     public void The_shortcut_is_exported_and_only_an_import_that_replaces_the_data_sets_it() {
       BringToFrontShortcut s = Started();
       s.Apply(CtrlAltK);
-      new AppViewModel().AddWindow("TEST", 0, 0);
+      new AppViewModel().AddPanel("TEST", 0, 0);
       string zip = Path.Combine(db.Folder, "export.zip");
       DataExporter.Export(zip);
       using (ZipArchive archive = ZipFile.OpenRead(zip))

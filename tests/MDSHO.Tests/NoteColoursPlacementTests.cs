@@ -124,7 +124,7 @@ namespace MDSHO.Tests {
         try {
           using (TempDb db = new TempDb()) {
             AppViewModel app = new AppViewModel();
-            DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+            PanelViewModel win = app.AddPanel("TEST", 0, 0);
             win.NewNoteShortcutCommand.Execute(null);
             ShortcutViewModel note = win.RootShortcuts.Last();
             ScreenInfo screen = new ScreenInfo("D1", new ScreenRect(0, 0, 1920, 1080), Work, 1.0, true);

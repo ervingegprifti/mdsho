@@ -42,10 +42,10 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>A new panel and its Colours window, shown off screen.</summary>
-    private static void WithPanel(Action<ColorsWindow, DesktopWindowViewModel> check) {
+    private static void WithPanel(Action<ColorsWindow, PanelViewModel> check) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           ColorsWindow window = new ColorsWindow(w);
           Shown(window, () => check(window, w));
         });
@@ -59,7 +59,7 @@ namespace MDSHO.Tests {
         ShortcutViewModel.OpenNoteEditor = s => { };
         try {
           using (TempDb db = new TempDb()) {
-            DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 0, 0);
+            PanelViewModel w = new AppViewModel().AddPanel("TEST", 0, 0);
             w.NewNoteShortcutCommand.Execute(null);
             ShortcutViewModel note = w.RootShortcuts.Last();
             ColorsWindow window = new ColorsWindow(note);
@@ -100,7 +100,7 @@ namespace MDSHO.Tests {
       return new[] { p.BorderColor, p.TitleBackgroundColor, p.TitleTextColor, p.BackgroundColor, p.TextColor };
     }
 
-    private static string[] Colours(DesktopWindowAppearance a) {
+    private static string[] Colours(PanelAppearance a) {
       return new[] { a.BorderColor, a.TitleBackgroundColor, a.TitleTextColor, a.BackgroundColor, a.TextColor };
     }
 
@@ -280,7 +280,7 @@ namespace MDSHO.Tests {
     public void No_preset_is_shown_when_the_window_opens_on_colours_that_match_none() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           w.Appearance.BackgroundColor = "#CC000000"; // the default from 1.15.2 to 1.19.1: no preset now
           ColorsWindow window = new ColorsWindow(w);
           Shown(window, () => AssertSelected(window, -1));
@@ -344,7 +344,7 @@ namespace MDSHO.Tests {
     public void The_window_opens_showing_the_preset_its_colours_match() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           ColorPreset dracula = ColorPresets.All[5];
           w.Appearance.BorderColor = dracula.BorderColor.ToLowerInvariant();
           w.Appearance.TitleBackgroundColor = dracula.TitleBackgroundColor;

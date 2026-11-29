@@ -15,10 +15,10 @@ namespace MDSHO.Tests {
   public class BugHuntFollowUpTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public BugHuntFollowUpTests() {
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
     public void Dispose() { db.Dispose(); }
 
@@ -35,7 +35,7 @@ namespace MDSHO.Tests {
       WpfAppHost.Pump();
     }
 
-    private static DesktopWindowView ShowView(DesktopWindowViewModel vm, Action onClosed) {
+    private static DesktopWindowView ShowView(PanelViewModel vm, Action onClosed) {
       DesktopWindowView view = new DesktopWindowView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
       view.Closed += (s, e) => onClosed();
       view.Show();
@@ -49,8 +49,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void Alt_F4_on_a_clone_closes_it_like_Close_this_Clone_and_frees_its_screen() {
       WpfAppHost.Run(() => {
-        win.CloneWindow("TEST2", 0, 0);
-        DesktopWindowViewModel clone = win.Clones.Single();
+        win.ClonePanel("TEST2", 0, 0);
+        PanelViewModel clone = win.Clones.Single();
         bool closed = false;
         DesktopWindowView view = ShowView(clone, () => closed = true);
         try {
@@ -90,8 +90,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void Closing_windows_and_clones_from_code_like_app_exit_deletes_nothing() {
       WpfAppHost.Run(() => {
-        win.CloneWindow("TEST2", 0, 0);
-        DesktopWindowViewModel clone = win.Clones.Single();
+        win.ClonePanel("TEST2", 0, 0);
+        PanelViewModel clone = win.Clones.Single();
         bool windowClosed = false, cloneClosed = false;
         DesktopWindowView windowView = ShowView(win, () => windowClosed = true);
         DesktopWindowView cloneView = ShowView(clone, () => cloneClosed = true);
@@ -109,16 +109,16 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Bring_windows_saves_the_new_positions_of_windows_and_clones() {
-      DesktopWindowViewModel second = app.AddWindow("GONE", 9000, 9000);
-      win.CloneWindow("GONE2", 7000, 7000);
-      DesktopWindowViewModel clone = win.Clones.Single();
+      PanelViewModel second = app.AddPanel("GONE", 9000, 9000);
+      win.ClonePanel("GONE2", 7000, 7000);
+      PanelViewModel clone = win.Clones.Single();
       MDSHO.Common.ScreenRect bounds = new MDSHO.Common.ScreenRect(0, 0, 1920, 1080);
       MDSHO.Common.ScreenInfo primary = new MDSHO.Common.ScreenInfo("PRIMARY", bounds, bounds, 1.0, true);
 
-      app.BringWindows(primary);
+      app.BringPanels(primary);
 
       // What a restart loads is where Bring MDSHO windows to this screen put them.
-      foreach (DesktopWindowViewModel w in new[] { win, second }) {
+      foreach (PanelViewModel w in new[] { win, second }) {
         MDSHO.Core.Panel row = MDSHO.Data.DataStore.Panels.Get(w.ID);
         Assert.Equal((w.Left, w.Top, w.Width, w.Height, "PRIMARY"), (row.Left, row.Top, row.Width, row.Height, row.ScreenDeviceName));
         Assert.True(bounds.Contains(new MDSHO.Common.ScreenPoint(w.Left, w.Top)), "window " + w.ID + " is on the primary screen");

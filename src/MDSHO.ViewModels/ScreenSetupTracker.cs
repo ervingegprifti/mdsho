@@ -319,10 +319,10 @@ namespace MDSHO.ViewModels {
   }
 
   /// <summary>A panel or clone as a placed item. Moving it moves its view model.</summary>
-  public sealed class DesktopWindowPlacedItem : IPlacedItem {
-    private readonly DesktopWindowViewModel window;
+  public sealed class PanelPlacedItem : IPlacedItem {
+    private readonly PanelViewModel window;
 
-    public DesktopWindowPlacedItem(DesktopWindowViewModel window) {
+    public PanelPlacedItem(PanelViewModel window) {
       this.window = window ?? throw new ArgumentNullException(nameof(window));
     }
 

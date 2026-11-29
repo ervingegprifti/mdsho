@@ -331,7 +331,7 @@ namespace MDSHO.Tests {
     }
 
     private static ShortcutViewModel NewNote(AppViewModel app) {
-      DesktopWindowViewModel win = app.Windows.Count > 0 ? app.Windows[0] : app.AddWindow("TEST", 0, 0);
+      PanelViewModel win = app.Windows.Count > 0 ? app.Windows[0] : app.AddPanel("TEST", 0, 0);
       win.NewNoteShortcutCommand.Execute(null);
       return win.RootShortcuts.Last();
     }

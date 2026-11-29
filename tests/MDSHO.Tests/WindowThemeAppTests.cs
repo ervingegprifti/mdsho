@@ -274,7 +274,7 @@ namespace MDSHO.Tests {
     public void An_open_window_changes_at_once() {
       using (TempDb db = new TempDb()) {
         InApp(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           SettingsWindow settings = ShowOffScreen(new SettingsWindow(w));
           try {
             Border titleBar = Assert.IsType<Border>(Named<UserControl>(settings, "TitleBar").Content);
@@ -395,7 +395,7 @@ namespace MDSHO.Tests {
     public void Every_themed_window_is_marked_and_panels_and_notes_are_not() {
       using (TempDb db = new TempDb()) {
         InApp(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           RunCommandViewModel run = new RunCommandViewModel(RunCommandWindowTests.NewCommand(), false);
           Window[] themed = {
             new SettingsWindow(w), new ColorsWindow(w), new RunCommandWindow(run), new RunCommandExamplesWindow(run), new AboutWindow(),
@@ -414,7 +414,7 @@ namespace MDSHO.Tests {
     public void Panels_and_notes_keep_their_own_colours_in_Dark() {
       using (TempDb db = new TempDb()) {
         InApp(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           DesktopWindowView panel = ShowOffScreen(new DesktopWindowView(w));
           Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
           ShortcutViewModel.OpenNoteEditor = s => { };
@@ -452,7 +452,7 @@ namespace MDSHO.Tests {
     public void The_Colours_window_frame_follows_the_theme_but_the_swatches_and_palette_keep_their_real_colours() {
       using (TempDb db = new TempDb()) {
         InApp(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           ColorsWindow window = ShowOffScreen(new ColorsWindow(w));
           try {
             string swatch = Hex(Named<Border>(window, "SwatchTitleBackground").Background);
@@ -607,7 +607,7 @@ namespace MDSHO.Tests {
 
     private static void WithSettings(Action<SettingsWindow> check) {
       InApp(() => {
-        DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+        PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
         SettingsWindow settings = ShowOffScreen(new SettingsWindow(w));
         try {
           check(settings);
@@ -691,7 +691,7 @@ namespace MDSHO.Tests {
 
     // ---- The Comment window ----
 
-    private static ShortcutViewModel NewCommand(DesktopWindowViewModel w) {
+    private static ShortcutViewModel NewCommand(PanelViewModel w) {
       ShortcutViewModel command = ViewModelFactory.NewProcessCommandShortcut(w.AppViewModel, null, w);
       w.RootShortcuts.Add(command);
       command.Name = "Ping";
@@ -702,7 +702,7 @@ namespace MDSHO.Tests {
     public void The_Comment_window_follows_the_theme_but_the_Note_window_does_not() {
       using (TempDb db = new TempDb()) {
         InApp(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           TextEditWindow comment = ShowOffScreen(TextEditWindow.ForComment(NewCommand(w)));
           try {
             Assert.True(WindowThemes.GetIsThemed(comment));
@@ -743,7 +743,7 @@ namespace MDSHO.Tests {
     public void The_Note_window_keeps_black_shades_on_its_title_bar_buttons_in_Dark() {
       using (TempDb db = new TempDb()) {
         InApp(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
           ShortcutViewModel.OpenNoteEditor = s => { };
           try {

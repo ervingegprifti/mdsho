@@ -20,12 +20,12 @@ namespace MDSHO.Tests {
   public class NoteFontTests : IDisposable {
     private TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly string work = Path.Combine(Path.GetTempPath(), "MDSHO.Tests", "font-" + Guid.NewGuid().ToString("N"));
 
     public NoteFontTests() {
       Directory.CreateDirectory(work);
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
 
     public void Dispose() {

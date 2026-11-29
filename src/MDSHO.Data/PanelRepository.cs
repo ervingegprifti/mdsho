@@ -100,13 +100,13 @@ namespace MDSHO.Data {
           screenDeviceName: screenDeviceName,
           left: left,
           top: top,
-          width: AppConstants.InitialWindowWidth,
-          height: AppConstants.InitialWindowHeight,
-          borderColor: colors?.BorderColor ?? AppConstants.DefaultWindowBorderColor,
-          backgroundColor: colors?.BackgroundColor ?? AppConstants.DefaultWindowBackgroundColor,
-          textColor: colors?.TextColor ?? AppConstants.DefaultWindowTextColor,
-          titleBackgroundColor: colors?.TitleBackgroundColor ?? AppConstants.DefaultWindowTitleBackgroundColor,
-          titleTextColor: colors?.TitleTextColor ?? AppConstants.DefaultWindowTitleTextColor,
+          width: AppConstants.InitialPanelWidth,
+          height: AppConstants.InitialPanelHeight,
+          borderColor: colors?.BorderColor ?? AppConstants.DefaultPanelBorderColor,
+          backgroundColor: colors?.BackgroundColor ?? AppConstants.DefaultPanelBackgroundColor,
+          textColor: colors?.TextColor ?? AppConstants.DefaultPanelTextColor,
+          titleBackgroundColor: colors?.TitleBackgroundColor ?? AppConstants.DefaultPanelTitleBackgroundColor,
+          titleTextColor: colors?.TitleTextColor ?? AppConstants.DefaultPanelTitleTextColor,
           notes: "Notes for this window.");
         return Get(Add(window));
       });

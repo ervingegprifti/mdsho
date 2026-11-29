@@ -16,12 +16,12 @@ namespace MDSHO.Tests {
     private readonly Action<ShortcutViewModel, bool> oldEditor = ShortcutViewModel.OpenRunCommandEditor;
     private readonly List<string> copied = new List<string>();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public CopyCommandToMemoryTests() {
       ShortcutViewModel.CopyText = text => copied.Add(text);
       ShortcutViewModel.OpenRunCommandEditor = (s, isNew) => { };
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
     public void Dispose() {
       ShortcutViewModel.CopyText = oldCopy;
@@ -46,7 +46,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void It_copies_the_command_with_the_group_values_filled_in_as_the_tooltip_shows_it() {
       ShortcutViewModel cmd = Command(Group("Prod {SRV01} {user=admin}"), "cmd.exe", "/K ping {=1} -u {=user}");
-      cmd.CopyCommandToMemoryCommand.Execute(null);
+      cmd.CopyCommandTextCommand.Execute(null);
       Assert.Equal(new[] { "cmd.exe /K ping SRV01 -u admin" }, copied);
       Assert.Equal(cmd.ToolTipText, copied[0]);
     }
@@ -54,7 +54,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Several_argument_lines_are_copied_joined_like_the_tooltip() {
       ShortcutViewModel cmd = Command(null, "cmd.exe", "/K ping a\r\nping b");
-      cmd.CopyCommandToMemoryCommand.Execute(null);
+      cmd.CopyCommandTextCommand.Execute(null);
       Assert.Equal(cmd.ToolTipText, Assert.Single(copied));
       Assert.DoesNotContain("\n", copied[0]);
     }
@@ -62,7 +62,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_program_path_with_a_space_is_copied_in_quotes() {
       ShortcutViewModel cmd = Command(null, @"C:\Program Files\Tool\tool.exe", "-v");
-      cmd.CopyCommandToMemoryCommand.Execute(null);
+      cmd.CopyCommandTextCommand.Execute(null);
       Assert.Equal("\"C:\\Program Files\\Tool\\tool.exe\" -v", Assert.Single(copied));
       Assert.Equal(cmd.ToolTipText, copied[0]);
     }
@@ -71,7 +71,7 @@ namespace MDSHO.Tests {
     public void With_a_group_value_error_it_copies_what_the_tooltip_shows_with_the_value_not_filled_in() {
       ShortcutViewModel cmd = Command(Group("Test {SRV01}"), "cmd.exe", "/K ping {=3} {=1}");
       Assert.True(cmd.HasRunCommandError);
-      cmd.CopyCommandToMemoryCommand.Execute(null);
+      cmd.CopyCommandTextCommand.Execute(null);
       Assert.Equal(new[] { "cmd.exe /K ping {=3} {=1}" }, copied);
       Assert.Equal(cmd.ToolTipText, copied[0]);
     }
@@ -79,7 +79,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void An_empty_command_copies_nothing() {
       ShortcutViewModel cmd = Command(null, "", "");
-      cmd.CopyCommandToMemoryCommand.Execute(null);
+      cmd.CopyCommandTextCommand.Execute(null);
       Assert.Empty(copied);
     }
 
@@ -88,13 +88,13 @@ namespace MDSHO.Tests {
       ShortcutViewModel group = Group("G");
       ShortcutViewModel cmd = Command(null, "cmd.exe", "/K dir");
       ShortcutViewModel note = ViewModelFactory.NewNoteShortcut(app, null, win);
-      Assert.True(cmd.ShowCopyCommandToMemory);
-      Assert.False(cmd.ShowCopyTargetToMemory);
-      Assert.False(group.ShowCopyCommandToMemory);
-      Assert.False(note.ShowCopyCommandToMemory);
+      Assert.True(cmd.ShowCopyCommandText);
+      Assert.False(cmd.ShowCopyTarget);
+      Assert.False(group.ShowCopyCommandText);
+      Assert.False(note.ShowCopyCommandText);
       ShortcutViewModel file = new ShortcutViewModel(null, null, 2, null, "f", @"C:\x.txt", ".lnk", "g2", false, false, null, false, null, false, "", "");
-      Assert.False(file.ShowCopyCommandToMemory);
-      Assert.True(file.ShowCopyTargetToMemory);
+      Assert.False(file.ShowCopyCommandText);
+      Assert.True(file.ShowCopyTarget);
     }
   }
 }

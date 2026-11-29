@@ -183,7 +183,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_theme_is_exported_and_only_an_import_that_replaces_the_data_sets_it() {
       NewSetting().SetChoice(WindowThemeChoice.Dark);
-      new AppViewModel().AddWindow("TEST", 0, 0);
+      new AppViewModel().AddPanel("TEST", 0, 0);
       string zip = Path.Combine(db.Folder, "export.zip");
       DataExporter.Export(zip);
       using (ZipArchive archive = ZipFile.OpenRead(zip))

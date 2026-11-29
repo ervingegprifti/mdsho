@@ -22,7 +22,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Note;
     }
 
@@ -42,7 +42,7 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Fixture f = new Fixture();
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Win.NewNoteShortcutCommand.Execute(null);
             f.Note = f.Win.RootShortcuts.Last();
             f.Note.Name = "Checklist";
