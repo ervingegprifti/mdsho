@@ -522,7 +522,7 @@
                                         <Separator/>
                                         <!--Mark: a grey title, then the colours in one row; one click marks the button. The empty box removes the mark.-->
                                         <MenuItem Header="Mark" Tag="MarkTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
-                                        <MenuItem Tag="MarkRow" Focusable="False">
+                                        <MenuItem Tag="MarkRow" Focusable="False" AutomationProperties.Name="Mark colours" ToolTip="Mark colours">
                                             <MenuItem.Template>
                                                 <ControlTemplate TargetType="MenuItem">
                                                     <ContentPresenter ContentSource="Header" Margin="30,1,8,4"/>

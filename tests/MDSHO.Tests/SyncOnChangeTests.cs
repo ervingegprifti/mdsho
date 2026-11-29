@@ -40,6 +40,32 @@ namespace MDSHO.Tests {
       return service;
     }
 
+    [Fact]
+    public void A_save_opens_no_connection_of_its_own() {
+      // A running service hears every save; it must not read the database then (a scope's save would open a second
+      // connection, and the caller may still be in its transaction).
+      Service().Start();
+      long id = DataStore.Windows.GetAll()[0].ID;
+      long before = ConnectionFactory.OpenCount;
+      using (ITransactionScope tx = DataStore.BeginTransaction()) {
+        DataStore.Windows.UpdateTitle(id, "Inside");
+        tx.Commit();
+      }
+      DataStore.Windows.UpdateTitle(id, "Outside");
+      // One for the scope, one for the save outside it: none for the service.
+      Assert.Equal(2, ConnectionFactory.OpenCount - before);
+    }
+
+    [Fact]
+    public void Clearing_the_save_listeners_leaves_none() {
+      // TempDb clears them when a test ends, so a service a test left running hears nothing in the next test.
+      int heard = 0;
+      DataChanges.Saved += () => heard++;
+      DataChanges.ClearListeners();
+      Change("After");
+      Assert.Equal(0, heard);
+    }
+
     private static void Change(string title = "Changed") {
       DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, title);
     }

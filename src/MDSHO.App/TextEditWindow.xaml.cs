@@ -470,9 +470,11 @@ namespace MDSHO {
         string picked = color;
         row.Children.Add(ColorBox(color, color, color, searchable, current?.Color == color, () => PickHighlight(picked)));
       }
-      menu.Items.Add(new System.Windows.Controls.MenuItem {
-        Tag = "HighlightRow", Header = row, Focusable = false, Template = ColorRowTemplate()
-      });
+      System.Windows.Controls.MenuItem rowItem = new System.Windows.Controls.MenuItem {
+        Tag = "HighlightRow", Header = row, Focusable = false, Template = ColorRowTemplate(), ToolTip = "Highlight colours"
+      };
+      System.Windows.Automation.AutomationProperties.SetName(rowItem, "Highlight colours");
+      menu.Items.Add(rowItem);
       return menu;
     }
 

@@ -529,9 +529,9 @@ namespace MDSHO.Tests {
     public void Panel_context_menus_use_theme_brushes_except_for_the_mark_colours() {
       XDocument doc = XDocument.Load(Path.Combine(AppFolder(), "DesktopWindowView.xaml"), LoadOptions.SetLineInfo);
       IEnumerable<XElement> menus = doc.Descendants().Where(e => e.Name.LocalName == "ContextMenu").SelectMany(m => m.DescendantsAndSelf());
-      // A mark item shows its own colour (its Tag).
-      Func<XElement, bool> markColour = e => e.Ancestors().Any(a => a.Name.LocalName == "MenuItem" && IsColourLiteral((string)a.Attribute("Tag") ?? ""))
-        || (e.Name.LocalName == "MenuItem" && IsColourLiteral((string)e.Attribute("Tag") ?? ""));
+      // A mark box shows its own colour (its Tag): a button in the Mark row.
+      Func<XElement, bool> isMarkBox = e => (e.Name.LocalName == "MenuItem" || e.Name.LocalName == "Button") && IsColourLiteral((string)e.Attribute("Tag") ?? "");
+      Func<XElement, bool> markColour = e => isMarkBox(e) || e.Ancestors().Any(isMarkBox);
       List<string> problems = Literals(menus, markColour).ToList();
       Assert.True(problems.Count == 0, "Hard-coded colours in panel menus:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
     }

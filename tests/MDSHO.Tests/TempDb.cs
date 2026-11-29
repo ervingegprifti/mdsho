@@ -98,6 +98,8 @@ namespace MDSHO.Tests {
     public void Dispose() {
       MDSHO.ViewModels.Dialogs.Confirm = originalConfirm;
       MDSHO.ViewModels.Dialogs.ShowMessage = originalShowMessage;
+      // A sync service a test left running must not hear the next test's saves.
+      DataChanges.ClearListeners();
       Paths.DatabaseFilePathOverride = null;
       Paths.ShortcutsPathOverride = null;
       Paths.ImportBackupsPathOverride = null;

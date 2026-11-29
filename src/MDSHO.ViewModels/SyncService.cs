@@ -311,14 +311,17 @@ namespace MDSHO.ViewModels {
     /// <summary>Raised when the state or the other PCs changed (maybe on a background thread).</summary>
     public event Action Changed;
 
+    // The last IsOn read: a save checks it without touching the database.
+    private volatile bool knownOn;
+
     /// <summary>True when sync is on with a folder.</summary>
     public bool IsOn {
       get {
         try {
-          return SyncSettings.IsOn;
+          return this.knownOn = SyncSettings.IsOn;
         } catch (Exception ex) {
           AppLog.Warning(ex, "The sync setting could not be read");
-          return false;
+          return this.knownOn = false;
         }
       }
     }
@@ -367,9 +370,10 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    // Data was saved here (on any thread): a round after the short wait, unless the round itself saved it.
+    // Data was saved here (on any thread): a round after the short wait, unless the round itself saved it. It reads
+    // nothing from the database here (the saver may still be in its transaction): it uses the last IsOn read.
     private void OnSaved() {
-      if (inRound || !this.running || !IsOn) {
+      if (inRound || !this.running || !this.knownOn) {
         return;
       }
       lock (this.flags) {

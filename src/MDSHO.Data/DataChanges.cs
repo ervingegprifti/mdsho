@@ -11,6 +11,11 @@ namespace MDSHO.Data {
     /// <summary>Raised on the thread that saved. Listeners must be quick and must not throw.</summary>
     public static event Action Saved;
 
+    /// <summary>Drops every listener (tests: a service one test left running must not hear the next test's saves).</summary>
+    internal static void ClearListeners() {
+      Saved = null;
+    }
+
     internal static void Raise() {
       Action saved = Saved;
       if (saved == null) {
