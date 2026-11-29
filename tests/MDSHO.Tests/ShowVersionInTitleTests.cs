@@ -72,11 +72,12 @@ namespace MDSHO.Tests {
             WpfAppHost.Pump();
             CheckBox single = (CheckBox)settings.FindName("CheckSingleClickToOpen");
             CheckBox version = Assert.IsType<CheckBox>(settings.FindName("CheckShowVersionInTitle"));
-            Assert.Equal("Show version in title", version.Content);
-            // Its description is in the (i) after it.
-            Assert.Contains("MDSHO version", Assert.IsType<TextBlock>(((TextBlock)settings.FindName("InfoShowVersionInTitle")).ToolTip).Text);
+            Assert.Equal("Show app version in title", version.Content);
+            // The label says it all: no (i).
+            Assert.Null(settings.FindName("InfoShowVersionInTitle"));
             StackPanel page = (StackPanel)settings.FindName("PageGeneral");
-            Assert.True(page.Children.IndexOf((UIElement)single.Parent) + 1 == page.Children.IndexOf((UIElement)version.Parent));
+            Assert.Same(page, version.Parent);
+            Assert.Equal(page.Children.IndexOf(single) + 1, page.Children.IndexOf(version));
             Assert.True(version.IsChecked);
             version.IsChecked = false;
             WpfAppHost.Pump();

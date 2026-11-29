@@ -110,8 +110,8 @@ The note shows that text and saves it. The text you had is kept first, so you ca
 an earlier version: you can step through them all one by one, and each keeps its time and place in the list (only the
 one shown is left out). **Clear history...** at the bottom deletes the earlier versions of this note after asking.
 
-To keep more or fewer, open a panel's **Settings**, choose **General** and set **earlier texts to keep** under
-**Text history** (0 to 50; 0 turns it off). A copied note starts with no history.
+To keep more or fewer, open a panel's **Settings**, choose **General** and set the list under **Text history: earlier
+versions to keep of each note, snippet and comment** (0 to 50; 0 turns it off). A copied note starts with no history.
 
 ## Pick a font
 

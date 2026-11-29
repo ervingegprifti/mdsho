@@ -91,7 +91,7 @@ namespace MDSHO.Tests {
         WithSettings(window => {
           Assert.True(Named<StackPanel>(window, "PageBackups").IsVisible);
           CheckBox on = Named<CheckBox>(window, "CheckBackupOn");
-          Assert.Equal("Back up my data every day", on.Content);
+          Assert.Equal("Back up my shortcuts once a day", on.Content);
           Assert.True(on.IsChecked);
           TextBox folder = Named<TextBox>(window, "TextBackupFolder");
           Assert.True(folder.IsReadOnly);
@@ -103,7 +103,10 @@ namespace MDSHO.Tests {
           Assert.Equal(10, keep.SelectedItem);
           Assert.Equal("Last backup: Never", Named<TextBlock>(window, "TextLastBackup").Text);
           Assert.Equal("Back up now", Named<Button>(window, "ButtonBackUpNow").Content);
-          Assert.Equal("Only on days when something changed.", Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoBackupOn").ToolTip).Text);
+          // No (i) after the check box and Backups to keep, and no Your data label.
+          foreach (string gone in new[] { "InfoBackupOn", "InfoBackupKeep", "TextYourDataLabel", "InfoYourData" }) {
+            Assert.Null(window.FindName(gone));
+          }
           Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible);
           // Back up now, Restore... and Export... in one row, all as wide as the Backups to keep list.
           Assert.Equal(new object[] { "Restore...", "Export..." }, new[] { Named<Button>(window, "ButtonRestore").Content, Named<Button>(window, "ButtonExport").Content });

@@ -25,7 +25,7 @@ To see them, open a panel's **Settings**, choose **Backups** and click **Open**.
 ## Change the backup settings
 
 1. Open a panel's **Settings** and choose **Backups**.
-2. Tick or clear **Back up my data every day**.
+2. Tick or clear **Back up my shortcuts once a day**. It backs up only on days when something changed.
 3. Under **Backups to keep**, choose how many of this PC's latest backups to keep: 3, 5, 10, 20 or 30.
 
 Each change is saved at once. **Last backup** shows when the last one was made. If a backup failed, the reason shows in
