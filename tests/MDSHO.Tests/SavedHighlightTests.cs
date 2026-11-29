@@ -36,9 +36,12 @@ namespace MDSHO.Tests {
           editor.Text = Text;
           editor.Select(48, 6);
           ContextMenu menu = window.BuildTextMenu();
-          // The colours sit right in the menu, no submenu.
-          Assert.Equal(new[] { "Cut", "Copy", "Paste", "", "Yellow", "Green", "Blue", "Pink", "Orange", "Remove highlight" },
+          // The colours sit right in the menu, no submenu, under a grey title that says what they do.
+          Assert.Equal(new[] { "Cut", "Copy", "Paste", "", "Highlight selected text", "Yellow", "Green", "Blue", "Pink", "Orange", "Remove highlight" },
             menu.Items.Cast<object>().Select(i => i is MenuItem m ? (string)m.Header : "").ToArray());
+          MenuItem title = Item(menu, "HighlightTitle");
+          Assert.False(title.IsEnabled);
+          Assert.False(title.Focusable);
           foreach (string color in HighlightColors.All) {
             Assert.True(Item(menu, color).IsEnabled);
             Assert.False(Item(menu, color).IsChecked);

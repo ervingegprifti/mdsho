@@ -448,6 +448,10 @@ namespace MDSHO {
       menu.Items.Add(CommandItem("Copy", ApplicationCommands.Copy, this.icons.Copy));
       menu.Items.Add(CommandItem("Paste", ApplicationCommands.Paste, this.icons.Paste));
       menu.Items.Add(new System.Windows.Controls.Separator());
+      // A grey title over the colours says what they do; it can't be clicked or focused.
+      menu.Items.Add(new System.Windows.Controls.MenuItem {
+        Header = "Highlight selected text", Tag = "HighlightTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold
+      });
       string selected = this.TextComment.SelectedText;
       bool searchable = TextMatches.IsSearchable(selected);
       SavedHighlight current = searchable ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
