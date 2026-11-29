@@ -153,6 +153,146 @@ namespace MDSHO.Tests {
       Assert.NotEqual(first, SyncEngine.OthersStamp(store, "me"));
     }
 
+    // ---- Requests per file (2.2.4) ----
+
+    private const int ManyFiles = 20;
+
+    // The engine's pattern for a new item file: read it first (missing), then write it.
+    private static void WriteNew(ISyncStore store, string device, int count) {
+      for (int i = 0; i < count; i++) {
+        Assert.Null(store.Read(device, "items/f" + i + ".json"));
+        store.Write(device, "items/f" + i + ".json", new byte[] { (byte)i, 7 });
+      }
+    }
+
+    [Fact]
+    public void Google_Drive_makes_each_new_file_whole_in_one_request() {
+      FakeGoogleDrive drive = new FakeGoogleDrive { PageSize = 1000 };
+      FakeHttp http = drive.Http();
+      ISyncStore store = new GoogleDriveStore(Http(http));
+      Assert.True(store.IsReachable());
+      int before = http.Requests.Count;
+      WriteNew(store, "pc", ManyFiles);
+      List<FakeRequest> made = http.Requests.Skip(before).ToList();
+      // One request per file and a few for the folders, not three (look up, make empty, upload) per file.
+      Assert.InRange(made.Count, ManyFiles, ManyFiles + 6);
+      // Each file is made with its content in one multipart upload, so no reader ever sees it empty.
+      Assert.Equal(ManyFiles, made.Count(r => r.Method == "POST" && r.Url.Contains("/upload/drive/v3/files?uploadType=multipart")));
+      Assert.DoesNotContain(made, r => r.Method == "PATCH");
+      ISyncStore fresh = new GoogleDriveStore(Http(drive.Http()));
+      for (int i = 0; i < ManyFiles; i++) {
+        Assert.Equal(new byte[] { (byte)i, 7 }, fresh.Read("pc", "items/f" + i + ".json"));
+      }
+    }
+
+    [Fact]
+    public void Google_Drive_reads_each_file_in_one_request() {
+      FakeGoogleDrive drive = new FakeGoogleDrive { PageSize = 1000 };
+      WriteNew(new GoogleDriveStore(Http(drive.Http())), "pc", ManyFiles);
+      FakeHttp http = drive.Http();
+      ISyncStore store = new GoogleDriveStore(Http(http));
+      Assert.True(store.IsReachable());
+      int before = http.Requests.Count;
+      for (int i = 0; i < ManyFiles; i++) {
+        Assert.Equal(new byte[] { (byte)i, 7 }, store.Read("pc", "items/f" + i + ".json"));
+      }
+      Assert.Null(store.Read("pc", "items/missing.json"));
+      // One download per file and one listing per folder, not a listing per file.
+      Assert.InRange(http.Requests.Count - before, ManyFiles, ManyFiles + 4);
+    }
+
+    [Fact]
+    public void Google_Drive_updates_a_file_it_knows_in_one_request() {
+      FakeGoogleDrive drive = new FakeGoogleDrive { PageSize = 1000 };
+      FakeHttp http = drive.Http();
+      ISyncStore store = new GoogleDriveStore(Http(http));
+      store.Write("pc", "items/a.json", new byte[] { 1 });
+      int before = http.Requests.Count;
+      store.Write("pc", "items/a.json", new byte[] { 2 });
+      FakeRequest update = http.Requests.Skip(before).Single();
+      Assert.Equal("PATCH", update.Method);
+      Assert.Contains("?uploadType=media", update.Url);
+      Assert.Equal(new byte[] { 2 }, drive.Files.Single(f => f.Name == "a.json").Bytes);
+    }
+
+    [Fact]
+    public void Google_Drive_finds_a_file_another_PC_deleted_or_made_again_since_it_was_listed() {
+      FakeGoogleDrive drive = new FakeGoogleDrive { PageSize = 1000 };
+      ISyncStore other = new GoogleDriveStore(Http(drive.Http()));
+      ISyncStore me = new GoogleDriveStore(Http(drive.Http()));
+      other.Write("other", "items/a.json", new byte[] { 1 });
+      other.Write("other", "items/b.json", new byte[] { 1 });
+      Assert.True(me.IsReachable());
+      Assert.Equal(new byte[] { 1 }, me.Read("other", "items/a.json"));
+      // In the same round the other PC deletes one file and makes the other again (a new Drive file).
+      other.Delete("other", "items/a.json");
+      other.Delete("other", "items/b.json");
+      other.Write("other", "items/b.json", new byte[] { 2 });
+      Assert.Null(me.Read("other", "items/a.json"));
+      Assert.Equal(new byte[] { 2 }, me.Read("other", "items/b.json"));
+    }
+
+    [Fact]
+    public void Google_Drive_lists_another_PCs_files_afresh_each_round() {
+      FakeGoogleDrive drive = new FakeGoogleDrive { PageSize = 1000 };
+      ISyncStore other = new GoogleDriveStore(Http(drive.Http()));
+      ISyncStore me = new GoogleDriveStore(Http(drive.Http()));
+      other.Write("other", "items/a.json", new byte[] { 1 });
+      Assert.True(me.IsReachable());
+      Assert.Null(me.Read("other", "items/new.json"));
+      other.Write("other", "items/new.json", new byte[] { 3 });
+      Assert.Equal(2, me.List("other", "items").Count);
+      // The next round sees the file the other PC wrote after this PC listed its folder.
+      Assert.True(me.IsReachable());
+      Assert.Equal(new byte[] { 3 }, me.Read("other", "items/new.json"));
+    }
+
+    [Fact]
+    public void OneDrive_writes_each_new_file_in_one_request() {
+      FakeOneDrive one = new FakeOneDrive();
+      FakeHttp http = one.Http();
+      ISyncStore store = new OneDriveStore(Http(http));
+      Assert.True(store.IsReachable());
+      int before = http.Requests.Count;
+      WriteNew(store, "pc", ManyFiles);
+      List<FakeRequest> made = http.Requests.Skip(before).ToList();
+      Assert.Equal(ManyFiles, made.Count(r => r.Method == "PUT"));
+      // A miss-checking read costs nothing once the folder is known this round.
+      Assert.InRange(made.Count, ManyFiles, ManyFiles + 4);
+      for (int i = 0; i < ManyFiles; i++) {
+        Assert.Equal(new byte[] { (byte)i, 7 }, one.Files["pc/items/f" + i + ".json"].Bytes);
+      }
+    }
+
+    [Fact]
+    public void OneDrive_reads_each_file_in_one_request() {
+      FakeOneDrive one = new FakeOneDrive();
+      WriteNew(new OneDriveStore(Http(one.Http())), "pc", ManyFiles);
+      FakeHttp http = one.Http();
+      ISyncStore store = new OneDriveStore(Http(http));
+      Assert.True(store.IsReachable());
+      int before = http.Requests.Count;
+      for (int i = 0; i < ManyFiles; i++) {
+        Assert.Equal(new byte[] { (byte)i, 7 }, store.Read("pc", "items/f" + i + ".json"));
+      }
+      Assert.Equal(ManyFiles, http.Requests.Count - before);
+    }
+
+    [Fact]
+    public void OneDrive_lists_another_PCs_files_afresh_each_round() {
+      FakeOneDrive one = new FakeOneDrive();
+      ISyncStore other = new OneDriveStore(Http(one.Http()));
+      ISyncStore me = new OneDriveStore(Http(one.Http()));
+      other.Write("other", "items/a.json", new byte[] { 1 });
+      Assert.True(me.IsReachable());
+      for (int i = 0; i < 3; i++) {
+        Assert.Null(me.Read("other", "items/new" + i + ".json"));
+      }
+      other.Write("other", "items/new0.json", new byte[] { 3 });
+      Assert.True(me.IsReachable());
+      Assert.Equal(new byte[] { 3 }, me.Read("other", "items/new0.json"));
+    }
+
     // ---- OneDrive ----
 
     [Fact]
@@ -234,6 +374,25 @@ namespace MDSHO.Tests {
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
       }
       Assert.Equal(new[] { TimeSpan.FromSeconds(7) }, waits);
+    }
+
+    [Fact]
+    public void A_Drive_rate_limit_answered_with_403_is_tried_again() {
+      // Drive answers too many writes with 403 and the reason userRateLimitExceeded or rateLimitExceeded.
+      int calls = 0;
+      FakeHttp http = new FakeHttp(r => ++calls == 1
+        ? FakeHttp.Json("{\"error\":{\"code\":403,\"errors\":[{\"reason\":\"userRateLimitExceeded\"}]}}", HttpStatusCode.Forbidden)
+        : FakeHttp.Json("{}"));
+      using (HttpResponseMessage r = Http(http).Send(() => new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/drive/v3/files"))) {
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+      }
+      Assert.Single(waits);
+      // Any other 403 is an answer, not a reason to wait.
+      FakeHttp denied = new FakeHttp(r => FakeHttp.Json("{\"error\":{\"code\":403,\"errors\":[{\"reason\":\"forbidden\"}]}}", HttpStatusCode.Forbidden));
+      using (HttpResponseMessage r = Http(denied).Send(() => new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/drive/v3/files"))) {
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+      }
+      Assert.Single(denied.Requests);
     }
 
     [Fact]

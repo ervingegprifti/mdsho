@@ -11,7 +11,8 @@ using System.Text.RegularExpressions;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// A small Google Drive API v3 for tests: the calls MDSHO makes (list with a query, create metadata, upload media,
+  /// A small Google Drive API v3 for tests: the calls MDSHO makes (list with a query, create metadata, create with
+  /// content in one multipart upload, upload media,
   /// download, delete, about). Files are ID-based with one parent, as in Drive.
   /// </summary>
   public sealed class FakeGoogleDrive {
@@ -29,10 +30,50 @@ namespace MDSHO.Tests {
     public List<File> Files { get; } = new List<File>();
     public string Token { get; set; } = "Bearer at";
     public Func<FakeRequest, HttpResponseMessage> Before { get; set; }
+    /// <summary>Files per listing page (small by default, to check that MDSHO reads every page).</summary>
+    public int PageSize { get; set; } = 2;
 
     public FakeHttp Http() => new FakeHttp(Handle);
 
     private static HttpResponseMessage Json(object o, HttpStatusCode code = HttpStatusCode.OK) => FakeHttp.Json(JsonSerializer.Serialize(o), code);
+
+    // The parts of a multipart/related body: each part's headers and content. The boundary is the first line.
+    private static List<(string Headers, byte[] Content)> Parts(byte[] body) {
+      string text = Encoding.Latin1.GetString(body);
+      string delimiter = text.Substring(0, text.IndexOf("\r\n", StringComparison.Ordinal));
+      List<(string, byte[])> parts = new List<(string, byte[])>();
+      int at = delimiter.Length + 2;
+      while (true) {
+        int end = text.IndexOf("\r\n" + delimiter, at, StringComparison.Ordinal);
+        if (end < 0) {
+          break;
+        }
+        string part = text.Substring(at, end - at);
+        int split = part.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+        parts.Add((part.Substring(0, split), Encoding.Latin1.GetBytes(part.Substring(split + 4))));
+        at = end + 2 + delimiter.Length;
+        if (text.Substring(at, 2) == "--") {
+          break;
+        }
+        at += 2;
+      }
+      return parts;
+    }
+
+    // Makes a file under its parent, like Drive; null when the parent isn't there (deleted).
+    private File Make(JsonElement m, byte[] bytes) {
+      string parentId = m.TryGetProperty("parents", out JsonElement pp) ? pp[0].GetString() : "root";
+      if (parentId != "root" && !Files.Any(x => x.Id == parentId)) {
+        return null;
+      }
+      File f = new File {
+        Id = "id" + (this.next++), Name = m.GetProperty("name").GetString(), Parent = parentId,
+        MimeType = m.TryGetProperty("mimeType", out JsonElement mt) ? mt.GetString() : "application/octet-stream",
+        Bytes = bytes ?? new byte[0]
+      };
+      Files.Add(f);
+      return f;
+    }
 
     private static object Meta(File f) => new Dictionary<string, object> {
       ["id"] = f.Id, ["name"] = f.Name, ["mimeType"] = f.MimeType, ["modifiedTime"] = f.Modified.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
@@ -71,30 +112,30 @@ namespace MDSHO.Tests {
             found = found.Where(f => f.MimeType == Folder);
           }
           List<File> all = found.OrderBy(f => f.Id, StringComparer.Ordinal).ToList();
-          // Pages of 2, to check that MDSHO reads every page.
           int start = int.TryParse(q["pageToken"], out int s) ? s : 0;
-          List<File> page = all.Skip(start).Take(2).ToList();
+          List<File> page = all.Skip(start).Take(PageSize).ToList();
           Dictionary<string, object> result = new Dictionary<string, object> { ["files"] = page.Select(Meta).ToList() };
-          if (start + 2 < all.Count) {
-            result["nextPageToken"] = (start + 2).ToString(CultureInfo.InvariantCulture);
+          if (start + PageSize < all.Count) {
+            result["nextPageToken"] = (start + PageSize).ToString(CultureInfo.InvariantCulture);
           }
           return Json(result);
         }
         if (r.Method == "POST" && path == "/drive/v3/files") {
           using (JsonDocument doc = JsonDocument.Parse(r.Body)) {
-            JsonElement m = doc.RootElement;
             // Like Drive: a parent that isn't there (deleted) is "File not found".
-            string parentId = m.TryGetProperty("parents", out JsonElement pp) ? pp[0].GetString() : "root";
-            if (parentId != "root" && !Files.Any(x => x.Id == parentId)) {
-              return FakeHttp.Status(HttpStatusCode.NotFound);
-            }
-            File f = new File {
-              Id = "id" + (this.next++), Name = m.GetProperty("name").GetString(),
-              Parent = m.TryGetProperty("parents", out JsonElement ps) ? ps[0].GetString() : "root",
-              MimeType = m.TryGetProperty("mimeType", out JsonElement mt) ? mt.GetString() : "application/octet-stream"
-            };
-            Files.Add(f);
-            return Json(Meta(f));
+            File f = Make(doc.RootElement, null);
+            return f == null ? FakeHttp.Status(HttpStatusCode.NotFound) : Json(Meta(f));
+          }
+        }
+        // Metadata and content in one multipart/related body: the file is made whole in one step.
+        if (r.Method == "POST" && path == "/upload/drive/v3/files" && q["uploadType"] == "multipart" && r.ContentType == "multipart/related") {
+          List<(string Headers, byte[] Content)> parts = Parts(r.BodyBytes);
+          if (parts.Count != 2 || !parts[0].Headers.Contains("application/json")) {
+            return FakeHttp.Status(HttpStatusCode.BadRequest);
+          }
+          using (JsonDocument doc = JsonDocument.Parse(parts[0].Content)) {
+            File f = Make(doc.RootElement, parts[1].Content);
+            return f == null ? FakeHttp.Status(HttpStatusCode.NotFound) : Json(Meta(f));
           }
         }
         Match media = Regex.Match(path, "^/upload/drive/v3/files/([^/]+)$");
