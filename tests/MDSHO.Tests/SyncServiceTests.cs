@@ -51,7 +51,7 @@ namespace MDSHO.Tests {
       SyncFolder.WriteIndex(other, index);
       if (format != SyncIndex.CurrentFormat) {
         string path = Path.Combine(other, SyncFolder.IndexName);
-        File.WriteAllText(path, File.ReadAllText(path).Replace("\"format\": 1", "\"format\": " + format));
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\"format\": " + SyncIndex.CurrentFormat, "\"format\": " + format));
       }
       return device;
     }

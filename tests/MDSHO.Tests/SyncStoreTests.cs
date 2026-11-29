@@ -64,7 +64,7 @@ namespace MDSHO.Tests {
       List<string> writes = cloud.Calls.Where(c => c.StartsWith("write ", StringComparison.Ordinal) || c.StartsWith("index ", StringComparison.Ordinal)).ToList();
       Assert.Equal("index " + a.DeviceId, writes.Last());
       Assert.Single(writes, w => w.StartsWith("index ", StringComparison.Ordinal));
-      Assert.Contains(writes, w => w.Contains("/items/", StringComparison.Ordinal));
+      Assert.Contains(writes, w => w.Contains("/packs/", StringComparison.Ordinal));
       Assert.DoesNotContain(cloud.Calls, c => c.Contains("index.tmp", StringComparison.Ordinal));
     }
 
@@ -77,7 +77,7 @@ namespace MDSHO.Tests {
       b.Sync();
       Assert.Null(b.Button(note.SyncId));
       // The upload finishes (the PC writes the file again on its next change round).
-      string itemKey = cloud.Names().First(n => n.StartsWith(a.DeviceId + "/items/", StringComparison.Ordinal));
+      string itemKey = cloud.Names().First(n => n.StartsWith(a.DeviceId + "/packs/", StringComparison.Ordinal));
       a.Use();
       cloud.Put(itemKey, Encoding.UTF8.GetBytes("x"));
       DataStore.Shortcuts.UpdateName(note.ID, "Shopping");

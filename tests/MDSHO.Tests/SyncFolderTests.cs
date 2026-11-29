@@ -176,6 +176,79 @@ namespace MDSHO.Tests {
       Assert.False(File.Exists(Path.Combine(folder, "blobs", oldBlob + ".bin")));
     }
 
+    // ---- Format 2: packs ----
+
+    [Fact]
+    public void A_format_1_index_still_reads_with_its_check() {
+      // Format 2 adds fields that a format 1 index leaves out, so its check must still match.
+      FolderSyncStore store = new FolderSyncStore(root);
+      SyncFolder.WriteIndex(store, "dev-a", Sample(), 1);
+      Assert.DoesNotContain("pack", File.ReadAllText(Path.Combine(root, "dev-a", "index.json")), StringComparison.OrdinalIgnoreCase);
+      SyncIndexRead read = SyncFolder.ReadIndex(store, "dev-a");
+      Assert.Equal(SyncIndexState.Ok, read.State);
+      Assert.Equal(1, read.Index.Format);
+      Assert.Null(read.Index.BlobPacks);
+    }
+
+    [Fact]
+    public void Packs_are_named_by_their_hash_and_a_pack_that_does_not_match_is_not_read() {
+      FolderSyncStore store = new FolderSyncStore(root);
+      byte[] one = Encoding.UTF8.GetBytes("{\n  \"syncId\": \"a\"\n}");
+      byte[] two = Encoding.UTF8.GetBytes("{\"syncId\":\"b\"}");
+      string hash = SyncFolder.WritePack(store, "dev-a", SyncFolder.ItemPack(new[] { one, two }));
+      Assert.True(File.Exists(Path.Combine(root, "dev-a", "packs", hash + ".json")));
+      Dictionary<string, byte[]> items = SyncFolder.ReadItemPack(SyncFolder.ReadPack(store, "dev-a", hash));
+      Assert.Equal(one, items[SyncFolder.Hash(one)]);
+      Assert.Equal(two, items[SyncFolder.Hash(two)]);
+      byte[] blob = { 1, 2, 3 };
+      string blobPack = SyncFolder.WritePack(store, "dev-a", SyncFolder.BlobPack(new Dictionary<string, byte[]> { [SyncFolder.Hash(blob)] = blob }));
+      Assert.Equal(blob, SyncFolder.ReadBlobPack(SyncFolder.ReadPack(store, "dev-a", blobPack))[SyncFolder.Hash(blob)]);
+      File.WriteAllText(Path.Combine(root, "dev-a", "packs", hash + ".json"), "{\"items\": [");
+      Assert.Null(SyncFolder.ReadPack(store, "dev-a", hash));
+    }
+
+    [Fact]
+    public void The_number_of_packs_stays_while_the_items_fit() {
+      Assert.Equal(1, SyncFolder.Buckets(0, 0, 0));
+      Assert.Equal(1, SyncFolder.Buckets(0, 200, 0));
+      Assert.Equal(8, SyncFolder.Buckets(0, 1283, 0));
+      Assert.Equal(4, SyncFolder.Buckets(0, 10, 3 * SyncFolder.PackBytes + 1));
+      // Kept while it needs a quarter to twice as many packs.
+      Assert.Equal(8, SyncFolder.Buckets(8, 1283 + 1000, 0));
+      Assert.Equal(8, SyncFolder.Buckets(8, 300, 0));
+      Assert.Equal(32, SyncFolder.Buckets(8, 3201, 0));
+      Assert.Equal(1, SyncFolder.Buckets(8, 200, 0));
+      Assert.Equal(SyncFolder.Bucket("some-sync-id", 8), SyncFolder.Bucket("some-sync-id", 8));
+      Assert.InRange(SyncFolder.Bucket("some-sync-id", 8), 0, 7);
+    }
+
+    [Fact]
+    public void Unused_packs_go_after_7_days_and_old_item_files_at_once_when_both_indexes_are_in_packs() {
+      FolderSyncStore store = new FolderSyncStore(root);
+      string folder = SyncFolder.DeviceFolder(root, "dev-a");
+      string oldItem = SyncFolder.WriteItem(folder, Encoding.UTF8.GetBytes("format 1 item"));
+      string oldBlob = SyncFolder.WriteBlob(folder, new byte[] { 7 });
+      string used = SyncFolder.WritePack(store, "dev-a", Encoding.UTF8.GetBytes("used"));
+      string oldUnused = SyncFolder.WritePack(store, "dev-a", Encoding.UTF8.GetBytes("old unused"));
+      string newUnused = SyncFolder.WritePack(store, "dev-a", Encoding.UTF8.GetBytes("new unused"));
+      SyncIndex index = Sample();
+      index.Items["item-1"].Pack = used;
+      index.BlobPacks = new SortedDictionary<string, string>(StringComparer.Ordinal);
+      SyncFolder.WriteIndex(folder, index);
+      SyncFolder.WriteIndex(folder, index);
+      DateTime now = DateTime.UtcNow;
+      foreach (string f in Directory.GetFiles(Path.Combine(folder, "packs"))) {
+        File.SetLastWriteTimeUtc(f, now.AddDays(-8));
+      }
+      File.SetLastWriteTimeUtc(Path.Combine(folder, "packs", newUnused + ".json"), now.AddDays(-6));
+      SyncFolder.DeleteUnused(folder, now);
+      Assert.True(File.Exists(Path.Combine(folder, "packs", used + ".json")));
+      Assert.False(File.Exists(Path.Combine(folder, "packs", oldUnused + ".json")));
+      Assert.True(File.Exists(Path.Combine(folder, "packs", newUnused + ".json")));
+      Assert.False(File.Exists(Path.Combine(folder, "items", oldItem + ".json")));
+      Assert.False(File.Exists(Path.Combine(folder, "blobs", oldBlob + ".bin")));
+    }
+
     [Fact]
     public void The_other_devices_are_the_other_subfolders() {
       Directory.CreateDirectory(Path.Combine(root, "dev-a"));

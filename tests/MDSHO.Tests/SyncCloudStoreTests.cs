@@ -160,7 +160,7 @@ namespace MDSHO.Tests {
       FakeOneDrive one = new FakeOneDrive();
       TwoPcsSync(new OneDriveStore(Http(one.Http())), new OneDriveStore(Http(one.Http())));
       Assert.Contains(SyncMarker.FileName, one.Files.Keys);
-      Assert.Contains(one.Files.Keys, k => k.StartsWith(a.DeviceId + "/items/", StringComparison.OrdinalIgnoreCase));
+      Assert.Contains(one.Files.Keys, k => k.StartsWith(a.DeviceId + "/packs/", StringComparison.OrdinalIgnoreCase));
       Assert.Contains(a.DeviceId + "/index.json", one.Files.Keys);
       Assert.Contains("OneDrive", Encoding.UTF8.GetString(one.Files[SyncMarker.FileName].Bytes));
     }

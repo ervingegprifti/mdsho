@@ -41,6 +41,8 @@ namespace MDSHO.Data {
     /// total grows once, when the files to write are known.
     /// </summary>
     public Action<int, int> Progress { get; set; }
+    /// <summary>The format the round writes: tests set 1 to act as MDSHO 2.2.3 and older (one file per item).</summary>
+    internal int WriteFormat { get; set; } = SyncIndex.CurrentFormat;
   }
 
   /// <summary>A screen and the top-left (DIPs) on it where a panel opens.</summary>
@@ -96,6 +98,11 @@ namespace MDSHO.Data {
     public HashSet<long> ChangedPanels { get; } = new HashSet<long>();
     /// <summary>Why the folder could not be reached, or null.</summary>
     public Exception Error { get; set; }
+    /// <summary>
+    /// How many items of other PCs wait for the next round because their file is missing, still being copied or broken
+    /// (its hash does not match).
+    /// </summary>
+    public int Waiting { get; set; }
   }
 
   /// <summary>
@@ -323,10 +330,11 @@ namespace MDSHO.Data {
           long last = w.Last;
           bool complete = true;
           foreach (KeyValuePair<string, SyncIndexItem> e in w.Items) {
-            SyncItem item = LoadItem(device, e.Key, e.Value);
+            SyncItem item = LoadItem(device, index, e.Key, e.Value);
             Step();
             if (item == null) {
               complete = false;
+              this.result.Waiting++;
               continue;
             }
             this.incoming.Add(new Version {
@@ -342,21 +350,63 @@ namespace MDSHO.Data {
         }
       }
 
-      // The item of an index entry, or null when its file (or its blob) is missing, still being copied or not this entry.
-      private SyncItem LoadItem(string device, string syncId, SyncIndexItem entry) {
-        byte[] bytes = SyncFolder.ReadItem(this.store, device, entry.Hash);
+      // The item of an index entry, or null when its file or pack (or its blob) is missing, still being copied or broken,
+      // or is not this entry. A blob this PC already has for the same button is not downloaded again.
+      private SyncItem LoadItem(string device, SyncIndex index, string syncId, SyncIndexItem entry) {
+        byte[] bytes = entry.Pack == null ? SyncFolder.ReadItem(this.store, device, entry.Hash)
+          : Pack(device, entry.Pack, SyncFolder.ReadItemPack)?.GetValueOrDefault(entry.Hash);
         SyncItem item = bytes == null ? null : SyncItem.Parse(bytes);
         if (item == null || item.SyncId != syncId) {
           return null;
         }
-        if (item.FileHash != null && !this.blobs.ContainsKey(item.FileHash)) {
-          byte[] blob = SyncFolder.ReadBlob(this.store, device, item.FileHash);
+        if (item.FileHash != null && !this.blobs.ContainsKey(item.FileHash) && LocalFileHash(syncId) != item.FileHash) {
+          byte[] blob = index.BlobPacks != null && index.BlobPacks.TryGetValue(item.FileHash, out string pack)
+            ? Pack(device, pack, SyncFolder.ReadBlobPack)?.GetValueOrDefault(item.FileHash)
+            : SyncFolder.ReadBlob(this.store, device, item.FileHash);
           if (blob == null) {
             return null;
           }
           this.blobs[item.FileHash] = blob;
         }
         return item;
+      }
+
+      // The packs read this round (null: missing or broken), so each is downloaded once.
+      private readonly Dictionary<string, Dictionary<string, byte[]>> packs = new Dictionary<string, Dictionary<string, byte[]>>(StringComparer.Ordinal);
+
+      private Dictionary<string, byte[]> Pack(string device, string hash, Func<byte[], Dictionary<string, byte[]>> parse) {
+        string key = device + "/" + hash;
+        if (!this.packs.TryGetValue(key, out Dictionary<string, byte[]> content)) {
+          byte[] bytes = SyncFolder.ReadPack(this.store, device, hash);
+          content = bytes == null ? null : parse(bytes);
+          this.packs[key] = content;
+          if (content == null) {
+            AppLog.Warning(null, "Sync could not use a pack file of {Pc} (missing, still being copied or broken); its items wait for the next round",
+              this.names.TryGetValue(device, out string n) ? n : device);
+          }
+        }
+        return content;
+      }
+
+      // The hash of the shortcut file of this PC's button with the SyncId, or null (read once a round, when first needed).
+      private Dictionary<string, string> localFiles;
+
+      private string LocalFileHash(string syncId) {
+        if (this.localFiles == null) {
+          this.localFiles = new Dictionary<string, string>(StringComparer.Ordinal);
+          Local local;
+          using (ITransactionScope tx = new UnitOfWork()) {
+            local = ReadLocal();
+            tx.Commit();
+          }
+          foreach (KeyValuePair<string, Row> b in local.Buttons) {
+            byte[] file = FileBytes(b.Value);
+            if (file != null) {
+              this.localFiles[b.Key] = SyncFolder.Hash(file);
+            }
+          }
+        }
+        return this.localFiles.TryGetValue(syncId, out string hash) ? hash : null;
       }
       #endregion READING THE OTHER PCS
 
@@ -1039,6 +1089,7 @@ namespace MDSHO.Data {
         foreach (KeyValuePair<string, long> s in this.seen) {
           index.Seen[s.Key] = s.Value;
         }
+        // The item files by SyncId, the blobs by hash.
         Dictionary<string, byte[]> items = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         Dictionary<string, byte[]> files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         IEnumerable<(string Id, SyncItem Item, Row Row)> all = local.Panels.Select(p => (p.Key, PanelItem(p.Value), (Row)null))
@@ -1055,7 +1106,7 @@ namespace MDSHO.Data {
           (item.BaseAt, item.BaseBy) = LocalBase(id, item.ChangedAt, item.ChangedBy);
           byte[] bytes = item.ToBytes();
           string hash = SyncFolder.Hash(bytes);
-          items[hash] = bytes;
+          items[id] = bytes;
           long entrySeq = this.prev != null && this.prev.Items.TryGetValue(id, out SyncIndexItem old) && old.Hash == hash ? old.Seq : seq;
           index.Items[id] = new SyncIndexItem { Hash = hash, ChangedAt = item.ChangedAt, ChangedBy = item.ChangedBy, Seq = entrySeq, BaseAt = item.BaseAt, BaseBy = item.BaseBy };
         }
@@ -1064,9 +1115,25 @@ namespace MDSHO.Data {
           index.Deleted[d.SyncId] = new SyncIndexDelete { Kind = d.Kind ?? "", DeletedAt = d.DeletedAt, DeletedBy = d.DeletedBy ?? "", Seq = entrySeq };
         }
         SyncSettings.Seen = this.seen;
-        if (this.prev != null && Same(this.prev, index)) {
+        int format = this.o.WriteFormat;
+        if (this.prev != null && Same(this.prev, index, format)) {
           return;
         }
+        int written = format < 2 ? WriteItemFiles(items, files) : WritePacks(index, items, files);
+        SyncFolder.WriteIndex(this.store, this.me, index, format);
+        if (format >= 2 && this.prev != null && this.prev.Format < 2) {
+          // The first round in packs: index.prev.json in packs too, so the one-file-per-item files can go now.
+          SyncFolder.WriteIndex(this.store, this.me, index, format);
+          AppLog.Information("Sync rewrote this PC's sync files in packs (format {Format})", format);
+        }
+        SyncSettings.Seq = seq;
+        this.result.Wrote = true;
+        this.result.WrittenCount = written + 1;
+        SyncFolder.DeleteUnused(this.store, this.me, DateTime.UtcNow);
+      }
+
+      // Format 1, one file per item and per blob (only tests write it, as MDSHO 2.2.3 and older did): the count written.
+      private int WriteItemFiles(Dictionary<string, byte[]> items, Dictionary<string, byte[]> files) {
         this.total += files.Count + items.Count;
         foreach (byte[] file in files.Values) {
           SyncFolder.WriteBlob(this.store, this.me, file);
@@ -1076,16 +1143,60 @@ namespace MDSHO.Data {
           SyncFolder.WriteItem(this.store, this.me, bytes);
           Step();
         }
-        SyncFolder.WriteIndex(this.store, this.me, index);
-        SyncSettings.Seq = seq;
-        this.result.Wrote = true;
-        this.result.WrittenCount = files.Count + items.Count + 1;
-        SyncFolder.DeleteUnused(this.store, this.me, DateTime.UtcNow);
+        return files.Count + items.Count;
       }
 
-      // The same entries and name as the last index: nothing to write (only what was merged changed).
-      private static bool Same(SyncIndex a, SyncIndex b) {
-        return a.Name == b.Name && a.AppVersion == b.AppVersion && a.Format == SyncIndex.CurrentFormat
+      // Format 2: the items and blobs in packs, each by its SyncId or hash in the same pack as long as the number of
+      // packs stays. Only packs the last index did not list are written (the rest are there, named by their content).
+      // The progress counts the items and blobs in the packs written. Returns the number of packs written.
+      private int WritePacks(SyncIndex index, Dictionary<string, byte[]> items, Dictionary<string, byte[]> files) {
+        HashSet<string> had = new HashSet<string>(StringComparer.Ordinal);
+        bool prevPacked = this.prev != null && this.prev.Format >= 2;
+        if (prevPacked) {
+          had.UnionWith(this.prev.Items.Values.Where(e => e.Pack != null).Select(e => e.Pack));
+          had.UnionWith(this.prev.BlobPacks?.Values ?? Enumerable.Empty<string>());
+        }
+        List<(string Hash, byte[] Bytes, int Count)> toWrite = new List<(string, byte[], int)>();
+
+        index.BlobBuckets = SyncFolder.Buckets(prevPacked ? this.prev.BlobBuckets : 0, files.Count, files.Values.Sum(f => (long)f.Length));
+        index.BlobPacks = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (IGrouping<int, KeyValuePair<string, byte[]>> bucket in files.GroupBy(f => SyncFolder.Bucket(f.Key, index.BlobBuckets)).OrderBy(g => g.Key)) {
+          byte[] pack = SyncFolder.BlobPack(bucket);
+          string hash = SyncFolder.Hash(pack);
+          foreach (KeyValuePair<string, byte[]> blob in bucket) {
+            index.BlobPacks[blob.Key] = hash;
+          }
+          if (!had.Contains(hash)) {
+            toWrite.Add((hash, pack, bucket.Count()));
+          }
+        }
+
+        index.ItemBuckets = SyncFolder.Buckets(prevPacked ? this.prev.ItemBuckets : 0, items.Count, items.Values.Sum(i => (long)i.Length));
+        foreach (IGrouping<int, KeyValuePair<string, byte[]>> bucket in items.GroupBy(i => SyncFolder.Bucket(i.Key, index.ItemBuckets)).OrderBy(g => g.Key)) {
+          List<KeyValuePair<string, byte[]>> inPack = bucket.OrderBy(i => i.Key, StringComparer.Ordinal).ToList();
+          byte[] pack = SyncFolder.ItemPack(inPack.Select(i => i.Value));
+          string hash = SyncFolder.Hash(pack);
+          foreach (KeyValuePair<string, byte[]> item in inPack) {
+            index.Items[item.Key].Pack = hash;
+          }
+          if (!had.Contains(hash)) {
+            toWrite.Add((hash, pack, inPack.Count));
+          }
+        }
+
+        this.total += toWrite.Sum(p => p.Count);
+        foreach ((string hash, byte[] bytes, int count) in toWrite) {
+          SyncFolder.WritePack(this.store, this.me, bytes);
+          for (int i = 0; i < count; i++) {
+            Step();
+          }
+        }
+        return toWrite.Count;
+      }
+
+      // The same entries and name as the last index, in the same format: nothing to write (only what was merged changed).
+      private static bool Same(SyncIndex a, SyncIndex b, int format) {
+        return a.Name == b.Name && a.AppVersion == b.AppVersion && a.Format == format
           && a.Items.Count == b.Items.Count && a.Items.All(e => b.Items.TryGetValue(e.Key, out SyncIndexItem x) && x.Hash == e.Value.Hash)
           && a.Deleted.Count == b.Deleted.Count && a.Deleted.All(e => b.Deleted.TryGetValue(e.Key, out SyncIndexDelete x) && x.DeletedAt == e.Value.DeletedAt && x.DeletedBy == e.Value.DeletedBy)
           && a.Blobs.SetEquals(b.Blobs);
