@@ -45,10 +45,10 @@ namespace MDSHO {
       MdshoMessage.Show(owner, "Sync", question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
 
     /// <summary>Opens the Restore window over Settings. Tests replace it.</summary>
-    public static System.Action<Window> ShowRestore { get; set; } = owner => ((App)Application.Current).ImportData();
+    public static System.Action<Window> ShowRestore { get; set; } = owner => App.ShowRestoreWindow(owner);
 
     /// <summary>Exports the data to a file the user picks. Tests replace it.</summary>
-    public static System.Action<Window> ExportData { get; set; } = owner => ((App)Application.Current).ExportData();
+    public static System.Action<Window> ExportData { get; set; } = owner => ((App)Application.Current).ExportData(owner);
 
     /// <summary>Opens the sign-in page in the browser. Tests replace it.</summary>
     public static System.Action<string> OpenBrowser { get; set; } = url => AppServices.Current.Shell.OpenUrl(url);
@@ -306,6 +306,12 @@ namespace MDSHO {
       ShowSyncKind(sync);
       ShowSyncState(sync);
 
+      // Keep my backups here too: each backup also goes to the sync place (saved at once).
+      BackupService backups = AppServices.Current.Backups;
+      this.CheckSyncBackups.IsChecked = backups.KeepInSyncPlace;
+      RoutedEventHandler keepBackups = (s, e) => Act(() => backups.KeepInSyncPlace = this.CheckSyncBackups.IsChecked == true);
+      this.CheckSyncBackups.Checked += keepBackups;
+      this.CheckSyncBackups.Unchecked += keepBackups;
       // Ticking the box starts sync as soon as the place is ready; clearing it stops sync at once.
       this.CheckSyncOn.Checked += (s, e) => StartSync(sync);
       this.CheckSyncOn.Unchecked += (s, e) => Act(() => {

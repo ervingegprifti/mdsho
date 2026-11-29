@@ -335,6 +335,24 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void Keep_my_backups_here_too_shows_and_saves_the_backup_setting_at_once() {
+      using (Setup s = new Setup()) {
+        s.Backups.KeepInSyncPlace = true;
+        WithSettings(window => {
+          CheckBox keep = Named<CheckBox>(window, "CheckSyncBackups");
+          Assert.Equal("Keep my backups here too", keep.Content);
+          Assert.True(keep.IsChecked);
+          keep.IsChecked = false;
+          WpfAppHost.Pump();
+          Assert.False(s.Backups.KeepInSyncPlace);
+          keep.IsChecked = true;
+          WpfAppHost.Pump();
+          Assert.True(s.Backups.KeepInSyncPlace);
+        });
+      }
+    }
+
+    [Fact]
     public void This_PCs_name_is_saved_on_Enter_and_when_Settings_closes() {
       using (Setup s = new Setup()) {
         WithSettings(window => {
