@@ -148,13 +148,13 @@ namespace MDSHO.Data {
   /// "MDSHO Sync" in My Drive holds sync.json and one subfolder per PC, as in a sync folder. Item files are made, then their
   /// content uploaded; the index is replaced with one content update.
   /// </summary>
-  public sealed class GoogleDriveStore : ISyncStore, ISyncAccount {
+  public sealed class GoogleDriveStore : ISyncStore, ISyncAccount, ISyncFileVersions {
     /// <summary>The folder MDSHO makes in My Drive.</summary>
     public const string RootFolderName = "MDSHO Sync";
     private const string Api = "https://www.googleapis.com/drive/v3/files";
     private const string UploadApi = "https://www.googleapis.com/upload/drive/v3/files";
     private const string FolderMime = "application/vnd.google-apps.folder";
-    private const string Fields = "nextPageToken,files(id,name,mimeType,modifiedTime)";
+    private const string Fields = "nextPageToken,files(id,name,mimeType,modifiedTime,version)";
 
     private readonly CloudHttp http;
     // Folder IDs by path ("" is the root folder, then "device", "device/items").
@@ -171,7 +171,7 @@ namespace MDSHO.Data {
 
     private static string Quote(string s) => s.Replace("\\", "\\\\").Replace("'", "\\'");
 
-    private sealed record Entry(string Id, string Name, bool IsFolder, DateTime Modified);
+    private sealed record Entry(string Id, string Name, bool IsFolder, DateTime Modified, string Version);
 
     // Every child of a folder (all pages), optionally only those with a name or only folders.
     private List<Entry> Children(string parentId, string name = null, bool foldersOnly = false) {
@@ -191,7 +191,8 @@ namespace MDSHO.Data {
         using (JsonDocument doc = this.http.Json(r)) {
           foreach (JsonElement f in doc.RootElement.GetProperty("files").EnumerateArray()) {
             all.Add(new Entry(f.GetProperty("id").GetString(), f.GetProperty("name").GetString(),
-              f.TryGetProperty("mimeType", out JsonElement m) && m.GetString() == FolderMime, CloudHttp.Time(f, "modifiedTime")));
+              f.TryGetProperty("mimeType", out JsonElement m) && m.GetString() == FolderMime, CloudHttp.Time(f, "modifiedTime"),
+              f.TryGetProperty("version", out JsonElement v) ? v.ToString() : null));
           }
           page = doc.RootElement.TryGetProperty("nextPageToken", out JsonElement p) ? p.GetString() : null;
         }
@@ -319,6 +320,13 @@ namespace MDSHO.Data {
     public byte[] Read(string device, string path) => Download(File(device, path));
 
     /// <inheritdoc/>
+    public string Version(string device, string path) {
+      // The file's metadata only: Drive raises its version on every change.
+      Entry e = File(device, path);
+      return e == null ? null : e.Version ?? e.Modified.Ticks.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <inheritdoc/>
     public void Write(string device, string path, byte[] content) => Put(device, path, content);
 
     /// <inheritdoc/>
@@ -351,7 +359,7 @@ namespace MDSHO.Data {
   /// OneDrive through Microsoft Graph, in MDSHO's app folder (Apps/MDSHO, scope Files.ReadWrite.AppFolder): sync.json and
   /// one subfolder per PC, addressed by path. A PUT replaces a file's content in one call, so the index needs no rename.
   /// </summary>
-  public sealed class OneDriveStore : ISyncStore, ISyncAccount {
+  public sealed class OneDriveStore : ISyncStore, ISyncAccount, ISyncFileVersions {
     private const string Base = "https://graph.microsoft.com/v1.0/me/drive/special/approot";
     private readonly CloudHttp http;
 
@@ -444,6 +452,19 @@ namespace MDSHO.Data {
 
     /// <inheritdoc/>
     public byte[] Read(string device, string path) => Get(Item(device, path) + ":/content");
+
+    /// <inheritdoc/>
+    public string Version(string device, string path) {
+      // The item's metadata only: its eTag changes on every write.
+      byte[] meta = Get(Item(device, path) + "?$select=eTag,lastModifiedDateTime");
+      if (meta == null) {
+        return null;
+      }
+      using (JsonDocument doc = JsonDocument.Parse(meta)) {
+        JsonElement root = doc.RootElement;
+        return root.TryGetProperty("eTag", out JsonElement tag) ? tag.GetString() : CloudHttp.Time(root, "lastModifiedDateTime").Ticks.ToString(CultureInfo.InvariantCulture);
+      }
+    }
 
     /// <inheritdoc/>
     public void Write(string device, string path, byte[] content) {

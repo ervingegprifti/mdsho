@@ -23,6 +23,7 @@ namespace MDSHO.Tests {
       public string Id, Name, Parent, MimeType;
       public byte[] Bytes = new byte[0];
       public DateTime Modified = DateTime.UtcNow;
+      public long Version = 1;
     }
 
     public List<File> Files { get; } = new List<File>();
@@ -34,7 +35,8 @@ namespace MDSHO.Tests {
     private static HttpResponseMessage Json(object o, HttpStatusCode code = HttpStatusCode.OK) => FakeHttp.Json(JsonSerializer.Serialize(o), code);
 
     private static object Meta(File f) => new Dictionary<string, object> {
-      ["id"] = f.Id, ["name"] = f.Name, ["mimeType"] = f.MimeType, ["modifiedTime"] = f.Modified.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)
+      ["id"] = f.Id, ["name"] = f.Name, ["mimeType"] = f.MimeType, ["modifiedTime"] = f.Modified.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+      ["version"] = f.Version.ToString(CultureInfo.InvariantCulture)
     };
 
     public HttpResponseMessage Handle(FakeRequest r) {
@@ -98,6 +100,7 @@ namespace MDSHO.Tests {
           }
           f.Bytes = r.BodyBytes;
           f.Modified = DateTime.UtcNow;
+          f.Version++;
           return Json(Meta(f));
         }
         Match one = Regex.Match(path, "^/drive/v3/files/([^/]+)$");
@@ -130,6 +133,8 @@ namespace MDSHO.Tests {
     private readonly object gate = new object();
 
     public Dictionary<string, (byte[] Bytes, DateTime Modified)> Files { get; } = new Dictionary<string, (byte[], DateTime)>(StringComparer.OrdinalIgnoreCase);
+    // Each file's version, for its eTag.
+    private readonly Dictionary<string, int> versions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     public string Token { get; set; } = "Bearer at";
     public Func<FakeRequest, HttpResponseMessage> Before { get; set; }
 
@@ -205,7 +210,17 @@ namespace MDSHO.Tests {
             return FakeHttp.Json("{\"error\":{\"code\":\"nameAlreadyExists\"}}", HttpStatusCode.Conflict);
           }
           Files[item] = (r.BodyBytes, DateTime.UtcNow);
+          this.versions[item] = (this.versions.TryGetValue(item, out int v) ? v : 0) + 1;
           return Json(new { name = item });
+        }
+        if (action == "" && r.Method == "GET") {
+          if (!Files.TryGetValue(item, out var f)) {
+            return FakeHttp.Json("{\"error\":{\"code\":\"itemNotFound\"}}", HttpStatusCode.NotFound);
+          }
+          return Json(new Dictionary<string, object> {
+            ["name"] = item, ["eTag"] = "\"{" + item + "}," + this.versions[item] + "\"",
+            ["lastModifiedDateTime"] = f.Modified.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
+          });
         }
         if (action == "" && r.Method == "DELETE") {
           return Files.Remove(item) ? FakeHttp.Status(HttpStatusCode.NoContent) : FakeHttp.Json("{\"error\":{\"code\":\"itemNotFound\"}}", HttpStatusCode.NotFound);

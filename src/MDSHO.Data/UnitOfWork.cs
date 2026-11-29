@@ -73,6 +73,9 @@ namespace MDSHO.Data {
       } finally {
         Connection.Dispose();
       }
+      if (committed) {
+        DataChanges.Raise();
+      }
     }
   }
 

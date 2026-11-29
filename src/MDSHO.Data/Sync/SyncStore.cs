@@ -71,6 +71,12 @@ namespace MDSHO.Data {
     void Delete(string device, string path);
   }
 
+  /// <summary>A store that tells a file's version without downloading it (for the cheap "anything new?" check).</summary>
+  public interface ISyncFileVersions {
+    /// <summary>A text that changes whenever the file is written, or null when it is not there.</summary>
+    string Version(string device, string path);
+  }
+
   /// <summary>A cloud store that can tell which account it is signed in with.</summary>
   public interface ISyncAccount {
     /// <summary>The account (an e-mail address or a name), or "".</summary>
@@ -78,7 +84,7 @@ namespace MDSHO.Data {
   }
 
   /// <summary>A sync folder on disk: what 2.0 did, unchanged.</summary>
-  public sealed class FolderSyncStore : ISyncStore {
+  public sealed class FolderSyncStore : ISyncStore, ISyncFileVersions {
     private const string TempName = "index.tmp";
 
     /// <summary>The store of a sync folder.</summary>
@@ -130,6 +136,12 @@ namespace MDSHO.Data {
 
     /// <inheritdoc/>
     public byte[] Read(string device, string path) => ReadFile(PathOf(device, path));
+
+    /// <inheritdoc/>
+    public string Version(string device, string path) {
+      FileInfo file = new FileInfo(PathOf(device, path));
+      return file.Exists ? file.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + file.Length : null;
+    }
 
     /// <inheritdoc/>
     public void Write(string device, string path, byte[] content) {

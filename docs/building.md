@@ -76,7 +76,7 @@ It builds Debug once, makes `%LOCALAPPDATA%\MDSHO-lab\sync` and starts **PC-A** 
 every 3 seconds. Each copy shows its name in its titles and tray tooltip and keeps its data, backups and log in
 `%LOCALAPPDATA%\MDSHO-lab\<name>`, so your real MDSHO data is never touched and the installed MDSHO keeps running.
 
-- `-Count 3` or `-Profiles Home,Work` for other copies, `-Every 10` for another interval, `-NoBuild` to skip the build.
+- `-Count 3` or `-Profiles Home,Work` for other copies, `-Every 10` for another wait after a change, `-NoBuild` to skip the build.
 - `-Stop` ends every lab copy (only copies started with `--profile`), without the exit sync; to test that, use
   **Exit application** in a copy's tray menu. `-Reset` also deletes all lab data and the lab sync folder.
 
@@ -85,7 +85,7 @@ The script passes these start options, which work only in a run outside the MSIX
 | Option | What it does |
 |---|---|
 | `--profile <name>` | Letters, digits and dashes (up to 32). Its own data folder, single-instance lock, device ID and name (default: the profile name), and the name after window titles. |
-| `--sync-every <seconds>` | With a profile: checks for changes and reads the other copies this often (normally 10 s and 1 min). |
+| `--sync-every <seconds>` | With a profile: the wait after a change before a round (normally 2 s). |
 | `--sync-folder <path>` | With a profile: turns sync on to this folder at start (with the usual backup first), when it isn't on to it already. |
 
 Every copy tries to register the same Bring panels to front shortcut, so only the first one gets it; Settings shows that

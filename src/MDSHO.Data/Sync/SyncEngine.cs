@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using MDSHO.Common;
 using MDSHO.Core;
@@ -118,6 +119,25 @@ namespace MDSHO.Data {
           + "(SELECT COALESCE(MAX(DeletedAt), 0) || '/' || COUNT(*) FROM DeletedItems)";
         return Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
       }
+    }
+
+    /// <summary>
+    /// A short text that changes when another PC writes to the sync place: each other PC and the version of its index.
+    /// Downloads nothing from a store that tells versions (<see cref="ISyncFileVersions"/>). Throws IOException when the
+    /// place can't be reached.
+    /// </summary>
+    public static string OthersStamp(ISyncStore store, string me) {
+      ISyncFileVersions versions = store as ISyncFileVersions;
+      StringBuilder stamp = new StringBuilder();
+      foreach (string device in store.Devices().Where(d => d != me)) {
+        string version = versions != null ? versions.Version(device, SyncFolder.IndexName) : HashOf(store.Read(device, SyncFolder.IndexName));
+        stamp.Append(device).Append('=').Append(version ?? "-").Append(';');
+      }
+      return stamp.ToString();
+    }
+
+    private static string HashOf(byte[] bytes) {
+      return bytes == null ? null : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
     }
 
     /// <summary>Runs one round. Never blocks on a missing folder: it returns at once with FolderReachable false.</summary>
