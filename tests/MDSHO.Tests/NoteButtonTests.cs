@@ -1074,8 +1074,8 @@ namespace MDSHO.Tests {
 
     // ---- Panel view ----
 
-    private static void WithView(Fixture f, ShortcutViewModel note, Action<DesktopWindowView, Button> check) {
-      DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+    private static void WithView(Fixture f, ShortcutViewModel note, Action<PanelView, Button> check) {
+      PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
       try {
         view.Show();
         WpfAppHost.Pump();

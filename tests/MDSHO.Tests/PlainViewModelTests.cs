@@ -72,22 +72,22 @@ namespace MDSHO.Tests {
           Assert.True(win.ShowDragItemsHereInfo);
 
           foreach (PanelViewModel vm in new[] { win, clone }) {
-            DesktopWindowView view = new DesktopWindowView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+            PanelView view = new PanelView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
             view.Show();
             try {
               WpfAppHost.Pump();
               // Clone this window to all screens is only in the title menu.
               Assert.Null(view.FindName("ButtonHeaderCloneThisWindowToAllScreens"));
-              Visibility closeButton = Named<Button>(view, "ButtonHeaderCloseWindow").Visibility;
+              Visibility closeButton = Named<Button>(view, "ButtonHeaderCloseClone").Visibility;
               Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, closeButton);
               // The title menu binds once it has the window's data context (as when it opens).
-              MenuItem cloneItem = Named<MenuItem>(view, "MenuItemHeaderCloneThisWindowToAllScreens");
+              MenuItem cloneItem = Named<MenuItem>(view, "MenuItemHeaderCloneToAllScreens");
               DependencyObject menu = cloneItem;
               while (!(menu is ContextMenu)) { menu = LogicalTreeHelper.GetParent(menu); }
               ((ContextMenu)menu).DataContext = vm;
               WpfAppHost.Pump();
               Assert.Equal(vm.IsClone ? Visibility.Collapsed : Visibility.Visible, cloneItem.Visibility);
-              Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderCloseWindow").Visibility);
+              Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderCloseClone").Visibility);
             } finally {
               view.Close();
             }
@@ -135,7 +135,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -217,7 +217,7 @@ namespace MDSHO.Tests {
           w.Appearance.BorderColor = "#FF102030";
           w.Appearance.TitleBackgroundColor = "#CC405060";
           w.Appearance.BackgroundColor = "#99708090";
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -270,7 +270,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Mark_menu_items_pass_their_colour_tag_to_the_mark_command() {
-      string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(ThirdPartyNoticesTests.RepoRoot(), "src", "MDSHO.App", "DesktopWindowView.xaml"));
+      string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(ThirdPartyNoticesTests.RepoRoot(), "src", "MDSHO.App", "PanelView.xaml"));
       Assert.Contains("<Setter Property=\"CommandParameter\" Value=\"{Binding Tag, RelativeSource={RelativeSource Self}}\"/>", xaml);
     }
     #endregion COLOURS

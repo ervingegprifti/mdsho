@@ -26,7 +26,7 @@ namespace MDSHO.Tests {
     }
 
     // A panel with sync on through a test folder; the round says if the folder is there.
-    private static void WithPanel(Func<SyncOptions, SyncResult> round, Action<SyncService, ScreenSetupTests.FakeTimer, DesktopWindowView> body) {
+    private static void WithPanel(Func<SyncOptions, SyncResult> round, Action<SyncService, ScreenSetupTests.FakeTimer, PanelView> body) {
       using (TempDb db = new TempDb())
       using (FakeAppServices services = new FakeAppServices()) {
         string folder = System.IO.Path.Combine(db.Folder, "Sync");
@@ -38,7 +38,7 @@ namespace MDSHO.Tests {
         services.Services.SyncIndicator = new SyncIndicator(sync, dotTimer, a => a());
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -82,7 +82,7 @@ namespace MDSHO.Tests {
             Control title = Named<Control>(view, "EditableTextBlockHeaderTitle");
             TextBlock text = Assert.IsType<TextBlock>(title.Template.FindName("PART_Display", title));
             textRight = text.TransformToAncestor(header).Transform(new Point(0, 0)).X + text.DesiredSize.Width;
-            FrameworkElement d = Named<FrameworkElement>(view, "ButtonHeaderDockWindowLeft");
+            FrameworkElement d = Named<FrameworkElement>(view, "ButtonHeaderDockLeft");
             dock = d.TransformToAncestor(header).TransformBounds(new Rect(d.RenderSize));
             Assert.Equal(((SolidColorBrush)view.FindResource("Theme.SyncDot")).Color, ((SolidColorBrush)dot.Fill).Color);
           }
@@ -106,7 +106,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_fade_comes_on_at_once_then_fades_away_over_about_a_second_and_a_bit() {
-      System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames fade = DesktopWindowView.SyncDotFade();
+      System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames fade = PanelView.SyncDotFade();
       System.Windows.Media.Animation.DoubleKeyFrame[] frames = fade.KeyFrames.Cast<System.Windows.Media.Animation.DoubleKeyFrame>().ToArray();
       Assert.Equal(System.Windows.Media.Animation.RepeatBehavior.Forever, fade.RepeatBehavior);
       Assert.InRange(fade.Duration.TimeSpan.TotalMilliseconds, 1300, 1500);
@@ -138,13 +138,13 @@ namespace MDSHO.Tests {
         Assert.StartsWith("Can't sync.", Assert.IsType<TextBlock>(border.ToolTip).Text);
         Assert.Equal(Cursors.Hand, border.Cursor);
         Window shown = null;
-        Func<Window, bool?> old = DesktopWindowView.ShowSettingsDialog;
-        DesktopWindowView.ShowSettingsDialog = w => { shown = w; return false; };
+        Func<Window, bool?> old = PanelView.ShowSettingsDialog;
+        PanelView.ShowSettingsDialog = w => { shown = w; return false; };
         try {
           border.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
           WpfAppHost.Pump();
         } finally {
-          DesktopWindowView.ShowSettingsDialog = old;
+          PanelView.ShowSettingsDialog = old;
         }
         SettingsWindow settings = Assert.IsType<SettingsWindow>(shown);
         Assert.Equal("Sync", ((ListBoxItem)((ListBox)settings.FindName("ListSettingsPages")).SelectedItem).Content);

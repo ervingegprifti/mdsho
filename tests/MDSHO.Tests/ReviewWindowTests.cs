@@ -162,7 +162,7 @@ namespace MDSHO.Tests {
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView panel = ShowOffScreen(new DesktopWindowView(w));
+          PanelView panel = ShowOffScreen(new PanelView(w));
           Func<Window> oldPanel = ReviewWindow.LastUsedPanel;
           Action<ReviewWindow> oldShow = ReviewWindow.ShowWindow;
           List<ReviewWindow> shown = new List<ReviewWindow>();
@@ -173,7 +173,7 @@ namespace MDSHO.Tests {
             ReviewWindow window = Assert.Single(shown);
             Assert.False(window.ShowActivated);
             Assert.Same(panel, window.Owner);
-            Assert.Equal(panel.Left + panel.ActualWidth + DesktopWindowView.DialogGap, window.Left, 1);
+            Assert.Equal(panel.Left + panel.ActualWidth + PanelView.DialogGap, window.Left, 1);
           } finally {
             ReviewWindow.LastUsedPanel = oldPanel;
             ReviewWindow.ShowWindow = oldShow;
@@ -235,8 +235,8 @@ namespace MDSHO.Tests {
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView a = ShowOffScreen(new DesktopWindowView(w));
-          DesktopWindowView b = ShowOffScreen(new DesktopWindowView(w));
+          PanelView a = ShowOffScreen(new PanelView(w));
+          PanelView b = ShowOffScreen(new PanelView(w));
           MethodInfo onActivated = typeof(Window).GetMethod("OnActivated", BindingFlags.NonPublic | BindingFlags.Instance);
           try {
             onActivated.Invoke(a, new object[] { EventArgs.Empty });
@@ -261,7 +261,7 @@ namespace MDSHO.Tests {
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView panel = ShowOffScreen(new DesktopWindowView(w));
+          PanelView panel = ShowOffScreen(new PanelView(w));
           Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
           ShortcutViewModel.OpenNoteEditor = s => { };
           try {

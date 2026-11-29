@@ -159,7 +159,7 @@ namespace MDSHO.Tests {
         WithTitleMenu((menu, view) => {
           PanelViewModel windowVm = (PanelViewModel)view.DataContext;
           PanelViewModel second = windowVm.AppViewModel.AddPanel("GONE", 9000, 9000);
-          Item(menu, "MenuItemHeaderBringMdshoWindows").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+          Item(menu, "MenuItemHeaderBringPanels").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
           WpfAppHost.Pump();
           foreach (PanelViewModel w in new[] { windowVm, second }) {
             Assert.Equal("OTHER", w.ScreenDeviceName);
@@ -199,12 +199,12 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>Builds a real window off screen over a temp database and gives its title (header) context menu.</summary>
-    private static void WithTitleMenu(Action<ContextMenu, DesktopWindowView> check) {
+    private static void WithTitleMenu(Action<ContextMenu, PanelView> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
           PanelViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
+          PanelView view = new PanelView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
           view.Left = -10000;
           view.Top = -10000;
           try {
@@ -291,14 +291,14 @@ namespace MDSHO.Tests {
     }
 
     [Theory]
-    [InlineData("MenuItemHeaderBringMdshoWindows", "Appearance.Icons.Desktop")]
+    [InlineData("MenuItemHeaderBringPanels", "Appearance.Icons.Desktop")]
     [InlineData("MenuItemHeaderBringOtherWindows", "Appearance.Icons.Desktop")]
     [InlineData("MenuItemHeaderBrowseAppData", "Appearance.Icons.Folder")]
     [InlineData("MenuItemHeaderRate", "Appearance.Icons.Star")]
     [InlineData("MenuItemHeaderShare", "Appearance.Icons.Share")]
     [InlineData("MenuItemHeaderSupport", "Appearance.Icons.Heart")]
-    [InlineData("MenuItemHeaderAboutWindow", "Appearance.Icons.Info")]
-    [InlineData("MenuItemHeaderExitApplication", "Appearance.Icons.Times")]
+    [InlineData("MenuItemHeaderAbout", "Appearance.Icons.Info")]
+    [InlineData("MenuItemHeaderExitMdsho", "Appearance.Icons.Times")]
     public void Title_menu_items_have_their_font_icons(string name, string iconPath) {
       WithTitleMenu((menu, view) => {
         TextBlock icon = Assert.IsType<TextBlock>(Item(menu, name).Icon);

@@ -35,8 +35,8 @@ namespace MDSHO.Tests {
       WpfAppHost.Pump();
     }
 
-    private static DesktopWindowView ShowView(PanelViewModel vm, Action onClosed) {
-      DesktopWindowView view = new DesktopWindowView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+    private static PanelView ShowView(PanelViewModel vm, Action onClosed) {
+      PanelView view = new PanelView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
       view.Closed += (s, e) => onClosed();
       view.Show();
       WpfAppHost.Pump();
@@ -52,7 +52,7 @@ namespace MDSHO.Tests {
         win.ClonePanel("TEST2", 0, 0);
         PanelViewModel clone = win.Clones.Single();
         bool closed = false;
-        DesktopWindowView view = ShowView(clone, () => closed = true);
+        PanelView view = ShowView(clone, () => closed = true);
         try {
           Assert.Equal(1, CloneRows(clone.ID));
           SendAltF4(view);
@@ -70,7 +70,7 @@ namespace MDSHO.Tests {
     public void Alt_F4_on_a_real_window_is_ignored() {
       WpfAppHost.Run(() => {
         bool closed = false;
-        DesktopWindowView view = ShowView(win, () => closed = true);
+        PanelView view = ShowView(win, () => closed = true);
         try {
           SendAltF4(view);
           Assert.False(closed, "Alt+F4 must not close a real window");
@@ -93,8 +93,8 @@ namespace MDSHO.Tests {
         win.ClonePanel("TEST2", 0, 0);
         PanelViewModel clone = win.Clones.Single();
         bool windowClosed = false, cloneClosed = false;
-        DesktopWindowView windowView = ShowView(win, () => windowClosed = true);
-        DesktopWindowView cloneView = ShowView(clone, () => cloneClosed = true);
+        PanelView windowView = ShowView(win, () => windowClosed = true);
+        PanelView cloneView = ShowView(clone, () => cloneClosed = true);
         cloneView.Close();
         windowView.Close();
         WpfAppHost.Pump();

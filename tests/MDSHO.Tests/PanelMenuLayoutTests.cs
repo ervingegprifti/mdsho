@@ -29,7 +29,7 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>A real panel off screen over a temp database, with the window menu bound as opening it does.</summary>
-    private static void WithTitleMenu(bool clone, bool twoPanels, Action<ContextMenu, DesktopWindowView> check) {
+    private static void WithTitleMenu(bool clone, bool twoPanels, Action<ContextMenu, PanelView> check) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = new AppViewModel();
@@ -39,7 +39,7 @@ namespace MDSHO.Tests {
             w.ClonePanel("TEST", 0, 0);
             w = w.Clones[0];
           }
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -95,7 +95,7 @@ namespace MDSHO.Tests {
         MenuItem mdsho = (MenuItem)view.FindName("MenuItemHeaderMdsho");
         Assert.Same(menu, mdsho.Parent);
         Assert.Equal(new[] { "Rate...", "Share...", "Support MDSHO...", "-", "Browse app data", "About" }, Visible(mdsho));
-        foreach (string name in new[] { "MenuItemHeaderRate", "MenuItemHeaderShare", "MenuItemHeaderSupport", "MenuItemHeaderBrowseAppData", "MenuItemHeaderAboutWindow" }) {
+        foreach (string name in new[] { "MenuItemHeaderRate", "MenuItemHeaderShare", "MenuItemHeaderSupport", "MenuItemHeaderBrowseAppData", "MenuItemHeaderAbout" }) {
           Assert.Same(mdsho, ((MenuItem)view.FindName(name)).Parent);
         }
       });
@@ -127,7 +127,7 @@ namespace MDSHO.Tests {
           PanelViewModel win = app.AddPanel("TEST", 0, 0);
           ShortcutViewModel shortcut = make(app, win);
           win.RootShortcuts.Add(shortcut);
-          DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
           try {
             view.Show();
             WpfAppHost.Pump();

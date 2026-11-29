@@ -76,7 +76,7 @@ namespace MDSHO.Tests {
 
     // Opens the panel (or a clone), opens the tooltip of each button and hands over its content.
     private static void WithToolTips(PanelViewModel panel, ShortcutViewModel[] shortcuts, Action<ShortcutViewModel, Button, ToolTip> check) {
-      DesktopWindowView view = new DesktopWindowView(panel) { ShowActivated = false, Left = -10000, Top = -10000, Width = 300, Height = 900 };
+      PanelView view = new PanelView(panel) { ShowActivated = false, Left = -10000, Top = -10000, Width = 300, Height = 900 };
       try {
         view.Show();
         WpfAppHost.Pump();

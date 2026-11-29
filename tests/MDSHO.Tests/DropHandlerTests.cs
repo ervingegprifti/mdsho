@@ -118,7 +118,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
-          DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(win) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();

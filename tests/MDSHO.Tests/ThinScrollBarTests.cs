@@ -157,7 +157,7 @@ namespace MDSHO.Tests {
           for (int i = 0; i < 40; i++) {
             w.NewGroupShortcutCommand.Execute(null);
           }
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000, Height = 300 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000, Height = 300 };
           view.Show();
           try {
             WpfAppHost.Pump();

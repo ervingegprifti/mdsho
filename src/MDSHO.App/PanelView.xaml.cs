@@ -11,15 +11,15 @@ using System.Collections.Generic;
 
 namespace MDSHO {
   /// <summary>
-  /// Interaction logic for DesktopWindowView.xaml
+  /// Interaction logic for PanelView.xaml
   /// </summary>
-  public partial class DesktopWindowView : Window {
+  public partial class PanelView : Window {
 
 		/// <summary>Opens the About window with this window's icons; the title menu's About and a double-click on the title icon use it. Tests replace it.</summary>
 		public Action<IconGlyphs> ShowAbout { get; set; } = icons => ((App)Application.Current).ShowAboutWindow(icons);
 
 		/// <summary>Creates the window for a view model (a real window or a clone) and moves it back on screen if its saved position is no longer visible.</summary>
-		public DesktopWindowView(PanelViewModel panel) {
+		public PanelView(PanelViewModel panel) {
       InitializeComponent();
 			this.InitializeWindowEvents();
 			this.InitializeControlEvents();
@@ -175,16 +175,16 @@ namespace MDSHO {
 		/// <summary>Coming back to the window (e.g. from Explorer) rechecks the shortcut targets for the missing-target icon.</summary>
 		protected override void OnActivated(EventArgs e) {
 			base.OnActivated(e);
-			lastUsed = new WeakReference<DesktopWindowView>(this);
+			lastUsed = new WeakReference<PanelView>(this);
 			(this.DataContext as PanelViewModel)?.RefreshTargetKinds();
 		}
 
-		private static WeakReference<DesktopWindowView> lastUsed;
+		private static WeakReference<PanelView> lastUsed;
 
 		/// <summary>The panel activated last, while it is still shown; otherwise null.</summary>
-		public static DesktopWindowView LastUsed {
+		public static PanelView LastUsed {
 			get {
-				DesktopWindowView view = null;
+				PanelView view = null;
 				lastUsed?.TryGetTarget(out view);
 				return view != null && view.IsVisible && view.WindowState != WindowState.Minimized ? view : null;
 			}
@@ -192,9 +192,9 @@ namespace MDSHO {
 
 		#region INITIALIZERS
 		private void InitializeWindowEvents() {
-      this.Loaded += DesktopWindowView_Loaded;
-      this.StateChanged += DesktopWindowView_StateChanged;
-      this.PreviewKeyDown += DesktopWindowView_PreviewKeyDown;
+      this.Loaded += PanelView_Loaded;
+      this.StateChanged += PanelView_StateChanged;
+      this.PreviewKeyDown += PanelView_PreviewKeyDown;
 		}
     private void InitializeControlEvents() {
       // Slow-click rename of the buttons and the title.
@@ -215,25 +215,25 @@ namespace MDSHO {
       this.GridHeader.ContextMenuOpening += GridHeader_ContextMenuOpening;
       // Header MenuItems.
       this.MenuItemHeaderSettings.Click += (s, e) => ShowSettingsWindow();
-      this.MenuItemHeaderColors.Click += (s, e) => ShowColorsWindow();
-      this.MenuItemHeaderCloneThisWindowToAllScreens.Click += MenuItemHeaderCloneThisWindowToAllScreens_Click;
-      this.MenuItemHeaderRenameWindowTitle.Click += MenuItemHeaderRenameWindowTitle_Click;
-      this.MenuItemHeaderNewWindow.Click += MenuItemHeaderNewWindow_Click;
-			this.MenuItemHeaderDockWindowLeft.Click += MenuItemHeaderDockWindowLeft_Click;
-      this.MenuItemHeaderDockWindowRight.Click += MenuItemHeaderDockWindowRight_Click;
-      this.MenuItemHeaderBringMdshoWindows.Click += MenuItemHeaderBringMdshoWindows_Click;
+      this.MenuItemHeaderChangeColours.Click += (s, e) => ShowChangeColours();
+      this.MenuItemHeaderCloneToAllScreens.Click += MenuItemHeaderCloneToAllScreens_Click;
+      this.MenuItemHeaderRenamePanel.Click += MenuItemHeaderRenamePanel_Click;
+      this.MenuItemHeaderNewPanel.Click += MenuItemHeaderNewPanel_Click;
+			this.MenuItemHeaderDockLeft.Click += MenuItemHeaderDockLeft_Click;
+      this.MenuItemHeaderDockRight.Click += MenuItemHeaderDockRight_Click;
+      this.MenuItemHeaderBringPanels.Click += MenuItemHeaderBringPanels_Click;
       this.MenuItemHeaderBringOtherWindows.Click += MenuItemHeaderBringOtherWindows_Click;
 			this.MenuItemHeaderBrowseAppData.Click += MenuItemHeaderBrowseAppData_Click;
 			this.MenuItemHeaderRate.Click += MenuItemHeaderRate_Click;
 			this.MenuItemHeaderShare.Click += MenuItemHeaderShare_Click;
 			this.MenuItemHeaderSupport.Click += MenuItemHeaderSupport_Click;
-			this.MenuItemHeaderAboutWindow.Click += MenuItemHeaderAboutWindow_Click;
-      this.MenuItemHeaderDeleteWindow.Click += MenuItemHeaderDeleteWindow_Click;
-      this.MenuItemHeaderExitApplication.Click += MenuItemHeaderExitApplication_Click;
+			this.MenuItemHeaderAbout.Click += MenuItemHeaderAbout_Click;
+      this.MenuItemHeaderDeletePanel.Click += MenuItemHeaderDeletePanel_Click;
+      this.MenuItemHeaderExitMdsho.Click += MenuItemHeaderExitMdsho_Click;
       // Header Controls
       this.ButtonHeaderMore.Click += (s, e) => OpenMoreMenu();
-      this.ButtonHeaderDockWindowLeft.Click += ButtonHeaderDockWindowLeft_Click;
-      this.ButtonHeaderDockWindowRight.Click += ButtonHeaderDockWindowRight_Click;
+      this.ButtonHeaderDockLeft.Click += ButtonHeaderDockLeft_Click;
+      this.ButtonHeaderDockRight.Click += ButtonHeaderDockRight_Click;
       // Body Controls.
 
 		}
@@ -248,10 +248,10 @@ namespace MDSHO {
 			PanelViewModel panel = (PanelViewModel)this.DataContext;
 			if (panel != null) {
 				if (panel.IsClone) {
-					this.MenuItemHeaderDeleteWindow.Visibility = Visibility.Collapsed;
+					this.MenuItemHeaderDeletePanel.Visibility = Visibility.Collapsed;
 				} else {
 					// The last panel can't be deleted.
-					this.MenuItemHeaderDeleteWindow.Visibility = (panel.AppViewModel.CountPanels() > 1) ? Visibility.Visible : Visibility.Collapsed;
+					this.MenuItemHeaderDeletePanel.Visibility = (panel.AppViewModel.CountPanels() > 1) ? Visibility.Visible : Visibility.Collapsed;
         }
 				// Exit MDSHO is always under the separator above Close or Delete, so it always shows.
 			}
@@ -260,7 +260,7 @@ namespace MDSHO {
 
 
     #region WINDOW EVENTS
-    private void DesktopWindowView_StateChanged(object sender, EventArgs e) {
+    private void PanelView_StateChanged(object sender, EventArgs e) {
 			// Prevent window state from other than normal.
 			if (this.WindowState != WindowState.Normal) {
 				this.WindowState = WindowState.Normal;
@@ -279,25 +279,25 @@ namespace MDSHO {
 				CenterWindowToItsOwnScreen();
 			}
 		}
-		private void MenuItemHeaderNewWindow_Click(object sender, RoutedEventArgs e) {
+		private void MenuItemHeaderNewPanel_Click(object sender, RoutedEventArgs e) {
 			try {
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
 				App app = (App)Application.Current;
-				app.NewWindow(screen);
+				app.NewPanel(screen);
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
 		}
 		// "This screen" is the screen this panel is on.
-		private void MenuItemHeaderBringMdshoWindows_Click(object sender, RoutedEventArgs e) {
-			App.BringMdshoWindows((this.DataContext as PanelViewModel)?.AppViewModel, WindowLookup.GetScreenFromWindow(this));
+		private void MenuItemHeaderBringPanels_Click(object sender, RoutedEventArgs e) {
+			App.BringPanelsToThisScreen((this.DataContext as PanelViewModel)?.AppViewModel, WindowLookup.GetScreenFromWindow(this));
 		}
 		private void MenuItemHeaderBringOtherWindows_Click(object sender, RoutedEventArgs e) {
 			App.BringOtherWindows(WindowLookup.GetScreenFromWindow(this));
 		}
-		private void MenuItemHeaderDeleteWindow_Click(object sender, RoutedEventArgs e) {
+		private void MenuItemHeaderDeletePanel_Click(object sender, RoutedEventArgs e) {
       try {
-				if (AppMessages.ConfirmDeleteWindow(this, (this.DataContext as PanelViewModel)?.Appearance?.SolidIcons ?? true)) {
+				if (AppMessages.ConfirmDeletePanel(this, (this.DataContext as PanelViewModel)?.Appearance?.SolidIcons ?? true)) {
 					{
 						PanelViewModel panel = (PanelViewModel)this.DataContext;
 						if (panel.IsClone) {
@@ -311,7 +311,7 @@ namespace MDSHO {
 						for (int i = panel.Clones.Count - 1; i >= 0; i--) {
 							PanelViewModel clone = panel.Clones[i];
 							clone.CloseThisWindow(null);
-							// The implementation of clone.CloseThisWindow(null); is at DesktopWindowView_Loaded.
+							// The implementation of clone.CloseThisWindow(null); is at PanelView_Loaded.
 						}
 
 						// Delete all shortcuts and this window (one transaction, then view models and files).
@@ -335,7 +335,7 @@ namespace MDSHO {
 		private void MenuItemHeaderSupport_Click(object sender, RoutedEventArgs e) {
 			_ = AppServices.Current.StoreActions.SupportAsync();
 		}
-		private void MenuItemHeaderAboutWindow_Click(object sender, RoutedEventArgs e) {
+		private void MenuItemHeaderAbout_Click(object sender, RoutedEventArgs e) {
 			OpenAbout();
 		}
 		private void OpenAbout() {
@@ -345,10 +345,10 @@ namespace MDSHO {
 				ErrorDialog.ShowDialog(ex);
 			}
 		}
-		private void MenuItemHeaderExitApplication_Click(object sender, RoutedEventArgs e) {
+		private void MenuItemHeaderExitMdsho_Click(object sender, RoutedEventArgs e) {
       try {
 				App app = (App)Application.Current;
-				app.ExitApplication(silent: false);
+				app.ExitMdsho(silent: false);
       } catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -378,7 +378,7 @@ namespace MDSHO {
 		//
 		private bool windowWasMoved = false;
 		private bool windowWasResized = false;
-		private void DesktopWindowView_Loaded(object sender, RoutedEventArgs e) {
+		private void PanelView_Loaded(object sender, RoutedEventArgs e) {
 			try {
 				if (this.DataContext is PanelViewModel keyedWindow && !keyboardWired) {
 					keyboardWired = true;
@@ -522,7 +522,7 @@ namespace MDSHO {
 			});
 		}
 
-		private void ShowColorsWindow() {
+		private void ShowChangeColours() {
 			ShowDialogBesideThis(panel => new ColorsWindow(panel));
 		}
 
@@ -575,14 +575,14 @@ namespace MDSHO {
 
 
 		#region CLONE THIS WINDOW TO OTHER SCREENS
-		private void MenuItemHeaderCloneThisWindowToAllScreens_Click(object sender, RoutedEventArgs e) {
+		private void MenuItemHeaderCloneToAllScreens_Click(object sender, RoutedEventArgs e) {
       try {
-				CloneThisWindowToAllScreens();
+				CloneToAllScreens();
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
 		}
-		private void CloneThisWindowToAllScreens() {
+		private void CloneToAllScreens() {
 			PanelViewModel panel = (PanelViewModel)(this.DataContext);
 			// If invoked from a clone, clone the original window instead.
 			if (panel.IsClone) {
@@ -620,7 +620,7 @@ namespace MDSHO {
 
 			// Create windows only for the clones created in this call.
 			foreach (PanelViewModel clone in newClones) {
-				DesktopWindowView windowView = new DesktopWindowView(clone);
+				PanelView windowView = new PanelView(clone);
 				windowView.Show();
 				App.RememberPlace(clone);
 			}
@@ -637,7 +637,7 @@ namespace MDSHO {
 
 
 		#region RENAME WINDOW TITLE
-		private void MenuItemHeaderRenameWindowTitle_Click(object sender, RoutedEventArgs e) {
+		private void MenuItemHeaderRenamePanel_Click(object sender, RoutedEventArgs e) {
 			try {
 				((PanelViewModel)this.DataContext).BeginEditTitle();
 			} catch (Exception ex) {
@@ -662,7 +662,7 @@ namespace MDSHO {
 			}
 		}
 		/// <summary>Alt+F opens the title menu. Esc sends the panels back after "Bring panels to front"; while typing, Esc stays with the edit box.</summary>
-		private void DesktopWindowView_PreviewKeyDown(object sender, KeyEventArgs e) {
+		private void PanelView_PreviewKeyDown(object sender, KeyEventArgs e) {
 			if (e.Key == Key.System && e.SystemKey == Key.F && KeyboardModifiers() == ModifierKeys.Alt) {
 				// Alt+F opens the title menu, as on the note title bar.
 				e.Handled = true;
@@ -811,20 +811,20 @@ namespace MDSHO {
 
 		#region DOCK WINDOW
 		// Dock Window Left
-		private void MenuItemHeaderDockWindowLeft_Click(object sender, RoutedEventArgs e) {
-			DockWindowLeft();
+		private void MenuItemHeaderDockLeft_Click(object sender, RoutedEventArgs e) {
+			DockLeft();
 		}
-		private void ButtonHeaderDockWindowLeft_Click(object sender, RoutedEventArgs e) {
-			DockWindowLeft();
+		private void ButtonHeaderDockLeft_Click(object sender, RoutedEventArgs e) {
+			DockLeft();
 		}
 		// Dock Window Right
-		private void MenuItemHeaderDockWindowRight_Click(object sender, RoutedEventArgs e) {
-			DockWindowRight();
+		private void MenuItemHeaderDockRight_Click(object sender, RoutedEventArgs e) {
+			DockRight();
 		}
-		private void ButtonHeaderDockWindowRight_Click(object sender, RoutedEventArgs e) {
-			DockWindowRight();
+		private void ButtonHeaderDockRight_Click(object sender, RoutedEventArgs e) {
+			DockRight();
 		}
-		private void DockWindowLeft() {
+		private void DockLeft() {
 			try {
 				PanelViewModel panel = (PanelViewModel)(this.DataContext);
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);
@@ -835,7 +835,7 @@ namespace MDSHO {
 				ErrorDialog.ShowDialog(ex);
 			}
 		}
-		private void DockWindowRight() {
+		private void DockRight() {
 			try {
 				PanelViewModel panel = (PanelViewModel)(this.DataContext);
 				Common.ScreenInfo screen = WindowLookup.GetScreenFromWindow(this);

@@ -281,7 +281,7 @@ namespace MDSHO {
       MoveItems(BuildSizeMenu(), size, skipTag: "Header");
       menu.Items.Add(size);
       if (note) {
-        menu.Items.Add(TitleItem("Change colours...", "Colours", this.icons.Brush, ShowNoteColours));
+        menu.Items.Add(TitleItem("Change colours...", "Colours", this.icons.Brush, ShowChangeColours));
       }
       menu.Items.Add(new System.Windows.Controls.Separator());
       // The on/off view options.
@@ -1137,18 +1137,18 @@ namespace MDSHO {
     }
 
     /// <summary>Shows the Note colours window modally. Tests replace it so no modal window blocks them.</summary>
-    public static Func<Window, bool?> ShowNoteColoursDialog = w => w.ShowDialog();
+    public static Func<Window, bool?> ShowChangeColoursDialog = w => w.ShowDialog();
 
     /// <summary>The gap between a note and its Note colours window (DIPs).</summary>
     public const double NoteColoursGap = 20;
 
     // Opens the Colours window as "Note colours" beside this note (right or left, where there is room); the note
     // follows the colours while they change.
-    private void ShowNoteColours() {
+    private void ShowChangeColours() {
       try {
         ColorsWindow colours = new ColorsWindow(this.shortcut);
         DialogPlacement.BesideWindow(colours, this, NoteColoursGap);
-        ShowNoteColoursDialog(colours);
+        ShowChangeColoursDialog(colours);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }

@@ -1,4 +1,4 @@
-﻿<Window x:Class="MDSHO.DesktopWindowView"
+﻿<Window x:Class="MDSHO.PanelView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -206,27 +206,27 @@
                         <ContextMenu>
                             <!--This panel: a grey title, like Mark on the button menu-->
                             <MenuItem Header="This panel" Tag="ThisPanelTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
-                            <MenuItem x:Name="MenuItemHeaderRenameWindowTitle" Header="Rename panel">
+                            <MenuItem x:Name="MenuItemHeaderRenamePanel" Header="Rename panel">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Rename}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderColors" Header="Change colours...">
+                            <MenuItem x:Name="MenuItemHeaderChangeColours" Header="Change colours...">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Brush}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderDockWindowLeft" Header="Dock left">
+                            <MenuItem x:Name="MenuItemHeaderDockLeft" Header="Dock left">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.DockLeft}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderDockWindowRight" Header="Dock right">
+                            <MenuItem x:Name="MenuItemHeaderDockRight" Header="Dock right">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.DockRight}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderCloneThisWindowToAllScreens" Header="Clone to all screens" Visibility="{Binding ShowCloneToAllScreens, Converter={StaticResource BoolToVisibility}}">
+                            <MenuItem x:Name="MenuItemHeaderCloneToAllScreens" Header="Clone to all screens" Visibility="{Binding ShowCloneToAllScreens, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Clones}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
@@ -234,12 +234,12 @@
                             <Separator/>
                             <!--All panels-->
                             <MenuItem Header="All panels" Tag="AllPanelsTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
-                            <MenuItem x:Name="MenuItemHeaderNewWindow" Header="New panel">
+                            <MenuItem x:Name="MenuItemHeaderNewPanel" Header="New panel">
                                 <MenuItem.Icon>
                                     <TextBlock  Text="{Binding Appearance.Icons.Plus}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderBringMdshoWindows" Header="Bring panels to this screen">
+                            <MenuItem x:Name="MenuItemHeaderBringPanels" Header="Bring panels to this screen">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Desktop}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
@@ -281,7 +281,7 @@
                                         <TextBlock Text="{Binding Appearance.Icons.Folder}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem x:Name="MenuItemHeaderAboutWindow" Header="About">
+                                <MenuItem x:Name="MenuItemHeaderAbout" Header="About">
                                     <MenuItem.Icon>
                                         <TextBlock Text="{Binding Appearance.Icons.Info}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                     </MenuItem.Icon>
@@ -290,17 +290,17 @@
                             <!--Always shown: Exit MDSHO is always under it-->
                             <Separator x:Name="SeparatorHeaderCloseDelete"/>
                             <!--Close this clone on a clone; Delete panel... on a main panel that is not the last one (set in code)-->
-                            <MenuItem x:Name="MenuItemHeaderCloseWindow" Header="Close this clone" Command="{Binding CloseCloneCommand}" Visibility="{Binding ShowCloseClone, Converter={StaticResource BoolToVisibility}}">
+                            <MenuItem x:Name="MenuItemHeaderCloseClone" Header="Close this clone" Command="{Binding CloseCloneCommand}" Visibility="{Binding ShowCloseClone, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Times}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderDeleteWindow" Header="Delete panel...">
+                            <MenuItem x:Name="MenuItemHeaderDeletePanel" Header="Delete panel...">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Delete}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderExitApplication" Header="Exit MDSHO">
+                            <MenuItem x:Name="MenuItemHeaderExitMdsho" Header="Exit MDSHO">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Times}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
@@ -352,12 +352,12 @@
                         <Ellipse x:Name="EllipseSyncDot" Width="7" Height="7" VerticalAlignment="Center"/>
                     </Border>
                     <!--Header Buttons-->
-                    <Button x:Name="ButtonHeaderDockWindowLeft" Grid.Row="0" Grid.Column="2"
+                    <Button x:Name="ButtonHeaderDockLeft" Grid.Row="0" Grid.Column="2"
                         Content="{Binding Appearance.Icons.DockLeft}"
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="Dock window left"
                         AutomationProperties.Name="Dock window left" />
-                    <Button x:Name="ButtonHeaderDockWindowRight" Grid.Row="0" Grid.Column="3"
+                    <Button x:Name="ButtonHeaderDockRight" Grid.Row="0" Grid.Column="3"
                         Content="{Binding Appearance.Icons.DockRight}"
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="Dock window right"
@@ -368,7 +368,7 @@
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="More options"
                         AutomationProperties.Name="More options" />
-                    <Button x:Name="ButtonHeaderCloseWindow" Grid.Row="0" Grid.Column="5"
+                    <Button x:Name="ButtonHeaderCloseClone" Grid.Row="0" Grid.Column="5"
                         Content="{Binding Appearance.Icons.Times}"
                         Style="{StaticResource StyleHeaderMostRightButton}"
                         Command="{Binding CloseCloneCommand}"

@@ -371,7 +371,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Set by the window; called to close it.</summary>
     public Action CloseWindow { get; set; }
     /// <summary>
-    /// The implementation of CloseThisWindow is at DesktopWindowView_Loaded.
+    /// The implementation of CloseThisWindow is at PanelView_Loaded.
     /// </summary>
     public void CloseThisWindow(object parameter) {
       CloseWindow?.Invoke();

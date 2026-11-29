@@ -192,9 +192,9 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Desktop_window_has_Settings_in_its_title_menu_and_no_rate_or_share_buttons() {
-      Assert.NotNull(NamedElement(typeof(DesktopWindowView), "MenuItemHeaderSettings"));
-      Assert.Null(NamedElement(typeof(DesktopWindowView), "ButtonRateAndReview"));
-      Assert.Null(NamedElement(typeof(DesktopWindowView), "ButtonShare"));
+      Assert.NotNull(NamedElement(typeof(PanelView), "MenuItemHeaderSettings"));
+      Assert.Null(NamedElement(typeof(PanelView), "ButtonRateAndReview"));
+      Assert.Null(NamedElement(typeof(PanelView), "ButtonShare"));
     }
 
     [Fact]
@@ -206,9 +206,9 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Title_menu_offers_rate_share_and_support() {
-      Assert.NotNull(NamedElement(typeof(DesktopWindowView), "MenuItemHeaderRate"));
-      Assert.NotNull(NamedElement(typeof(DesktopWindowView), "MenuItemHeaderShare"));
-      Assert.NotNull(NamedElement(typeof(DesktopWindowView), "MenuItemHeaderSupport"));
+      Assert.NotNull(NamedElement(typeof(PanelView), "MenuItemHeaderRate"));
+      Assert.NotNull(NamedElement(typeof(PanelView), "MenuItemHeaderShare"));
+      Assert.NotNull(NamedElement(typeof(PanelView), "MenuItemHeaderSupport"));
     }
   }
 }

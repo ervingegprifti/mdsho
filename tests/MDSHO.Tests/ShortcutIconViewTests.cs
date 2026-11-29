@@ -20,7 +20,7 @@ namespace MDSHO.Tests {
 
     private sealed class Ctx {
       public PanelViewModel Vm;
-      public DesktopWindowView View;
+      public PanelView View;
       public Func<string, TextBlock> IconOf;
       public string DoomedFile;
     }
@@ -51,7 +51,7 @@ namespace MDSHO.Tests {
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
           PanelViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false };
+          PanelView view = new PanelView(windowVm) { ShowActivated = false };
           try {
             view.Show();
             view.UpdateLayout();

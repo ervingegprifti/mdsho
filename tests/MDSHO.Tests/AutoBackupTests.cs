@@ -348,7 +348,7 @@ namespace MDSHO.Tests {
     public void The_app_backs_up_after_saving_notes_on_exit_and_on_sign_out() {
       string source = File.ReadAllText(Path.Combine(ThirdPartyNoticesTests.RepoRoot(), "src", "MDSHO.App", "App.xaml.cs")).Replace("\r\n", "\n");
       // In both, the notes are saved first and then the backup is made.
-      foreach (string start in new[] { "this.SessionEnding += (s, args) => {", "    private void ExitApplication() {" }) {
+      foreach (string start in new[] { "this.SessionEnding += (s, args) => {", "    private void ExitMdsho() {" }) {
         int begin = source.IndexOf(start, StringComparison.Ordinal);
         Assert.True(begin >= 0, start);
         int save = source.IndexOf("TextEditWindow.SaveOpenNotesForExit();", begin, StringComparison.Ordinal);

@@ -23,10 +23,10 @@ namespace MDSHO.Helpers {
     public void Activate(IntPtr window) { WindowZOrder.Activate(window); }
 
     public void Raise(IList<IntPtr> panels) {
-      List<DesktopWindowView> views = panels.Select(ViewOf).Where(v => v != null).ToList();
+      List<PanelView> views = panels.Select(ViewOf).Where(v => v != null).ToList();
       // Bottom panel first: each goes to the top, so the panels keep their order.
       for (int i = views.Count - 1; i >= 0; i--) {
-        DesktopWindowView view = views[i];
+        PanelView view = views[i];
         if (view.WindowState == WindowState.Minimized) {
           view.WindowState = WindowState.Normal;
         }
@@ -40,15 +40,15 @@ namespace MDSHO.Helpers {
       }
     }
 
-    private static IEnumerable<DesktopWindowView> Views() {
-      return Application.Current?.Windows.OfType<DesktopWindowView>().Where(v => v.IsVisible) ?? Enumerable.Empty<DesktopWindowView>();
+    private static IEnumerable<PanelView> Views() {
+      return Application.Current?.Windows.OfType<PanelView>().Where(v => v.IsVisible) ?? Enumerable.Empty<PanelView>();
     }
 
     private static IntPtr Handle(Window window) {
       return new WindowInteropHelper(window).Handle;
     }
 
-    private static DesktopWindowView ViewOf(IntPtr handle) {
+    private static PanelView ViewOf(IntPtr handle) {
       return Views().FirstOrDefault(v => Handle(v) == handle);
     }
   }

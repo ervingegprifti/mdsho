@@ -118,9 +118,9 @@ namespace MDSHO.Tests {
             AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
             List<Window> windows = new List<Window>();
             foreach (PanelViewModel windowVm in appVm.Windows) {
-              windows.Add(new DesktopWindowView(windowVm));
+              windows.Add(new PanelView(windowVm));
               foreach (PanelViewModel cloneVm in windowVm.Clones) {
-                windows.Add(new DesktopWindowView(cloneVm));
+                windows.Add(new PanelView(cloneVm));
               }
             }
             Assert.True(windows.Count >= 2, "expected a window and a clone");

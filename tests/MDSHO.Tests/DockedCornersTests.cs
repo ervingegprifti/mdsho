@@ -157,7 +157,7 @@ namespace MDSHO.Tests {
           ScreenRect dock = ScreenGeometry.DockLeft(primary, 300);
           w.Left = (long)dock.Left; w.Top = (long)dock.Top; w.Width = 300; w.Height = (long)dock.Height;
           Assert.False(w.IsDocked);
-          DesktopWindowView view = new DesktopWindowView(w);
+          PanelView view = new PanelView(w);
           Assert.True(w.IsDocked);
           Assert.Equal(new CornerRadius(0), ((System.Windows.Controls.Border)view.FindName("BorderHeaderRoundedCorners")).CornerRadius);
         }

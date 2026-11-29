@@ -16,12 +16,12 @@ namespace MDSHO.Tests {
   public class TitleIconDoubleClickTests {
 
     /// <summary>Builds a real panel off screen, with About replaced by a recorder.</summary>
-    private static void WithPanel(Action<DesktopWindowView, PanelViewModel, List<IconGlyphs>> check) {
+    private static void WithPanel(Action<PanelView, PanelViewModel, List<IconGlyphs>> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
           PanelViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
+          PanelView view = new PanelView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
           List<IconGlyphs> aboutOpened = new List<IconGlyphs>();
           view.ShowAbout = icons => aboutOpened.Add(icons);
           try {
@@ -41,7 +41,7 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>What the title bar gets on a double-click whose mouse-down started on <paramref name="source"/>.</summary>
-    private static void DoubleClickOn(DesktopWindowView view, object source) {
+    private static void DoubleClickOn(PanelView view, object source) {
       ContentControl header = (ContentControl)view.FindName("ContentControlHeader");
       MouseButtonEventArgs args = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) {
         RoutedEvent = Control.MouseDoubleClickEvent,
@@ -73,7 +73,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_title_menu_about_opens_about_the_same_way() {
       WithPanel((view, windowVm, aboutOpened) => {
-        MenuItem about = (MenuItem)view.FindName("MenuItemHeaderAboutWindow");
+        MenuItem about = (MenuItem)view.FindName("MenuItemHeaderAbout");
         about.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, about));
         WpfAppHost.Pump();
         Assert.Single(aboutOpened);

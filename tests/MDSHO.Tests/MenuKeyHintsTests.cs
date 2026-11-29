@@ -107,14 +107,14 @@ namespace MDSHO.Tests {
       ["Rename"] = "F2", ["Cut"] = "Ctrl+X", ["Copy"] = "Ctrl+C", ["Paste"] = "Ctrl+V", ["Delete"] = "Delete"
     };
 
-    private static void WithPanelView(Action<DesktopWindowView, TreeView, Button> check) {
+    private static void WithPanelView(Action<PanelView, TreeView, Button> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel app = new AppViewModel();
           PanelViewModel win = app.AddPanel("TEST", 0, 0);
           ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
           win.RootShortcuts.Add(group);
-          DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
           try {
             view.Show();
             WpfAppHost.Pump();

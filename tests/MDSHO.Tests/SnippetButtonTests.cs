@@ -631,8 +631,8 @@ namespace MDSHO.Tests {
       });
     }
 
-    private static void WithView(Fixture f, Action<DesktopWindowView> body) {
-      DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+    private static void WithView(Fixture f, Action<PanelView> body) {
+      PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
       try {
         view.Show();
         WpfAppHost.Pump();
@@ -653,7 +653,7 @@ namespace MDSHO.Tests {
       return menu.Items.Cast<object>().Where(i => !(i is FrameworkElement e) || e.Visibility != Visibility.Collapsed).ToList();
     }
 
-    private static ContextMenu MenuOf(DesktopWindowView view, ShortcutViewModel shortcut) {
+    private static ContextMenu MenuOf(PanelView view, ShortcutViewModel shortcut) {
       TreeView tree = (TreeView)view.FindName("TreeViewShortcuts");
       TreeViewItem item = WpfAppHost.VisualDescendants<TreeViewItem>(tree).Single(i => i.DataContext == shortcut);
       ContextMenu menu = WpfAppHost.VisualDescendants<Button>(item).First(b => b.DataContext == shortcut).ContextMenu;

@@ -16,12 +16,12 @@ namespace MDSHO.Tests {
     private static IPanelCloneRepository Clones { get { return DataStore.Clones; } }
     private static IShortcutRepository Shortcuts { get { return DataStore.Shortcuts; } }
 
-    private static Panel NewWindow() { return Panels.Create("DEV", 5, 6); }
+    private static Panel NewPanel() { return Panels.Create("DEV", 5, 6); }
 
     #region WINDOWS
     [Fact]
     public void A_panel_with_the_old_halloween_body_keeps_it() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       w.BackgroundColor = "#99000000";
       Panels.Update(w);
       Assert.Equal("#99000000", Panels.Get(w.ID).BackgroundColor);
@@ -69,8 +69,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Window_Get_of_a_missing_id_returns_null_and_GetAll_lists_rows() {
-      Panel a = NewWindow();
-      Panel b = NewWindow();
+      Panel a = NewPanel();
+      Panel b = NewPanel();
       Assert.Null(Panels.Get(99999));
       List<long> ids = Panels.GetAll().Select(x => x.ID).ToList();
       Assert.Contains(a.ID, ids);
@@ -79,7 +79,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Window_Update_writes_every_field() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       w.Title = "New"; w.ScreenDeviceName = "D9"; w.Left = 1; w.Top = 2; w.Width = 3; w.Height = 4;
       w.BorderColor = "#a"; w.BackgroundColor = "#b"; w.TextColor = "#c"; w.TitleBackgroundColor = "#d"; w.TitleTextColor = "#e"; w.Notes = "nn";
       Panels.Update(w);
@@ -92,8 +92,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Window_single_column_updates_change_only_their_column() {
-      Panel other = NewWindow();
-      Panel w = NewWindow();
+      Panel other = NewPanel();
+      Panel w = NewPanel();
       Panels.UpdateTitle(w.ID, "T2");
       Panels.UpdateBorderColor(w.ID, "#b1");
       Panels.UpdateBackgroundColor(w.ID, "#b2");
@@ -108,7 +108,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Window_position_and_size_updates() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       long width = w.Width;
       Panels.UpdateLeftTopHeight(w.ID, 1, 2, 3);
       Panel r = Panels.Get(w.ID);
@@ -126,8 +126,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Window_Delete_cascades_to_clones_and_shortcuts_but_not_to_other_windows() {
-      Panel keep = NewWindow();
-      Panel w = NewWindow();
+      Panel keep = NewPanel();
+      Panel w = NewPanel();
       Clones.Create(w.ID, "D", 0, 0);
       Clones.Create(keep.ID, "D", 0, 0);
       Shortcuts.CreateGroup(null, w.ID);
@@ -155,7 +155,7 @@ namespace MDSHO.Tests {
     #region CLONES
     [Fact]
     public void Clone_Create_Add_Get_roundtrip() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       PanelClone c = Clones.Create(w.ID, "DC", 3, 4);
       Assert.True(c.ID > 0);
       Assert.Equal(w.ID, c.ParentWindowID);
@@ -175,7 +175,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Clone_Update_and_partial_updates() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       PanelClone c = Clones.Create(w.ID, "D", 0, 0);
       c.ScreenDeviceName = "Z"; c.Left = 9; c.Top = 8; c.Width = 7; c.Height = 6;
       Clones.Update(c);
@@ -197,7 +197,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Clone_Delete_removes_only_that_clone_and_a_bad_parent_is_rejected() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       PanelClone a = Clones.Create(w.ID, "D", 0, 0);
       PanelClone b = Clones.Create(w.ID, "D", 0, 0);
       Clones.Delete(a.ID);
@@ -211,7 +211,7 @@ namespace MDSHO.Tests {
     #region SHORTCUTS
     [Fact]
     public void Shortcut_Create_variants_use_their_defaults_and_append_positions() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       Shortcut g = Shortcuts.CreateGroup(null, w.ID);
       Assert.Equal(("New group", 1L, 1L, 0L), (g.Name, g.IsGroup, g.IsGroupExpanded, g.IsProcessCommand));
       Assert.Equal("#FFFFFFFF", g.MarkColor);
@@ -239,7 +239,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_Append_copies_all_fields_and_takes_the_next_position() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       Shortcuts.CreateGroup(null, w.ID);
       Shortcut template = new Shortcut(null, w.ID, "n", "t", ".url", "G9", 0, 1, "notes", 1, "#FF112233", 1, "cmd.exe", "/c dir") { SortKey = "Zz", SyncId = "template" };
       Shortcut r = Shortcuts.Append(template);
@@ -252,7 +252,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_Add_Update_Get_roundtrip_with_null_parents() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       Shortcut s = new Shortcut(null, w.ID, "n", "t", ".lnk", "G1", 0, 0, "x", 0, "#FFFFFFFF", 0, "", "") { SortKey = "a5" };
       long id = Shortcuts.Add(s);
       Assert.Equal(id, s.ID);
@@ -272,7 +272,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_single_column_updates() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       Shortcut s = Shortcuts.Create(null, w.ID, "n", "t", ".lnk", "G");
       Shortcut other = Shortcuts.Create(null, w.ID, "o", "t", ".lnk", "G2");
       Shortcuts.UpdateName(s.ID, "renamed");
@@ -292,8 +292,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_parent_moves() {
-      Panel w1 = NewWindow();
-      Panel w2 = NewWindow();
+      Panel w1 = NewPanel();
+      Panel w2 = NewPanel();
       Shortcut g = Shortcuts.CreateGroup(null, w1.ID);
       Shortcut s = Shortcuts.Create(null, w1.ID, "s", "t", ".lnk", "G");
       Shortcuts.UpdateParentShortcutID(s.ID, g.ID);
@@ -315,7 +315,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_UpdatePositions_saves_the_given_order() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       long a = Shortcuts.CreateGroup(null, w.ID).ID;
       long b = Shortcuts.CreateGroup(null, w.ID).ID;
       long c = Shortcuts.CreateGroup(null, w.ID).ID;
@@ -329,8 +329,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_GetRoots_GetChildren_are_ordered_and_scoped() {
-      Panel w1 = NewWindow();
-      Panel w2 = NewWindow();
+      Panel w1 = NewPanel();
+      Panel w2 = NewPanel();
       Shortcut g = Shortcuts.CreateGroup(null, w1.ID);
       Shortcut a = Shortcuts.Create(g.ID, null, "a", "t", ".lnk", "A");
       Shortcut b = Shortcuts.Create(g.ID, null, "b", "t", ".lnk", "B");
@@ -344,7 +344,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Shortcut_Delete_cascades_to_descendants_only() {
-      Panel w = NewWindow();
+      Panel w = NewPanel();
       Shortcut g = Shortcuts.CreateGroup(null, w.ID);
       Shortcut inner = Shortcuts.CreateGroup(g.ID, null);
       Shortcuts.Create(inner.ID, null, "deep", "t", ".lnk", "D");

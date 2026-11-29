@@ -405,7 +405,7 @@ namespace MDSHO.Tests {
           foreach (Window window in themed) {
             Assert.True(WindowThemes.GetIsThemed(window), window.GetType().Name + " does not follow the theme");
           }
-          Assert.False(WindowThemes.GetIsThemed(new DesktopWindowView(w)));
+          Assert.False(WindowThemes.GetIsThemed(new PanelView(w)));
         });
       }
     }
@@ -415,7 +415,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         InApp(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView panel = ShowOffScreen(new DesktopWindowView(w));
+          PanelView panel = ShowOffScreen(new PanelView(w));
           Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
           ShortcutViewModel.OpenNoteEditor = s => { };
           try {
@@ -527,7 +527,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Panel_context_menus_use_theme_brushes_except_for_the_mark_colours() {
-      XDocument doc = XDocument.Load(Path.Combine(AppFolder(), "DesktopWindowView.xaml"), LoadOptions.SetLineInfo);
+      XDocument doc = XDocument.Load(Path.Combine(AppFolder(), "PanelView.xaml"), LoadOptions.SetLineInfo);
       IEnumerable<XElement> menus = doc.Descendants().Where(e => e.Name.LocalName == "ContextMenu").SelectMany(m => m.DescendantsAndSelf());
       // A mark box shows its own colour (its Tag): a button in the Mark row.
       Func<XElement, bool> isMarkBox = e => (e.Name.LocalName == "MenuItem" || e.Name.LocalName == "Button") && IsColourLiteral((string)e.Attribute("Tag") ?? "");

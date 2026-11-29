@@ -206,7 +206,7 @@ namespace MDSHO.Tests {
 
             // The window and its clone (the clone shows "Close this clone" instead of "Clone this Window").
             foreach (PanelViewModel vm in new[] { windowVm, cloneVm }) {
-              problems.AddRange(Check(new DesktopWindowView(vm), view => {
+              problems.AddRange(Check(new PanelView(vm), view => {
                 ExpandTree(view);
                 foreach (Button button in Descendants(view).OfType<Button>().Where(b => b.Name == "ButtonShortcut")) {
                   shortcutNames.Add(((ShortcutViewModel)button.DataContext).Name);

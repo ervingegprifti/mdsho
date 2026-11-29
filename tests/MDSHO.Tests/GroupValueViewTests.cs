@@ -27,7 +27,7 @@ namespace MDSHO.Tests {
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
           PanelViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false };
+          PanelView view = new PanelView(windowVm) { ShowActivated = false };
           try {
             view.Show();
             view.UpdateLayout();

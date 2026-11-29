@@ -281,8 +281,8 @@ namespace MDSHO.Tests {
 
     // ---- Button view: menu item, tooltip and marker ----
 
-    private static void WithView(Fixture f, Action<DesktopWindowView, Button> check) {
-      DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+    private static void WithView(Fixture f, Action<PanelView, Button> check) {
+      PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
       try {
         view.Show();
         WpfAppHost.Pump();

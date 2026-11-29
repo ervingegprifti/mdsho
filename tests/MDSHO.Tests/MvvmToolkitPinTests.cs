@@ -317,7 +317,7 @@ namespace MDSHO.Tests {
     private void PasteMenuItemTest(bool invalidate) {
       ShortcutViewModel s = Command(null);
       WpfAppHost.Run(() => {
-        DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, ShowInTaskbar = false };
+        PanelView view = new PanelView(win) { ShowActivated = false, ShowInTaskbar = false };
         view.Left = -10000;
         view.Top = -10000;
         try {

@@ -181,7 +181,7 @@ namespace MDSHO.Tests {
         WpfAppHost.Run(() => {
           AppViewModel app = ViewModelFactory.CreateAppViewModel();
           PanelViewModel w = app.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(w);
+          PanelView view = new PanelView(w);
           Shown(view, () => {
             ContextMenu menu = ((FrameworkElement)view.FindName("GridHeader")).ContextMenu;
             menu.DataContext = view.DataContext; // what opening the menu does

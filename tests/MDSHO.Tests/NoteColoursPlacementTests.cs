@@ -119,7 +119,7 @@ namespace MDSHO.Tests {
     public void The_colours_button_opens_Note_colours_beside_the_note_20_pixels_away() {
       WpfAppHost.Run(() => {
         Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
-        Func<Window, bool?> oldShow = TextEditWindow.ShowNoteColoursDialog;
+        Func<Window, bool?> oldShow = TextEditWindow.ShowChangeColoursDialog;
         ShortcutViewModel.OpenNoteEditor = s => { };
         try {
           using (TempDb db = new TempDb()) {
@@ -139,7 +139,7 @@ namespace MDSHO.Tests {
               Window shown = null;
               try {
                 fake.Rects[window] = new Rect(1300, 150, 500, 400);
-                TextEditWindow.ShowNoteColoursDialog = w => {
+                TextEditWindow.ShowChangeColoursDialog = w => {
                   shown = w;
                   fake.Rects[w] = new Rect(0, 0, 560, 537);
                   w.ShowActivated = false;
@@ -165,7 +165,7 @@ namespace MDSHO.Tests {
           }
         } finally {
           ShortcutViewModel.OpenNoteEditor = oldNoteEditor;
-          TextEditWindow.ShowNoteColoursDialog = oldShow;
+          TextEditWindow.ShowChangeColoursDialog = oldShow;
         }
       });
     }

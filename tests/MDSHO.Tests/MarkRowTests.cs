@@ -28,7 +28,7 @@ namespace MDSHO.Tests {
           PanelViewModel win = app.AddPanel("TEST", 0, 0);
           ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
           win.RootShortcuts.Add(group);
-          DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(win) { ShowActivated = false, Left = -10000, Top = -10000 };
           try {
             view.Show();
             WpfAppHost.Pump();

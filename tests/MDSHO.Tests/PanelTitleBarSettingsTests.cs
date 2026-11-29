@@ -13,11 +13,11 @@ namespace MDSHO.Tests {
   /// </summary>
   public class PanelTitleBarSettingsTests {
 
-    private static void WithView(Action<PanelViewModel, DesktopWindowView> body) {
+    private static void WithView(Action<PanelViewModel, PanelView> body) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -66,7 +66,7 @@ namespace MDSHO.Tests {
       Assert.Null(typeof(AppViewModel).GetProperty("ShowPRO"));
       Assert.Null(typeof(AppViewModel).GetProperty("NewCommandMenuItemHeader"));
       Assert.Null(typeof(ShortcutViewModel).GetProperty("ShowPRO"));
-      Assert.Null(typeof(DesktopWindowView).GetField("TextBlockPRO", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public));
+      Assert.Null(typeof(PanelView).GetField("TextBlockPRO", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public));
       WithView((w, view) => {
         Assert.Null(view.TryFindResource("StyleFooterButtonPRO"));
         Assert.Null(view.TryFindResource("StyleFooterMostLeftButton"));

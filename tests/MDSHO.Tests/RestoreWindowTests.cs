@@ -218,15 +218,15 @@ namespace MDSHO.Tests {
       using (FakeAppServices fake = new FakeAppServices()) {
         WpfAppHost.Run(() => {
           PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
-          Func<Window, bool?> old = DesktopWindowView.ShowSettingsDialog;
+          Func<Window, bool?> old = PanelView.ShowSettingsDialog;
           List<Window> shown = new List<Window>();
           try {
             WpfAppHost.Pump();
-            DesktopWindowView.ShowSettingsDialog = s => {
+            PanelView.ShowSettingsDialog = s => {
               shown.Add(s);
-              Assert.Same(s, DesktopWindowView.OpenSettings);
+              Assert.Same(s, PanelView.OpenSettings);
               // Settings... again while it is open: no second window.
               App.ShowSettings(null);
               return false;
@@ -237,10 +237,10 @@ namespace MDSHO.Tests {
             WpfAppHost.Pump();
             SettingsWindow settings = Assert.IsType<SettingsWindow>(Assert.Single(shown));
             Assert.Same(w, settings.DataContext);
-            Assert.Null(DesktopWindowView.OpenSettings);
+            Assert.Null(PanelView.OpenSettings);
             settings.Close();
           } finally {
-            DesktopWindowView.ShowSettingsDialog = old;
+            PanelView.ShowSettingsDialog = old;
             view.Close();
           }
         });
