@@ -22,6 +22,9 @@ namespace MDSHO.Data {
     public long BaseAt { get; set; }
     /// <summary>Who made the version it was changed from.</summary>
     public string BaseBy { get; set; } = "";
+    /// <summary>The pack file that holds the item (format 2), or null when the item is its own file (format 1).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string Pack { get; set; }
   }
 
   /// <summary>One delete in a PC's index.</summary>
@@ -41,8 +44,11 @@ namespace MDSHO.Data {
   /// is the SHA-256 of the rest, so a half-written or broken file is never used.
   /// </summary>
   public sealed class SyncIndex {
-    /// <summary>The format this MDSHO writes. A PC with a newer one is not read.</summary>
-    public const int CurrentFormat = 1;
+    /// <summary>
+    /// The format this MDSHO writes. A PC with a newer one is not read. 1: one file per item and per blob (MDSHO 2.2.3
+    /// and older). 2: items and blobs in pack files; format 1 folders are still read.
+    /// </summary>
+    public const int CurrentFormat = 2;
 
     /// <summary>The format of the folder files.</summary>
     public int Format { get; set; } = CurrentFormat;
@@ -62,6 +68,15 @@ namespace MDSHO.Data {
     public SortedDictionary<string, SyncIndexDelete> Deleted { get; set; } = new SortedDictionary<string, SyncIndexDelete>(StringComparer.Ordinal);
     /// <summary>The blob files the items use.</summary>
     public SortedSet<string> Blobs { get; set; } = new SortedSet<string>(StringComparer.Ordinal);
+    /// <summary>The blob pack that holds each blob (format 2), or null when each blob is its own file (format 1).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, string> BlobPacks { get; set; }
+    /// <summary>How many item packs the items are spread over (format 2), kept so the same item stays in the same pack.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ItemBuckets { get; set; }
+    /// <summary>How many blob packs the blobs are spread over (format 2).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int BlobBuckets { get; set; }
     /// <summary>The last seq of each other PC that this PC merged.</summary>
     public SortedDictionary<string, long> Seen { get; set; } = new SortedDictionary<string, long>(StringComparer.Ordinal);
     /// <summary>The SHA-256 of the index written with an empty check.</summary>
@@ -96,7 +111,8 @@ namespace MDSHO.Data {
 
   /// <summary>
   /// The files of the sync folder. Each PC writes only in its own subfolder, named by its device id: index.json,
-  /// index.prev.json, items/&lt;sha256&gt;.json and blobs/&lt;sha256&gt;.bin. Item and blob files never change: they are
+  /// index.prev.json and packs/&lt;sha256&gt;.json (format 2: item packs and blob packs; format 1 had one file per item
+  /// in items/&lt;sha256&gt;.json and per blob in blobs/&lt;sha256&gt;.bin, still read). These files never change: they are
   /// named by the hash of their content, and a file whose hash does not match is still being copied.
   /// </summary>
   public static class SyncFolder {
@@ -108,6 +124,12 @@ namespace MDSHO.Data {
     public const string ItemsName = "items";
     /// <summary>The folder of a PC's shortcut files.</summary>
     public const string BlobsName = "blobs";
+    /// <summary>The folder of a PC's pack files (format 2).</summary>
+    public const string PacksName = "packs";
+    /// <summary>An item or blob pack holds about this many items or blobs...</summary>
+    public const int PackCount = 200;
+    /// <summary>...or about this many bytes.</summary>
+    public const long PackBytes = 1024 * 1024;
     /// <summary>Files no index uses are deleted when they are this old.</summary>
     public static readonly TimeSpan KeepUnused = TimeSpan.FromDays(7);
 
@@ -153,8 +175,11 @@ namespace MDSHO.Data {
     }
 
     /// <summary>Writes a PC's index through its store (a folder renames, a cloud replaces the file in one call).</summary>
-    public static void WriteIndex(ISyncStore store, string device, SyncIndex index) {
-      index.Format = SyncIndex.CurrentFormat;
+    public static void WriteIndex(ISyncStore store, string device, SyncIndex index) => WriteIndex(store, device, index, SyncIndex.CurrentFormat);
+
+    /// <summary>Writes a PC's index in a format (tests write format 1 to act as an older MDSHO).</summary>
+    internal static void WriteIndex(ISyncStore store, string device, SyncIndex index, int format) {
+      index.Format = format;
       index.Check = CheckOf(index);
       store.ReplaceIndex(device, JsonSerializer.SerializeToUtf8Bytes(index, Json));
     }
@@ -225,6 +250,7 @@ namespace MDSHO.Data {
         index.Deleted = new SortedDictionary<string, SyncIndexDelete>(index.Deleted ?? new SortedDictionary<string, SyncIndexDelete>(), StringComparer.Ordinal);
         index.Seen = new SortedDictionary<string, long>(index.Seen ?? new SortedDictionary<string, long>(), StringComparer.Ordinal);
         index.Blobs = new SortedSet<string>(index.Blobs ?? new SortedSet<string>(), StringComparer.Ordinal);
+        index.BlobPacks = index.BlobPacks == null ? null : new SortedDictionary<string, string>(index.BlobPacks, StringComparer.Ordinal);
         if (index.Format < 1 || string.IsNullOrEmpty(index.Check) || index.Check != CheckOf(index)) {
           return null;
         }
@@ -309,10 +335,15 @@ namespace MDSHO.Data {
       DeleteUnused(store, device, utcNow);
     }
 
-    /// <summary>Deletes the unused item and blob files of this PC through the store (see the folder overload).</summary>
+    /// <summary>
+    /// Deletes the unused item, blob and pack files of this PC through the store (see the folder overload). Once both
+    /// index files are all in packs, the format 1 item and blob files go at once: none is ever written or read again.
+    /// </summary>
     public static void DeleteUnused(ISyncStore store, string device, DateTime utcNow) {
       HashSet<string> items = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
       HashSet<string> blobs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+      HashSet<string> packs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+      bool allPacked = true;
       foreach (string name in new[] { IndexName, PreviousName }) {
         byte[] bytes = ReadQuietly(store, device, name);
         if (bytes == null) {
@@ -322,21 +353,36 @@ namespace MDSHO.Data {
         if (read?.Index == null) {
           return; // a bad index: don't guess what it uses
         }
-        items.UnionWith(read.Index.Items.Values.Select(i => i.Hash));
-        blobs.UnionWith(read.Index.Blobs);
+        SyncIndex index = read.Index;
+        foreach (SyncIndexItem item in index.Items.Values) {
+          if (item.Pack == null) {
+            items.Add(item.Hash);
+            allPacked = false;
+          } else {
+            packs.Add(item.Pack);
+          }
+        }
+        if (index.BlobPacks == null) {
+          blobs.UnionWith(index.Blobs);
+          allPacked &= index.Blobs.Count == 0;
+        } else {
+          packs.UnionWith(index.BlobPacks.Values);
+        }
       }
-      DeleteOld(store, device, ItemsName, ".json", items, utcNow);
-      DeleteOld(store, device, BlobsName, ".bin", blobs, utcNow);
+      TimeSpan oldFilesKeep = allPacked ? TimeSpan.Zero : KeepUnused;
+      DeleteOld(store, device, ItemsName, ".json", items, utcNow, oldFilesKeep);
+      DeleteOld(store, device, BlobsName, ".bin", blobs, utcNow, oldFilesKeep);
+      DeleteOld(store, device, PacksName, ".json", packs, utcNow, KeepUnused);
     }
 
-    private static void DeleteOld(ISyncStore store, string device, string folder, string ext, HashSet<string> used, DateTime utcNow) {
+    private static void DeleteOld(ISyncStore store, string device, string folder, string ext, HashSet<string> used, DateTime utcNow, TimeSpan keep) {
       foreach (SyncStoreFile file in store.List(device, folder)) {
         string hash = file.Name.EndsWith(ext, StringComparison.OrdinalIgnoreCase) ? file.Name.Substring(0, file.Name.Length - ext.Length) : null;
         if (hash != null && used.Contains(hash)) {
           continue;
         }
         try {
-          if (utcNow - file.ModifiedUtc >= KeepUnused) {
+          if (utcNow - file.ModifiedUtc >= keep) {
             store.Delete(device, folder + "/" + file.Name);
           }
         } catch (SyncStoreException) {
@@ -347,5 +393,113 @@ namespace MDSHO.Data {
       }
     }
     #endregion ITEMS AND BLOBS
+
+    #region PACKS
+    /// <summary>
+    /// How many packs to spread items (or blobs) over: a power of two, so each holds about <see cref="PackCount"/> of
+    /// them or <see cref="PackBytes"/>. The last count is kept while that needs between a quarter and twice as many
+    /// packs, so an item stays in its pack and a change rewrites only that one.
+    /// </summary>
+    internal static int Buckets(int previous, int count, long bytes) {
+      long needed = Math.Max(1, Math.Max((count + PackCount - 1) / PackCount, (bytes + PackBytes - 1) / PackBytes));
+      if (previous > 0 && needed <= previous * 2L && needed * 4 >= previous) {
+        return previous;
+      }
+      int buckets = 1;
+      while (buckets < needed && buckets < (1 << 20)) {
+        buckets *= 2;
+      }
+      return buckets;
+    }
+
+    /// <summary>The pack of a key (a SyncId or a blob's hash): always the same one for the same number of packs.</summary>
+    internal static int Bucket(string key, int buckets) {
+      byte[] hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key ?? ""));
+      return (int)(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(hash) % (uint)Math.Max(1, buckets));
+    }
+
+    /// <summary>The bytes of an item pack: the item files' bytes in the order given (the same items give the same bytes).</summary>
+    internal static byte[] ItemPack(IEnumerable<byte[]> items) {
+      using (MemoryStream stream = new MemoryStream())
+      using (Utf8JsonWriter w = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true })) {
+        w.WriteStartObject();
+        w.WriteNumber("format", 2);
+        w.WriteStartArray("items");
+        foreach (byte[] item in items) {
+          w.WriteRawValue(item);
+        }
+        w.WriteEndArray();
+        w.WriteEndObject();
+        w.Flush();
+        return stream.ToArray();
+      }
+    }
+
+    /// <summary>The item files in an item pack by their hash, or null when the bytes are not an item pack.</summary>
+    internal static Dictionary<string, byte[]> ReadItemPack(byte[] pack) {
+      try {
+        using (JsonDocument doc = JsonDocument.Parse(pack)) {
+          if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("items", out JsonElement items) || items.ValueKind != JsonValueKind.Array) {
+            return null;
+          }
+          Dictionary<string, byte[]> found = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+          foreach (JsonElement item in items.EnumerateArray()) {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(item.GetRawText());
+            found[Hash(bytes)] = bytes;
+          }
+          return found;
+        }
+      } catch (JsonException) {
+        return null;
+      }
+    }
+
+    /// <summary>The bytes of a blob pack: each blob by its hash, in hash order.</summary>
+    internal static byte[] BlobPack(IEnumerable<KeyValuePair<string, byte[]>> blobs) {
+      using (MemoryStream stream = new MemoryStream())
+      using (Utf8JsonWriter w = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true })) {
+        w.WriteStartObject();
+        w.WriteNumber("format", 2);
+        w.WriteStartObject("blobs");
+        foreach (KeyValuePair<string, byte[]> blob in blobs.OrderBy(b => b.Key, StringComparer.Ordinal)) {
+          w.WriteBase64String(blob.Key, blob.Value);
+        }
+        w.WriteEndObject();
+        w.WriteEndObject();
+        w.Flush();
+        return stream.ToArray();
+      }
+    }
+
+    /// <summary>The blobs in a blob pack whose bytes match their hash, or null when the bytes are not a blob pack.</summary>
+    internal static Dictionary<string, byte[]> ReadBlobPack(byte[] pack) {
+      try {
+        using (JsonDocument doc = JsonDocument.Parse(pack)) {
+          if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("blobs", out JsonElement blobs) || blobs.ValueKind != JsonValueKind.Object) {
+            return null;
+          }
+          Dictionary<string, byte[]> found = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+          foreach (JsonProperty blob in blobs.EnumerateObject()) {
+            if (blob.Value.ValueKind == JsonValueKind.String && blob.Value.TryGetBytesFromBase64(out byte[] bytes) && Hash(bytes) == blob.Name) {
+              found[blob.Name] = bytes;
+            }
+          }
+          return found;
+        }
+      } catch (JsonException) {
+        return null;
+      }
+    }
+
+    /// <summary>Writes a pack file (packs/&lt;sha256&gt;.json) through the store and returns its hash; it is not read first.</summary>
+    public static string WritePack(ISyncStore store, string device, byte[] content) {
+      string hash = Hash(content);
+      store.Write(device, PacksName + "/" + hash + ".json", content);
+      return hash;
+    }
+
+    /// <summary>The bytes of a pack file, or null when it is missing or its hash does not match (still being copied).</summary>
+    public static byte[] ReadPack(ISyncStore store, string device, string hash) => ReadNamed(store, device, PacksName, ".json", hash);
+    #endregion PACKS
   }
 }

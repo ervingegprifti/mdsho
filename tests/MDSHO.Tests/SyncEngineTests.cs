@@ -435,17 +435,18 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void An_item_file_still_being_copied_is_skipped_this_round() {
+    public void A_pack_file_still_being_copied_is_skipped_this_round() {
       Shortcut note = Note(b, null, b.FirstPanelId, "Big note", "text");
       b.Sync();
-      string items = Path.Combine(pcs.Folder, b.DeviceId, "items");
-      string file = Directory.GetFiles(items).Single(f => File.ReadAllText(f).Contains("Big note"));
+      string packs = Path.Combine(pcs.Folder, b.DeviceId, SyncFolder.PacksName);
+      string file = Directory.GetFiles(packs).Single(f => File.ReadAllText(f).Contains("Big note"));
       byte[] good = File.ReadAllBytes(file);
       File.WriteAllBytes(file, good.Take(good.Length / 2).ToArray());
-      a.Sync();
+      SyncResult result = a.Sync();
       Assert.Null(a.Button(note.SyncId));
-      // The panel came: only the bad file waits.
-      Assert.NotNull(a.Panel(b.FirstPanelSyncId));
+      // The panel is in the same pack: it waits too.
+      Assert.Null(a.Panel(b.FirstPanelSyncId));
+      Assert.Equal(2, result.Waiting);
       File.WriteAllBytes(file, good);
       a.Sync();
       Assert.Equal("text", a.Button(note.SyncId).NoteText);
@@ -460,7 +461,7 @@ namespace MDSHO.Tests {
       c.Sync();
       b.Sync();
       string index = IndexPath(b);
-      File.WriteAllText(index, File.ReadAllText(index).Replace("\"format\": 1", "\"format\": 99"));
+      File.WriteAllText(index, File.ReadAllText(index).Replace("\"format\": " + SyncIndex.CurrentFormat, "\"format\": 99"));
       File.Delete(IndexPath(b, "index.prev.json"));
       SyncResult result = a.Sync();
       Assert.Null(a.Button(fromWork.SyncId));
@@ -545,8 +546,8 @@ namespace MDSHO.Tests {
       byte[] bytes = { 76, 0, 0, 0, 1, 2, 3 };
       File.WriteAllBytes(Path.Combine(a.ShortcutsPath, link.Guid + ".lnk"), bytes);
       a.Sync();
-      string items = Path.Combine(pcs.Folder, a.DeviceId, "items");
-      string item = Directory.GetFiles(items).Select(File.ReadAllText).Single(t => t.Contains("Report"));
+      string packs = Path.Combine(pcs.Folder, a.DeviceId, SyncFolder.PacksName);
+      string item = Directory.GetFiles(packs).Select(File.ReadAllText).Single(t => t.Contains("Report"));
       Assert.Contains("%DOCUMENTS%", item);
       Assert.DoesNotContain(documents.Replace("\\", "\\\\"), item);
       b.Sync();
@@ -601,15 +602,15 @@ namespace MDSHO.Tests {
       a.Sync();
       DataStore.Shortcuts.UpdateNoteText(note.ID, "v3");
       a.Sync();
-      string items = Path.Combine(pcs.Folder, a.DeviceId, "items");
-      string v1 = Directory.GetFiles(items).Single(f => File.ReadAllText(f).Contains("\"v1\""));
-      foreach (string f in Directory.GetFiles(items)) {
+      string packs = Path.Combine(pcs.Folder, a.DeviceId, SyncFolder.PacksName);
+      string v1 = Directory.GetFiles(packs).Single(f => File.ReadAllText(f).Contains("\"v1\""));
+      foreach (string f in Directory.GetFiles(packs)) {
         File.SetLastWriteTimeUtc(f, DateTime.UtcNow.AddDays(-8));
       }
       DataStore.Shortcuts.UpdateNoteText(note.ID, "v4");
       a.Sync();
       Assert.False(File.Exists(v1));
-      Assert.Contains(Directory.GetFiles(items), f => File.ReadAllText(f).Contains("\"v3\""));
+      Assert.Contains(Directory.GetFiles(packs), f => File.ReadAllText(f).Contains("\"v3\""));
     }
   }
 }

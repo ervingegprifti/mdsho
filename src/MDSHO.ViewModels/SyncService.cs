@@ -122,13 +122,13 @@ namespace MDSHO.ViewModels {
     private string newerPc;
     private string kind = SyncKinds.Folder;
     private string otherKind;
-    // The running round's progress: files done and in all, and when the first file was done.
+    // The running round's progress: items done and in all, and when the first one was done.
     private int progressDone;
     private int progressTotal;
     private DateTimeOffset progressStart;
     private int shownPercent = -1;
 
-    /// <summary>A round with more files than this shows a percent; a smaller one only "Syncing...".</summary>
+    /// <summary>A round with more items than this shows a percent; a smaller one only "Syncing...".</summary>
     public const int BigRound = 20;
 
     /// <param name="clock">The time.</param>
@@ -754,7 +754,7 @@ namespace MDSHO.ViewModels {
       this.shownPercent = -1;
     }
 
-    // A file of the round done: tells the app when the percent moved.
+    // An item of the round done: tells the app when the percent moved.
     private void OnProgress(int done, int total) {
       if (this.progressDone == 0) {
         this.progressStart = this.clock.GetUtcNow();
@@ -889,14 +889,14 @@ namespace MDSHO.ViewModels {
     /// <summary>True when sync is on but something is wrong (the panels show an orange dot).</summary>
     public bool IsProblem => State == SyncState.Unreachable || State == SyncState.OtherKind || State == SyncState.NewerPc;
 
-    /// <summary>True while a round with more than <see cref="BigRound"/> files runs: it shows a percent and a bar.</summary>
+    /// <summary>True while a round with more than <see cref="BigRound"/> items runs: it shows a percent and a bar.</summary>
     public bool IsBigRound => State == SyncState.Syncing && this.progressTotal > BigRound;
 
     /// <summary>How far the running round is, 0 to 100.</summary>
     public int Percent => this.progressTotal > 0 ? Math.Min(100, this.progressDone * 100 / this.progressTotal) : 0;
 
-    /// <summary>"84 of 200 files" during a big round, else null.</summary>
-    public string ProgressText => IsBigRound ? this.progressDone + " of " + this.progressTotal + " files" : null;
+    /// <summary>"84 of 200 items" during a big round, else null.</summary>
+    public string ProgressText => IsBigRound ? this.progressDone + " of " + this.progressTotal + " items" : null;
 
     /// <summary>How long the running round still takes, from its speed so far; null until it has run 2 seconds.</summary>
     public TimeSpan? TimeLeft {

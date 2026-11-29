@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
-## [2.2.3]
+## [2.2.4]
 
 ### Added
 
@@ -71,6 +71,9 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 - OneDrive now shows which account is connected.
 - **Connect...** can't start a second sign-in while one waits, and its errors show in the footer.
 - Sync writes a short line to the log for each sync and status change, to help find problems.
+- Sync is much faster: items and shortcut files go in a few pack files instead of one file each, and Google Drive and
+  OneDrive need one request per file. A first sync takes seconds instead of many minutes. Update every PC: the sync
+  files have a new format, and a PC with an older version says so.
 
 ## [2.0.1]
 

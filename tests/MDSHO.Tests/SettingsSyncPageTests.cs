@@ -219,7 +219,7 @@ namespace MDSHO.Tests {
           Click(window, "ButtonSyncNow");
           WpfAppHost.Pump();
           Assert.Equal("Syncing 42%, about 1 minute left.", status);
-          Assert.Equal("84 of 200 files", files);
+          Assert.Equal("84 of 200 items", files);
           Assert.True(barShown);
           Assert.Equal(42, bar);
           // Done: the bar goes. The footer only ever holds long messages.
