@@ -10,14 +10,18 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// The title bar's right-click menu of the Note, Comment and snippet windows: Text history, Wrap text, Keep on top,
-  /// Font, Note colours, Clear all highlights and Close, only those that apply. The Text history button is gone.
+  /// The title bar's right-click menu of the Note, Comment and snippet windows, in groups: Text history; Font, Text size,
+  /// Change colours; Wrap text, Highlight current line, Keep on top; the Highlights options; Close. Only those that apply.
+  /// The Text history button is gone.
   /// </summary>
   public class TitleMenuTests {
 
+    // "-" for a separator, "#" before a grey title.
     private static string[] Headers(ContextMenu menu) {
-      return menu.Items.Cast<object>().Select(i => i is MenuItem m ? (string)m.Header : "-").ToArray();
+      return menu.Items.Cast<object>().Select(i => i is MenuItem m ? (IsTitle(m) ? "#" : "") + (string)m.Header : "-").ToArray();
     }
+
+    private static bool IsTitle(MenuItem item) => !item.IsEnabled && !item.Focusable && item.FontWeight == FontWeights.SemiBold;
 
     private static MenuItem Item(ContextMenu menu, string tag) {
       return menu.Items.OfType<MenuItem>().Single(i => (string)i.Tag == tag);
@@ -33,8 +37,13 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          Assert.Equal(new[] { "Text history", "-", "Wrap text", "Highlight current line", "Keep on top", "Text size", "Font", "Note colours...", "-", "Highlight whole words only", "Highlight matching case only", "Clear all highlights", "-", "Close" },
-            Headers(window.BuildTitleMenu()));
+          Assert.Equal(new[] {
+            "Text history", "-",
+            "Font", "Text size", "Change colours...", "-",
+            "Wrap text", "Highlight current line", "Keep on top", "-",
+            "#Highlights", "Whole words only", "Matching case only", "Clear all", "-",
+            "Close"
+          }, Headers(window.BuildTitleMenu()));
         });
       });
     }
@@ -46,7 +55,28 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
-          Assert.Equal(new[] { "Text history", "-", "Wrap text", "Highlight current line", "Text size", "Font", "-", "Highlight whole words only", "Highlight matching case only", "-", "Close" }, Headers(window.BuildTitleMenu()));
+          // No empty group and no doubled separator without the note items; the Highlights title stays over its two options.
+          Assert.Equal(new[] {
+            "Text history", "-",
+            "Font", "Text size", "-",
+            "Wrap text", "Highlight current line", "-",
+            "#Highlights", "Whole words only", "Matching case only", "-",
+            "Close"
+          }, Headers(window.BuildTitleMenu()));
+        });
+      });
+    }
+
+    [Fact]
+    public void The_highlights_title_is_grey_and_cannot_be_clicked_or_focused() {
+      LiveHighlightTests.WithGroup(f => {
+        TextEditWindow window = LiveHighlightTests.Open(f, "note");
+        LiveHighlightTests.Shown(window, () => {
+          MenuItem title = Item(window.BuildTitleMenu(), "HighlightsTitle");
+          Assert.Equal("Highlights", title.Header);
+          Assert.False(title.IsEnabled);
+          Assert.False(title.Focusable);
+          Assert.Equal(FontWeights.SemiBold, title.FontWeight);
         });
       });
     }
@@ -163,7 +193,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Note_colours_opens_the_colours_window() {
+    public void Change_colours_opens_the_note_colours_window() {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         Func<Window, bool?> old = TextEditWindow.ShowNoteColoursDialog;

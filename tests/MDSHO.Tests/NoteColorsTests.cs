@@ -219,13 +219,13 @@ namespace MDSHO.Tests {
     // ---- Note window ----
 
     [Fact]
-    public void Note_colours_is_in_the_more_options_menu_not_the_title_bar() {
+    public void Change_colours_is_in_the_more_options_menu_not_the_title_bar() {
       WithNote(f => {
         TextEditWindow window = TextEditWindow.ForNote(f.Note);
         Shown(window, () => {
           Assert.Null(window.FindName("ButtonColors"));
           MenuItem colours = window.BuildTitleMenu().Items.OfType<MenuItem>().Single(i => i.Tag as string == "Colours");
-          Assert.Equal("Note colours...", colours.Header);
+          Assert.Equal("Change colours...", colours.Header);
           Assert.Equal(f.Note.OwningWindow.Appearance.Icons.Brush, ((TextBlock)colours.Icon).Text);
         });
       });

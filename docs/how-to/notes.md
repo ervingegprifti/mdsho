@@ -53,26 +53,25 @@ Highlight the same word again to change its colour; the current one is outlined.
 
 To take a colour off, right-click the coloured word and click the empty first box, **Remove highlight**. The note's text itself stays
 plain: copying it, exports of the text and the button's tooltip don't change. Exports and backups keep the colours.
-To take all the colours off at once, click **More options** (⋯) and choose **Clear all highlights**.
+To take all the colours off at once, click **More options** (⋯) and choose **Clear all** under **Highlights**.
 
 ## More options
 
 Click **More options** (⋯, just left of the close button) for the note's menu. It has every command of the title bar
-and the ones you need less often: **Text history**, **Wrap text**, **Highlight current line**, **Keep on top**,
-**Text size**, **Font**,
-**Note colours...**, **Highlight whole words only**, **Highlight matching case only**, **Clear all highlights** and
-**Close**. A right-click on the title bar or Alt+F opens the same menu. The items you turn on and off have a tick while
+and the ones you need less often, in groups: **Text history**; **Font**, **Text size**, **Change colours...**;
+**Wrap text**, **Highlight current line**, **Keep on top**; under **Highlights**, **Whole words only**,
+**Matching case only** and **Clear all**; and **Close**. A right-click on the title bar or Alt+F opens the same menu. The items you turn on and off have a tick while
 on, and each note keeps its own choices.
-Comments and snippets have the same menu without **Keep on top**, **Note colours...** and **Clear all highlights**.
+Comments and snippets have the same menu without **Change colours...**, **Keep on top** and **Clear all**.
 A comment keeps its choices apart from its note or snippet.
 
 ## Choose what lights up
 
 Selected text lights up everywhere else it appears, and so do saved colours. By default that is also inside other
-words, whatever the case. In **More options** (⋯):
+words, whatever the case. In **More options** (⋯), under **Highlights**:
 
-- **Highlight whole words only**: selecting "art" won't light up "start".
-- **Highlight matching case only**: selecting "art" won't light up "Art".
+- **Whole words only**: selecting "art" won't light up "start".
+- **Matching case only**: selecting "art" won't light up "Art".
 
 The highlights and the match count in the title bar change at once.
 
@@ -126,7 +125,7 @@ plain text, without the font.
 
 ## Colour a note
 
-1. Click **More options** (⋯) in the note's title bar and choose **Note colours...**.
+1. Click **More options** (⋯) in the note's title bar and choose **Change colours...**.
 2. Pick a part on the left: **Border**, **Title background**, **Title text**, **Background** or **Text**.
 3. Choose a colour in the palette. The note changes as you pick.
 4. Click **Apply**. Closing the window without Apply puts the old colours back.
