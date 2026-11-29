@@ -241,6 +241,38 @@ namespace MDSHO.Tests {
       }
     }
 
+    [Fact]
+    public void Connect_stays_greyed_out_while_a_sign_in_waits_also_after_changing_Sync_through() {
+      using (Setup s = new Setup(setUp: true)) {
+        // The browser opens but the user never signs in; the sign-in gives up after a short time here.
+        s.Sync.ClientFor = p => new OAuthClient(p, s.Tokens) { SignInTimeout = TimeSpan.FromSeconds(2) };
+        Action<string> old = SettingsWindow.OpenBrowser;
+        SettingsWindow.OpenBrowser = url => { };
+        try {
+          WithSettings(window => {
+            Tick(window);
+            Choose(window, "Google Drive");
+            Button button = Named<Button>(window, "ButtonSyncConnect");
+            Assert.True(button.IsEnabled);
+            Click(window, "ButtonSyncConnect");
+            Assert.False(button.IsEnabled);
+            Choose(window, "OneDrive");
+            Assert.False(button.IsEnabled);
+            Choose(window, "Google Drive");
+            Assert.False(button.IsEnabled);
+            // Once the sign-in gave up, Connect can be clicked again.
+            for (int i = 0; i < 300 && !button.IsEnabled; i++) {
+              System.Threading.Thread.Sleep(20);
+              WpfAppHost.Pump();
+            }
+            Assert.True(button.IsEnabled);
+          });
+        } finally {
+          SettingsWindow.OpenBrowser = old;
+        }
+      }
+    }
+
     // The browser: follows the sign-in page straight back to MDSHO with a code.
     private static void Browser(string url) {
       var q = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
