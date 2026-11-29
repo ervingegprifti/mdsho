@@ -26,7 +26,7 @@ namespace MDSHO.Tests {
     [InlineData("note")]
     [InlineData("comment")]
     [InlineData("snippet")]
-    public void The_size_button_and_the_dots_follow_solid_icons(string kind) {
+    public void The_size_button_follows_solid_icons_and_the_dots_are_never_bold(string kind) {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
@@ -38,7 +38,7 @@ namespace MDSHO.Tests {
             WpfAppHost.Pump();
             FontWeight expected = solid ? FontWeights.Bold : FontWeights.Normal;
             Assert.Equal(expected, size.FontWeight);
-            Assert.Equal(expected, more.FontWeight);
+            Assert.Equal(FontWeights.Normal, more.FontWeight);
           }
           Assert.Equal("•••", more.Content);
           Assert.Equal("Segoe UI", more.FontFamily.Source);

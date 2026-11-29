@@ -67,6 +67,8 @@ Prompts, such as **Delete window**, work like a Windows message box:
 | Enter | Presses the button with the focus. |
 | Esc | Answers Cancel, or No when there is no Cancel. |
 
+Delete window asks twice. The second time, No comes first, so a quick second click doesn't delete the window.
+
 In **Settings**, **Colours** and **About**:
 
 - Tab and Shift+Tab move between the controls; the focused button shows a blue ring.
@@ -79,4 +81,4 @@ In **Settings**, **Colours** and **About**:
 - In a note, Esc closes the note. It is already saved.
 - In a comment or the snippet editor, Esc or Ctrl+Enter closes the window. What you typed is already saved.
 - Alt+F opens the **More options** menu (Text history, Wrap text, Font and more) of a note, comment or snippet.
-  Shift+F10 or the Menu key opens the menu of the text (Cut, Copy, Paste and, in a note, Highlight).
+  Shift+F10 or the Menu key opens the menu of the text (Cut, Copy, Paste and, in a note, the highlight colours).

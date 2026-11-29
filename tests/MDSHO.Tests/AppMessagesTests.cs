@@ -230,13 +230,14 @@ namespace MDSHO.Tests {
         MessageWindow first = Only();
         Assert.StartsWith("Delete window confirmation", first.Title);
         Assert.Equal("This window and all its shortcuts will be deleted. Do you want to delete this window?", Heading(first));
+        Assert.Equal("Yes,No", Labels(first));
         Assert.Equal("No", DefaultOf(first));
         Assert.Equal(Glyphs.Warning, Icon(first));
       });
     }
 
     [Fact]
-    public void Deleting_a_window_needs_yes_twice() {
+    public void Deleting_a_window_needs_yes_twice_and_the_last_warning_puts_No_first() {
       WpfAppHost.Run(() => {
         answers.Enqueue(MessageResult.Yes);
         answers.Enqueue(MessageResult.Yes);
@@ -245,7 +246,8 @@ namespace MDSHO.Tests {
         MessageWindow second = shown[1];
         Assert.StartsWith("Delete window warning", second.Title);
         Assert.Equal("One last warning. Do you want to delete this window? All its shortcuts will be gone.", Heading(second));
-        Assert.Equal("Yes,No", Labels(second));
+        // Swapped, so a quick second click on the same place doesn't delete.
+        Assert.Equal("No,Yes", Labels(second));
         Assert.Equal("No", DefaultOf(second));
         Assert.Equal(Glyphs.Warning, Icon(second));
         shown.ForEach(w => w.Close());

@@ -30,6 +30,14 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 - A big sync shows its percent, the time left and a bar ("84 of 200 files"); a normal one shows "Syncing" with moving
   dots.
 - Disabled buttons are pale, so they don't look clickable.
+- The three dots of **More options** are no longer bold with solid icons; bold dots looked heavy.
+- A note's right-click menu shows the highlight colours right away, without the **Highlight** submenu.
+- **Delete window** asks twice as before, but the second time **No** comes first, so a quick second click doesn't
+  delete the window.
+
+### Fixed
+
+- Scrolling a note with a long highlight no longer lags: only the lines on screen are measured and drawn.
 
 ## [2.0.1]
 
