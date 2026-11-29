@@ -108,6 +108,9 @@ namespace MDSHO.Tests {
       Link(a, "Notepad", new byte[] { 76, 0, 0, 0, 2 });
       a.Sync();
       b.Sync();
+      // Home takes Work's panel in, and Work reads that: both are settled before the change.
+      a.Sync();
+      b.Sync();
       Assert.Equal(301, b.Buttons().Count);
       a.Use();
       DataStore.Shortcuts.UpdateNoteText(notes[7].ID, "changed");

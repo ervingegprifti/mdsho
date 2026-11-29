@@ -86,7 +86,7 @@ The status sits right after **Sync now**:
 - **Shortcuts synced today at 18:41.** All is well.
 - **Syncing...** with moving dots, for a normal sync of a few changes.
 - **Syncing 42%, about 1 minute left.** for a big sync (the first one of a PC, or many changes). A thin bar shows
-  under **Sync now**, with "84 of 200 files" under it, until the sync is done.
+  under **Sync now**, with "84 of 200 items" under it, until the sync is done.
 - **Can't sync. Shortcuts last synced today at 18:40.** Something is wrong; the red text at the bottom of the window says what:
   - The sync folder can't be reached: the drive isn't there, for example Google Drive for desktop isn't running.
   - Google Drive (or OneDrive) can't be reached: no connection, or this PC was signed out. Click **Connect...** again.
@@ -103,7 +103,7 @@ The table above it lists your other PCs, when they last synced and their MDSHO v
 You don't need Settings open to see sync. Each panel's title bar shows a small dot just after the title:
 
 - **Blue, fading away and back**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
-  blink for small syncs. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 files, about 1 minute
+  blink for small syncs. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 items, about 1 minute
   left."
 - **Orange**: something is wrong. Point at it to see what; click it to open **Settings > Sync**.
 - **No dot**: sync is off, or all is well.

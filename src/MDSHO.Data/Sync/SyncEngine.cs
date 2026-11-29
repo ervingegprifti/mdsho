@@ -37,8 +37,9 @@ namespace MDSHO.Data {
     /// <summary>Where the sync files are (Google Drive, OneDrive); null: the folder <see cref="Folder"/>.</summary>
     public ISyncStore Store { get; set; }
     /// <summary>
-    /// Gets files done and files in all after each file the round reads or writes (on the round's thread), or null. The
-    /// total grows once, when the files to write are known.
+    /// Gets items done and items in all after each item the round reads or writes (on the round's thread), or null: the
+    /// other PCs' new items, then the items and shortcut files in the packs it writes. The total grows once, when the
+    /// packs to write are known.
     /// </summary>
     public Action<int, int> Progress { get; set; }
     /// <summary>The format the round writes: tests set 1 to act as MDSHO 2.2.3 and older (one file per item).</summary>

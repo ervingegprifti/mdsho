@@ -283,6 +283,7 @@ namespace MDSHO.Tests {
       sync.Start();
       watcher.Changed(Path.Combine(folder, DeviceIdentity.Id, "index.json"));
       watcher.Changed(Path.Combine(folder, DeviceIdentity.Id, "items", "x.json"));
+      watcher.Changed(Path.Combine(folder, DeviceIdentity.Id, SyncFolder.PacksName, "x.json"));
       watcher.Changed(Path.Combine(folder, SyncMarker.FileName));
       watcher.Changed(Path.Combine(folder, "other-pc", BackupService.SyncPlaceFolder, "backup.zip"));
       Assert.False(timer.Running);
@@ -482,10 +483,11 @@ namespace MDSHO.Tests {
       watcher.Changed(Path.Combine(folder, "other-pc", "index.tmp"));
       watcher.Changed(Path.Combine(folder, "other-pc", SyncFolder.PreviousName));
       watcher.Changed(Path.Combine(folder, "other-pc", "items", "x.json.tmp"));
+      watcher.Changed(Path.Combine(folder, "other-pc", SyncFolder.PacksName, "x.json.tmp"));
       Assert.False(timer.Running);
-      // A finished item file still counts: a cloud drive may bring it after the index, and the round that read the
+      // A finished pack file still counts: a cloud drive may bring it after the index, and the round that read the
       // index then waits for it.
-      watcher.Changed(Path.Combine(folder, "other-pc", "items", "x.json"));
+      watcher.Changed(Path.Combine(folder, "other-pc", SyncFolder.PacksName, "x.json"));
       Assert.True(timer.Running);
     }
 

@@ -258,7 +258,7 @@ namespace MDSHO.Tests {
         Assert.Equal(SyncState.Syncing, s.State);
       });
       sync.SyncNow();
-      Assert.Equal(new[] { "Syncing... | 1 of 200 files | 0", "Syncing...", "Syncing 42%, about 1 minute left. | 84 of 200 files | 42" }, seen.ToArray());
+      Assert.Equal(new[] { "Syncing... | 1 of 200 items | 0", "Syncing...", "Syncing 42%, about 1 minute left. | 84 of 200 items | 42" }, seen.ToArray());
       // Done: no progress left over.
       Assert.False(sync.IsBigRound);
       Assert.Null(sync.ProgressText);
