@@ -312,14 +312,18 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   so the triggers keep the other PC's change record.
 - **Service** (`src/MDSHO.ViewModels/SyncService.cs`): no timed loops; a round runs when something changed, each in
   the background. Rounds run at start, at exit, on Sync now, and `ChangeWait` (2 s) after a save here: the data layer
-  raises `DataChanges.Saved` after each write or commit, and the round runs only when `SyncEngine.ChangeStamp` moved
-  (more saves in the wait push it back; a save during a round means one more after it; a round's own saves start
-  nothing). With Folder, `ISyncFolderWatcher` (a FileSystemWatcher in the app) starts a round after the same wait when
-  a file in another PC's folder changes; this PC's own files and backups are ignored. Google Drive and OneDrive can't
-  notify, so `CheckForChanges` runs at wake (PowerModeChanged Resume), unlock (SessionSwitch SessionUnlock) and Bring
-  panels to front: `SyncEngine.OthersStamp` lists the PCs and reads each index's version from its metadata
-  (`ISyncFileVersions`, nothing downloaded) and a round runs only when it differs from the last round's. A round that
-  can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min). The exit round and
+  raises `DataChanges.Saved` after each write or commit, and the round runs only when `SyncEngine.ChangeStamp` (panels,
+  buttons, deletes and this PC's name) moved since the last round that reached the sync place (more saves in the wait
+  push it back; a save during a round means one more after it; a round's own saves start nothing). With Folder,
+  `ISyncFolderWatcher` (a FileSystemWatcher in the app) starts a round after the same wait when a file in another PC's
+  folder changes; this PC's own files, backups, `.tmp` files and `index.prev.json` are ignored. When the folder goes
+  away the watcher stops and tells the folder itself; a round then finds out, and the watcher starts again after a
+  round that reached the folder (also when it was missing at start). Google Drive and OneDrive can't notify, so
+  `CheckForChanges` runs at wake (PowerModeChanged Resume), unlock (SessionSwitch SessionUnlock) and Bring panels to
+  front: `SyncEngine.OthersStamp` lists the PCs and reads each index's version from its metadata (`ISyncFileVersions`,
+  nothing downloaded) and a round runs only when it differs from the last round's (during a round: one more after it).
+  A round that can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min),
+  on `RetryTimer`, apart from the change wait; a save meanwhile waits for that retry. The exit round and
   the folder check when turning on give up after `WaitLimit` (5 s), so a hanging folder never blocks closing. Turning on makes a
   backup first (`BackupService.BackUpForSync`, never deleted). The app hands a round's result to
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
