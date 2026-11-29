@@ -214,24 +214,22 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Settings_has_a_Screen_setups_section_on_the_Screens_page_with_the_checkbox_on_and_the_hint() {
+    public void Settings_has_the_Screens_page_with_the_checkbox_on_and_its_description_in_the_info_tooltip() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         WithSettings(window => {
           List<Label> labels = WpfAppHost.VisualDescendants<Label>(window).ToList();
-          Assert.Equal(new[] { "Icons appearance", "Window theme", "Other", "Text history", "Keyboard shortcut", "Screen setups", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
+          // Each page starts with its own name.
+          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
           Assert.Equal(window.FindResource("StyleSettingsCategory"), labels.Last().Style);
           CheckBox check = Named<CheckBox>(window, "CheckRememberScreenSetups");
           Assert.Equal("Remember places for each screen setup", check.Content);
           Assert.True(check.IsChecked);
           Assert.True(Named<FrameworkElement>(window, "PageScreens").IsAncestorOf(check));
-          TextBlock hint = Named<TextBlock>(window, "TextScreenSetupsHint");
-          Assert.Equal("For all panels and notes, on this PC. When screens are connected or disconnected, they move to where they were last time with those screens.", hint.Text);
-          // The same style as the shortcut hint.
-          TextBlock shortcutHint = Named<TextBlock>(window, "TextShortcutHint");
-          Assert.Equal(TextWrapping.Wrap, hint.TextWrapping);
-          Assert.Equal(shortcutHint.Margin, hint.Margin);
-          Assert.Equal(shortcutHint.Foreground.ToString(), hint.Foreground.ToString());
+          Assert.Null(window.FindName("TextScreenSetupsHint"));
+          TextBlock info = Named<TextBlock>(window, "InfoScreenSetups");
+          Assert.Equal("For all panels and notes, on this PC. When screens are connected or disconnected, they move to where they were last time with those screens.",
+            Assert.IsType<TextBlock>(info.ToolTip).Text);
           Assert.Equal(720, window.Width);
           // The checkbox fits on one line.
           check.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -241,15 +239,14 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Turning_it_off_takes_effect_on_Apply() {
+    public void Turning_it_off_takes_effect_at_once() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         WithSettings(window => {
           Named<CheckBox>(window, "CheckRememberScreenSetups").IsChecked = false;
           WpfAppHost.Pump();
-          Assert.True(s.Tracker.Enabled); // not before Apply
-          Click(Named<Button>(window, "ButtonApply"));
-          Assert.False(window.IsVisible);
+          Assert.False(s.Tracker.Enabled);
+          Assert.True(window.IsVisible);
         });
         Assert.False(s.Tracker.Enabled);
         Assert.Equal("Off", DataStore.AppSettings.Get(ScreenSetupTracker.SettingKey));
@@ -257,11 +254,10 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Closing_without_Apply_changes_nothing() {
+    public void Opening_and_closing_Settings_changes_nothing() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         WithSettings(window => {
-          Named<CheckBox>(window, "CheckRememberScreenSetups").IsChecked = false;
           window.Close();
           WpfAppHost.Pump();
         });
@@ -271,7 +267,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_checkbox_shows_the_saved_setting_and_Apply_turns_it_back_on() {
+    public void The_checkbox_shows_the_saved_setting_and_ticking_it_turns_it_back_on() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.Tracker.SetEnabled(false);
@@ -279,7 +275,8 @@ namespace MDSHO.Tests {
           CheckBox check = Named<CheckBox>(window, "CheckRememberScreenSetups");
           Assert.False(check.IsChecked);
           check.IsChecked = true;
-          Click(Named<Button>(window, "ButtonApply"));
+          WpfAppHost.Pump();
+          Assert.True(s.Tracker.Enabled);
         });
         Assert.True(s.Tracker.Enabled);
       }

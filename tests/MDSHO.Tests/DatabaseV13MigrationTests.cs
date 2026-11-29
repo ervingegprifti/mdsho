@@ -11,7 +11,7 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// Database version 13 adds MDSHOWindows.ShowVersionInTitle: the title bar of a panel (and its clones) shows the MDSHO
-  /// version after the title. On for every panel, existing ones included.
+  /// version after the title. On for every panel, existing ones included. Version 29 makes it an app setting.
   /// </summary>
   public class DatabaseV13MigrationTests : IDisposable {
     private TempDb db;
@@ -45,10 +45,10 @@ namespace MDSHO.Tests {
       BuildV12Db();
       DataStore.Upgrade();
       Assert.True(db.Scalar("PRAGMA user_version") >= 13);
-      Assert.Equal(1, Columns("MDSHOWindows", "ShowVersionInTitle"));
-      DesktopWindow window = DataStore.Windows.GetAll().Single();
-      Assert.True(window.ShowVersionInTitle);
-      Assert.True(window.SingleClickToOpen);
+      // Version 29 makes both app settings, from the first panel, and drops the column.
+      Assert.Equal(0, Columns("MDSHOWindows", "ShowVersionInTitle"));
+      Assert.True(LookSettings.ShowVersionInTitle);
+      Assert.True(LookSettings.SingleClickToOpen);
       // Version 26 moves comment wrap from the panel to each button.
       Assert.Equal(0, Columns("MDSHOWindows", "CommentWrapText"));
       Assert.Contains(Directory.GetFiles(db.Folder, "test.sqlite3.bak-v*"), p => p.Contains("bak-v12-"));
@@ -65,45 +65,11 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_new_database_has_the_column_and_new_panels_show_the_version() {
+    public void A_new_database_shows_the_version_as_an_app_setting() {
       db = new TempDb();
-      Assert.Equal(1, Columns("MDSHOWindows", "ShowVersionInTitle"));
-      Assert.All(DataStore.Windows.GetAll(), w => Assert.True(w.ShowVersionInTitle));
-      Assert.True(DataStore.Windows.Create("D1", 0, 0).ShowVersionInTitle);
-    }
-
-    [Fact]
-    public void The_setting_is_saved_with_the_panel() {
-      db = new TempDb();
-      long windowId = DataStore.Windows.GetAll().First().ID;
-      DataStore.Windows.UpdateShowVersionInTitle(windowId, false);
-      Assert.False(DataStore.Windows.GetAll().Single(w => w.ID == windowId).ShowVersionInTitle);
-      DataStore.Windows.UpdateShowVersionInTitle(windowId, true);
-      Assert.True(DataStore.Windows.GetAll().Single(w => w.ID == windowId).ShowVersionInTitle);
-    }
-
-    [Fact]
-    public void A_panel_added_or_updated_keeps_the_setting() {
-      db = new TempDb();
-      DesktopWindow window = DataStore.Windows.GetAll().First();
-      window.ShowVersionInTitle = false;
-      window.ID = 0;
-      window.SyncId = ""; // a new row needs its own SyncId
-      long id = DataStore.Windows.Add(window);
-      Assert.False(DataStore.Windows.Get(id).ShowVersionInTitle);
-      DesktopWindow read = DataStore.Windows.Get(id);
-      read.ShowVersionInTitle = true;
-      DataStore.Windows.Update(read);
-      Assert.True(DataStore.Windows.Get(id).ShowVersionInTitle);
-    }
-
-    [Fact]
-    public void Export_writes_the_setting_and_an_old_export_imports_with_it_on() {
-      DesktopWindow window = new DesktopWindow { Title = "W", ShowVersionInTitle = false };
-      string json = System.Text.Json.JsonSerializer.Serialize(window, PortabilityJson.Options);
-      Assert.Contains("\"showVersionInTitle\": false", json);
-      DesktopWindow old = System.Text.Json.JsonSerializer.Deserialize<DesktopWindow>("{\"id\":1,\"title\":\"W\"}", PortabilityJson.Options);
-      Assert.True(old.ShowVersionInTitle);
+      // Version 29 moves the setting from each panel to the whole app.
+      Assert.Equal(0, Columns("MDSHOWindows", "ShowVersionInTitle"));
+      Assert.True(LookSettings.ShowVersionInTitle);
     }
   }
 }

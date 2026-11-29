@@ -3,7 +3,10 @@ using MDSHO.Common;
 
 namespace MDSHO.ViewModels {
 
-  /// <summary>The shortcut box in the Settings window. Nothing is saved until <see cref="Apply"/>.</summary>
+  /// <summary>
+  /// The shortcut box in the Settings window. A recorded shortcut, Default and Off take effect at once; when another app
+  /// holds the keys, the old shortcut stays and the hint turns red.
+  /// </summary>
   public sealed class ShortcutRecorder : ObservableObject {
     public const string RecordingText = "Press the new shortcut…";
     public const string OffText = "Off";
@@ -65,6 +68,7 @@ namespace MDSHO.ViewModels {
         case HotkeyCheck.Valid:
           pending = new Hotkey(modifiers, key);
           StopRecording();
+          Save();
           break;
         case HotkeyCheck.NeedsModifier:
           needsModifier = true;
@@ -89,24 +93,22 @@ namespace MDSHO.ViewModels {
       SetPending(null);
     }
 
-    /// <summary>Saves the box's shortcut. False when another app holds it; the window then stays open.</summary>
-    public bool Apply() {
-      Cancel();
+    // Saves the box's shortcut; when another app holds it, the old one stays and the hint is red.
+    private void Save() {
       if (shortcut.Apply(pending)) {
-        return true;
+        inUse = null;
+      } else {
+        inUse = pending;
       }
-      inUse = pending;
       Refresh();
-      return false;
     }
 
     private void SetPending(Hotkey hotkey) {
       pending = hotkey;
       if (isRecording) {
         StopRecording();
-      } else {
-        Refresh();
       }
+      Save();
     }
 
     private void StopRecording() {

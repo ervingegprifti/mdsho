@@ -399,12 +399,16 @@ namespace MDSHO.Data {
       return all;
     }
 
-    /// <summary>The signed-in account's name, or "".</summary>
+    /// <summary>The signed-in account's email (or its sign-in name), so every PC can be checked for the same account; or "".</summary>
     public string Account() {
-      using (HttpResponseMessage r = this.http.Send(() => new HttpRequestMessage(HttpMethod.Get, Base + "?$select=id,createdBy")))
+      using (HttpResponseMessage r = this.http.Send(() => new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName")))
       using (JsonDocument doc = this.http.Json(r)) {
-        return doc.RootElement.TryGetProperty("createdBy", out JsonElement c) && c.TryGetProperty("user", out JsonElement u)
-          && u.TryGetProperty("displayName", out JsonElement n) ? n.GetString() ?? "" : "";
+        foreach (string field in new[] { "mail", "userPrincipalName", "displayName" }) {
+          if (doc.RootElement.TryGetProperty(field, out JsonElement v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(v.GetString())) {
+            return v.GetString();
+          }
+        }
+        return "";
       }
     }
 

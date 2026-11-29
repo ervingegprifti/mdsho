@@ -63,7 +63,7 @@ namespace MDSHO.Tests {
     public void Tray_menu_has_no_rate_share_and_no_product_name() {
       // The separator after "Screen setups" has no text.
       Assert.Equal(new[] {
-        "Bring panels to front", "Screen setups", "", "New window", "Bring MDSHO windows to this screen", "Bring other windows to this screen", "Start with Windows", "Export data...", "Import data...", "Browse app data", "About", "Exit application"
+        "Bring panels to front", "Screen setups", "", "New window", "Bring MDSHO windows to this screen", "Bring other windows to this screen", "Start with Windows", "Settings...", "Browse app data", "About", "Exit application"
       }, TrayTexts());
     }
 
@@ -214,10 +214,13 @@ namespace MDSHO.Tests {
     public void Title_menu_tail_has_browse_rate_share_support_and_about() {
       WithTitleMenu((menu, view) => {
         List<string> items = menu.Items.Cast<object>().Where(i => !(i is FrameworkElement f) || f.Visibility != Visibility.Collapsed || i is Separator).Select(Describe).ToList();
-        int export = items.IndexOf("Export data...");
-        Assert.True(export > 0, "Export data... missing: " + string.Join(" | ", items));
-        Assert.Equal(new[] { "-", "Export data...", "Import data...", "Browse app data", "-", "Rate...", "Share...", "Support MDSHO...", "About", "Exit application" },
-          items.Skip(export - 1).ToArray());
+        int browse = items.IndexOf("Browse app data");
+        Assert.True(browse > 0, "Browse app data missing: " + string.Join(" | ", items));
+        Assert.Equal(new[] { "-", "Browse app data", "-", "Rate...", "Share...", "Support MDSHO...", "About", "Exit application" },
+          items.Skip(browse - 1).ToArray());
+        // Export and Restore live in Settings > Backups now.
+        Assert.DoesNotContain("Export data...", items);
+        Assert.DoesNotContain("Import data...", items);
         // Only Support, and Bring MDSHO windows (to tell them from other apps' windows), name the product (no "Rate MDSHO" / "Share MDSHO").
         Assert.Equal(new[] { "Bring MDSHO windows to this screen", "Support MDSHO..." }, items.Where(text => text.Contains("MDSHO")).ToArray());
       });

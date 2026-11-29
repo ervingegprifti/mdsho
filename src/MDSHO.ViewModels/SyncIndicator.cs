@@ -1,0 +1,127 @@
+using System;
+using System.ComponentModel;
+using MDSHO.Common;
+
+namespace MDSHO.ViewModels {
+
+  /// <summary>Which sync dot the panels show.</summary>
+  public enum SyncDot {
+    /// <summary>No dot: sync is off or all is well.</summary>
+    None,
+    /// <summary>A blue dot that fades in and out: a round has run longer than a second.</summary>
+    Syncing,
+    /// <summary>An orange dot that stays: something is wrong.</summary>
+    Problem
+  }
+
+  /// <summary>
+  /// The sync dot in every panel's title bar, from <see cref="SyncService"/>. A round shows the dot only once it has run
+  /// <see cref="Delay"/>, so the round every minute doesn't blink. A problem shows at once and stays while sync tries
+  /// again. The tooltip says what the Sync page says.
+  /// </summary>
+  public sealed class SyncIndicator : INotifyPropertyChanged {
+    /// <summary>How long a round runs before the dot shows.</summary>
+    public static readonly TimeSpan Delay = TimeSpan.FromSeconds(1);
+
+    private SyncService sync;
+    private readonly Action changed;
+    private readonly IOneShotTimer timer;
+    private readonly Action<Action> toUi;
+    private SyncDot dot = SyncDot.None;
+    private string toolTip = "";
+
+    /// <param name="sync">The sync service.</param>
+    /// <param name="timer">Waits <see cref="Delay"/> (on the UI thread).</param>
+    /// <param name="toUi">Runs an action on the UI thread (sync tells of changes on its own thread).</param>
+    public SyncIndicator(SyncService sync, IOneShotTimer timer, Action<Action> toUi) {
+      this.timer = timer ?? throw new ArgumentNullException(nameof(timer));
+      this.toUi = toUi ?? throw new ArgumentNullException(nameof(toUi));
+      this.changed = () => this.toUi(Update);
+      Follow(sync);
+    }
+
+    /// <summary>Follows another sync service (the app makes its own at start, after the panels opened).</summary>
+    public void Follow(SyncService sync) {
+      if (sync == null) {
+        throw new ArgumentNullException(nameof(sync));
+      }
+      if (this.sync != null) {
+        this.sync.Changed -= this.changed;
+      }
+      this.sync = sync;
+      sync.Changed += this.changed;
+      Update();
+    }
+
+    /// <inheritdoc/>
+    public event PropertyChangedEventHandler PropertyChanged;
+
+    /// <summary>The dot to show.</summary>
+    public SyncDot Dot {
+      get { return this.dot; }
+      private set {
+        if (this.dot != value) {
+          this.dot = value;
+          PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Dot)));
+        }
+      }
+    }
+
+    /// <summary>
+    /// "Syncing...", "Syncing 42%, 84 of 200 files, about 1 minute left." or the problem and "Click for Sync settings.".
+    /// </summary>
+    public string ToolTip {
+      get { return this.toolTip; }
+      private set {
+        if (this.toolTip != value) {
+          this.toolTip = value;
+          PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ToolTip)));
+        }
+      }
+    }
+
+    private void Update() {
+      if (this.sync.IsProblem) {
+        StopWaiting();
+        ToolTip = this.sync.StatusText + " " + this.sync.StatusHint + " Click for Sync settings.";
+        Dot = SyncDot.Problem;
+        return;
+      }
+      if (this.sync.State != SyncState.Syncing) {
+        StopWaiting();
+        Dot = SyncDot.None;
+        return;
+      }
+      // A problem stays orange, with its words, while sync tries again.
+      if (Dot == SyncDot.Problem) {
+        return;
+      }
+      ToolTip = SyncingText();
+      if (Dot == SyncDot.None && !this.waiting) {
+        this.waiting = true;
+        this.timer.Start(Delay, () => {
+          this.waiting = false;
+          if (this.sync.State == SyncState.Syncing) {
+            ToolTip = SyncingText();
+            Dot = SyncDot.Syncing;
+          }
+        });
+      }
+    }
+
+    private bool waiting;
+
+    private void StopWaiting() {
+      this.waiting = false;
+      this.timer.Stop();
+    }
+
+    private string SyncingText() {
+      if (!this.sync.IsBigRound) {
+        return "Syncing...";
+      }
+      TimeSpan? left = this.sync.TimeLeft;
+      return "Syncing " + this.sync.Percent + "%, " + this.sync.ProgressText + (left == null ? "" : ", " + SyncService.TimeLeftText(left.Value)) + ".";
+    }
+  }
+}

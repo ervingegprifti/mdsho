@@ -104,7 +104,7 @@ runtime, so the target PC needs nothing else.
   must be uninstalled first.
 - **Uninstalling MDSHO can delete its data.** An installed package may keep its data in the package's private folder,
   which Windows deletes on uninstall (see [Architecture](architecture.md#where-the-data-lives)). Always use
-  **Export data...** in the tray menu first, and keep the `.zip` somewhere safe.
+  **Export...** in Settings > Backups first, and keep the `.zip` somewhere safe.
 - **Keep the certificate private.** Store the `.pfx` file outside the repository and never commit it.
 
 If you share a changed version with others, follow [TRADEMARKS.md](https://github.com/ervingegprifti/mdsho/blob/main/TRADEMARKS.md):
@@ -236,7 +236,7 @@ before installing such a build if you may want to go back.
 
 The target PC needs Windows 10 version 1809 or later, or Windows 11, on x64.
 
-1. **Export your data** (tray menu → **Export data...**) if MDSHO is already installed.
+1. **Export your data** (Settings > Backups > **Export...**) if MDSHO is already installed.
 2. **Uninstall the Microsoft Store version**, if installed: **Settings** → **Apps** → **MDSHO** → **Uninstall**.
 3. **Trust the certificate** (once per PC):
    1. Double-click the `.cer` file → **Install Certificate...**
@@ -256,7 +256,8 @@ On Windows 10 versions before 2004, if Windows says sideloading is blocked, turn
 Some features only work for real in an installed package:
 
 - **Start with Windows:** turn it on, sign out and back in, and check that MDSHO starts.
-- **Import with restart:** export, then import that file, and check that MDSHO restarts with your data.
+- **Restore with restart:** export, then restore that file (Settings > Backups > Restore... > Browse...), and check that
+  MDSHO restarts with your data.
 - **Single instance:** starting MDSHO a second time does not open a second copy.
 
 ### If it installs but doesn't start

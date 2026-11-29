@@ -257,7 +257,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_valid_shortcut_ends_recording_but_takes_effect_only_on_Apply() {
+    public void A_valid_shortcut_ends_recording_and_takes_effect_at_once() {
       BringToFrontShortcut s = Started();
       ShortcutRecorder r = Recorder(s);
       r.StartRecording();
@@ -265,11 +265,9 @@ namespace MDSHO.Tests {
       Assert.False(r.IsRecording);
       Assert.Equal("Ctrl + Alt + K", r.BoxText);
       Assert.False(r.HintIsError);
-      Assert.Equal(Hotkey.Default, s.Saved);
-      Assert.Equal(Hotkey.Default, service.Registered); // the old one works again until Apply
-      Assert.True(r.Apply());
       Assert.Equal(CtrlAltK, s.Saved);
       Assert.Equal(CtrlAltK, service.Registered);
+      Assert.Equal("Ctrl+Alt+K", Stored());
     }
 
     [Fact]
@@ -293,21 +291,17 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Off_and_Default_change_the_box_and_take_effect_on_Apply() {
+    public void Off_and_Default_change_the_box_and_take_effect_at_once() {
       BringToFrontShortcut s = Started();
       ShortcutRecorder r = Recorder(s);
       r.TurnOff();
       Assert.Equal("Off", r.BoxText);
       Assert.Equal("No shortcut. The tray menu item still works.", r.Hint);
-      Assert.Equal(Hotkey.Default, service.Registered);
-      Assert.True(r.Apply());
       Assert.Null(service.Registered);
       Assert.Equal("Off", Stored());
-      ShortcutRecorder again = Recorder(s);
-      again.UseDefault();
-      Assert.Equal("Ctrl + Shift + Alt + M", again.BoxText);
-      Assert.Equal("For all panels, on this PC. Press it again or Esc to send them back.", again.Hint);
-      Assert.True(again.Apply());
+      r.UseDefault();
+      Assert.Equal("Ctrl + Shift + Alt + M", r.BoxText);
+      Assert.Equal("For all panels, on this PC. Press it again or Esc to send them back.", r.Hint);
       Assert.Equal(Hotkey.Default, service.Registered);
     }
 
@@ -315,20 +309,19 @@ namespace MDSHO.Tests {
     public void Off_or_Default_while_recording_stop_recording() {
       ShortcutRecorder r = Recorder(Started());
       r.StartRecording();
-      r.TurnOff();
+      r.UseDefault();
       Assert.False(r.IsRecording);
-      Assert.Equal("Off", r.BoxText);
+      Assert.Equal("Ctrl + Shift + Alt + M", r.BoxText);
       Assert.Equal(Hotkey.Default, service.Registered);
     }
 
     [Fact]
-    public void Apply_with_a_shortcut_another_app_holds_shows_the_red_hint_and_keeps_the_old_one() {
+    public void A_shortcut_another_app_holds_shows_the_red_hint_and_keeps_the_old_one() {
       BringToFrontShortcut s = Started();
       service.Taken.Add(CtrlAltK);
       ShortcutRecorder r = Recorder(s);
       r.StartRecording();
       r.KeyPressed(HotkeyModifiers.Control | HotkeyModifiers.Alt, K);
-      Assert.False(r.Apply());
       Assert.Equal("Ctrl + Alt + K", r.BoxText);
       Assert.Equal("Another app already uses this shortcut. Choose another one.", r.Hint);
       Assert.True(r.HintIsError);
@@ -337,24 +330,26 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Apply_without_a_change_on_a_blocked_shortcut_tries_again_and_never_keeps_the_window_open() {
+    public void Recording_a_blocked_shortcut_again_tries_to_register_it() {
       DataStore.AppSettings.Set(BringToFrontShortcut.SettingKey, "Ctrl+Alt+K");
       service.Taken.Add(CtrlAltK);
       BringToFrontShortcut s = Started();
-      Assert.True(Recorder(s).Apply());
       Assert.False(s.IsRegistered);
-      // The other app let go of the keys: Apply registers them.
+      // The other app let go of the keys: recording them again registers them.
       service.Taken.Clear();
-      Assert.True(Recorder(s).Apply());
+      ShortcutRecorder r = Recorder(s);
+      r.StartRecording();
+      r.KeyPressed(HotkeyModifiers.Control | HotkeyModifiers.Alt, K);
       Assert.True(s.IsRegistered);
       Assert.Equal(CtrlAltK, service.Registered);
+      Assert.False(r.HintIsError);
     }
 
     [Fact]
-    public void Apply_without_a_change_does_not_register_again() {
+    public void Default_when_it_is_already_the_shortcut_does_not_register_again() {
       BringToFrontShortcut s = Started();
       service.Calls.Clear();
-      Assert.True(Recorder(s).Apply());
+      Recorder(s).UseDefault();
       Assert.Empty(service.Calls);
     }
 

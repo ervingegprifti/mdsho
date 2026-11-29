@@ -258,9 +258,6 @@ namespace MDSHO.Tests {
         () => DataStore.Windows.UpdateTitle(windowId, "T"),
         () => DataStore.Windows.UpdateBorderColor(windowId, "#FF010203"),
         () => DataStore.Windows.UpdateTitleTextColor(windowId, "#FF010204"),
-        () => DataStore.Windows.UpdateSolidIcons(windowId, false),
-        () => DataStore.Windows.UpdateSingleClickToOpen(windowId, true),
-        () => DataStore.Windows.UpdateShowVersionInTitle(windowId, false),
       }) {
         SetWindowRecord(windowId, 5);
         change();

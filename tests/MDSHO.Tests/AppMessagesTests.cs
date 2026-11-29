@@ -182,29 +182,14 @@ namespace MDSHO.Tests {
     }
 
     [Theory]
-    [InlineData(MessageResult.Yes, ImportMode.Replace)]
-    [InlineData(MessageResult.No, ImportMode.AddAsNew)]
-    [InlineData(MessageResult.Cancel, null)]
-    public void Import_asks_yes_no_cancel_with_yes_as_default(MessageResult answer, ImportMode? expected) {
+    [InlineData(MessageResult.Yes, true)]
+    [InlineData(MessageResult.No, false)]
+    public void Restore_asks_once_yes_no_with_no_as_default(MessageResult answer, bool expected) {
       WpfAppHost.Run(() => {
         answers.Enqueue(answer);
-        Assert.Equal(expected, AppMessages.AskImportMode("Replace your data?"));
+        Assert.Equal(expected, AppMessages.ConfirmRestore(null, "Restore the data?"));
         MessageWindow w = Only();
-        Assert.StartsWith("Import MDSHO data", w.Title);
-        Assert.Equal("Yes,No,Cancel", Labels(w));
-        Assert.Equal("Yes", DefaultOf(w));
-        Assert.Equal(Glyphs.Warning, Icon(w));
-      });
-    }
-
-    [Fact]
-    public void Import_over_unsaved_notes_asks_yes_no_with_no_as_default_and_keeps_the_wording() {
-      WpfAppHost.Run(() => {
-        Assert.False(AppMessages.ConfirmImportOverUnsavedNotes("A note could not be saved."));
-        MessageWindow w = Only();
-        Assert.StartsWith("Import MDSHO data", w.Title);
-        Assert.Equal("A note could not be saved.", Heading(w));
-        Assert.Equal("Import anyway? What you typed in them since the last save will be lost.", Text(w));
+        Assert.StartsWith("Restore MDSHO data", w.Title);
         Assert.Equal("Yes,No", Labels(w));
         Assert.Equal("No", DefaultOf(w));
         Assert.Equal(Glyphs.Warning, Icon(w));
@@ -212,11 +197,25 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Import_done_is_info_with_ok() {
+    public void Restore_over_unsaved_notes_asks_yes_no_with_no_as_default() {
       WpfAppHost.Run(() => {
-        AppMessages.ImportDone("Imported.\n\nMDSHO will now restart to load the imported data.");
+        Assert.False(AppMessages.ConfirmRestoreOverUnsavedNotes(null, "A note could not be saved."));
         MessageWindow w = Only();
-        Assert.StartsWith("Import MDSHO data", w.Title);
+        Assert.StartsWith("Restore MDSHO data", w.Title);
+        Assert.Equal("A note could not be saved.", Heading(w));
+        Assert.Equal("Restore anyway? What you typed in them since the last save will be lost.", Text(w));
+        Assert.Equal("Yes,No", Labels(w));
+        Assert.Equal("No", DefaultOf(w));
+        Assert.Equal(Glyphs.Warning, Icon(w));
+      });
+    }
+
+    [Fact]
+    public void Restore_done_is_info_with_ok() {
+      WpfAppHost.Run(() => {
+        AppMessages.RestoreDone(null, "Restored.\n\nMDSHO will now restart to load the restored data.");
+        MessageWindow w = Only();
+        Assert.StartsWith("Restore MDSHO data", w.Title);
         Assert.Equal(Glyphs.Info, Icon(w));
         Assert.Equal("OK", Labels(w));
       });
@@ -230,13 +229,14 @@ namespace MDSHO.Tests {
         MessageWindow first = Only();
         Assert.StartsWith("Delete window confirmation", first.Title);
         Assert.Equal("This window and all its shortcuts will be deleted. Do you want to delete this window?", Heading(first));
+        Assert.Equal("Yes,No", Labels(first));
         Assert.Equal("No", DefaultOf(first));
         Assert.Equal(Glyphs.Warning, Icon(first));
       });
     }
 
     [Fact]
-    public void Deleting_a_window_needs_yes_twice() {
+    public void Deleting_a_window_needs_yes_twice_and_the_last_warning_puts_No_first() {
       WpfAppHost.Run(() => {
         answers.Enqueue(MessageResult.Yes);
         answers.Enqueue(MessageResult.Yes);
@@ -245,7 +245,8 @@ namespace MDSHO.Tests {
         MessageWindow second = shown[1];
         Assert.StartsWith("Delete window warning", second.Title);
         Assert.Equal("One last warning. Do you want to delete this window? All its shortcuts will be gone.", Heading(second));
-        Assert.Equal("Yes,No", Labels(second));
+        // Swapped, so a quick second click on the same place doesn't delete.
+        Assert.Equal("No,Yes", Labels(second));
         Assert.Equal("No", DefaultOf(second));
         Assert.Equal(Glyphs.Warning, Icon(second));
         shown.ForEach(w => w.Close());

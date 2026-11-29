@@ -23,15 +23,15 @@ namespace MDSHO.Tests {
     public void Dispose() { db.Dispose(); }
 
     [Fact]
-    public void Version_28_is_the_database_version() {
-      Assert.Equal(28, AppConstants.DatabaseVersion);
+    public void There_is_a_version_28_step() {
+      Assert.True(AppConstants.DatabaseVersion >= 28);
       Assert.Single(SchemaManager.Migrations, m => m.Version == 28);
     }
 
     [Fact]
     public void A_new_database_has_History_FromPc() {
       Assert.Equal(1, db.Scalar("SELECT count(*) FROM pragma_table_info('History') WHERE name = 'FromPc'"));
-      Assert.Equal(28, db.Scalar("PRAGMA user_version"));
+      Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ namespace MDSHO.Tests {
       DataStore.History.Add(new HistoryEntry { ShortcutID = note.ID, Field = HistoryFields.Text, Text = "old", KeptAt = "2026-11-01T10:00:00" });
       db.Exec("ALTER TABLE History DROP COLUMN FromPc; PRAGMA user_version = 27;");
       DataStore.Upgrade();
-      Assert.Equal(28, db.Scalar("PRAGMA user_version"));
+      Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Assert.Single(Directory.GetFiles(db.Folder, "test.sqlite3.bak-v27-*"));
       HistoryEntry row = DataStore.History.Get(note.ID, HistoryFields.Text).Single();
       Assert.Equal(("old", ""), (row.Text, row.FromPc));

@@ -29,15 +29,8 @@ namespace MDSHO.ViewModels {
     /// <summary>Free notes about the window.</summary>
     [ObservableProperty]
     private string notes;
-    /// <summary>True to draw icons filled; changing it also switches the icon glyphs.</summary>
-    [ObservableProperty]
-    private bool solidIcons;
-    /// <summary>True when one click opens a shortcut.</summary>
-    [ObservableProperty]
-    private bool singleClickToOpen;
-    /// <summary>True when the title bar of the window and its clones shows the app version after the title.</summary>
-    [ObservableProperty]
-    private bool showVersionInTitle = true;
+    // Used only without an AppViewModel.
+    private readonly GlobalLook ownLook = new GlobalLook();
 
     #region PROPERTIES
     /// <summary>The application view model this belongs to.</summary>
@@ -57,9 +50,34 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>Database ID of that window.</summary>
     public long ParentWindowID { get { return parentWindowID; } set { parentWindowID = value; } }
-    // The glyphs switch before PropertyChanged(SolidIcons) is raised, as before.
-    partial void OnSolidIconsChanged(bool value) {
-      this.Icons.SolidIcons = value;
+    /// <summary>The app-wide look every panel follows.</summary>
+    public GlobalLook Look => this.AppViewModel?.Look ?? this.ownLook;
+    /// <summary>True to draw icons filled, on every panel; changing it also switches the icon glyphs.</summary>
+    public bool SolidIcons { get { return Look.SolidIcons; } set { SetLook(value, nameof(SolidIcons)); } }
+    /// <summary>True when one click opens a button, on every panel.</summary>
+    public bool SingleClickToOpen { get { return Look.SingleClickToOpen; } set { SetLook(value, nameof(SingleClickToOpen)); } }
+    /// <summary>True when the title bars of every panel and clone show the app version after the title.</summary>
+    public bool ShowVersionInTitle { get { return Look.ShowVersionInTitle; } set { SetLook(value, nameof(ShowVersionInTitle)); } }
+
+    private void SetLook(bool value, string name) {
+      if (name == nameof(SolidIcons)) {
+        Look.SolidIcons = value;
+      } else if (name == nameof(SingleClickToOpen)) {
+        Look.SingleClickToOpen = value;
+      } else {
+        Look.ShowVersionInTitle = value;
+      }
+      if (this.AppViewModel == null) {
+        LookChanged(name);
+      }
+    }
+
+    /// <summary>Raises the change of a look value; the AppViewModel calls it on every panel. The glyphs switch first.</summary>
+    public void LookChanged(string name) {
+      if (name == nameof(SolidIcons)) {
+        this.Icons.SolidIcons = this.SolidIcons;
+      }
+      OnPropertyChanged(name);
     }
     /// <summary>The icon glyphs matching the Solid icons choice.</summary>
     public IconGlyphs Icons { get; }
@@ -88,7 +106,7 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>Creates the settings from the stored values.</summary>
-    public DesktopWindowAppearance(AppViewModel appViewModel, long parentWindowID, string title, string borderColor, string backgroundColor, string textColor, string titleBackgroundColor, string titleTextColor, string notes, bool solidIcons, bool singleClickToOpen) {
+    public DesktopWindowAppearance(AppViewModel appViewModel, long parentWindowID, string title, string borderColor, string backgroundColor, string textColor, string titleBackgroundColor, string titleTextColor, string notes) {
       this.AppViewModel = appViewModel;
       this.parentWindowID = parentWindowID;
       this.title = title;
@@ -98,9 +116,7 @@ namespace MDSHO.ViewModels {
       this.titleBackgroundColor = titleBackgroundColor;
       this.titleTextColor = titleTextColor;
       this.notes = notes;
-      this.solidIcons = solidIcons;
-      this.singleClickToOpen = singleClickToOpen;
-      this.Icons = new IconGlyphs(this.solidIcons);
+      this.Icons = new IconGlyphs(this.SolidIcons);
     }
   }
 

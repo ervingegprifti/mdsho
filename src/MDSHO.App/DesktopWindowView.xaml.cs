@@ -36,9 +36,83 @@ namespace MDSHO {
 			RefreshDocked();
 			// The More options dots follow the icon set (bold with solid icons).
 			ShowMoreIcon();
+			// On a main panel More options is the last button, so it takes the rounded corner.
+			if (!desktopWindow.ShowCloseWindow) {
+				this.ButtonHeaderMore.Style = (Style)FindResource("StyleHeaderMostRightButton");
+			}
 			System.ComponentModel.PropertyChangedEventHandler iconsChanged = (s, e) => ShowMoreIcon();
 			desktopWindow.Appearance.PropertyChanged += iconsChanged;
 			this.Closed += (s, e) => desktopWindow.Appearance.PropertyChanged -= iconsChanged;
+			InitializeSyncDot();
+		}
+
+		// The sync dot follows SyncIndicator; a click opens Settings on the Sync page.
+		private void InitializeSyncDot() {
+			SyncIndicator indicator = AppServices.Current.SyncIndicator;
+			System.ComponentModel.PropertyChangedEventHandler changed = (s, e) => ShowSyncDot(indicator);
+			indicator.PropertyChanged += changed;
+			this.Closed += (s, e) => indicator.PropertyChanged -= changed;
+			// Not a drag of the panel.
+			this.BorderSyncDot.MouseLeftButtonDown += (s, e) => e.Handled = true;
+			this.BorderSyncDot.MouseLeftButtonUp += (s, e) => {
+				e.Handled = true;
+				ShowSettingsWindow("Sync");
+			};
+			// Just right of the title text: follow the text's width. Hidden while the title is edited.
+			this.EditableTextBlockHeaderTitle.LayoutUpdated += (s, e) => PlaceSyncDot();
+			if (this.DataContext is DesktopWindowViewModel window) {
+				System.ComponentModel.PropertyChangedEventHandler editing = (s, e) => {
+					if (e.PropertyName == nameof(DesktopWindowViewModel.IsEditingTitle)) { ShowSyncDot(indicator); }
+				};
+				window.PropertyChanged += editing;
+				this.Closed += (s, e) => window.PropertyChanged -= editing;
+			}
+			ShowSyncDot(indicator);
+		}
+
+		// The dot's left margin is the title text's width; a long title pushes it out of view.
+		private void PlaceSyncDot() {
+			if (this.EditableTextBlockHeaderTitle.Template?.FindName("PART_Display", this.EditableTextBlockHeaderTitle) is not TextBlock text) {
+				return;
+			}
+			double left = text.DesiredSize.Width;
+			if (this.BorderSyncDot.Margin.Left != left) {
+				this.BorderSyncDot.Margin = new Thickness(left, 0, 0, 0);
+			}
+		}
+
+		/// <summary>The sync dot's scale while syncing: a strong beat, a smaller one, then a rest, about once a second.</summary>
+		public static System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames SyncDotHeartbeat() {
+			System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames beat = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames {
+				Duration = TimeSpan.FromMilliseconds(1100),
+				RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+			};
+			foreach ((int ms, double scale) in new[] { (0, 1.0), (120, 1.6), (240, 1.0), (330, 1.3), (450, 1.0) }) {
+				beat.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(scale, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms))) {
+					EasingFunction = new System.Windows.Media.Animation.SineEase()
+				});
+			}
+			beat.Freeze();
+			return beat;
+		}
+
+		private bool syncDotBeating;
+
+		// Blue with a heartbeat while syncing, orange and steady on a problem, none otherwise.
+		private void ShowSyncDot(SyncIndicator indicator) {
+			SyncDot dot = indicator.Dot;
+			bool editing = (this.DataContext as DesktopWindowViewModel)?.IsEditingTitle == true;
+			this.BorderSyncDot.Visibility = dot == SyncDot.None || editing ? Visibility.Collapsed : Visibility.Visible;
+			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
+			this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dot == SyncDot.Problem ? "Theme.SyncProblemDot" : "Theme.SyncDot");
+			bool beat = dot == SyncDot.Syncing;
+			if (beat != this.syncDotBeating) {
+				System.Windows.Media.ScaleTransform scale = (System.Windows.Media.ScaleTransform)this.EllipseSyncDot.RenderTransform;
+				System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames heartbeat = beat ? SyncDotHeartbeat() : null;
+				scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, heartbeat);
+				scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, heartbeat);
+			}
+			this.syncDotBeating = beat;
 		}
 
 		// IconGlyphs.More: three dots in Segoe UI, as on the note title bar; a glyph of the icon font keeps the icon font.
@@ -56,7 +130,7 @@ namespace MDSHO {
 			} else {
 				more.FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
 				more.FontSize = 11;
-				more.FontWeight = icons.SolidIcons ? FontWeights.Bold : FontWeights.Normal;
+				more.FontWeight = FontWeights.Normal; // bold dots look heavy, so never bold
 			}
 		}
 
@@ -147,8 +221,6 @@ namespace MDSHO {
       this.MenuItemHeaderDockWindowRight.Click += MenuItemHeaderDockWindowRight_Click;
       this.MenuItemHeaderBringMdshoWindows.Click += MenuItemHeaderBringMdshoWindows_Click;
       this.MenuItemHeaderBringOtherWindows.Click += MenuItemHeaderBringOtherWindows_Click;
-			this.MenuItemHeaderExportData.Click += MenuItemHeaderExportData_Click;
-			this.MenuItemHeaderImportData.Click += MenuItemHeaderImportData_Click;
 			this.MenuItemHeaderBrowseAppData.Click += MenuItemHeaderBrowseAppData_Click;
 			this.MenuItemHeaderRate.Click += MenuItemHeaderRate_Click;
 			this.MenuItemHeaderShare.Click += MenuItemHeaderShare_Click;
@@ -160,7 +232,6 @@ namespace MDSHO {
       this.ButtonHeaderMore.Click += (s, e) => OpenMoreMenu();
       this.ButtonHeaderDockWindowLeft.Click += ButtonHeaderDockWindowLeft_Click;
       this.ButtonHeaderDockWindowRight.Click += ButtonHeaderDockWindowRight_Click;
-      this.ButtonHeaderCloneThisWindowToAllScreens.Click += ButtonHeaderCloneThisWindowToAllScreens_Click;
       // Body Controls.
 
 		}
@@ -248,20 +319,6 @@ namespace MDSHO {
 						this.Close();
 					}
 				}
-			} catch (Exception ex) {
-				ErrorDialog.ShowDialog(ex);
-			}
-		}
-		private void MenuItemHeaderExportData_Click(object sender, RoutedEventArgs e) {
-			try {
-				((App)Application.Current).ExportData();
-			} catch (Exception ex) {
-				ErrorDialog.ShowDialog(ex);
-			}
-		}
-		private void MenuItemHeaderImportData_Click(object sender, RoutedEventArgs e) {
-			try {
-				((App)Application.Current).ImportData();
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -445,8 +502,24 @@ namespace MDSHO {
 		/// <summary>Shows the Settings or Colours window modally. Tests replace it so no modal window blocks them.</summary>
 		public static Func<Window, bool?> ShowSettingsDialog = w => w.ShowDialog();
 
-		private void ShowSettingsWindow() {
-			ShowDialogBesideThis(desktopWindow => new SettingsWindow(desktopWindow));
+		/// <summary>The Settings window while it is open, else null (the tray's Settings... brings it to the front).</summary>
+		public static Window OpenSettings { get; private set; }
+
+		/// <summary>Settings for this panel, on one page when given (the sync dot opens Sync). An open Settings comes to the front instead.</summary>
+		public void ShowSettingsWindow(string page = null) {
+			if (OpenSettings != null) {
+				OpenSettings.Activate();
+				return;
+			}
+			ShowDialogBesideThis(desktopWindow => {
+				SettingsWindow settings = new SettingsWindow(desktopWindow);
+				if (page != null) {
+					settings.ShowPage(page);
+				}
+				OpenSettings = settings;
+				settings.Closed += (s, e) => { if (OpenSettings == settings) { OpenSettings = null; } };
+				return settings;
+			});
 		}
 
 		private void ShowColorsWindow() {
@@ -458,7 +531,14 @@ namespace MDSHO {
 			try {
 				Window dialog = create((DesktopWindowViewModel)this.DataContext);
 				DialogPlacement.BesideWindow(dialog, this, DialogGap);
-				ShowSettingsDialog(dialog);
+				try {
+					ShowSettingsDialog(dialog);
+				} finally {
+					// Modal: once it returns the window is done with, even when a test's seam left it open.
+					if (OpenSettings == dialog) {
+						OpenSettings = null;
+					}
+				}
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -497,13 +577,6 @@ namespace MDSHO {
 		#region CLONE THIS WINDOW TO OTHER SCREENS
 		private void MenuItemHeaderCloneThisWindowToAllScreens_Click(object sender, RoutedEventArgs e) {
       try {
-				CloneThisWindowToAllScreens();
-			} catch (Exception ex) {
-				ErrorDialog.ShowDialog(ex);
-			}
-		}
-		private void ButtonHeaderCloneThisWindowToAllScreens_Click(object sender, RoutedEventArgs e) {
-			try {
 				CloneThisWindowToAllScreens();
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);

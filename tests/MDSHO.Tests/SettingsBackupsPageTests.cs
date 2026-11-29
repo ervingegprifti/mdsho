@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -102,15 +103,20 @@ namespace MDSHO.Tests {
           Assert.Equal(10, keep.SelectedItem);
           Assert.Equal("Last backup: Never", Named<TextBlock>(window, "TextLastBackup").Text);
           Assert.Equal("Back up now", Named<Button>(window, "ButtonBackUpNow").Content);
-          Assert.Equal("Only when something changed.", Named<TextBlock>(window, "TextBackupOnHint").Text);
-          Assert.False(Named<TextBlock>(window, "TextBackupError").IsVisible);
+          Assert.Equal("Only on days when something changed.", Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoBackupOn").ToolTip).Text);
+          Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible);
+          // Back up now, Restore... and Export... in one row, all as wide as the Backups to keep list.
+          Assert.Equal(new object[] { "Restore...", "Export..." }, new[] { Named<Button>(window, "ButtonRestore").Content, Named<Button>(window, "ButtonExport").Content });
+          foreach (string name in new[] { "ButtonBackUpNow", "ButtonRestore", "ButtonExport", "ComboBackupKeep" }) {
+            Assert.Equal(96, Named<FrameworkElement>(window, name).ActualWidth, 1);
+          }
           Assert.False(Directory.Exists(s.DefaultFolder));
         });
       }
     }
 
     [Fact]
-    public void Apply_saves_the_on_off_the_folder_and_the_keep_count() {
+    public void The_on_off_the_folder_and_the_keep_count_are_saved_at_once() {
       using (Setup s = new Setup()) {
         string chosen = Path.Combine(s.Db.Folder, "Drive", "MDSHO backups");
         SettingsWindow.PickFolder = start => {
@@ -119,12 +125,14 @@ namespace MDSHO.Tests {
         };
         WithSettings(window => {
           Named<CheckBox>(window, "CheckBackupOn").IsChecked = false;
+          WpfAppHost.Pump();
+          Assert.False(s.Backups.IsOn);
           Click(window, "ButtonBackupFolderChange");
-          Assert.Equal(chosen, Named<TextBox>(window, "TextBackupFolder").Text);
+          Assert.Equal(chosen, s.Backups.Folder);
           Named<ComboBox>(window, "ComboBackupKeep").SelectedItem = 30;
-          Assert.True(s.Backups.IsOn); // nothing saved before Apply
-          Click(window, "ButtonApply");
-          Assert.False(window.IsVisible);
+          WpfAppHost.Pump();
+          Assert.Equal(30, s.Backups.Keep);
+          Assert.True(window.IsVisible);
         });
         Assert.False(s.Backups.IsOn);
         Assert.Equal(chosen, s.Backups.Folder);
@@ -133,14 +141,29 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Closing_without_Apply_saves_nothing() {
+    public void Restore_and_Export_open_their_windows() {
       using (Setup s = new Setup()) {
-        SettingsWindow.PickFolder = start => Path.Combine(s.Db.Folder, "Elsewhere");
-        WithSettings(window => {
-          Named<CheckBox>(window, "CheckBackupOn").IsChecked = false;
-          Click(window, "ButtonBackupFolderChange");
-          Named<ComboBox>(window, "ComboBackupKeep").SelectedItem = 3;
-        });
+        List<string> opened = new List<string>();
+        Action<Window> oldRestore = SettingsWindow.ShowRestore, oldExport = SettingsWindow.ExportData;
+        SettingsWindow.ShowRestore = w => opened.Add("Restore");
+        SettingsWindow.ExportData = w => opened.Add("Export");
+        try {
+          WithSettings(window => {
+            Click(window, "ButtonRestore");
+            Click(window, "ButtonExport");
+          });
+        } finally {
+          SettingsWindow.ShowRestore = oldRestore;
+          SettingsWindow.ExportData = oldExport;
+        }
+        Assert.Equal(new[] { "Restore", "Export" }, opened.ToArray());
+      }
+    }
+
+    [Fact]
+    public void Opening_and_closing_saves_nothing_new() {
+      using (Setup s = new Setup()) {
+        WithSettings(window => { });
         Assert.True(s.Backups.IsOn);
         Assert.Equal(s.DefaultFolder, s.Backups.Folder);
         Assert.Equal(10, s.Backups.Keep);
@@ -180,14 +203,14 @@ namespace MDSHO.Tests {
           Click(window, "ButtonBackUpNow");
           Assert.Equal(new[] { "MDSHO-backup-HOMEPC-2026-11-15-091204.zip" }, Directory.GetFiles(chosen).Select(Path.GetFileName).ToArray());
           Assert.Equal("Last backup: today 09:12", Named<TextBlock>(window, "TextLastBackup").Text);
-          Assert.False(Named<TextBlock>(window, "TextBackupError").IsVisible);
+          Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible);
           Assert.True(window.IsVisible);
         });
       }
     }
 
     [Fact]
-    public void A_failed_backup_shows_a_red_line_until_the_next_success() {
+    public void A_failed_backup_shows_a_red_message_in_the_footer_until_the_next_success() {
       using (Setup s = new Setup()) {
         string blocker = Path.Combine(s.Db.Folder, "blocker.txt");
         File.WriteAllText(blocker, "x");
@@ -195,8 +218,9 @@ namespace MDSHO.Tests {
         s.Backups.Save(true, missing, 10);
         s.Backups.RunIfDue();
         WithSettings(window => {
-          TextBlock error = Named<TextBlock>(window, "TextBackupError");
+          TextBlock error = Named<TextBlock>(window, "TextFooterMessage");
           Assert.True(error.IsVisible);
+          Assert.True(error.IsDescendantOf(Named<FrameworkElement>(window, "Footer")));
           Assert.Equal("The last backup failed: the folder " + missing + " can't be found.", error.Text);
           foreach (WindowThemeKind kind in new[] { WindowThemeKind.Light, WindowThemeKind.Dark }) {
             WindowThemes.Apply(kind);

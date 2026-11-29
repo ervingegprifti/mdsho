@@ -14,8 +14,8 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// 2.1.0, Settings > Sync: "Sync through" Folder, Google Drive or OneDrive. Folder shows the folder row as before; Google
-  /// Drive and OneDrive show the account with Connect... and Disconnect, and that every PC must use the same choice.
+  /// 2.1.0, Settings > Sync: "Sync through" OneDrive, Google Drive or Folder. Folder shows the folder row; Google Drive and
+  /// OneDrive show the account and one button, Connect... or Disconnect. Every change acts at once: no Apply.
   /// </summary>
   public class SettingsSyncCloudTests {
 
@@ -78,6 +78,17 @@ namespace MDSHO.Tests {
       WpfAppHost.Pump();
     }
 
+    // The tooltip text of an (i) icon.
+    private static string Tip(SettingsWindow window, string info) {
+      return Assert.IsType<TextBlock>(Named<TextBlock>(window, info).ToolTip).Text;
+    }
+
+    // Ticks Keep this PC in sync, so the rows under it are no longer grey (nothing is saved before Apply).
+    private static void Tick(SettingsWindow window) {
+      Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
+      WpfAppHost.Pump();
+    }
+
     private static void Choose(SettingsWindow window, string kind) {
       ComboBox list = Named<ComboBox>(window, "ComboSyncKind");
       list.SelectedItem = list.Items.Cast<ComboBoxItem>().Single(i => (string)i.Content == kind);
@@ -87,53 +98,70 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Sync_through_lists_the_three_choices_and_starts_on_Folder() {
+    public void Sync_through_lists_OneDrive_first_and_a_new_PC_starts_on_it() {
       using (new Setup(setUp: false)) {
         WithSettings(window => {
           ComboBox list = Named<ComboBox>(window, "ComboSyncKind");
-          Assert.Equal(new[] { "Folder", "Google Drive", "OneDrive" }, list.Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToArray());
-          Assert.Equal("Folder", ((ComboBoxItem)list.SelectedItem).Content);
+          Assert.Equal(new[] { "OneDrive", "Google Drive", "Folder" }, list.Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToArray());
+          Assert.Equal("OneDrive", ((ComboBoxItem)list.SelectedItem).Content);
           Assert.Equal("Sync through", Named<TextBlock>(window, "TextSyncKindLabel").Text);
+          Assert.False(Named<Grid>(window, "GridSyncFolder").IsVisible);
+          Assert.True(Named<Grid>(window, "GridSyncAccount").IsVisible);
+          Choose(window, "Folder");
           Assert.True(Named<Grid>(window, "GridSyncFolder").IsVisible);
-          Assert.False(Named<Grid>(window, "GridSyncAccount").IsVisible);
         });
       }
     }
 
     [Fact]
-    public void A_cloud_shows_its_account_row_and_says_every_PC_must_use_the_same_choice() {
+    public void A_PC_that_syncs_through_a_folder_since_2_0_still_shows_Folder() {
+      using (Setup s = new Setup(setUp: false)) {
+        // 2.0.0 saved no kind, only the folder.
+        SyncSettings.Save(false, @"M:\My Drive\mdsho-sync");
+        WithSettings(window => {
+          Assert.Equal("Folder", ((ComboBoxItem)Named<ComboBox>(window, "ComboSyncKind").SelectedItem).Content);
+          Assert.Equal(@"M:\My Drive\mdsho-sync", Named<TextBox>(window, "TextSyncFolder").Text);
+        });
+      }
+    }
+
+    [Fact]
+    public void A_cloud_shows_one_button_Connect_until_it_is_connected() {
       using (new Setup(setUp: true)) {
         WithSettings(window => {
+          Tick(window);
           Choose(window, "Google Drive");
           Assert.False(Named<Grid>(window, "GridSyncFolder").IsVisible);
           Assert.True(Named<Grid>(window, "GridSyncAccount").IsVisible);
           Assert.Equal("Not connected", Named<TextBox>(window, "TextSyncAccount").Text);
           Assert.Equal("Connect...", Named<Button>(window, "ButtonSyncConnect").Content);
           Assert.True(Named<Button>(window, "ButtonSyncConnect").IsEnabled);
-          Assert.False(Named<Button>(window, "ButtonSyncDisconnect").IsEnabled);
-          Assert.Contains("Every PC must use the same choice", Named<TextBlock>(window, "TextSyncFolderHint").Text);
+          // One button only: no separate Disconnect.
+          Assert.Null(window.FindName("ButtonSyncDisconnect"));
           Choose(window, "Folder");
-          Assert.Contains("same one on each PC", Named<TextBlock>(window, "TextSyncFolderHint").Text);
+          Assert.True(Named<Grid>(window, "GridSyncFolder").IsVisible);
         });
       }
     }
 
     [Fact]
-    public void Connect_says_when_a_choice_is_not_set_up_yet() {
+    public void Connect_says_in_the_footer_when_a_choice_is_not_set_up_yet() {
       using (new Setup(setUp: false)) {
         WithSettings(window => {
+          Tick(window);
           Choose(window, "OneDrive");
           Click(window, "ButtonSyncConnect");
           WpfAppHost.Pump();
-          TextBlock error = Named<TextBlock>(window, "TextSyncError");
-          Assert.True(error.IsVisible);
-          Assert.Equal("OneDrive is not set up in this version of MDSHO yet.", error.Text);
+          TextBlock footer = Named<TextBlock>(window, "TextFooterMessage");
+          Assert.True(footer.IsVisible);
+          Assert.Equal("OneDrive is not set up in this version of MDSHO yet.", footer.Text);
+          Assert.True(footer.IsDescendantOf(Named<FrameworkElement>(window, "Footer")));
         });
       }
     }
 
     [Fact]
-    public void A_connected_cloud_shows_the_account_and_Disconnect_forgets_it() {
+    public void A_connected_cloud_shows_the_account_and_its_button_Disconnect_forgets_it() {
       using (Setup s = new Setup(setUp: true)) {
         SyncSettings.SetRefreshToken(SyncKinds.GoogleDrive, "rt");
         SyncSettings.SetAccount(SyncKinds.GoogleDrive, "ann@example.com");
@@ -141,8 +169,9 @@ namespace MDSHO.Tests {
         WithSettings(window => {
           Assert.Equal("Google Drive", ((ComboBoxItem)Named<ComboBox>(window, "ComboSyncKind").SelectedItem).Content);
           Assert.Equal("Connected: ann@example.com", Named<TextBox>(window, "TextSyncAccount").Text);
-          Assert.True(Named<Button>(window, "ButtonSyncDisconnect").IsEnabled);
-          Click(window, "ButtonSyncDisconnect");
+          Button button = Named<Button>(window, "ButtonSyncConnect");
+          Assert.Equal("Disconnect", button.Content);
+          Click(window, "ButtonSyncConnect");
           for (int i = 0; i < 50 && SyncSettings.RefreshToken(SyncKinds.GoogleDrive) != null; i++) {
             System.Threading.Thread.Sleep(20);
             WpfAppHost.Pump();
@@ -150,37 +179,103 @@ namespace MDSHO.Tests {
           WpfAppHost.Pump();
           Assert.Null(SyncSettings.RefreshToken(SyncKinds.GoogleDrive));
           Assert.Equal("Not connected", Named<TextBox>(window, "TextSyncAccount").Text);
+          Assert.Equal("Connect...", button.Content);
           Assert.Contains(s.Tokens.Requests, r => r.Url.Contains("revoke"));
         });
       }
     }
 
     [Fact]
-    public void Apply_on_a_cloud_that_is_not_connected_asks_to_connect_first() {
+    public void Ticking_the_box_with_a_cloud_that_is_not_connected_says_to_connect() {
       using (new Setup(setUp: true)) {
         WithSettings(window => {
           Choose(window, "Google Drive");
-          Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
-          Click(window, "ButtonApply");
-          Assert.True(window.IsVisible);
-          Assert.Equal("Connect to Google Drive first.", Named<TextBlock>(window, "TextSyncError").Text);
+          Tick(window);
+          Assert.Equal("Connect to Google Drive to start syncing.", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Assert.False(Named<Button>(window, "ButtonSyncNow").IsEnabled);
           Assert.False(SyncSettings.IsOn);
         });
       }
     }
 
     [Fact]
-    public void Apply_on_a_connected_cloud_turns_sync_on_there() {
+    public void Ticking_the_box_with_a_connected_cloud_starts_syncing_at_once() {
       using (new Setup(setUp: true)) {
         SyncSettings.SetRefreshToken(SyncKinds.GoogleDrive, "rt");
         WithSettings(window => {
           Choose(window, "Google Drive");
-          Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
-          Click(window, "ButtonApply");
-          Assert.False(window.IsVisible);
+          Tick(window);
+          Assert.True(window.IsVisible);
           Assert.True(SyncSettings.IsOn);
           Assert.Equal(SyncKinds.GoogleDrive, SyncSettings.Kind);
+          Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
+          Assert.NotEqual("Sync is off.", Named<TextBlock>(window, "TextSyncStatus").Text);
         });
+      }
+    }
+
+    [Fact]
+    public void Connecting_with_the_box_ticked_starts_syncing_with_no_Apply() {
+      using (Setup s = new Setup(setUp: true)) {
+        s.Tokens.Respond = r => r.Url.Contains("revoke") ? FakeHttp.Status(HttpStatusCode.OK)
+          : FakeHttp.Json("{\"access_token\":\"at\",\"refresh_token\":\"rt-123\",\"expires_in\":3600}");
+        Action<string> old = SettingsWindow.OpenBrowser;
+        SettingsWindow.OpenBrowser = Browser;
+        try {
+          WithSettings(window => {
+            Choose(window, "Google Drive");
+            Tick(window);
+            Click(window, "ButtonSyncConnect");
+            for (int i = 0; i < 200 && !SyncSettings.IsOn; i++) {
+              System.Threading.Thread.Sleep(20);
+              WpfAppHost.Pump();
+            }
+            WpfAppHost.Pump();
+            Assert.True(SyncSettings.IsOn);
+            Assert.Equal("Disconnect", Named<Button>(window, "ButtonSyncConnect").Content);
+            Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
+          });
+        } finally {
+          SettingsWindow.OpenBrowser = old;
+        }
+      }
+    }
+
+    // The browser: follows the sign-in page straight back to MDSHO with a code.
+    private static void Browser(string url) {
+      var q = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
+      System.Threading.Tasks.Task.Run(async () => {
+        using (System.Net.Http.HttpClient b = new System.Net.Http.HttpClient()) {
+          await b.GetStringAsync(q["redirect_uri"] + "?code=c&state=" + Uri.EscapeDataString(q["state"]));
+        }
+      });
+    }
+
+    [Fact]
+    public void Another_place_while_syncing_asks_first_and_No_keeps_syncing_there() {
+      using (new Setup(setUp: true)) {
+        SyncSettings.SetRefreshToken(SyncKinds.GoogleDrive, "rt");
+        Func<Window, string, bool> old = SettingsWindow.ConfirmSyncSwitch;
+        List<string> asked = new List<string>();
+        bool answer = false;
+        SettingsWindow.ConfirmSyncSwitch = (w, q) => { asked.Add(q); return answer; };
+        try {
+          WithSettings(window => {
+            Choose(window, "Google Drive");
+            Tick(window);
+            Assert.True(SyncSettings.IsOn);
+            Choose(window, "Folder");
+            Assert.Equal("Switch this PC from Google Drive to Folder? It stops syncing through Google Drive.", asked.Single());
+            Assert.Equal("Google Drive", ((ComboBoxItem)Named<ComboBox>(window, "ComboSyncKind").SelectedItem).Content);
+            Assert.True(SyncSettings.IsOn);
+            answer = true;
+            Choose(window, "OneDrive");
+            Assert.False(SyncSettings.IsOn);
+            Assert.Equal("Connect to OneDrive to start syncing.", Named<TextBlock>(window, "TextSyncStatus").Text);
+          });
+        } finally {
+          SettingsWindow.ConfirmSyncSwitch = old;
+        }
       }
     }
   }

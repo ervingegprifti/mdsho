@@ -41,10 +41,7 @@ namespace MDSHO.ViewModels {
         textColor: ColorConversions.NormalizeHex(windowRecord.TextColor),
         titleBackgroundColor: ColorConversions.NormalizeHex(windowRecord.TitleBackgroundColor),
         titleTextColor: ColorConversions.NormalizeHex(windowRecord.TitleTextColor),
-        notes: windowRecord.Notes,
-        solidIcons: windowRecord.SolidIcons,
-        singleClickToOpen: windowRecord.SingleClickToOpen);
-      appearance.ShowVersionInTitle = windowRecord.ShowVersionInTitle;
+        notes: windowRecord.Notes);
 
       DesktopWindowViewModel desktopWindow = new DesktopWindowViewModel(
         appViewModel: appViewModel,

@@ -149,7 +149,8 @@ namespace MDSHO.Tests {
       Assert.Null(sync.StoreFor(SyncKinds.OneDrive, ""));
       sync.SyncNow();
       Assert.Equal(SyncState.Unreachable, sync.State);
-      Assert.StartsWith("Can't reach OneDrive.", sync.StatusText);
+      Assert.Equal("Can't sync.", sync.StatusText);
+      Assert.StartsWith("OneDrive can't be reached: ", sync.StatusHint);
       Assert.Contains("signed out", sync.StatusHint);
     }
   }

@@ -63,9 +63,15 @@ namespace MDSHO.Tests {
       return settings;
     }
 
-    private static void WithSettings(Action<SettingsWindow> check) {
+    // Most tests here use Folder; a new PC starts on OneDrive (see SettingsSyncCloudTests).
+    private static void WithSettings(Action<SettingsWindow> check, bool folder = true) {
       WpfAppHost.Run(() => {
         SettingsWindow settings = Open();
+        if (folder) {
+          ComboBox kind = (ComboBox)settings.FindName("ComboSyncKind");
+          kind.SelectedItem = kind.Items.Cast<ComboBoxItem>().Single(i => (string)i.Tag == SyncKinds.Folder);
+          WpfAppHost.Pump();
+        }
         try {
           check(settings);
         } finally {
@@ -80,6 +86,163 @@ namespace MDSHO.Tests {
 
     private static T Named<T>(FrameworkElement root, string name) where T : class {
       return Assert.IsAssignableFrom<T>(root.FindName(name));
+    }
+
+    // The tooltip text of an (i) icon.
+    private static string Tip(SettingsWindow window, string info) {
+      return Assert.IsType<TextBlock>(Named<TextBlock>(window, info).ToolTip).Text;
+    }
+
+    // Where an element sits on the page.
+    private static Rect Place(SettingsWindow window, string name) {
+      FrameworkElement e = Named<FrameworkElement>(window, name);
+      return e.TransformToAncestor(Named<StackPanel>(window, "PageSync")).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
+    }
+
+    [Fact]
+    public void Every_description_is_the_tooltip_of_an_info_icon_and_no_grey_lines_show() {
+      using (Setup s = new Setup()) {
+        WithSettings(window => {
+          foreach (string info in new[] { "InfoSyncOn", "InfoSyncKind", "InfoDeviceName", "InfoSyncPeers" }) {
+            TextBlock icon = Named<TextBlock>(window, info);
+            Assert.True(icon.IsVisible, info);
+            Assert.Equal("\ue92b", icon.Text); // info_o in MDSHOFont
+            Assert.False(string.IsNullOrWhiteSpace(Tip(window, info)), info);
+            Assert.True(ToolTipService.GetShowOnDisabled(icon), info);
+          }
+          Assert.Null(window.FindName("TextSyncOnHint"));
+          Assert.Null(window.FindName("TextSyncFolderHint"));
+          Assert.Null(window.FindName("TextDeviceNameHint"));
+          // One (i) for the whole Sync through line, for the cloud accounts and the folder.
+          Assert.Null(window.FindName("InfoSyncPlace"));
+          Assert.Null(window.FindName("TextSyncPlaceLabel"));
+          Assert.Contains("same OneDrive or Google account", Tip(window, "InfoSyncKind"));
+          Assert.Contains("same folder", Tip(window, "InfoSyncKind"));
+        }, folder: false);
+      }
+    }
+
+    [Fact]
+    public void Each_label_sits_above_its_control_and_Sync_now_comes_last() {
+      using (Setup s = new Setup()) {
+        WithSettings(window => {
+          Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
+          WpfAppHost.Pump();
+          foreach ((string label, string control) in new[] { ("TextSyncKindLabel", "ComboSyncKind"),
+              ("TextDeviceNameLabel", "TextDeviceName"), ("TextSyncPeersLabel", "BorderSyncPeers") }) {
+            Rect l = Place(window, label), c = Place(window, control);
+            Assert.True(l.Bottom <= c.Top, label + " is above " + control);
+            Assert.Equal(l.Left, c.Left, 1);
+          }
+          // Sync through, the account box and its buttons on one line, the list narrow.
+          Rect kind = Place(window, "ComboSyncKind");
+          Assert.InRange(kind.Width, 100, 130);
+          foreach (string name in new[] { "TextSyncAccount", "ButtonSyncConnect" }) {
+            Rect r = Place(window, name);
+            Assert.Equal(kind.Top + kind.Height / 2, r.Top + r.Height / 2, 1);
+            Assert.True(r.Left > kind.Right, name + " is right of the list");
+          }
+          // Sync now last, on the left, its status right after it on the same line.
+          Rect now = Place(window, "ButtonSyncNow"), status = Place(window, "TextSyncStatus");
+          Assert.True(now.Top > Place(window, "BorderSyncPeers").Bottom);
+          Assert.Equal(kind.Left, now.Left, 1);
+          Assert.True(status.Left > now.Right && status.Left - now.Right < 20);
+          Assert.Equal(now.Top + now.Height / 2, status.Top + status.Height / 2, 1);
+          // Long messages go in the footer, not on the page.
+          Assert.Null(window.FindName("PanelSyncMessage"));
+          // Keep my backups here too, right under Keep this PC in sync; the name box as wide as the list.
+          Rect on = Place(window, "CheckSyncOn"), backups = Place(window, "CheckSyncBackups");
+          Assert.True(backups.Top >= on.Bottom && backups.Top - on.Bottom < 14);
+          Assert.Equal(on.Left, backups.Left, 1);
+          Assert.Equal(kind.Width, Place(window, "TextDeviceName").Width, 1);
+        }, folder: false);
+      }
+    }
+
+    [Fact]
+    public void Everything_under_the_check_box_is_grey_while_it_is_clear() {
+      using (Setup s = new Setup()) {
+        WithSettings(window => {
+          CheckBox on = Named<CheckBox>(window, "CheckSyncOn");
+          StackPanel details = Named<StackPanel>(window, "PanelSyncDetails");
+          Assert.False(details.IsEnabled);
+          Assert.True(details.Opacity < 1);
+          Assert.False(Named<ComboBox>(window, "ComboSyncKind").IsEnabled);
+          Assert.False(Named<TextBox>(window, "TextDeviceName").IsEnabled);
+          on.IsChecked = true;
+          WpfAppHost.Pump();
+          Assert.True(details.IsEnabled);
+          Assert.Equal(1, details.Opacity);
+          Assert.True(Named<ComboBox>(window, "ComboSyncKind").IsEnabled);
+        }, folder: false);
+      }
+    }
+
+    // Sync on through the test folder, with a round that does what the test says (on the UI thread, so it can pump).
+    private static void UseRound(Setup s, Func<SyncOptions, SyncResult> round) {
+      SyncSettings.Save(true, s.SyncFolder);
+      s.Services.Services.Sync = new SyncService(s.Clock, "2.0.0", new ScreenSetupTests.FakeTimer(), a => a(), s.Backups,
+        () => new HashSet<long>(), r => { }, null, round);
+    }
+
+    [Fact]
+    public void A_big_round_shows_the_percent_beside_Sync_now_and_a_bar_with_the_files_under_it() {
+      using (Setup s = new Setup()) {
+        string status = null, files = null;
+        double bar = -1;
+        bool barShown = false;
+        SettingsWindow page = null;
+        UseRound(s, options => {
+          options.Progress(1, 200);
+          s.Clock.Now = s.Clock.Now.AddSeconds(50);
+          options.Progress(84, 200);
+          WpfAppHost.Pump();
+          status = Named<TextBlock>(page, "TextSyncStatus").Text;
+          files = Named<TextBlock>(page, "TextSyncProgress").Text;
+          ProgressBar progress = Named<ProgressBar>(page, "ProgressSync");
+          barShown = progress.IsVisible && progress.IsDescendantOf(Named<FrameworkElement>(page, "Footer"));
+          bar = progress.Value;
+          return new SyncResult { FolderReachable = true };
+        });
+        WithSettings(window => {
+          page = window;
+          Click(window, "ButtonSyncNow");
+          WpfAppHost.Pump();
+          Assert.Equal("Syncing 42%, about 1 minute left.", status);
+          Assert.Equal("84 of 200 files", files);
+          Assert.True(barShown);
+          Assert.Equal(42, bar);
+          // Done: the bar goes.
+          Assert.False(Named<ProgressBar>(window, "ProgressSync").IsVisible);
+        });
+      }
+    }
+
+    [Fact]
+    public void A_problem_shows_a_short_status_and_the_details_in_red_under_Sync_now() {
+      using (Setup s = new Setup()) {
+        UseRound(s, options => new SyncResult { FolderReachable = false });
+        WithSettings(window => {
+          Click(window, "ButtonSyncNow");
+          WpfAppHost.Pump();
+          Assert.StartsWith("Can't sync", Named<TextBlock>(window, "TextSyncStatus").Text);
+          TextBlock hint = Named<TextBlock>(window, "TextFooterMessage");
+          Assert.True(hint.IsVisible);
+          Assert.StartsWith("The sync folder can't be reached", hint.Text);
+          Assert.True(hint.IsDescendantOf(Named<FrameworkElement>(window, "Footer")));
+          Assert.Equal(VerticalAlignment.Top, hint.VerticalAlignment);
+          Assert.Equal(Hex(window.FindResource("Theme.HintErrorText")), Hex(hint.Foreground));
+          Assert.Equal(TextWrapping.Wrap, hint.TextWrapping);
+        });
+      }
+    }
+
+    private static string Hex(object brush) => ((System.Windows.Media.SolidColorBrush)brush).Color.ToString();
+
+    [Fact]
+    public void A_small_round_moves_the_dots_after_Syncing() {
+      Assert.Equal(new[] { "Syncing.", "Syncing..", "Syncing...", "Syncing." },
+        Enumerable.Range(0, 4).Select(SettingsWindow.SyncingText).ToArray());
     }
 
     private static void Click(SettingsWindow window, string button) {
@@ -98,103 +261,123 @@ namespace MDSHO.Tests {
           Assert.Equal("Keep this PC in sync with my other PCs", on.Content);
           Assert.False(on.IsChecked);
           Assert.Equal("Panels, groups, buttons, notes, comments and snippets, with their text and colours. Window places and this PC's settings stay here.",
-            Named<TextBlock>(window, "TextSyncOnHint").Text);
+            Tip(window, "InfoSyncOn"));
           TextBox folder = Named<TextBox>(window, "TextSyncFolder");
           Assert.True(folder.IsReadOnly);
           Assert.Equal("", folder.Text);
           Assert.Equal("...", Named<Button>(window, "ButtonSyncFolderChange").Content);
           Assert.Equal("Open", Named<Button>(window, "ButtonSyncFolderOpen").Content);
-          Assert.Contains("Google Drive or OneDrive for desktop, Dropbox", Named<TextBlock>(window, "TextSyncFolderHint").Text);
-          Assert.Contains("same one on each PC", Named<TextBlock>(window, "TextSyncFolderHint").Text);
+          Assert.Contains("Dropbox", Tip(window, "InfoSyncKind"));
           Assert.Equal(DeviceIdentity.Name, Named<TextBox>(window, "TextDeviceName").Text);
-          Assert.Equal("Shown on your other PCs and in Text history.", Named<TextBlock>(window, "TextDeviceNameHint").Text);
+          Assert.StartsWith("Shown on your other PCs and in Text history.", Tip(window, "InfoDeviceName"));
           Assert.Equal("Sync is off.", Named<TextBlock>(window, "TextSyncStatus").Text);
           Assert.Equal("Sync now", Named<Button>(window, "ButtonSyncNow").Content);
           Assert.False(Named<Button>(window, "ButtonSyncNow").IsEnabled);
-          Assert.False(Named<TextBlock>(window, "TextSyncBackupNotice").IsVisible);
+          Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible);
+          // No Apply: every change acts at once.
+          Assert.Null(window.FindName("ButtonApply"));
         });
       }
     }
 
     [Fact]
-    public void Apply_with_a_folder_turns_sync_on_after_a_backup_and_says_so_once() {
+    public void Picking_a_folder_with_the_box_ticked_turns_sync_on_at_once_after_a_backup() {
       using (Setup s = new Setup()) {
         SettingsWindow.PickSyncFolder = start => s.SyncFolder;
         WithSettings(window => {
-          Click(window, "ButtonSyncFolderChange");
-          Assert.Equal(s.SyncFolder, Named<TextBox>(window, "TextSyncFolder").Text);
           Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
-          Assert.False(SyncSettings.IsOn); // nothing saved before Apply
-          Click(window, "ButtonApply");
-          Assert.False(window.IsVisible);
+          WpfAppHost.Pump();
+          Assert.False(SyncSettings.IsOn);
+          Assert.Equal("Pick the sync folder to start syncing.", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Click(window, "ButtonSyncFolderChange");
+          Assert.True(window.IsVisible);
+          Assert.True(SyncSettings.IsOn);
+          Assert.Equal(s.SyncFolder, SyncSettings.Folder);
+          Assert.StartsWith("Synced ", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
+          // The backup notice shows once, in the footer.
+          TextBlock footer = Named<TextBlock>(window, "TextFooterMessage");
+          Assert.True(footer.IsVisible);
+          Assert.Contains("Restore", footer.Text);
         });
-        Assert.True(SyncSettings.IsOn);
-        Assert.Equal(s.SyncFolder, SyncSettings.Folder);
         Assert.Single(Directory.GetFiles(s.Backups.Folder, "MDSHO-backup-HOMEPC-before-sync-*.zip"));
         Assert.True(File.Exists(Path.Combine(s.SyncFolder, DeviceIdentity.Id, "index.json")));
-        WithSettings(window => {
-          TextBlock notice = Named<TextBlock>(window, "TextSyncBackupNotice");
-          Assert.True(notice.IsVisible);
-          Assert.Contains("Import data restores it", notice.Text);
-          Assert.True(Named<CheckBox>(window, "CheckSyncOn").IsChecked);
-          Assert.StartsWith("Up to date.", Named<TextBlock>(window, "TextSyncStatus").Text);
-          Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
-        });
-        WithSettings(window => Assert.False(Named<TextBlock>(window, "TextSyncBackupNotice").IsVisible));
+        WithSettings(window => Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible));
       }
     }
 
     [Fact]
-    public void Ticking_the_box_without_a_folder_asks_for_one() {
+    public void Ticking_the_box_without_a_folder_says_to_pick_one() {
       using (Setup s = new Setup()) {
-        SettingsWindow.PickSyncFolder = start => null;
         WithSettings(window => {
           Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
-          Click(window, "ButtonApply");
-          Assert.True(window.IsVisible);
-          Assert.True(Named<TextBlock>(window, "TextSyncError").IsVisible);
+          WpfAppHost.Pump();
+          Assert.Equal("Pick the sync folder to start syncing.", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Assert.False(Named<Button>(window, "ButtonSyncNow").IsEnabled);
         });
         Assert.False(SyncSettings.IsOn);
       }
     }
 
     [Fact]
-    public void Clearing_the_box_turns_sync_off_and_keeps_the_folder() {
+    public void Clearing_the_box_turns_sync_off_at_once_and_keeps_the_folder() {
       using (Setup s = new Setup()) {
         s.Sync.TurnOn(s.SyncFolder);
         WithSettings(window => {
           Named<CheckBox>(window, "CheckSyncOn").IsChecked = false;
-          Click(window, "ButtonApply");
+          WpfAppHost.Pump();
+          Assert.False(SyncSettings.IsOn);
+          Assert.Equal("Sync is off.", Named<TextBlock>(window, "TextSyncStatus").Text);
         });
-        Assert.False(SyncSettings.IsOn);
         Assert.Equal(s.SyncFolder, SyncSettings.Folder);
         Assert.True(Directory.Exists(Path.Combine(s.SyncFolder, DeviceIdentity.Id)));
       }
     }
 
     [Fact]
-    public void Apply_saves_this_PCs_name() {
+    public void Keep_my_backups_here_too_shows_and_saves_the_backup_setting_at_once() {
       using (Setup s = new Setup()) {
+        s.Backups.KeepInSyncPlace = true;
         WithSettings(window => {
-          Named<TextBox>(window, "TextDeviceName").Text = "  Home PC ";
-          Click(window, "ButtonApply");
+          CheckBox keep = Named<CheckBox>(window, "CheckSyncBackups");
+          Assert.Equal("Keep my backups here too", keep.Content);
+          Assert.True(keep.IsChecked);
+          keep.IsChecked = false;
+          WpfAppHost.Pump();
+          Assert.False(s.Backups.KeepInSyncPlace);
+          keep.IsChecked = true;
+          WpfAppHost.Pump();
+          Assert.True(s.Backups.KeepInSyncPlace);
         });
-        Assert.Equal("Home PC", DeviceIdentity.Name);
       }
     }
 
     [Fact]
-    public void Closing_without_Apply_saves_nothing() {
+    public void This_PCs_name_is_saved_on_Enter_and_when_Settings_closes() {
+      using (Setup s = new Setup()) {
+        WithSettings(window => {
+          TextBox name = Named<TextBox>(window, "TextDeviceName");
+          name.Text = "  Home PC ";
+          name.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(name), 0, System.Windows.Input.Key.Enter) {
+            RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent
+          });
+          Assert.Equal("Home PC", DeviceIdentity.Name);
+          name.Text = "Office PC";
+        });
+        Assert.Equal("Office PC", DeviceIdentity.Name);
+      }
+    }
+
+    [Fact]
+    public void Closing_keeps_every_change_there_is_nothing_to_undo() {
       using (Setup s = new Setup()) {
         SettingsWindow.PickSyncFolder = start => s.SyncFolder;
         WithSettings(window => {
-          Click(window, "ButtonSyncFolderChange");
           Named<CheckBox>(window, "CheckSyncOn").IsChecked = true;
-          Named<TextBox>(window, "TextDeviceName").Text = "Other name";
+          Click(window, "ButtonSyncFolderChange");
         });
-        Assert.False(SyncSettings.IsOn);
-        Assert.Equal("", SyncSettings.Folder);
-        Assert.NotEqual("Other name", DeviceIdentity.Name);
+        Assert.True(SyncSettings.IsOn);
+        Assert.Equal(s.SyncFolder, SyncSettings.Folder);
       }
     }
 
@@ -207,12 +390,75 @@ namespace MDSHO.Tests {
         SyncSettings.Save(true, s.SyncFolder);
         WithSettings(window => {
           Click(window, "ButtonSyncNow");
-          Assert.Equal("Up to date. Last sync just now.", Named<TextBlock>(window, "TextSyncStatus").Text);
+          Assert.Equal("Synced just now.", Named<TextBlock>(window, "TextSyncStatus").Text);
           ItemsControl peers = Named<ItemsControl>(window, "ListSyncPeers");
           SyncPeerRow row = Assert.IsType<SyncPeerRow>(peers.Items.Cast<object>().Single());
           Assert.Equal(("Work PC", "Today 09:12", "2.0.0"), (row.Name, row.LastSync, row.Version));
         });
       }
+    }
+
+    // ---- Pictures for review (only when asked for) ----
+
+    /// <summary>
+    /// Saves PNGs of the Sync page in three states. Does nothing unless MDSHO_SCREENSHOT_DIR names an existing folder.
+    /// </summary>
+    [Fact]
+    public void Render_pictures_when_asked() {
+      string folder = Environment.GetEnvironmentVariable("MDSHO_SCREENSHOT_DIR");
+      if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) { return; }
+      using (Setup s = new Setup()) {
+        object oldFont = null;
+        WpfAppHost.Run(() => {
+          oldFont = System.Windows.Application.Current.Resources["IconFont"];
+          System.Windows.Application.Current.Resources["IconFont"] = new System.Windows.Media.FontFamily(new Uri("pack://application:,,,/MDSHO;component/"), "./Assets/Fonts/#MDSHOFont");
+        });
+        WithSettings(window => {
+          try {
+            ComboBox kind = Named<ComboBox>(window, "ComboSyncKind");
+            CheckBox on = Named<CheckBox>(window, "CheckSyncOn");
+            ItemsControl peers = Named<ItemsControl>(window, "ListSyncPeers");
+            TextBlock onInfo = ((StackPanel)on.Parent).Children.OfType<TextBlock>().Single();
+            kind.SelectedIndex = 0;
+            WpfAppHost.Pump();
+            SavePicture(window, onInfo, Path.Combine(folder, "sync-1-off.png"));
+            on.IsChecked = true;
+            WpfAppHost.Pump();
+            SavePicture(window, Named<TextBlock>(window, "InfoSyncKind"), Path.Combine(folder, "sync-2-onedrive.png"));
+            kind.SelectedIndex = 2;
+            Named<TextBox>(window, "TextSyncFolder").Text = @"M:\My Drive\mdsho-sync";
+            peers.ItemsSource = new[] { new SyncPeerRow { Name = "OFFICE-PC", LastSync = "Today 18:40", Version = "2.1.0" } };
+            WpfAppHost.Pump();
+            SavePicture(window, Named<TextBlock>(window, "InfoDeviceName"), Path.Combine(folder, "sync-3-folder.png"));
+          } finally {
+            System.Windows.Application.Current.Resources["IconFont"] = oldFont;
+          }
+        });
+      }
+    }
+
+    // The window with the tooltip of one (i) drawn under it, as it shows on hover.
+    private static void SavePicture(Window window, FrameworkElement info, string path) {
+      FrameworkElement root = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(window, 0);
+      root.UpdateLayout();
+      TextBlock text = (TextBlock)info.ToolTip;
+      ToolTip tip = new ToolTip { Content = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = text.Text }, PlacementTarget = info, Placement = PlacementMode.Bottom, IsOpen = true };
+      WpfAppHost.Pump();
+      tip.UpdateLayout();
+      Point at = info.TranslatePoint(new Point(0, info.ActualHeight + 2), root);
+      int width = (int)Math.Ceiling(root.ActualWidth), height = (int)Math.Ceiling(root.ActualHeight);
+      System.Windows.Media.Imaging.RenderTargetBitmap bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+      System.Windows.Media.DrawingVisual visual = new System.Windows.Media.DrawingVisual();
+      using (System.Windows.Media.DrawingContext dc = visual.RenderOpen()) {
+        dc.DrawRectangle(System.Windows.Media.Brushes.White, null, new Rect(0, 0, width, height));
+        dc.DrawRectangle(new System.Windows.Media.VisualBrush(root), null, new Rect(0, 0, width, height));
+        dc.DrawRectangle(new System.Windows.Media.VisualBrush(tip), null, new Rect(at.X, at.Y, tip.ActualWidth, tip.ActualHeight));
+      }
+      bitmap.Render(visual);
+      tip.IsOpen = false;
+      System.Windows.Media.Imaging.PngBitmapEncoder encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+      encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+      using (FileStream fs = File.Create(path)) { encoder.Save(fs); }
     }
   }
 }

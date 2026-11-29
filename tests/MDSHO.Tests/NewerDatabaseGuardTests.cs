@@ -21,7 +21,7 @@ namespace MDSHO.Tests {
 
     public NewerDatabaseGuardTests() {
       db = new TempDb(); // latest schema, created by the normal code path
-      db.Exec("INSERT INTO MDSHOWindows (Title, ScreenDeviceName, Left, Top, Width, Height, BorderColor, BackgroundColor, TextColor, TitleBackgroundColor, TitleTextColor, Notes, SolidIcons, SingleClickToOpen) VALUES ('W','D',1,2,300,400,'#1','#2','#3','#4','#5','n',1,0);");
+      db.Exec("INSERT INTO MDSHOWindows (Title, ScreenDeviceName, Left, Top, Width, Height, BorderColor, BackgroundColor, TextColor, TitleBackgroundColor, TitleTextColor, Notes) VALUES ('W','D',1,2,300,400,'#1','#2','#3','#4','#5','n');");
       db.Exec("PRAGMA user_version = " + NewerVersion + ";");
       Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }

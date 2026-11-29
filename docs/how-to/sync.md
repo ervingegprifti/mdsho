@@ -30,16 +30,21 @@ backups, text history) stay on that PC.
 ## Turn it on
 
 1. Open a panel's **Settings** and choose **Sync**.
-2. Under **Sync through**, choose **Folder**, **Google Drive** or **OneDrive**.
+2. Tick **Keep this PC in sync with my other PCs**. Until then, the rest of the page is grey.
+3. Under **Sync through**, choose **OneDrive** (the first choice), **Google Drive** or **Folder**.
+   - OneDrive or Google Drive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
+     close the tab. Settings shows **Connected:** and the account's email. Use the same account on each PC.
    - Folder: click **...** and pick the folder, for example `G:\My Drive\MDSHO Sync`. Pick the same folder on each PC.
-   - Google Drive or OneDrive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
-     close the tab. Settings shows **Connected:** and the account. Use the same account on each PC.
-3. Tick **Keep this PC in sync with my other PCs**.
-4. Check **This PC's name**. Your other PCs show it, and so does Text history.
-5. Click **Apply**.
+4. Check **This PC's name**. Your other PCs show it, and so does Text history. It's saved when you leave the box.
+
+Sync starts as soon as the place is ready: right after Connect, or right after you pick the folder. There is no Apply.
+To keep this PC's backups in the sync place too, tick **Keep my backups here too**. Point at the (i) next to a setting
+to see what it does.
+
+Choosing another **Sync through** while syncing asks first, then moves this PC there.
 
 MDSHO makes a backup of this PC first, in your backup folder (`MDSHO-backup-<PC>-before-sync-....zip`), and says so
-once on the Sync page. **Import data** restores it.
+once at the bottom of the window. **Restore...** on the Backups page puts it back.
 
 Then this PC's panels go to the folder and the other PCs' panels come in. Nothing is matched by name: if you made the
 same panel on two PCs, it shows twice. Delete the double once; the delete syncs.
@@ -70,21 +75,35 @@ deleted a panel while another PC added a button to it, the panel comes back.
 
 ## The status line
 
-- **Up to date.** with the time of the last sync.
-- **Syncing...**
-- **Can't reach the folder.** The drive isn't there, for example Google Drive isn't running. Your changes are kept and
-  sync later; MDSHO tries again every minute.
-- **Can't reach Google Drive.** (or OneDrive) No connection, or this PC was signed out: click **Connect...** again.
-  Your changes are kept and sync later.
-- **This sync folder is used by a OneDrive sync.** The place is used by another kind of sync. Choose the same
-  **Sync through** on every PC.
-- **Work PC has a newer MDSHO.** Update this PC to sync with it. The other PCs keep syncing.
+The status sits right after **Sync now**:
 
-The table below it lists your other PCs, when they last synced and their MDSHO version.
+- **Synced today at 18:41.** All is well.
+- **Syncing...** with moving dots, for a normal sync of a few changes.
+- **Syncing 42%, about 1 minute left.** for a big sync (the first one of a PC, or many changes), with a bar and
+  "84 of 200 files" under it.
+- **Can't sync, last synced today at 18:40.** Something is wrong; the red text under it says what:
+  - The sync folder can't be reached: the drive isn't there, for example Google Drive for desktop isn't running.
+  - Google Drive (or OneDrive) can't be reached: no connection, or this PC was signed out. Click **Connect...** again.
+  - The sync folder is used by another kind of sync: choose the same **Sync through** on every PC.
+
+  Your changes are kept and sync later; MDSHO tries again every minute.
+- **Synced today at 18:41, but not with Work PC.** Work PC has a newer MDSHO: update this PC to sync with it.
+
+The table above it lists your other PCs, when they last synced and their MDSHO version.
+
+## The sync dot on the panels
+
+You don't need Settings open to see sync. Each panel's title bar shows a small dot just after the title:
+
+- **Blue, beating like a heart**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
+  blink every minute. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 files, about 1 minute
+  left."
+- **Orange**: something is wrong. Point at it to see what; click it to open **Settings > Sync**.
+- **No dot**: sync is off, or all is well.
 
 ## Turn it off
 
-Clear **Keep this PC in sync with my other PCs** and click **Apply**. This PC keeps everything as it is and stops
+Clear **Keep this PC in sync with my other PCs**. This PC keeps everything as it is and stops
 syncing. The folder is not touched.
 
 ## What Google and Microsoft can see

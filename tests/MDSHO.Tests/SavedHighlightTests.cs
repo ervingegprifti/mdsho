@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -27,7 +28,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_note_text_menu_has_cut_copy_paste_highlight_and_remove_highlight() {
+    public void The_note_text_menu_has_cut_copy_paste_the_five_colours_and_remove_highlight() {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
@@ -35,12 +36,17 @@ namespace MDSHO.Tests {
           editor.Text = Text;
           editor.Select(48, 6);
           ContextMenu menu = window.BuildTextMenu();
-          Assert.Equal(new[] { "Cut", "Copy", "Paste", "", "Highlight", "Remove highlight" },
+          // The colours sit right in the menu, no submenu, under a grey title that says what they do.
+          Assert.Equal(new[] { "Cut", "Copy", "Paste", "", "Highlight selected text", "Yellow", "Green", "Blue", "Pink", "Orange", "Remove highlight" },
             menu.Items.Cast<object>().Select(i => i is MenuItem m ? (string)m.Header : "").ToArray());
-          MenuItem highlight = Item(menu, "Highlight");
-          Assert.True(highlight.IsEnabled);
-          Assert.Equal(HighlightColors.All, highlight.Items.OfType<MenuItem>().Select(i => (string)i.Header).ToArray());
-          Assert.All(highlight.Items.OfType<MenuItem>(), i => Assert.False(i.IsChecked));
+          MenuItem title = Item(menu, "HighlightTitle");
+          Assert.False(title.IsEnabled);
+          Assert.False(title.Focusable);
+          foreach (string color in HighlightColors.All) {
+            Assert.True(Item(menu, color).IsEnabled);
+            Assert.False(Item(menu, color).IsChecked);
+            Assert.Empty(Item(menu, color).Items);
+          }
           // "Friday" has no saved colour.
           Assert.False(Item(menu, "RemoveHighlight").IsEnabled);
           Assert.Equal(ApplicationCommands.Cut, Item(menu, "Cut").Command);
@@ -57,9 +63,9 @@ namespace MDSHO.Tests {
           TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
           editor.Text = Text;
           editor.Select(0, 1);
-          Assert.False(Item(window.BuildTextMenu(), "Highlight").IsEnabled);
+          Assert.All(HighlightColors.All, c => Assert.False(Item(window.BuildTextMenu(), c).IsEnabled));
           editor.Select(3, 1);
-          Assert.False(Item(window.BuildTextMenu(), "Highlight").IsEnabled);
+          Assert.All(HighlightColors.All, c => Assert.False(Item(window.BuildTextMenu(), c).IsEnabled));
         });
       });
     }
@@ -87,8 +93,8 @@ namespace MDSHO.Tests {
           Assert.Contains(shapes, s => ((SolidColorBrush)s.Fill).Color == yellow);
           // The current colour has a tick.
           editor.Select(0, 3);
-          MenuItem highlight = Item(window.BuildTextMenu(), "Highlight");
-          Assert.True(highlight.Items.OfType<MenuItem>().Single(i => (string)i.Header == "Yellow").IsChecked);
+          Assert.True(Item(window.BuildTextMenu(), "Yellow").IsChecked);
+          Assert.False(Item(window.BuildTextMenu(), "Green").IsChecked);
           Assert.True(Item(window.BuildTextMenu(), "RemoveHighlight").IsEnabled);
         });
       });
@@ -130,6 +136,29 @@ namespace MDSHO.Tests {
           Assert.Equal(new[] { "dentist" }, NoteHighlights.Parse(window.Shortcut.NoteHighlights).Select(h => h.Term).ToArray());
           Assert.Equal(new[] { (27, 7, "Green") }, window.SavedMatches.ToArray());
           Assert.Single(SavedShapes(window));
+        });
+      });
+    }
+
+    [Fact]
+    public void A_long_highlight_measures_only_the_lines_on_screen_so_scrolling_stays_fast() {
+      LiveHighlightTests.WithGroup(f => {
+        TextEditWindow window = LiveHighlightTests.Open(f, "note");
+        LiveHighlightTests.Shown(window, () => {
+          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          editor.Text = string.Join(Environment.NewLine, Enumerable.Range(1, 400).Select(i => "Line " + i + ": the quick brown fox jumps over the lazy dog"));
+          editor.SelectAll();
+          window.PickHighlight("Orange");
+          WpfAppHost.Pump();
+          foreach (double offset in new[] { 0.0, 3000.0 }) {
+            editor.ScrollToVerticalOffset(offset);
+            WpfAppHost.Pump();
+            int lines = editor.GetLastVisibleLineIndex() - editor.GetFirstVisibleLineIndex() + 1;
+            // One shape per line on screen, from two places per line, not two per letter of the whole note.
+            Assert.Equal(lines, SavedShapes(window).Length);
+            Assert.InRange(window.HighlightLookups, 1, 4 * lines);
+            Assert.All(SavedShapes(window), s => Assert.True(s.Width > 100 && s.Height > 5));
+          }
         });
       });
     }

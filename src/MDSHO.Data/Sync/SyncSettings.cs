@@ -75,6 +75,10 @@ namespace MDSHO.Data {
       set { DataStore.AppSettings.Set(KindKey, SyncKinds.Parse(value)); }
     }
 
+    /// <summary>The choice Settings shows: the saved kind, Folder when 2.0.0 saved only a folder, else OneDrive.</summary>
+    public static string KindToShow =>
+      DataStore.AppSettings.Get(KindKey) != null ? Kind : !string.IsNullOrWhiteSpace(Folder) ? SyncKinds.Folder : SyncKinds.OneDrive;
+
     /// <summary>True when sync is on with a place: a folder, or Google Drive or OneDrive.</summary>
     public static bool IsOn => DataStore.AppSettings.Get(OnKey) == "On" && (Kind != SyncKinds.Folder || !string.IsNullOrWhiteSpace(Folder));
 

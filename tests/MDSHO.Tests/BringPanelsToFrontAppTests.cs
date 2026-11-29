@@ -149,6 +149,9 @@ namespace MDSHO.Tests {
         settings.Show();
         try {
           WpfAppHost.Pump();
+          // The Keyboard page, so its footer messages show.
+          settings.ShowPage("Keyboard");
+          WpfAppHost.Pump();
           check(settings);
         } finally {
           settings.Close();
@@ -192,43 +195,43 @@ namespace MDSHO.Tests {
         s.Shortcut.Start();
         WithSettings(s, window => {
           List<string> headings = WpfAppHost.VisualDescendants<Label>(window).Select(l => l.Content as string).ToList();
-          Assert.Equal(new[] { "Icons appearance", "Window theme", "Other", "Text history", "Keyboard shortcut", "Screen setups", "Backups", "Sync" }, headings);
-          Label heading = WpfAppHost.VisualDescendants<Label>(window).Single(l => (l.Content as string) == "Keyboard shortcut");
+          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, headings);
+          Label heading = WpfAppHost.VisualDescendants<Label>(window).Single(l => (l.Content as string) == "Keyboard");
           Assert.Equal(window.FindResource("StyleSettingsCategory"), heading.Style);
           Assert.True(Named<FrameworkElement>(window, "PageKeyboard").IsAncestorOf(heading));
           Assert.Equal("Bring panels to front", Named<TextBlock>(window, "TextShortcutLabel").Text);
           Assert.Equal("Ctrl + Shift + Alt + M", Text(Named<Button>(window, "ButtonShortcutBox")));
           Assert.Equal("Default", Text(Named<Button>(window, "ButtonShortcutDefault")));
           Assert.Equal("Off", Text(Named<Button>(window, "ButtonShortcutOff")));
-          TextBlock hint = Named<TextBlock>(window, "TextShortcutHint");
-          Assert.Equal("For all panels, on this PC. Press it again or Esc to send them back.", hint.Text);
-          Assert.Equal(TextWrapping.Wrap, hint.TextWrapping);
+          // The usual hint is in the (i); the footer is empty.
+          Assert.Contains("Press it again or Esc to send them back", Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoShortcut").ToolTip).Text);
+          Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible);
           Assert.Equal(720, window.Width);
         });
       }
     }
 
     [Fact]
-    public void Clicking_the_box_records_a_new_shortcut_that_Apply_registers_and_saves() {
+    public void Clicking_the_box_records_a_new_shortcut_that_is_registered_and_saved_at_once() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.Shortcut.Start();
         WithSettings(s, window => {
           Button box = Named<Button>(window, "ButtonShortcutBox");
-          TextBlock hint = Named<TextBlock>(window, "TextShortcutHint");
+          TextBlock hint = Named<TextBlock>(window, "TextFooterMessage");
           Click(box);
           Assert.Equal("Press the new shortcut…", Text(box));
           Assert.Equal("Use Ctrl, Alt or Win with a key. Esc cancels.", hint.Text);
+          Assert.True(hint.IsVisible);
           Assert.Null(s.Service.Registered);
           PressKey(box, Key.K);
           Assert.Equal("Add Ctrl, Alt or Win to the key.", hint.Text);
           Assert.Equal(Colors.Red, ((SolidColorBrush)hint.Foreground).Color);
           PressKey(box, Key.K, ModifierKeys.Control | ModifierKeys.Alt);
           Assert.Equal("Ctrl + Alt + K", Text(box));
-          Assert.NotEqual(Colors.Red, ((SolidColorBrush)hint.Foreground).Color);
-          Assert.Equal(Hotkey.Default, s.Service.Registered); // not before Apply
-          Click(Named<Button>(window, "ButtonApply"));
-          Assert.False(window.IsVisible);
+          Assert.False(hint.IsVisible);
+          Assert.Equal(new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x4B), s.Service.Registered);
+          Assert.True(window.IsVisible);
         });
         Assert.Equal(new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x4B), s.Service.Registered);
         Assert.Equal("Ctrl+Alt+K", DataStore.AppSettings.Get(BringToFrontShortcut.SettingKey));
@@ -252,25 +255,26 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Off_and_Default_buttons_change_the_box_and_closing_without_Apply_changes_nothing() {
+    public void Off_and_Default_buttons_take_effect_at_once() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.Shortcut.Start();
         WithSettings(s, window => {
           Button box = Named<Button>(window, "ButtonShortcutBox");
-          TextBlock hint = Named<TextBlock>(window, "TextShortcutHint");
+          TextBlock hint = Named<TextBlock>(window, "TextFooterMessage");
           Click(Named<Button>(window, "ButtonShortcutOff"));
           Assert.Equal("Off", Text(box));
           Assert.Equal("No shortcut. The tray menu item still works.", hint.Text);
+          Assert.Null(s.Service.Registered);
           Click(Named<Button>(window, "ButtonShortcutDefault"));
           Assert.Equal("Ctrl + Shift + Alt + M", Text(box));
+          Assert.Equal(Hotkey.Default, s.Service.Registered);
           Click(Named<Button>(window, "ButtonShortcutOff"));
-          // Closed with the X: nothing changes.
           window.Close();
           WpfAppHost.Pump();
         });
-        Assert.Equal(Hotkey.Default, s.Service.Registered);
-        Assert.Null(DataStore.AppSettings.Get(BringToFrontShortcut.SettingKey));
+        Assert.Null(s.Service.Registered);
+        Assert.Equal("Off", DataStore.AppSettings.Get(BringToFrontShortcut.SettingKey));
       }
     }
 
@@ -290,28 +294,25 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Apply_with_a_shortcut_another_app_holds_keeps_the_window_open_with_the_red_hint() {
+    public void A_shortcut_another_app_holds_shows_the_red_message_and_keeps_the_old_one() {
       using (TempDb db = new TempDb())
       using (Setup s = new Setup()) {
         s.Shortcut.Start();
         s.Service.Taken.Add(new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x4B));
         WithSettings(s, window => {
           Button box = Named<Button>(window, "ButtonShortcutBox");
-          TextBlock hint = Named<TextBlock>(window, "TextShortcutHint");
+          TextBlock hint = Named<TextBlock>(window, "TextFooterMessage");
           Click(box);
           PressKey(box, Key.K, ModifierKeys.Control | ModifierKeys.Alt);
-          // Apply from another page goes to the Keyboard page, so the red hint is seen.
-          ListBox pages = Named<ListBox>(window, "ListSettingsPages");
-          pages.SelectedIndex = 0;
-          WpfAppHost.Pump();
-          Assert.False(hint.IsVisible);
-          Click(Named<Button>(window, "ButtonApply"));
-          Assert.True(window.IsVisible);
-          Assert.Equal("Keyboard", ((ListBoxItem)pages.SelectedItem).Content);
           Assert.True(hint.IsVisible);
           Assert.Equal("Another app already uses this shortcut. Choose another one.", hint.Text);
           Assert.Equal(Colors.Red, ((SolidColorBrush)hint.Foreground).Color);
           Assert.Equal(Hotkey.Default, s.Service.Registered);
+          // The message belongs to the Keyboard page.
+          ListBox pages = Named<ListBox>(window, "ListSettingsPages");
+          pages.SelectedIndex = 0;
+          WpfAppHost.Pump();
+          Assert.False(hint.IsVisible);
         });
       }
     }
@@ -324,7 +325,7 @@ namespace MDSHO.Tests {
         s.Service.Taken.Add(new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x4B));
         s.Shortcut.Start();
         WithSettings(s, window => {
-          TextBlock hint = Named<TextBlock>(window, "TextShortcutHint");
+          TextBlock hint = Named<TextBlock>(window, "TextFooterMessage");
           Assert.Equal("Another app already uses this shortcut. Choose another one.", hint.Text);
           Assert.Equal(Colors.Red, ((SolidColorBrush)hint.Foreground).Color);
         });

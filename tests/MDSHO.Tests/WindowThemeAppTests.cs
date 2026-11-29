@@ -629,7 +629,7 @@ namespace MDSHO.Tests {
       using (ThemeSetup t = new ThemeSetup()) {
         WithSettings(window => {
           List<Label> labels = WpfAppHost.VisualDescendants<Label>(window).ToList();
-          Assert.Equal(new[] { "Icons appearance", "Window theme", "Other", "Text history", "Keyboard shortcut", "Screen setups", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
+          Assert.Equal(new[] { "Appearance", "General", "Keyboard", "Screens", "Backups", "Sync" }, labels.Select(l => l.Content as string).ToArray());
           Assert.Equal(window.FindResource("StyleSettingsCategory"), labels.Last().Style);
           RadioButton system = Named<RadioButton>(window, "RadioThemeSameAsWindows");
           RadioButton light = Named<RadioButton>(window, "RadioThemeLight");
@@ -639,12 +639,11 @@ namespace MDSHO.Tests {
           Assert.True(system.IsChecked);
           Assert.False(light.IsChecked);
           Assert.False(dark.IsChecked);
-          TextBlock hint = Named<TextBlock>(window, "TextWindowThemeHint");
-          Assert.Equal("For MDSHO's own windows and menus, on this PC. Panels and notes keep their own colours.", hint.Text);
-          TextBlock screenHint = Named<TextBlock>(window, "TextScreenSetupsHint");
-          Assert.Equal(TextWrapping.Wrap, hint.TextWrapping);
-          Assert.Equal(screenHint.Margin, hint.Margin);
-          Assert.Equal(screenHint.Foreground.ToString(), hint.Foreground.ToString());
+          // The description is in the (i) after the Window theme label.
+          Assert.Equal("Window theme", Named<TextBlock>(window, "TextWindowThemeLabel").Text);
+          Assert.Equal("For MDSHO's own windows and menus, on this PC. Panels and notes keep their own colours.",
+            Assert.IsType<TextBlock>(Named<TextBlock>(window, "InfoWindowTheme").ToolTip).Text);
+          Assert.Null(window.FindName("TextWindowThemeHint"));
           // Choosing a theme does not change the icon radio buttons.
           dark.IsChecked = true;
           WpfAppHost.Pump();
@@ -655,21 +654,20 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Choosing_Dark_shows_it_at_once_and_Apply_saves_it() {
+    public void Choosing_Dark_shows_and_saves_it_at_once() {
       using (TempDb db = new TempDb())
       using (ThemeSetup t = new ThemeSetup()) {
         WithSettings(window => {
           Named<RadioButton>(window, "RadioThemeDark").IsChecked = true;
           WpfAppHost.Pump();
-          Assert.Equal(WindowThemeKind.Dark, WindowThemes.Current); // before Apply
-          Assert.Null(DataStore.AppSettings.Get(WindowThemeSetting.SettingKey));
+          Assert.Equal(WindowThemeKind.Dark, WindowThemes.Current);
+          Assert.Equal("Dark", DataStore.AppSettings.Get(WindowThemeSetting.SettingKey));
           Named<RadioButton>(window, "RadioThemeLight").IsChecked = true;
           WpfAppHost.Pump();
           Assert.Equal(WindowThemeKind.Light, WindowThemes.Current);
+          Assert.Equal("Light", DataStore.AppSettings.Get(WindowThemeSetting.SettingKey));
           Named<RadioButton>(window, "RadioThemeDark").IsChecked = true;
-          Click(Named<Button>(window, "ButtonApply"));
-          Assert.False(window.IsVisible);
-          Assert.Equal(WindowThemeKind.Dark, WindowThemes.Current);
+          WpfAppHost.Pump();
         });
         Assert.Equal(WindowThemeChoice.Dark, t.Setting.Choice);
         Assert.Equal("Dark", DataStore.AppSettings.Get(WindowThemeSetting.SettingKey));
@@ -678,19 +676,17 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Closing_Settings_without_Apply_goes_back_to_the_saved_theme() {
+    public void Closing_Settings_keeps_the_chosen_theme() {
       using (TempDb db = new TempDb())
       using (ThemeSetup t = new ThemeSetup()) {
         WithSettings(window => {
           Named<RadioButton>(window, "RadioThemeDark").IsChecked = true;
           WpfAppHost.Pump();
-          Assert.Equal(WindowThemeKind.Dark, WindowThemes.Current);
           window.Close();
           WpfAppHost.Pump();
-          Assert.Equal(WindowThemeKind.Light, WindowThemes.Current);
+          Assert.Equal(WindowThemeKind.Dark, WindowThemes.Current);
         });
-        Assert.Equal(WindowThemeChoice.SameAsWindows, t.Setting.Choice);
-        Assert.Null(DataStore.AppSettings.Get(WindowThemeSetting.SettingKey));
+        Assert.Equal(WindowThemeChoice.Dark, t.Setting.Choice);
       }
     }
 
@@ -770,7 +766,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_radio_buttons_show_the_saved_choice_and_Same_as_Windows_follows_Windows_after_Apply() {
+    public void The_radio_buttons_show_the_saved_choice_and_Same_as_Windows_follows_Windows_at_once() {
       using (TempDb db = new TempDb())
       using (ThemeSetup t = new ThemeSetup()) {
         t.Setting.SetChoice(WindowThemeChoice.Light);
@@ -778,7 +774,7 @@ namespace MDSHO.Tests {
         WithSettings(window => {
           Assert.True(Named<RadioButton>(window, "RadioThemeLight").IsChecked);
           Named<RadioButton>(window, "RadioThemeSameAsWindows").IsChecked = true;
-          Click(Named<Button>(window, "ButtonApply"));
+          WpfAppHost.Pump();
           Assert.Equal(WindowThemeKind.Dark, WindowThemes.Current);
         });
         Assert.Equal("SameAsWindows", DataStore.AppSettings.Get(WindowThemeSetting.SettingKey));

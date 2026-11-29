@@ -76,8 +76,8 @@ namespace MDSHO.Tests {
       Assert.Equal(folder, SyncSettings.Folder);
       Assert.True(MySeq > 0);
       Assert.Equal(SyncState.UpToDate, sync.State);
-      // Settings says once that a backup was made and Import data restores it.
-      Assert.Contains("Import data", sync.TakeBackupNotice());
+      // Settings says once that a backup was made and Restore on the Backups page puts it back.
+      Assert.Contains("Restore... on the Backups page puts it back", sync.TakeBackupNotice());
       Assert.Null(sync.TakeBackupNotice());
     }
 
@@ -215,8 +215,10 @@ namespace MDSHO.Tests {
       SyncService sync = Service();
       sync.Start();
       Assert.Equal(SyncState.Unreachable, sync.State);
-      Assert.Equal("Can't reach the folder. Will try again in a minute.", sync.StatusText);
+      Assert.Equal("Can't sync.", sync.StatusText);
+      Assert.StartsWith("The sync folder can't be reached: ", sync.StatusHint);
       Assert.Contains("Your changes are kept", sync.StatusHint);
+      Assert.True(sync.IsProblem);
       Assert.True(timer.Running);
     }
 
@@ -227,8 +229,9 @@ namespace MDSHO.Tests {
       SyncService sync = Service();
       sync.Start();
       Assert.Equal(SyncState.NewerPc, sync.State);
-      Assert.Equal("Work PC has a newer MDSHO. Update this PC to sync with it.", sync.StatusText);
-      Assert.Equal("The other PCs keep syncing.", sync.StatusHint);
+      Assert.Equal("Synced just now, but not with Work PC.", sync.StatusText);
+      Assert.Equal("Work PC has a newer MDSHO. Update this PC to sync with it.", sync.StatusHint);
+      Assert.True(sync.IsProblem);
     }
 
     [Fact]
@@ -237,12 +240,96 @@ namespace MDSHO.Tests {
       SyncSettings.Save(true, folder);
       SyncService sync = Service();
       sync.Start();
-      Assert.Equal("Up to date. Last sync just now.", sync.StatusText);
+      Assert.Equal("Synced just now.", sync.StatusText);
+      Assert.Null(sync.StatusHint);
+      Assert.False(sync.IsProblem);
       clock.Now = clock.Now.AddMinutes(2);
-      Assert.Equal("Up to date. Last sync 2 minutes ago.", sync.StatusText);
+      Assert.Equal("Synced 2 minutes ago.", sync.StatusText);
+      clock.Now = clock.Now.AddHours(2);
+      Assert.Equal("Synced today at 09:12.", sync.StatusText);
       SyncPeerRow row = sync.PeerRows().Single();
       Assert.Equal(("Work PC", "2.0.0"), (row.Name, row.Version));
       Assert.Equal("Today 09:12", row.LastSync);
+    }
+
+    // A service whose round only reports progress, as the test says.
+    private SyncService Reporting(Action<SyncService, Action<int, int>> round) {
+      SyncService sync = null;
+      sync = new SyncService(clock, "2.0.0", timer, action => action(), backups, null, null, null, options => {
+        round(sync, options.Progress);
+        return new SyncResult { FolderReachable = true };
+      });
+      return sync;
+    }
+
+    [Fact]
+    public void A_big_round_shows_the_percent_the_files_and_the_time_left() {
+      SyncSettings.Save(true, folder);
+      List<string> seen = new List<string>();
+      SyncService sync = Reporting((s, progress) => {
+        progress(1, 200);
+        seen.Add(s.StatusText + " | " + s.ProgressText + " | " + s.Percent);
+        // No time left until it has run a little.
+        clock.Now = clock.Now.AddSeconds(1);
+        progress(2, 200);
+        seen.Add(s.StatusText);
+        clock.Now = clock.Now.AddSeconds(49);
+        progress(84, 200);
+        seen.Add(s.StatusText + " | " + s.ProgressText + " | " + s.Percent);
+        Assert.True(s.IsBigRound);
+        Assert.Equal(SyncState.Syncing, s.State);
+      });
+      sync.SyncNow();
+      Assert.Equal(new[] { "Syncing... | 1 of 200 files | 0", "Syncing...", "Syncing 42%, about 1 minute left. | 84 of 200 files | 42" }, seen.ToArray());
+      // Done: no progress left over.
+      Assert.False(sync.IsBigRound);
+      Assert.Null(sync.ProgressText);
+      Assert.Equal("Synced just now.", sync.StatusText);
+    }
+
+    [Fact]
+    public void A_problem_after_a_good_round_says_when_it_last_synced() {
+      SyncSettings.Save(true, folder);
+      bool reachable = true;
+      SyncService sync = new SyncService(clock, "2.0.0", timer, action => action(), backups, null, null, null, options => {
+        if (reachable) {
+          SyncSettings.LastTime = clock.GetUtcNow();
+        }
+        return new SyncResult { FolderReachable = reachable };
+      });
+      sync.SyncNow();
+      reachable = false;
+      clock.Now = clock.Now.AddHours(1);
+      sync.SyncNow();
+      Assert.Equal("Can't sync, last synced today at 09:12.", sync.StatusText);
+    }
+
+    [Theory]
+    [InlineData(5, "a few seconds left")]
+    [InlineData(40, "less than a minute left")]
+    [InlineData(80, "about 1 minute left")]
+    [InlineData(200, "about 3 minutes left")]
+    public void The_time_left_is_said_in_plain_words(int seconds, string words) {
+      Assert.Equal(words, SyncService.TimeLeftText(TimeSpan.FromSeconds(seconds)));
+    }
+
+    [Fact]
+    public void A_small_round_shows_only_Syncing_and_tells_the_app_when_the_percent_moves() {
+      SyncSettings.Save(true, folder);
+      int changes = 0;
+      string status = null;
+      SyncService sync = Reporting((s, progress) => {
+        progress(1, 5);
+        status = s.StatusText;
+        Assert.False(s.IsBigRound);
+        Assert.Null(s.ProgressText);
+        int before = changes;
+        progress(2, 5);
+        Assert.True(changes > before);
+      });
+      sync.Changed += () => changes++;
+      sync.SyncNow();
+      Assert.Equal("Syncing...", status);
     }
 
     [Fact]

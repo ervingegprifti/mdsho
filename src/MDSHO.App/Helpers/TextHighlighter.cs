@@ -178,8 +178,12 @@ namespace MDSHO.Helpers {
       this.box.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(Draw));
     }
 
+    /// <summary>How many character places the last draw asked the text box for (tests check it stays small).</summary>
+    public int Lookups { get; private set; }
+
     private void Draw() {
       this.drawQueued = false;
+      this.Lookups = 0;
       DrawCurrentLine();
       this.layer.Children.Clear();
       if ((this.LiveMatches.Count == 0 && this.SavedMatches.Count == 0) || !this.box.IsLoaded) {
@@ -245,7 +249,7 @@ namespace MDSHO.Helpers {
       if (start + length <= first || start >= end) {
         return;
       }
-      foreach (Rect rect in RectsOf(start, length)) {
+      foreach (Rect rect in RectsOf(start, length, first, end)) {
         if (this.layer.Children.Count >= MaxShapes) {
           return;
         }
@@ -277,35 +281,34 @@ namespace MDSHO.Helpers {
       return (Math.Max(0, first), Math.Min(this.box.Text.Length, end));
     }
 
-    // One rectangle per line the match covers (a match can go over line breaks, or wrap), in text box coordinates.
-    private IEnumerable<Rect> RectsOf(int start, int length) {
+    // One rectangle per line of the match that is on screen ([first, end) are the characters on screen), in text box
+    // coordinates. Only the first and last character of each line are measured, so a long highlight stays fast.
+    private IEnumerable<Rect> RectsOf(int start, int length, int first, int end) {
       string text = this.box.Text;
-      Rect current = Rect.Empty;
-      for (int i = start; i < start + length && i < text.Length; i++) {
-        if (text[i] == '\r' || text[i] == '\n') {
-          if (!current.IsEmpty) {
-            yield return current;
-            current = Rect.Empty;
-          }
+      int from = Math.Max(start, first);
+      int to = Math.Min(Math.Min(start + length, end), text.Length);
+      if (to <= from) {
+        yield break;
+      }
+      int lastLine = this.box.GetLineIndexFromCharacterIndex(to - 1);
+      for (int line = this.box.GetLineIndexFromCharacterIndex(from); line >= 0 && line <= lastLine; line++) {
+        int lineStart = this.box.GetCharacterIndexFromLineIndex(line);
+        int a = Math.Max(from, lineStart);
+        int b = Math.Min(to, lineStart + this.box.GetLineLength(line));
+        // The line break isn't coloured.
+        while (b > a && (text[b - 1] == '\r' || text[b - 1] == '\n')) {
+          b--;
+        }
+        if (b <= a) {
           continue;
         }
-        Rect leading = this.box.GetRectFromCharacterIndex(i);
-        Rect trailing = this.box.GetRectFromCharacterIndex(i, true);
+        Rect leading = this.box.GetRectFromCharacterIndex(a);
+        Rect trailing = this.box.GetRectFromCharacterIndex(b - 1, true);
+        this.Lookups += 2;
         if (leading.IsEmpty || trailing.IsEmpty) {
           continue;
         }
-        Rect character = new Rect(new Point(Math.Min(leading.Left, trailing.Left), leading.Top), new Point(Math.Max(leading.Left, trailing.Left), leading.Bottom));
-        if (!current.IsEmpty && Math.Abs(current.Top - character.Top) < 0.5) {
-          current.Union(character);
-        } else {
-          if (!current.IsEmpty) {
-            yield return current;
-          }
-          current = character;
-        }
-      }
-      if (!current.IsEmpty) {
-        yield return current;
+        yield return new Rect(new Point(Math.Min(leading.Left, trailing.Left), leading.Top), new Point(Math.Max(leading.Left, trailing.Left), Math.Max(leading.Bottom, trailing.Bottom)));
       }
     }
 

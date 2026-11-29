@@ -74,9 +74,24 @@ namespace MDSHO.Helpers {
         return this.sync ??= new SyncService(System.TimeProvider.System, Data.DataExporter.AppVersion(), new DispatcherOneShotTimer(),
           action => System.Threading.Tasks.Task.Run(action), Backups, () => new System.Collections.Generic.HashSet<long>(), result => { });
       }
-      set { this.sync = value; }
+      set {
+        this.sync = value;
+        // The panels' dot follows the new service.
+        if (value != null) {
+          this.syncIndicator?.Follow(value);
+        }
+      }
     }
     private SyncService sync;
+    /// <summary>The sync dot every panel shows. Made on first use, from <see cref="Sync"/>.</summary>
+    public SyncIndicator SyncIndicator {
+      get {
+        return this.syncIndicator ??= new SyncIndicator(Sync, new DispatcherOneShotTimer(),
+          action => System.Windows.Application.Current?.Dispatcher.BeginInvoke(action));
+      }
+      set { this.syncIndicator = value; }
+    }
+    private SyncIndicator syncIndicator;
     /// <summary>The one-time "Enjoying MDSHO?" prompt (off in the Debug build). Made on first use.</summary>
     public ReviewPrompt Review {
       get {

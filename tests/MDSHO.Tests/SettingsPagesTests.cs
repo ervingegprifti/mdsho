@@ -23,10 +23,10 @@ namespace MDSHO.Tests {
 
     // The headings each page shows, in order.
     private static readonly Dictionary<string, string[]> PageHeadings = new Dictionary<string, string[]> {
-      ["Appearance"] = new[] { "Icons appearance", "Window theme" },
-      ["General"] = new[] { "Other", "Text history" },
-      ["Keyboard"] = new[] { "Keyboard shortcut" },
-      ["Screens"] = new[] { "Screen setups" },
+      ["Appearance"] = new[] { "Appearance" },
+      ["General"] = new[] { "General" },
+      ["Keyboard"] = new[] { "Keyboard" },
+      ["Screens"] = new[] { "Screens" },
       ["Backups"] = new[] { "Backups" },
       ["Sync"] = new[] { "Sync" },
     };
@@ -119,7 +119,7 @@ namespace MDSHO.Tests {
           Assert.False(Named<CheckBox>(window, "CheckRememberScreenSetups").IsVisible);
           Choose(window, "Screens");
           Assert.True(Named<CheckBox>(window, "CheckRememberScreenSetups").IsVisible);
-          Assert.True(Named<TextBlock>(window, "TextScreenSetupsHint").IsVisible);
+          Assert.True(Named<TextBlock>(window, "InfoScreenSetups").IsVisible);
           Assert.False(Named<RadioButton>(window, "RadioThemeDark").IsVisible);
         });
       }
@@ -172,13 +172,45 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Apply_works_for_every_page_at_once() {
+    public void There_is_no_Apply_and_the_footer_keeps_its_height_on_every_page() {
       using (TempDb db = new TempDb()) {
         WithSettings(window => {
-          Choose(window, "General");
-          Assert.True(Named<Button>(window, "ButtonApply").IsVisible);
-          Choose(window, "Screens");
-          Assert.True(Named<Button>(window, "ButtonApply").IsVisible);
+          Assert.Null(window.FindName("ButtonApply"));
+          FrameworkElement footer = Named<FrameworkElement>(window, "Footer");
+          foreach (string page in PageNames) {
+            Choose(window, page);
+            Assert.True(footer.IsVisible);
+            Assert.Equal(78, footer.ActualHeight, 0.5);
+          }
+        });
+      }
+    }
+
+    [Fact]
+    public void Every_page_puts_a_label_above_each_control_and_descriptions_in_the_info_tooltips() {
+      using (TempDb db = new TempDb()) {
+        WithSettings(window => {
+          // No grey description lines anywhere: every (i) has its text in the tooltip.
+          foreach (string info in new[] { "InfoIcons", "InfoWindowTheme", "InfoSingleClickToOpen", "InfoShowVersionInTitle", "InfoTextHistory",
+              "InfoShortcut", "InfoScreenSetups", "InfoBackupOn", "InfoBackupFolder", "InfoBackupKeep", "InfoYourData" }) {
+            TextBlock icon = Named<TextBlock>(window, info);
+            Assert.Equal("\ue92b", icon.Text);
+            Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<TextBlock>(icon.ToolTip).Text), info);
+          }
+          foreach (string gone in new[] { "TextWindowThemeHint", "TextTextHistoryHint", "TextShortcutHint", "TextScreenSetupsHint", "TextBackupOnHint",
+              "TextBackupFolderHint", "TextBackupRestoreHint", "TextBackupError" }) {
+            Assert.Null(window.FindName(gone));
+          }
+          foreach ((string page, string label, string control) in new[] { ("Appearance", "TextIconsLabel", "PanelIconsAppearance"),
+              ("Appearance", "TextWindowThemeLabel", "PanelWindowTheme"), ("General", "TextTextHistoryLabel", "ComboTextHistoryKeep"),
+              ("Keyboard", "TextShortcutLabel", "ButtonShortcutBox"), ("Backups", "TextBackupFolderLabel", "TextBackupFolder"),
+              ("Backups", "TextBackupKeepLabel", "ComboBackupKeep"), ("Backups", "TextYourDataLabel", "ButtonBackUpNow") }) {
+            Choose(window, page);
+            FrameworkElement l = Named<FrameworkElement>(window, label), c = Named<FrameworkElement>(window, control);
+            Point lp = l.TranslatePoint(new Point(0, l.ActualHeight), window), cp = c.TranslatePoint(new Point(0, 0), window);
+            Assert.True(lp.Y <= cp.Y + 0.5, label + " is above " + control);
+            Assert.Equal(lp.X, cp.X, 1);
+          }
         });
       }
     }

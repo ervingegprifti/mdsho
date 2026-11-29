@@ -10,7 +10,7 @@ namespace MDSHO {
   /// answer. Questions, destructive actions and errors get the warning icon; plain results get the info icon.
   /// </summary>
   public static class AppMessages {
-    private const string ImportCaption = "Import MDSHO data";
+    private const string RestoreCaption = "Restore MDSHO data";
     private const string ExitCaption = "Exit MDSHO";
 
     /// <summary>A second MDSHO was started.</summary>
@@ -54,31 +54,33 @@ namespace MDSHO {
       MdshoMessage.Show(null, "Export MDSHO data", message, MessageIcon.Info);
     }
 
-    /// <summary>Yes replaces the data, No adds the windows as new ones, Cancel (null) stops.</summary>
-    public static ImportMode? AskImportMode(string question) {
-      MessageResult answer = MdshoMessage.Show(null, ImportCaption, question, MessageIcon.Warning, MessageButtons.YesNoCancel, MessageResult.Yes);
-      return answer == MessageResult.Yes ? ImportMode.Replace : answer == MessageResult.No ? ImportMode.AddAsNew : (ImportMode?)null;
+    /// <summary>Restore asks once: Yes replaces this PC's data (No is the default).</summary>
+    public static bool ConfirmRestore(Window owner, string question) {
+      return MdshoMessage.Show(owner, RestoreCaption, question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
     }
 
-    /// <summary>Import while notes could not be saved: true to import anyway.</summary>
-    public static bool ConfirmImportOverUnsavedNotes(string unsavedNotes) {
-      string question = unsavedNotes + "\n\nImport anyway? What you typed in them since the last save will be lost.";
-      return MdshoMessage.Show(null, ImportCaption, question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
+    /// <summary>Restore while notes could not be saved: true to restore anyway.</summary>
+    public static bool ConfirmRestoreOverUnsavedNotes(Window owner, string unsavedNotes) {
+      string question = unsavedNotes + "\n\nRestore anyway? What you typed in them since the last save will be lost.";
+      return MdshoMessage.Show(owner, RestoreCaption, question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
     }
 
-    /// <summary>Import data finished (MDSHO restarts next).</summary>
-    public static void ImportDone(string message) {
-      MdshoMessage.Show(null, ImportCaption, message, MessageIcon.Info);
+    /// <summary>Restore finished (MDSHO restarts next).</summary>
+    public static void RestoreDone(Window owner, string message) {
+      MdshoMessage.Show(owner, RestoreCaption, message, MessageIcon.Info);
     }
 
-    /// <summary>Delete window asks twice, with the panel's icon set; true only after Yes both times.</summary>
+    /// <summary>
+    /// Delete window asks twice, with the panel's icon set; true only after Yes both times. The last warning puts No first,
+    /// so a second click in the same place doesn't delete.
+    /// </summary>
     public static bool ConfirmDeleteWindow(Window owner, bool solidIcons) {
       if (MdshoMessage.Show(owner, "Delete window confirmation", "This window and all its shortcuts will be deleted. Do you want to delete this window?",
           MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No, solidIcons) != MessageResult.Yes) {
         return false;
       }
       return MdshoMessage.Show(owner, "Delete window warning", "One last warning. Do you want to delete this window? All its shortcuts will be gone.",
-        MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No, solidIcons) == MessageResult.Yes;
+        MessageIcon.Warning, MessageButtons.NoYes, MessageResult.No, solidIcons) == MessageResult.Yes;
     }
 
     /// <summary>Virtual files (from a zip or a phone) were dropped on a panel: with the panel's icon set.</summary>

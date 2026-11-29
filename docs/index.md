@@ -32,11 +32,11 @@ window with your own buttons, and you can have as many panels as you like, on as
 - **Window theme:** MDSHO's own windows, comments and menus follow Windows' light or dark mode. Choose Light or Dark
   instead in a panel's Settings on the **Appearance** page. Panels and notes keep their own colours.
 - **Colors:** set the colors of each panel and note in its Colours window, save your own defaults, and mark buttons with a color.
-- **Export and import:** save all your panels and buttons to one `.zip` file and load them back.
+- **Export and restore:** save all your panels and buttons to one `.zip` file and load them back.
 - **Automatic backups:** every day your data changes, when you exit after a change, and always before a database
   upgrade, MDSHO saves the same
   `.zip` to an `mdsho-backups` folder in your user folder (`C:\Users\<you>\mdsho-backups`). Pick another folder, such as a OneDrive or Google Drive folder, in a panel's
-  Settings on the **Backups** page. Restore a backup with **Import data**.
+  Settings on the **Backups** page. Restore a backup with **Restore...** there.
 - **Sync:** keep the same panels, buttons and notes on all your PCs through a folder they all reach (Google Drive or
   OneDrive for desktop, Dropbox, a network drive). Turn it on in a panel's Settings on the **Sync** page.
 
@@ -48,7 +48,7 @@ window with your own buttons, and you can have as many panels as you like, on as
 - [Paste text with snippets](how-to/snippets.md): paste a saved text into any text field.
 - [Use several screens](how-to/screens.md): clones, docking, screen setups and bringing windows to a screen.
 - [Use the keyboard](how-to/keyboard.md): bring panels to front, pick a button, rename, answer prompts.
-- [Back up, restore and move to another PC](how-to/backups.md): backups, synced folders, import.
+- [Back up, restore and move to another PC](how-to/backups.md): backups, synced folders, restore.
 - [Sync your PCs](how-to/sync.md): the same panels, buttons and notes on all your PCs.
 - [Change the look](how-to/look.md): colours, icons and the window theme.
 

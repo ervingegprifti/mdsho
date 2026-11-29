@@ -49,31 +49,45 @@ namespace MDSHO.Tests {
     }
 
     [Theory]
-    [InlineData(false, "ButtonHeaderCloneThisWindowToAllScreens")]
-    [InlineData(true, "ButtonHeaderCloseWindow")]
-    public void More_sits_just_left_of_Clone_or_Close_with_its_tooltip(bool clone, string rightButton) {
+    [InlineData(false)]
+    [InlineData(true)]
+    public void More_is_last_on_a_main_panel_and_just_left_of_Close_on_a_clone(bool clone) {
       WithView(clone, (w, view) => {
         Grid header = Named<Grid>(view, "GridHeader");
         Button more = Named<Button>(view, "ButtonHeaderMore");
-        Button right = Named<Button>(view, rightButton);
+        Button close = Named<Button>(view, "ButtonHeaderCloseWindow");
         Button dockRight = Named<Button>(view, "ButtonHeaderDockWindowRight");
         Assert.Same(header, more.Parent);
         Assert.Equal(Visibility.Visible, more.Visibility);
-        Assert.Equal(Visibility.Visible, right.Visibility);
-        Assert.Equal(BoundsIn(right, header).Left, BoundsIn(more, header).Right, 1);
+        Assert.Null(view.FindName("ButtonHeaderCloneThisWindowToAllScreens"));
+        if (clone) {
+          // < > ••• ×
+          Assert.Equal(Visibility.Visible, close.Visibility);
+          Assert.Equal(BoundsIn(close, header).Left, BoundsIn(more, header).Right, 1);
+          Assert.Equal(header.ActualWidth, BoundsIn(close, header).Right, 1);
+        } else {
+          // < > •••
+          Assert.Equal(Visibility.Collapsed, close.Visibility);
+          Assert.Equal(header.ActualWidth, BoundsIn(more, header).Right, 1);
+        }
         Assert.Equal(BoundsIn(more, header).Left, BoundsIn(dockRight, header).Right, 1);
         Assert.Equal("More options", more.ToolTip);
         Assert.Equal("More options", System.Windows.Automation.AutomationProperties.GetName(more));
-        // Same look and keyboard behaviour as the other title buttons.
-        Assert.Same(dockRight.Style, more.Style);
+        // Same look and keyboard behaviour as the other title buttons; the last button on the right has the rounded corner.
+        Assert.Same(clone ? dockRight.Style : close.Style, more.Style);
         Assert.Equal(dockRight.Focusable, more.Focusable);
         Assert.Equal(dockRight.ActualWidth, more.ActualWidth, 1);
-        // Three dots in Segoe UI, as on the note title bar, following the icon set.
+        // Three dots in Segoe UI, as on the note title bar, never bold (solid or outline icons).
         Assert.Equal(w.Appearance.Icons.More, more.Content);
         Assert.Equal("Segoe UI", more.FontFamily.Source);
+        Assert.Equal(FontWeights.Normal, more.FontWeight);
         w.Appearance.SolidIcons = !w.Appearance.SolidIcons;
         WpfAppHost.Pump();
         Assert.Equal(w.Appearance.Icons.More, more.Content);
+        Assert.Equal(FontWeights.Normal, more.FontWeight);
+        w.Appearance.SolidIcons = !w.Appearance.SolidIcons;
+        WpfAppHost.Pump();
+        Assert.Equal(FontWeights.Normal, more.FontWeight);
       });
     }
 
@@ -85,7 +99,7 @@ namespace MDSHO.Tests {
         Assert.Null(view.FindName("ButtonHeaderSettings"));
         Assert.Null(view.FindName("ButtonHeaderColors"));
         Grid header = Named<Grid>(view, "GridHeader");
-        // Icon, title, Dock left, Dock right, More, Clone / Close.
+        // Icon, title, Dock left, Dock right, More, Close (a clone).
         Assert.Equal(6, header.ColumnDefinitions.Count);
       });
     }

@@ -6,20 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
-## [2.1.0]
+## [2.2.0]
 
 ### Added
 
 - **Sync through Google Drive or OneDrive** without their desktop apps: in Settings > Sync, choose **Sync through**,
   then **Connect...** and sign in in your browser. MDSHO sees only its own files: a "MDSHO Sync" folder in Google Drive,
-  or its app folder in OneDrive. **Disconnect** signs this PC out. Every PC must use the same choice; a PC set to
-  another one says so and changes nothing.
-- The database version stays 28.
+  or its app folder in OneDrive. Every PC must use the same choice; a PC set to another one says so and changes nothing.
+- **Sync dot** right after each panel's title: blue with a heartbeat while a sync runs longer than a second, orange
+  when something is wrong. Point at it for the status; click it to open Settings > Sync.
+- **Keep my backups here too** on the Sync page: each backup of this PC also goes to the sync place, so any PC can
+  restore it.
+- **Restore...** in Settings > Backups: one list of the backups of this PC and of the sync place, by date and PC, and
+  **Browse...** for any zip. It replaces Import data.
+- **Settings...** in the tray menu.
+- Database version 29: export your data before installing.
 
 ### Changed
 
-- A panel's title bar has **More options** (•••) just left of Clone: it opens the title menu (Alt+F too), which now
-  starts with **Settings...** and **Colours...** instead of their title bar buttons.
+- **Settings has no Apply button**: every change takes effect at once. Long messages show in the window's footer.
+  Every page has a label above each control and its description in the (i) tooltip.
+- **Icons**, **Single click to open** and **Show version in title** are for every panel on this PC, no longer set per
+  panel. Your first panel's choices are kept.
+- The Sync page starts syncing as soon as the place is ready (right after Connect, or after picking the folder). One
+  button switches between **Connect...** and **Disconnect**, OneDrive shows the account's email, and choosing another
+  place while syncing asks first. **Sync through** lists OneDrive first; a PC that already syncs through a folder keeps
+  Folder. **Sync now** is at the bottom with the status after it, for example "Synced today at 18:41.".
+- A big sync shows its percent, the time left and a bar ("84 of 200 files"); a normal one shows "Syncing" with moving
+  dots.
+- Export data and Import data left the tray and panel menus: **Export...** and **Restore...** are in Settings > Backups.
+- A panel's title bar ends with **More options** (•••), which opens the title menu (Alt+F too). Clone this window to
+  all screens moved into that menu; a clone keeps its × button.
+- Disabled buttons are pale, so they don't look clickable.
+- The three dots of **More options** are never bold.
+- A note's right-click menu shows the highlight colours right away under a **Highlight selected text** title.
+- **Delete window** asks twice as before, but the second time **No** comes first, so a quick second click doesn't
+  delete the window.
+
+### Fixed
+
+- Scrolling a note with a long highlight no longer lags: only the lines on screen are measured and drawn.
 
 ## [2.0.1]
 

@@ -412,6 +412,9 @@ namespace MDSHO {
     /// <summary>Every match of the note's saved terms with its colour, term by term (none for a comment or snippet).</summary>
     public IReadOnlyList<(int Start, int Length, string Color)> SavedMatches => this.highlighter.SavedMatches;
 
+    /// <summary>How many character places the last highlight draw measured.</summary>
+    public int HighlightLookups => this.highlighter.Lookups;
+
     // A note's saved colour highlights: they follow its saved terms, and its text menu can add and remove them.
     // Comments and snippets keep the plain text menu of Windows.
     private void UseSavedHighlights() {
@@ -432,9 +435,9 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// A note's text menu: Cut, Copy, Paste, then Highlight (the five colours, a tick on the selection's colour; needs a
-    /// selection of at least 2 letters) and Remove highlight (the saved term selected or around the caret). Null for a
-    /// comment or snippet.
+    /// A note's text menu: Cut, Copy, Paste, then the five highlight colours right in the menu (a tick on the selection's
+    /// colour; they need a selection of at least 2 letters) and Remove highlight (the saved term selected or around the
+    /// caret). Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {
       if (this.kind != TextKind.Note) {
@@ -445,20 +448,21 @@ namespace MDSHO {
       menu.Items.Add(CommandItem("Copy", ApplicationCommands.Copy, this.icons.Copy));
       menu.Items.Add(CommandItem("Paste", ApplicationCommands.Paste, this.icons.Paste));
       menu.Items.Add(new System.Windows.Controls.Separator());
+      // A grey title over the colours says what they do; it can't be clicked or focused.
+      menu.Items.Add(new System.Windows.Controls.MenuItem {
+        Header = "Highlight selected text", Tag = "HighlightTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold
+      });
       string selected = this.TextComment.SelectedText;
-      SavedHighlight current = TextMatches.IsSearchable(selected) ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
-      System.Windows.Controls.MenuItem highlight = new System.Windows.Controls.MenuItem {
-        Header = "Highlight", Tag = "Highlight", IsEnabled = TextMatches.IsSearchable(selected), Icon = Swatch(current?.Color ?? HighlightColors.All[0])
-      };
+      bool searchable = TextMatches.IsSearchable(selected);
+      SavedHighlight current = searchable ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
       foreach (string color in HighlightColors.All) {
         System.Windows.Controls.MenuItem item = new System.Windows.Controls.MenuItem {
-          Header = color, Tag = color, IsChecked = current?.Color == color, Icon = Swatch(color)
+          Header = color, Tag = color, IsEnabled = searchable, IsChecked = current?.Color == color, Icon = Swatch(color)
         };
         string picked = color;
         item.Click += (s, e) => PickHighlight(picked);
-        highlight.Items.Add(item);
+        menu.Items.Add(item);
       }
-      menu.Items.Add(highlight);
       System.Windows.Controls.MenuItem remove = new System.Windows.Controls.MenuItem {
         Header = "Remove highlight", Tag = "RemoveHighlight", Icon = Swatch(null),
         IsEnabled = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options) != null
@@ -1812,10 +1816,9 @@ namespace MDSHO {
       this.ButtonFont.Content = icons.Font;
       this.ButtonWrap.Content = icons.WrapText;
       ShowMoreIcon(icons.More);
-      // The text buttons look like the icons: bold with solid icons, normal with outline ones.
-      FontWeight weight = icons.SolidIcons ? FontWeights.Bold : FontWeights.Normal;
-      this.ButtonSize.FontWeight = weight;
-      this.ButtonMore.FontWeight = IsIconFontGlyph(icons.More) ? FontWeights.Normal : weight;
+      // The size text looks like the icons: bold with solid icons, normal with outline ones. The dots are never bold.
+      this.ButtonSize.FontWeight = icons.SolidIcons ? FontWeights.Bold : FontWeights.Normal;
+      this.ButtonMore.FontWeight = FontWeights.Normal;
       this.ButtonPin.Content = this.Topmost ? icons.PinOn : icons.PinOff;
       this.Icon = GlyphIcon.Create(glyph);
     }

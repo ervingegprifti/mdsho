@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using MDSHO.Core;
 
 namespace MDSHO.Data {
@@ -7,6 +9,11 @@ namespace MDSHO.Data {
 
     public string Get(string key) {
       return One<string>("SELECT Value FROM AppSettings WHERE Key = @key", new { key });
+    }
+
+    public Dictionary<string, string> GetMany(params string[] keys) {
+      return Many<(string Key, string Value)>("SELECT Key, Value FROM AppSettings WHERE Key IN @keys", new { keys })
+        .ToDictionary(r => r.Key, r => r.Value);
     }
 
     public void Set(string key, string value) {

@@ -22,6 +22,8 @@ namespace MDSHO.Common {
     YesNo,
     /// <summary>Yes, No and Cancel.</summary>
     YesNoCancel,
+    /// <summary>No and Yes: No first, for a last warning, so a second click in the same place doesn't say Yes.</summary>
+    NoYes,
   }
 
   /// <summary>The answer to an MDSHO message.</summary>
@@ -50,6 +52,7 @@ namespace MDSHO.Common {
         case MessageButtons.OKCancel: return new[] { MessageResult.OK, MessageResult.Cancel };
         case MessageButtons.YesNo: return new[] { MessageResult.Yes, MessageResult.No };
         case MessageButtons.YesNoCancel: return new[] { MessageResult.Yes, MessageResult.No, MessageResult.Cancel };
+        case MessageButtons.NoYes: return new[] { MessageResult.No, MessageResult.Yes };
         default: return new[] { MessageResult.OK };
       }
     }

@@ -35,9 +35,6 @@ namespace MDSHO.Data {
           TitleBackgroundColor TEXT NOT NULL,
           TitleTextColor TEXT NOT NULL,
           Notes TEXT NOT NULL,
-          SolidIcons INTEGER NOT NULL,
-          SingleClickToOpen INTEGER NOT NULL,
-          ShowVersionInTitle INTEGER NOT NULL DEFAULT 1,
           SyncId TEXT NOT NULL DEFAULT '',
           SortKey TEXT NOT NULL DEFAULT '',
           ChangedAt INTEGER NOT NULL DEFAULT 0,
@@ -492,8 +489,23 @@ namespace MDSHO.Data {
         if (!ColumnExists(conn, "History", "FromPc")) {
           Execute(conn, "ALTER TABLE History ADD COLUMN FromPc TEXT NOT NULL DEFAULT '';");
         }
+      }),
+      new DbMigration(29, "Icons, Single click to open and Show version in title become app settings: the first panel's values copied, the three MDSHOWindows columns dropped", conn => {
+        // The first panel is the one shown first: by SortKey, then SyncId. A setting already saved is kept.
+        foreach ((string column, string key) in OldLookColumns) {
+          if (ColumnExists(conn, "MDSHOWindows", column)) {
+            Execute(conn, "INSERT INTO AppSettings (Key, Value) SELECT '" + key + "', CASE WHEN " + column + " = 0 THEN 'Off' ELSE 'On' END "
+              + "FROM MDSHOWindows ORDER BY SortKey, SyncId LIMIT 1 ON CONFLICT(Key) DO NOTHING;");
+            Execute(conn, "ALTER TABLE MDSHOWindows DROP COLUMN " + column + ";");
+          }
+        }
       })
     };
+
+    /// <summary>The panel columns version 29 moves into app settings, with their keys.</summary>
+    internal static readonly (string Column, string Key)[] OldLookColumns = {
+      ("SolidIcons", LookSettings.SolidIconsKey), ("SingleClickToOpen", LookSettings.SingleClickToOpenKey),
+      ("ShowVersionInTitle", LookSettings.ShowVersionInTitleKey) };
 
     /// <summary>The columns version 27 adds to MDSHOWindows and Shortcuts.</summary>
     internal static readonly (string Column, string Type)[] SyncColumns = {

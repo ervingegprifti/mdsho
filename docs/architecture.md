@@ -108,7 +108,7 @@ The view models use [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/
 - They derive from `ObservableObject`. Simple properties are generated from fields marked `[ObservableProperty]`,
   with `[NotifyPropertyChangedFor]` for values worked out from them (for example `Preview`, `ToolTipText`, the icon
   glyphs). Extra work after a change goes in the generated `OnXxxChanged` hook (`IsGroupExpanded` saves itself,
-  `Name` refreshes the commands in its group, `SolidIcons` switches the glyphs). `ShortcutViewModel` still saves its
+  `Name` refreshes the commands in its group). `ShortcutViewModel` still saves its
   other fields from its own `PropertyChanged` handler, so a move can update the parent in memory without saving it again.
 - Properties stay hand-written with `SetProperty` when a generated one cannot do the job: a private setter
   (`IsDocked`, `IsEditingTitle`, `EditField`), turning `null` into `""` (`ProcessWorkingFolder` and the Run Command
@@ -179,9 +179,9 @@ nothing until the app plugs in a writer. The host's `ILogger<T>` goes to the sam
 The error window shows a short message and the exception's message, never the stack trace. **Copy details** puts the
 full exception text on the clipboard, and **Open logs folder** opens the logs folder.
 
-## Export and import
+## Export and restore
 
-**Export data...** (tray menu and each panel's header menu) saves everything to one `.zip` file, named
+**Export...** (Settings > Backups) saves everything to one `.zip` file, named
 `MDSHO-export-<PC>-<yyyy-MM-dd-HHmm>.zip` by default, where you choose. The file contains:
 
 - `manifest.json`: the format name (`MDSHO-export`) and version, the MDSHO version and database version that wrote it,
@@ -196,10 +196,13 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
   1.30.0, get new IDs, and older files' `position` numbers become sort keys in the same order;
 - `shortcuts/`: the shortcut files of the buttons.
 
-**Import data...** first checks the whole file (format, versions, counts, size limits) and then either:
-
-- **replaces** all current data, after saving an automatic export of the current data in the import backups folder, or
-- **adds** the imported panels next to the existing ones, with new IDs and new shortcut file names.
+**Restore...** (Settings > Backups) opens `RestoreWindow`: a table (When, PC, Where) of `BackupService.RestorePoints()`,
+the backups in this PC's backup folder and, when sync is on, every PC's backups in the sync place, newest first.
+**Browse...** picks any `.zip`. `App.RestoreFrom` first checks the whole file (format, versions, counts, size limits),
+asks once, and then **replaces** all current data (`ImportMode.Replace`), after saving an automatic export of the current
+data in the import backups folder. A backup in the sync place is copied to a temp file first. The data layer still has
+`ImportMode.AddAsNew` (the panels added next to the existing ones, with new IDs and new shortcut file names), but no
+menu or window offers it any more.
 
 The database part of an import runs in one transaction. The shortcut files are put in place just before it commits, in
 a way that can be undone: Replace renames the shortcuts folder aside and the new files' folder in its place, and deletes
@@ -247,7 +250,14 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
   write says the antivirus or Windows blocked MDSHO. A denied delete of an old backup is only logged.
 - A saved folder that is an old default (`MDSHO backups` in the profile or Documents folder, from 1.12.0 and 1.12.1)
   counts as no folder chosen, so the current default applies; files there are left alone.
-- The settings are in `AppSettings` (see [Database](database.md)). Import data's file dialog opens in the backup folder.
+- The settings are in `AppSettings` (see [Database](database.md)). Restore's Browse... dialog opens in the backup folder.
+- **Keep my backups in the sync place** (`BackupKeepInSyncPlace`, Local, off by default): while sync is on, every backup
+  (daily, on exit, Back up now, before sync) is also written through the sync store (`SyncService.CurrentStore()`) to
+  `<device id>/backups/<name>` in the sync place, and this PC's regular backups there are kept to the same count. The
+  copy runs in the background (at exit, within the 5-second limit); the place must answer within 5 seconds and the copy
+  finish within 2 minutes, or it is given up. A failure keeps the local backup and is saved as `BackupLastSyncError`
+  ("saved on this PC, but not in OneDrive: ..."). Older MDSHO versions ignore the `backups` folder (they read only
+  `index.json`, `items` and `blobs`), so `SyncIndex.CurrentFormat` is unchanged.
 
 ## Sync
 
@@ -302,6 +312,11 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
   at `SyncOptions.NewPanelPlace` (the app passes `SyncService.CentreOf` the primary screen, like New panel), each next
   one in the round 30 px right and down; without it, at 100, 100.
+- **Progress and the sync dot**: a round calls `SyncOptions.Progress` (files done, files in all) after each file it reads
+  or writes; `SyncService` turns that into the percent, "84 of 200 files" and the time left for rounds of more than
+  `BigRound` (20) files. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
+  blue after a round has run a second, orange on a problem. `AppServices.Sync`'s setter moves it to the service the app
+  starts after the panels opened.
 
 ## Review prompt
 
@@ -338,7 +353,7 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
   at startup; when another app holds the keys it stays unregistered without a message, and the Settings window shows it
   in red. After a Replace import, `ApplyImported()` registers the imported keys; if another app holds them it turns the
   shortcut off and the import's message says so.
-  `ShortcutRecorder.cs` is the Settings box (record, Default, Off, Apply).
+  `ShortcutRecorder.cs` is the Settings box (record, Default, Off); each takes effect at once.
 - `src/MDSHO.Infrastructure/GlobalHotkeyService.cs` (`RegisterHotKey` with `MOD_NOREPEAT` on a message-only window,
   released at exit) and `WindowZOrder.cs` (z-order and foreground window calls) are the thin Win32 part;
   `src/MDSHO.App/Helpers/WpfPanelWindows.cs` raises the panels (Topmost on and off) and focuses the first one's buttons.
@@ -385,8 +400,8 @@ Settings). The parts:
 
 **Window theme** in Settings (Same as Windows, Light or Dark) changes MDSHO's own windows and menus: Settings, Colours
 (but not its colour swatches and palette), Run command, Examples, About, the error windows, the Comment window, the
-right-click menus and the tray menu. Panels, clones and notes keep their own colours. Settings shows a choice at once
-(`WindowThemeSetting.Preview`); Apply saves it and closing without Apply goes back. The parts:
+right-click menus and the tray menu. Panels, clones and notes keep their own colours. Settings saves and shows a choice
+at once. The parts:
 
 - `src/MDSHO.ViewModels/WindowThemeSetting.cs`: the choice, saved in `AppSettings` (`WindowTheme`), and the theme in
   use. Same as Windows asks `IWindowsAppMode`, which `src/MDSHO.Infrastructure/WindowsAppMode.cs` reads from
@@ -405,14 +420,16 @@ right-click menus and the tray menu. Panels, clones and notes keep their own col
 
 `src/MDSHO.App/SettingsWindow.xaml` has a list of pages on the left (`ListSettingsPages`: Appearance, General,
 Keyboard, Screens, Backups, Sync) and shows the chosen page on the right. All pages share one cell of `PanelBody`; hidden pages keep
-their space, so the window fits the tallest page and its height never changes. Apply saves every page at once; when the
-shortcut is taken it switches to the Keyboard page. The page used last is saved in `AppSettings` (`SettingsPage`).
+their space, so the window fits the tallest page and its height never changes. There is no Apply: every change is saved
+as it is made, and closing just closes. Long messages (a taken shortcut, a backup or sync error, the sync bar) go in the
+footer for the page shown (`SetMessage`, `ShowFooter`). The page used last is saved in `AppSettings` (`SettingsPage`).
 To add a page, add a `ListBoxItem` to the list and a panel in `PanelBody` with `Style="{StaticResource StyleSettingsPage}"`
 and its `Tag` bound to that item.
-Like Run command and Colours, every outer margin of the page and of the Apply bar (`Footer`, on `Theme.BarBackground`)
-equals the Apply button height, set in code; the list starts at that height too, so its first item lines up with the
-page title (`StyleSettingsCategory`, 15 px semibold). Groups are 16 px apart, and a hint (`StyleSettingsHint`, 12 px)
-sits 4 px under its control. Buttons on the pages use `StyleSettingsButton` (filled like Apply, 26 px high).
+Every outer margin of the page is 26 px; the list starts at that height too, so its first item lines up with the page
+name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.BarBackground`) is 78 px high on every
+page, its message top left. Each control has a label above it (`StyleFieldLabel`: 14 px under the control before, 4 px
+above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages use
+`StyleSettingsButton` (filled, 26 px high).
 
 ## Database upgrades
 

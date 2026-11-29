@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -31,9 +32,17 @@ namespace MDSHO.ViewModels {
     public ShortcutViewModel FirstStartNote { get; set; }
     #endregion PROPERTIES
 
+    /// <summary>Icons, Single click to open and Show version in title, the same for every panel.</summary>
+    public GlobalLook Look { get; } = new GlobalLook();
+
     /// <summary>Creates an empty application view model.</summary>
     public AppViewModel() {
-
+      // A look change shows on every open panel at once (clones share their panel's appearance).
+      this.Look.PropertyChanged += (s, e) => {
+        foreach (DesktopWindowViewModel window in this.Windows.ToList()) {
+          window.Appearance?.LookChanged(e.PropertyName);
+        }
+      };
     }
 
     #region Methods
@@ -169,9 +178,6 @@ namespace MDSHO.ViewModels {
       a.TitleBackgroundColor = MDSHO.Common.ColorConversions.NormalizeHex(record.TitleBackgroundColor);
       a.TitleTextColor = MDSHO.Common.ColorConversions.NormalizeHex(record.TitleTextColor);
       a.Notes = record.Notes;
-      a.SolidIcons = record.SolidIcons;
-      a.SingleClickToOpen = record.SingleClickToOpen;
-      a.ShowVersionInTitle = record.ShowVersionInTitle;
       List<ShortcutViewModel> before = Tree(window.RootShortcuts);
       ObservableCollection<ShortcutViewModel> fresh = ViewModelFactory.RootShortcutsToViewModels(this, record.RootShortcuts);
       HashSet<long> still = new HashSet<long>();

@@ -15,6 +15,7 @@ namespace MDSHO.Tests {
       Assert.Equal(new[] { MessageResult.OK, MessageResult.Cancel }, MessageRules.ButtonsOf(MessageButtons.OKCancel));
       Assert.Equal(new[] { MessageResult.Yes, MessageResult.No }, MessageRules.ButtonsOf(MessageButtons.YesNo));
       Assert.Equal(new[] { MessageResult.Yes, MessageResult.No, MessageResult.Cancel }, MessageRules.ButtonsOf(MessageButtons.YesNoCancel));
+      Assert.Equal(new[] { MessageResult.No, MessageResult.Yes }, MessageRules.ButtonsOf(MessageButtons.NoYes));
     }
 
     [Fact]
@@ -23,6 +24,7 @@ namespace MDSHO.Tests {
       Assert.Equal(MessageResult.Cancel, MessageRules.CancelResultOf(MessageButtons.OKCancel));
       Assert.Equal(MessageResult.No, MessageRules.CancelResultOf(MessageButtons.YesNo));
       Assert.Equal(MessageResult.Cancel, MessageRules.CancelResultOf(MessageButtons.YesNoCancel));
+      Assert.Equal(MessageResult.No, MessageRules.CancelResultOf(MessageButtons.NoYes));
     }
 
     [Fact]
