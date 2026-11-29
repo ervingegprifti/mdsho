@@ -188,7 +188,7 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         string oldFolder = Path.Combine(db.Folder, "MDSHOShortcuts");
         string newFolder = Path.Combine(db.Folder, "shortcuts");
-        long window = DataStore.Windows.Create("W", 0, 0).ID;
+        long window = DataStore.Panels.Create("W", 0, 0).ID;
         long dropped = DataStore.Shortcuts.Create(null, window, "lnk", oldFolder + @"\g1.lnk", ".lnk", "g1").ID;
         long otherCase = DataStore.Shortcuts.Create(null, window, "url", oldFolder.ToUpperInvariant() + @"\g2.url", ".url", "g2").ID;
         long file = DataStore.Shortcuts.Create(null, window, "file", @"C:\Tools\MDSHOShortcuts\x.exe", ".lnk", "g3").ID;

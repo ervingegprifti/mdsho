@@ -7,15 +7,15 @@ using Xunit;
 
 namespace MDSHO.Tests {
 
-  /// <summary>Keyboard shortcuts on the selected shortcut/group, decided by <see cref="DesktopWindowViewModel.HandleKey"/>.</summary>
+  /// <summary>Keyboard shortcuts on the selected shortcut/group, decided by <see cref="PanelViewModel.HandleKey"/>.</summary>
   public class KeyboardShortcutTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly List<ShortcutViewModel> ran = new List<ShortcutViewModel>();
 
     public KeyboardShortcutTests() {
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
       win.RunShortcutAction = s => ran.Add(s);
     }
     public void Dispose() { db.Dispose(); }

@@ -16,11 +16,13 @@ This page helps you show panels on more than one screen, dock them to a screen e
 2. A clone of the panel opens in the middle of each screen that doesn't show it yet.
 3. A change on one clone, such as a new button or a new colour, shows on all of them.
 
-To remove a clone, click **Close this clone** in its title bar. The panel and its other clones stay.
+To remove a clone, click **Close this clone** (×) in its title bar, or choose it in the clone's **More options** (•••)
+menu. The panel and its other clones stay.
 
 ## Dock a panel to a screen edge
 
-1. Click **Dock window left** or **Dock window right** in the panel's title bar.
+1. Click **Dock window left** or **Dock window right** in the panel's title bar, or choose **Dock left** or
+   **Dock right** in its **More options** (•••) menu.
 2. The panel moves to that edge of its screen and fills its height.
 3. To undock it, drag it away by its title.
 
@@ -34,7 +36,7 @@ again, and they go back where they were with those screens.
 3. Choose **Put panels back for this setup** to move them back now.
 4. Choose **Forget the other setups** to keep only the one in use.
 
-To turn this off, open a panel's **Settings**, choose **General** and, under **Screens**, clear **Remember panel places
+To turn this off, click **More options** (•••) in a panel's title bar and choose **Settings...**, choose **General** and, under **Screens**, clear **Remember panel places
 for each screen setup**.
 
 ## Bring windows to a screen

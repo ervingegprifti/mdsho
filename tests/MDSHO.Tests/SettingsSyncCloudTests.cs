@@ -51,7 +51,7 @@ namespace MDSHO.Tests {
 
     private static void WithSettings(Action<SettingsWindow> check) {
       WpfAppHost.Run(() => {
-        DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+        PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
         SettingsWindow settings = new SettingsWindow(w) {
           WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false
         };
@@ -234,6 +234,38 @@ namespace MDSHO.Tests {
             Assert.True(SyncSettings.IsOn);
             Assert.Equal("Disconnect", Named<Button>(window, "ButtonSyncConnect").Content);
             Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
+          });
+        } finally {
+          SettingsWindow.OpenBrowser = old;
+        }
+      }
+    }
+
+    [Fact]
+    public void Connect_stays_greyed_out_while_a_sign_in_waits_also_after_changing_Sync_through() {
+      using (Setup s = new Setup(setUp: true)) {
+        // The browser opens but the user never signs in; the sign-in gives up after a short time here.
+        s.Sync.ClientFor = p => new OAuthClient(p, s.Tokens) { SignInTimeout = TimeSpan.FromSeconds(2) };
+        Action<string> old = SettingsWindow.OpenBrowser;
+        SettingsWindow.OpenBrowser = url => { };
+        try {
+          WithSettings(window => {
+            Tick(window);
+            Choose(window, "Google Drive");
+            Button button = Named<Button>(window, "ButtonSyncConnect");
+            Assert.True(button.IsEnabled);
+            Click(window, "ButtonSyncConnect");
+            Assert.False(button.IsEnabled);
+            Choose(window, "OneDrive");
+            Assert.False(button.IsEnabled);
+            Choose(window, "Google Drive");
+            Assert.False(button.IsEnabled);
+            // Once the sign-in gave up, Connect can be clicked again.
+            for (int i = 0; i < 300 && !button.IsEnabled; i++) {
+              System.Threading.Thread.Sleep(20);
+              WpfAppHost.Pump();
+            }
+            Assert.True(button.IsEnabled);
           });
         } finally {
           SettingsWindow.OpenBrowser = old;

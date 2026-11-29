@@ -159,8 +159,8 @@ namespace MDSHO.Data {
     }
 
     private static void DeleteAllData() {
-      foreach (DesktopWindow w in DataStore.Windows.GetAll()) {
-        DataStore.Windows.Delete(w.ID); // clones and shortcuts go with it (cascade)
+      foreach (Panel w in DataStore.Panels.GetAll()) {
+        DataStore.Panels.Delete(w.ID); // clones and shortcuts go with it (cascade)
       }
       foreach (Shortcut s in DataStore.Shortcuts.GetAll()) {
         DataStore.Shortcuts.Delete(s.ID); // orphans, if any (a no-op when already deleted)
@@ -172,16 +172,16 @@ namespace MDSHO.Data {
       PrepareSyncData(data, keepIds);
       Dictionary<long, long> windowIds = new Dictionary<long, long>();
       // In key order, so Add as new appends them after this PC's panels in the file's order.
-      foreach (DesktopWindow w in data.Windows.OrderBy(x => x.SortKey, StringComparer.Ordinal).ThenBy(x => x.SyncId, StringComparer.Ordinal).ThenBy(x => x.ID)) {
+      foreach (Panel w in data.Windows.OrderBy(x => x.SortKey, StringComparer.Ordinal).ThenBy(x => x.SyncId, StringComparer.Ordinal).ThenBy(x => x.ID)) {
         long oldId = w.ID;
         if (!keepIds) {
           w.ID = 0;
           w.SortKey = "";
         }
-        DataStore.Windows.Add(w);
+        DataStore.Panels.Add(w);
         windowIds[oldId] = w.ID;
       }
-      foreach (DesktopWindowClone c in data.Clones.OrderBy(x => x.ID)) {
+      foreach (PanelClone c in data.Clones.OrderBy(x => x.ID)) {
         if (!keepIds) { c.ID = 0; }
         c.ParentWindowID = windowIds[c.ParentWindowID];
         DataStore.Clones.Add(c);
@@ -245,8 +245,8 @@ namespace MDSHO.Data {
       List<List<Shortcut>> siblingLists = data.Shortcuts.GroupBy(s => (s.ParentShortcutID, s.ParentWindowID))
         .Select(g => g.OrderBy(s => s.SortKey, StringComparer.Ordinal).ThenBy(s => s.SyncId, StringComparer.Ordinal)
           .ThenBy(PortabilityJson.LegacyPositionOf).ThenBy(s => s.ID).ToList()).ToList();
-      List<DesktopWindow> windows = data.Windows.OrderBy(w => w.SortKey, StringComparer.Ordinal).ThenBy(w => w.SyncId, StringComparer.Ordinal).ThenBy(w => w.ID).ToList();
-      foreach (DesktopWindow w in windows) {
+      List<Panel> windows = data.Windows.OrderBy(w => w.SortKey, StringComparer.Ordinal).ThenBy(w => w.SyncId, StringComparer.Ordinal).ThenBy(w => w.ID).ToList();
+      foreach (Panel w in windows) {
         w.SyncId = SyncIdFor(w.SyncId);
         if (!keepIds) {
           w.ChangedAt = 0;
@@ -506,10 +506,10 @@ namespace MDSHO.Data {
             }
           }
         }
-        Dictionary<long, DesktopWindow> windows = UniqueById(Data.Windows, w => w.ID, "window");
+        Dictionary<long, Panel> windows = UniqueById(Data.Windows, w => w.ID, "window");
         UniqueById(Data.Clones, c => c.ID, "clone");
         Dictionary<long, Shortcut> shortcuts = UniqueById(Data.Shortcuts, s => s.ID, "shortcut");
-        foreach (DesktopWindowClone c in Data.Clones) {
+        foreach (PanelClone c in Data.Clones) {
           if (!windows.ContainsKey(c.ParentWindowID)) {
             throw new DataPortabilityException("Clone " + c.ID + " belongs to window " + c.ParentWindowID + ", which is not in the file.");
           }

@@ -37,7 +37,7 @@ namespace MDSHO.Tests {
 
     internal sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Command;
       public List<ProcessStartInfo> Started = new List<ProcessStartInfo>();
     }
@@ -48,7 +48,7 @@ namespace MDSHO.Tests {
       ShortcutViewModel.OpenRunCommandEditor = (s, isNew) => { };
       try {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+        PanelViewModel win = app.AddPanel("TEST", 0, 0);
         ShortcutViewModel command = ViewModelFactory.NewProcessCommandShortcut(app, null, win);
         win.RootShortcuts.Add(command);
         command.ProcessFileName = "cmd.exe";
@@ -69,7 +69,7 @@ namespace MDSHO.Tests {
         try {
           using (TempDb db = new TempDb()) {
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(group);
             group.Name = "T {SRV01}";
@@ -123,7 +123,7 @@ namespace MDSHO.Tests {
 
     private static Color BackgroundOf(Window window, string name) {
       object element = window.FindName(name);
-      Brush brush = element is Panel p ? p.Background : element is Border b ? b.Background : element is Control c ? c.Background : null;
+      Brush brush = element is System.Windows.Controls.Panel p ? p.Background : element is Border b ? b.Background : element is Control c ? c.Background : null;
       return Assert.IsType<SolidColorBrush>(brush).Color;
     }
 
@@ -976,7 +976,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Run_command_window_finds_the_view_of_the_commands_own_window_as_owner() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+        PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
         try {
           view.Show();
           WpfAppHost.Pump();
@@ -988,18 +988,18 @@ namespace MDSHO.Tests {
       });
     }
 
-    private static DesktopWindowView OffScreenView(DesktopWindowViewModel vm) {
-      DesktopWindowView view = new DesktopWindowView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+    private static PanelView OffScreenView(PanelViewModel vm) {
+      PanelView view = new PanelView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
       view.Show();
       return view;
     }
 
     /// <summary>The command's window and a clone of it, both open off screen; <paramref name="active"/> picks which one counts as active.</summary>
-    private static void WithParentAndClone(Fixture f, Func<DesktopWindowView, DesktopWindowView, Window> active, Action<DesktopWindowView, DesktopWindowView> body) {
-      f.Win.CloneWindow(@"\\.\DISPLAY2", -10000, -10000);
-      DesktopWindowViewModel clone = f.Win.Clones.Single();
-      DesktopWindowView parentView = OffScreenView(f.Win);
-      DesktopWindowView cloneView = OffScreenView(clone);
+    private static void WithParentAndClone(Fixture f, Func<PanelView, PanelView, Window> active, Action<PanelView, PanelView> body) {
+      f.Win.ClonePanel(@"\\.\DISPLAY2", -10000, -10000);
+      PanelViewModel clone = f.Win.Clones.Single();
+      PanelView parentView = OffScreenView(f.Win);
+      PanelView cloneView = OffScreenView(clone);
       Func<Window, bool> old = RunCommandWindow.IsActiveWindow;
       Window activeWindow = active(parentView, cloneView);
       RunCommandWindow.IsActiveWindow = w => w == activeWindow;
@@ -1035,7 +1035,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Run_command_window_ignores_an_active_window_of_another_panel_when_its_own_panel_is_open() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView other = OffScreenView(f.App.AddWindow("OTHER", 0, 0));
+        PanelView other = OffScreenView(f.App.AddPanel("OTHER", 0, 0));
         try {
           WithParentAndClone(f, (parent, clone) => other, (parent, clone) => {
             Assert.Same(parent, RunCommandWindow.FindOwner(f.Command));
@@ -1052,7 +1052,7 @@ namespace MDSHO.Tests {
         WithParentAndClone(f, (parent, clone) => clone, (parent, clone) => {
           ShortcutViewModel created = null;
           ShortcutViewModel.OpenRunCommandEditor = (s, isNew) => created = s;
-          ((DesktopWindowViewModel)clone.DataContext).NewProcessCommandShortcutCommand.Execute(null);
+          ((PanelViewModel)clone.DataContext).NewProcessCommandShortcutCommand.Execute(null);
           Assert.NotNull(created);
           Assert.Same(clone, RunCommandWindow.FindOwner(created));
         });
@@ -1062,7 +1062,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Run_command_window_opens_centred_in_the_work_area_of_the_owners_screen() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+        PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
         List<Window> asked = new List<Window>();
         try {
           view.Show();
@@ -1181,7 +1181,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Run_command_window_is_placed_in_physical_pixels_on_a_screen_with_another_scale() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = OffScreenView(f.Win);
+        PanelView view = OffScreenView(f.Win);
         try {
           WpfAppHost.Pump();
           WithFakeHandles(fake => WithScreen(LeftScreen150, new List<Window>(), () => {
@@ -1224,7 +1224,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Context_menus_have_Set_Run_Command_and_no_Sample_Commands() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+        PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
         try {
           view.Show();
           WpfAppHost.Pump();
@@ -1246,7 +1246,7 @@ namespace MDSHO.Tests {
           // Context menu bindings resolve when the menu opens: check what they bind to.
           Assert.Equal(nameof(ShortcutViewModel.EditRunCommandCommand), BindingOperations.GetBinding(editRun, MenuItem.CommandProperty).Path.Path);
           Assert.Equal(nameof(ShortcutViewModel.ShowCommand), BindingOperations.GetBinding(editRun, UIElement.VisibilityProperty).Path.Path);
-          Assert.Equal("OwningWindow.Appearance.Icons.Run", BindingOperations.GetBinding((TextBlock)editRun.Icon, TextBlock.TextProperty).Path.Path);
+          Assert.Equal("OwningPanel.Appearance.Icons.Run", BindingOperations.GetBinding((TextBlock)editRun.Icon, TextBlock.TextProperty).Path.Path);
         } finally {
           view.Close();
           WpfAppHost.Pump();
@@ -1257,7 +1257,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Run_command_button_in_the_panel_shows_the_run_icon() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+        PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
         try {
           view.Show();
           WpfAppHost.Pump();
@@ -1293,7 +1293,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Shortcut_context_menu_has_no_stray_separators_for_a_command_or_a_group() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+        PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
         try {
           view.Show();
           WpfAppHost.Pump();
@@ -1328,7 +1328,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Command_menu_has_copy_command_text_after_comment_without_an_icon() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+        PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
         try {
           view.Show();
           WpfAppHost.Pump();
@@ -1349,7 +1349,7 @@ namespace MDSHO.Tests {
               MenuItem copy = Assert.IsType<MenuItem>(visible[comment + 1]);
               Assert.Equal("Copy command text", copy.Header);
               Assert.Null(copy.Icon);
-              Assert.Same(f.Command.CopyCommandToMemoryCommand, copy.Command);
+              Assert.Same(f.Command.CopyCommandTextCommand, copy.Command);
             } else {
               Assert.DoesNotContain("Copy command text", names);
             }

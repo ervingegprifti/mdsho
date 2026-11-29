@@ -14,7 +14,7 @@ namespace MDSHO {
   public partial class ReviewWindow : Window {
 
     /// <summary>The panel used last, or null. Tests replace it.</summary>
-    public static Func<Window> LastUsedPanel = () => DesktopWindowView.LastUsed;
+    public static Func<Window> LastUsedPanel = () => PanelView.LastUsed;
 
     /// <summary>Shows the placed window. Tests replace it so no window opens.</summary>
     public static Action<ReviewWindow> ShowWindow = window => window.Show();
@@ -54,9 +54,9 @@ namespace MDSHO {
         ReviewWindow window = new ReviewWindow(prompt);
         Window panel = LastUsedPanel();
         if (panel != null) {
-          DialogPlacement.BesideWindow(window, panel, DesktopWindowView.DialogGap);
+          DialogPlacement.BesideWindow(window, panel, PanelView.DialogGap);
         } else {
-          DialogPlacement.BottomRightOfPrimary(window, DesktopWindowView.DialogGap);
+          DialogPlacement.BottomRightOfPrimary(window, PanelView.DialogGap);
         }
         ShowWindow(window);
       } catch (Exception ex) {
@@ -74,7 +74,7 @@ namespace MDSHO {
         return false;
       }
       return app.Windows.OfType<Window>().Any(w => w.IsVisible && !(w is MainWindow)
-        && !(w is DesktopWindowView) && !(w is ReviewWindow) && !(w is TextEditWindow note && note.IsNote));
+        && !(w is PanelView) && !(w is ReviewWindow) && !(w is TextEditWindow note && note.IsNote));
     }
   }
 }

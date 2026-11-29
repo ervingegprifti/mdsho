@@ -152,16 +152,16 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Title_menu_bring_mdsho_windows_gathers_the_panels_on_the_panel_screen() {
+    public void Title_menu_bring_panels_gathers_the_panels_on_the_panel_screen() {
       using (FakeAppServices services = new FakeAppServices()) {
         TwoScreens screens = new TwoScreens();
         services.Services.Screens = screens;
         WithTitleMenu((menu, view) => {
-          DesktopWindowViewModel windowVm = (DesktopWindowViewModel)view.DataContext;
-          DesktopWindowViewModel second = windowVm.AppViewModel.AddWindow("GONE", 9000, 9000);
-          Item(menu, "MenuItemHeaderBringMdshoWindows").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+          PanelViewModel panelVm = (PanelViewModel)view.DataContext;
+          PanelViewModel second = panelVm.AppViewModel.AddPanel("GONE", 9000, 9000);
+          Item(menu, "MenuItemHeaderBringPanels").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
           WpfAppHost.Pump();
-          foreach (DesktopWindowViewModel w in new[] { windowVm, second }) {
+          foreach (PanelViewModel w in new[] { panelVm, second }) {
             Assert.Equal("OTHER", w.ScreenDeviceName);
             Assert.True(screens.Other.BoundsDip.Contains(new ScreenPoint(w.Left, w.Top)), "panel " + w.ID + " is not on the panel's screen");
           }
@@ -199,12 +199,12 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>Builds a real window off screen over a temp database and gives its title (header) context menu.</summary>
-    private static void WithTitleMenu(Action<ContextMenu, DesktopWindowView> check) {
+    private static void WithTitleMenu(Action<ContextMenu, PanelView> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false, ShowInTaskbar = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false, ShowInTaskbar = false };
           view.Left = -10000;
           view.Top = -10000;
           try {
@@ -254,7 +254,7 @@ namespace MDSHO.Tests {
     /// them must not then show up as two lines next to each other.
     /// </summary>
     [Fact]
-    public void Title_menu_with_one_window_has_no_doubled_separator() {
+    public void Title_menu_with_one_panel_has_no_doubled_separator() {
       WithTitleMenu((menu, view) => {
         menu.DataContext = view.DataContext; // what opening the menu does: its items bind to the window
         WpfAppHost.Pump();
@@ -272,7 +272,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Footer_button_styles_are_gone() {
-      Assert.Null(typeof(DesktopWindowViewModel).GetProperty("FooterMostRightButtonCornerRadius"));
+      Assert.Null(typeof(PanelViewModel).GetProperty("FooterMostRightButtonCornerRadius"));
       WithTitleMenu((menu, view) => {
         Assert.Null(view.TryFindResource("StyleFooterButton"));
         Assert.Null(view.TryFindResource("StyleFooterMostRightButton"));
@@ -291,14 +291,14 @@ namespace MDSHO.Tests {
     }
 
     [Theory]
-    [InlineData("MenuItemHeaderBringMdshoWindows", "Appearance.Icons.Desktop")]
+    [InlineData("MenuItemHeaderBringPanels", "Appearance.Icons.Desktop")]
     [InlineData("MenuItemHeaderBringOtherWindows", "Appearance.Icons.Desktop")]
     [InlineData("MenuItemHeaderBrowseAppData", "Appearance.Icons.Folder")]
     [InlineData("MenuItemHeaderRate", "Appearance.Icons.Star")]
     [InlineData("MenuItemHeaderShare", "Appearance.Icons.Share")]
     [InlineData("MenuItemHeaderSupport", "Appearance.Icons.Heart")]
-    [InlineData("MenuItemHeaderAboutWindow", "Appearance.Icons.Info")]
-    [InlineData("MenuItemHeaderExitApplication", "Appearance.Icons.Times")]
+    [InlineData("MenuItemHeaderAbout", "Appearance.Icons.Info")]
+    [InlineData("MenuItemHeaderExitMdsho", "Appearance.Icons.Times")]
     public void Title_menu_items_have_their_font_icons(string name, string iconPath) {
       WithTitleMenu((menu, view) => {
         TextBlock icon = Assert.IsType<TextBlock>(Item(menu, name).Icon);

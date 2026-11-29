@@ -19,10 +19,10 @@ namespace MDSHO.Tests {
       return (FrameworkElement)((Grid)window.Content).Children[1];
     }
 
-    private static void WithSettings(Action<SettingsWindow, DesktopWindowViewModel> check) {
+    private static void WithSettings(Action<SettingsWindow, PanelViewModel> check) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           SettingsWindow settings = new SettingsWindow(w) {
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = -10000,

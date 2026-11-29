@@ -99,7 +99,7 @@ namespace MDSHO.Tests {
       sync.TurnOff();
       Assert.False(SyncSettings.IsOn);
       Assert.Equal(SyncState.Off, sync.State);
-      DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, "Changed while off");
+      DataStore.Panels.UpdateTitle(DataStore.Panels.GetAll()[0].ID, "Changed while off");
       clock.Now = clock.Now.AddMinutes(5);
       timer.Fire();
       sync.RunOnExit();
@@ -134,7 +134,7 @@ namespace MDSHO.Tests {
       SyncService sync = Service();
       sync.Start();
       long seq = MySeq;
-      DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, "Changed before exit");
+      DataStore.Panels.UpdateTitle(DataStore.Panels.GetAll()[0].ID, "Changed before exit");
       sync.RunOnExit();
       Assert.Equal(seq + 1, MySeq);
     }

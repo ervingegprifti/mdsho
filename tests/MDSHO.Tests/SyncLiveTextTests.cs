@@ -33,7 +33,7 @@ namespace MDSHO.Tests {
         try {
           using (TempDb tempDb = new TempDb()) {
             AppViewModel app = new AppViewModel();
-            DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+            PanelViewModel win = app.AddPanel("TEST", 0, 0);
             win.NewNoteShortcutCommand.Execute(null);
             ShortcutViewModel note = win.RootShortcuts.Last();
             note.CancelEdit();

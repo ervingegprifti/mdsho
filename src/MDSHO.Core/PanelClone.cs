@@ -4,9 +4,9 @@ using System.Text.Json.Serialization;
 namespace MDSHO.Core {
 
   /// <summary>
-  /// Represents an DesktopWindowClone database MDSHOWindowClones table record.
+  /// A clone of a panel on another screen: a record of the MDSHOWindowClones table.
   /// </summary>
-  public class DesktopWindowClone {
+  public class PanelClone {
     #region PROPERTIES
     /// <summary>Database ID (primary key).</summary>
     public long ID { get; set; }
@@ -15,29 +15,29 @@ namespace MDSHO.Core {
     /// </summary>
     [JsonPropertyName("parentMDSHOWindowID")]
     public long ParentWindowID { get; set; }
-    /// <summary>Name of the screen the window was last on.</summary>
+    /// <summary>Name of the screen the panel was last on.</summary>
     public string ScreenDeviceName { get; set; }
-    /// <summary>Distance of the window's left edge from the left of the virtual screen.</summary>
+    /// <summary>Distance of the panel's left edge from the left of the virtual screen.</summary>
     public long Left { get; set; }
-    /// <summary>Distance of the window's top edge from the top of the virtual screen.</summary>
+    /// <summary>Distance of the panel's top edge from the top of the virtual screen.</summary>
     public long Top { get; set; }
-    /// <summary>Window width.</summary>
+    /// <summary>Panel width.</summary>
     public long Width { get; set; }
-    /// <summary>Window height.</summary>
+    /// <summary>Panel height.</summary>
     public long Height { get; set; }
-    /// <summary>The shortcuts shown by the clone: the same list as the window's root shortcuts.</summary>
+    /// <summary>The shortcuts shown by the clone: the same list as the panel's root shortcuts.</summary>
     public List<Shortcut> Shortcuts { get; set; } = new List<Shortcut>();
     #endregion PROPERTIES
 
     /// <summary>Parameterless constructor for the data layer (row mapping) and serialization.</summary>
-    public DesktopWindowClone() { }
+    public PanelClone() { }
 
     /// <summary>Creates a clone record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindowClone(long parentWindowID, string screenDeviceName, long left, long top, long width, long height) :
+    public PanelClone(long parentWindowID, string screenDeviceName, long left, long top, long width, long height) :
       this (id: 0, parentWindowID, screenDeviceName, left, top, width, height) { }
 
     /// <summary>Creates a clone record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindowClone(long id, long parentWindowID, string screenDeviceName, long left, long top, long width, long height) {
+    public PanelClone(long id, long parentWindowID, string screenDeviceName, long left, long top, long width, long height) {
       this.ID = id;
       this.ParentWindowID = parentWindowID;
       this.ScreenDeviceName = screenDeviceName;

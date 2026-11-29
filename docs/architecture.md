@@ -15,7 +15,7 @@ The solution is `MDSHO.slnx` at the repository root. The projects are:
 | Project | Folder | What it contains |
 |---|---|---|
 | MDSHO.Common | `src/MDSHO.Common` | Shared helpers with no data access: app constants, data folder paths, screen geometry (with its own `ScreenRect`/`ScreenPoint`), `#AARRGGBB` colour text, Microsoft Store links, start-with-Windows logic, and the interfaces of the Windows services (`PlatformServices.cs`). Plain .NET, no WPF. |
-| MDSHO.Core | `src/MDSHO.Core` | The data model (windows, clones, shortcuts), the repository and transaction interfaces, and run-command logic such as group values. Plain .NET, no WPF and no SQLite. |
+| MDSHO.Core | `src/MDSHO.Core` | The data model (`Panel`, `PanelClone`, `Shortcut`), the repository and transaction interfaces, and run-command logic such as group values. Plain .NET, no WPF and no SQLite. |
 | MDSHO.Data | `src/MDSHO.Data` | SQLite storage: Dapper repositories, the transaction scope, schema creation and upgrades, export and import. Plain .NET. |
 | MDSHO.Infrastructure | `src/MDSHO.Infrastructure` | The Windows services behind those interfaces, with no UI: starting processes, links and Explorer, `.lnk`/`.url` files, package identity and the app data folder, the Start with Windows task, monitors and DPI, the clipboard, the Microsoft Store launcher, and the log file set-up. |
 | MDSHO.ViewModels | `src/MDSHO.ViewModels` | View models for the panels, clones and buttons, and the services that make and delete shortcut files. Built on CommunityToolkit.Mvvm. Plain .NET (`net10.0`) with no WPF types: see [View models without WPF](#view-models-without-wpf). |
@@ -94,7 +94,7 @@ and MDSHO.App turns them into WPF ones:
 | `ShortcutKey` / `ShortcutModifiers` | mapped from WPF keys by `Helpers/KeyInput` |
 | screen geometry (`ScreenRect`, `ScreenPoint`) | converted to WPF `Rect`/`Point` by `Helpers/GeometryConversions` |
 
-Drag and drop on a window's shortcut tree goes through `Helpers/ShortcutDropHandler` (gong-wpf-dragdrop); it calls the
+Drag and drop on a panel's shortcut tree goes through `Helpers/ShortcutDropHandler` (gong-wpf-dragdrop); it calls the
 view model's plain methods to move items and to make shortcuts from dropped files and links. `Helpers/WpfBridge`,
 connected when the `App` type is first used, makes the view models' prompts (`Dialogs`) MDSHO dialogs.
 
@@ -133,6 +133,11 @@ MDSHO stores everything for the current Windows user in one folder, `%LOCALAPPDA
 
 Debug builds use their own names so that running the code from Visual Studio never changes the data of the installed
 app.
+
+**Names.** The code uses the words of the UI: a panel is `Panel`, `PanelViewModel` and `PanelView`, and its clone is
+`PanelClone`. Names that are stored or exchanged keep the old word "window", so older MDSHO versions can still read
+them: the tables `MDSHOWindows` and `MDSHOWindowClones`, columns such as `ParentMDSHOWindowID`, the export fields
+`windows` and `parentMDSHOWindowID`, and the `Window` default colours kind.
 
 **Names before 1.1.2.** Older versions used `MDSHO.sqlite3` and `MDSHOShortcuts\` (Debug: `MDSHODebug.sqlite3` and
 `MDSHOShortcutsDebug\`). At start-up, right after the single-instance check and before anything opens the folder,
@@ -185,12 +190,12 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
 `MDSHO-export-<PC>-<yyyy-MM-dd-HHmm>.zip` by default, where you choose. The file contains:
 
 - `manifest.json`: the format name (`MDSHO-export`) and version, the MDSHO version and database version that wrote it,
-  the date, and the counts of windows, clones, shortcuts, note windows and files;
-- `data.json`: all windows, clones and shortcuts; the note window places (where each note window was, its size,
+  the date, and the counts of panels (`windows`), clones, shortcuts, note windows and files;
+- `data.json`: all panels (`windows`), clones and shortcuts; the note window places (where each note window was, its size,
   state, whether it was open, pinned or wrapped, and its text size), each linked to its note by the note's ID; the
-  default colours (`defaultColors`: `Window` and `Note`, `null` when never set); and three settings (`settings`:
+  default colours (`defaultColors`: `Window` for panels and `Note`, `null` when never set); and three settings (`settings`:
   `WindowTheme`, `BringToFrontShortcut` and `RememberScreenSetupPlaces`, `null` when never set). Settings tied to the PC
-  (backups, the review prompt, the last Settings page) are never in the file. From 1.30.0 each window and shortcut also
+  (backups, the review prompt, the last Settings page) are never in the file. From 1.30.0 each panel and shortcut also
   has its `syncId`, `sortKey`, `changedAt` and `changedBy`, and `deletedItems` lists the deleted panels and buttons
   (see [Database](database.md#synced-and-local)). A replace keeps the IDs in the file; Add as new, and files from before
   1.30.0, get new IDs, and older files' `position` numbers become sort keys in the same order;
@@ -275,7 +280,11 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   one when two PCs made one at once), one subfolder per PC; files are found by name in their parent, made with a metadata
   call and filled with one media upload.
 - **OneDrive**: Microsoft Graph in the app folder (`/me/drive/special/approot`), by path; a PUT replaces content,
-  `sync.json` is made with `conflictBehavior=fail`.
+  `sync.json` is made with `conflictBehavior=fail`. The account shown is the app folder's `createdBy.user` (email, else
+  name): the scope is only `Files.ReadWrite.AppFolder`, and `/me` would need `User.Read`.
+- **Log**: one line per round (why it ran, how long, how it ended, changes applied and files written), one per status
+  change and next retry, the folder watcher starting and stopping, each cloud check ("nothing new" or "changes found")
+  and each failed cloud call (method, API and status; never addresses, IDs, tokens, accounts or data).
 - **HTTP** (`CloudHttp`): the bearer token, one refresh after a 401 (then signed out), and tries again after network
   errors, 429 and 5xx, as long as Retry-After says or 1, 2, 4... s (at most 30 s, 5 tries); then the place counts as
   unreachable, like a missing folder.
@@ -307,14 +316,18 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   so the triggers keep the other PC's change record.
 - **Service** (`src/MDSHO.ViewModels/SyncService.cs`): no timed loops; a round runs when something changed, each in
   the background. Rounds run at start, at exit, on Sync now, and `ChangeWait` (2 s) after a save here: the data layer
-  raises `DataChanges.Saved` after each write or commit, and the round runs only when `SyncEngine.ChangeStamp` moved
-  (more saves in the wait push it back; a save during a round means one more after it; a round's own saves start
-  nothing). With Folder, `ISyncFolderWatcher` (a FileSystemWatcher in the app) starts a round after the same wait when
-  a file in another PC's folder changes; this PC's own files and backups are ignored. Google Drive and OneDrive can't
-  notify, so `CheckForChanges` runs at wake (PowerModeChanged Resume), unlock (SessionSwitch SessionUnlock) and Bring
-  panels to front: `SyncEngine.OthersStamp` lists the PCs and reads each index's version from its metadata
-  (`ISyncFileVersions`, nothing downloaded) and a round runs only when it differs from the last round's. A round that
-  can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min). The exit round and
+  raises `DataChanges.Saved` after each write or commit, and the round runs only when `SyncEngine.ChangeStamp` (panels,
+  buttons, deletes and this PC's name) moved since the last round that reached the sync place (more saves in the wait
+  push it back; a save during a round means one more after it; a round's own saves start nothing). With Folder,
+  `ISyncFolderWatcher` (a FileSystemWatcher in the app) starts a round after the same wait when a file in another PC's
+  folder changes; this PC's own files, backups, `.tmp` files and `index.prev.json` are ignored. When the folder goes
+  away the watcher stops and tells the folder itself; a round then finds out, and the watcher starts again after a
+  round that reached the folder (also when it was missing at start). Google Drive and OneDrive can't notify, so
+  `CheckForChanges` runs at wake (PowerModeChanged Resume), unlock (SessionSwitch SessionUnlock) and Bring panels to
+  front: `SyncEngine.OthersStamp` lists the PCs and reads each index's version from its metadata (`ISyncFileVersions`,
+  nothing downloaded) and a round runs only when it differs from the last round's (during a round: one more after it).
+  A round that can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min),
+  on `RetryTimer`, apart from the change wait; a save meanwhile waits for that retry. The exit round and
   the folder check when turning on give up after `WaitLimit` (5 s), so a hanging folder never blocks closing. Turning on makes a
   backup first (`BackupService.BackUpForSync`, never deleted). The app hands a round's result to
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
@@ -333,7 +346,7 @@ only for Microsoft Store installs (`Package.Current.SignatureKind == Store`; oth
 installed 14 days (from `ReviewFirstStart`), used on 7 different local days, a minute after start, and not while another
 MDSHO dialog is open (it tries again a minute later). A long run checks every hour, so new days count. Later or X on the
 first showing asks again after 30 days; there are at most two showings. Off in the Debug build. It opens with
-`ShowActivated=false` beside the panel used last (`DesktopWindowView.LastUsed`), else bottom-right of the primary screen.
+`ShowActivated=false` beside the panel used last (`PanelView.LastUsed`), else bottom-right of the primary screen.
 
 Rate (the prompt, the panel menu and About) goes through `StoreActions.RateAsync`. On a Store install it shows the Store's
 in-app rating dialog (`Infrastructure.StoreRating`: `StoreContext.RequestRateAndReviewAppAsync`, initialised with an MDSHO
@@ -394,7 +407,7 @@ Settings). The parts:
   `MaxSetups` (10), never the current one. At startup it first merges setups whose keys now mean the same screens (1.7.0
   keys), keeping the most recently used one's places. The tray menu's **Screen setups** submenu uses `KnownSetups` (most
   recently used first), `PutBack` and `ForgetOthers`.
-- `DesktopWindowPlacedItem` (same file) moves a panel or clone through its view model and saves its own row too;
+- `PanelPlacedItem` (same file) moves a panel or clone through its view model and saves its own row too;
   `src/MDSHO.App/Helpers/NoteWindowPlacedItem.cs` moves a note window's normal bounds (a maximized note is maximized
   again on its new screen).
 - `src/MDSHO.Infrastructure/DisplayChangeWatcher.cs` listens to `SystemEvents.DisplaySettingsChanged` (Windows'

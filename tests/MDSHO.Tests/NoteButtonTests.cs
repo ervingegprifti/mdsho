@@ -24,7 +24,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Group;
       public List<ShortcutViewModel> NotesOpened = new List<ShortcutViewModel>();
       public List<ProcessStartInfo> Started = new List<ProcessStartInfo>();
@@ -42,7 +42,7 @@ namespace MDSHO.Tests {
         try {
           using (TempDb db = new TempDb()) {
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Group = ViewModelFactory.NewGroupShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(f.Group);
             body(f);
@@ -93,7 +93,7 @@ namespace MDSHO.Tests {
           window.UpdateLayout();
           Button wrap = Named<Button>(window, "ButtonWrap");
           Assert.Equal(Visibility.Visible, wrap.Visibility);
-          Assert.Equal(note.OwningWindow.Appearance.Icons.WrapText, wrap.Content);
+          Assert.Equal(note.OwningPanel.Appearance.Icons.WrapText, wrap.Content);
           FrameworkElement bar = Named<FrameworkElement>(window, "TitleBar");
           // Note colours moved to the More options menu (Change colours...).
           Assert.Null(window.FindName("ButtonColors"));
@@ -204,10 +204,10 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         ShortcutViewModel command = NewCommandInGroup(f);
         Assert.False(command.ShowSetNameTheSameAsTarget);
-        Assert.False(command.ShowCopyTargetToMemory);
+        Assert.False(command.ShowCopyTarget);
         ShortcutViewModel file = ViewModelFactory.NewShortcut(f.App, f.Group, null, "notepad", @"C:\Windows\notepad.exe", ".exe", "");
         Assert.True(file.ShowSetNameTheSameAsTarget);
-        Assert.True(file.ShowCopyTargetToMemory);
+        Assert.True(file.ShowCopyTarget);
         WithView(f, command, (view, button) => {
           List<string> items = VisibleMenuItems(button);
           Assert.Contains("Rename", items);
@@ -566,7 +566,7 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
         Assert.False(note.ShowSetNameTheSameAsTarget);
-        Assert.False(note.ShowCopyTargetToMemory);
+        Assert.False(note.ShowCopyTarget);
       });
     }
 
@@ -657,7 +657,7 @@ namespace MDSHO.Tests {
         ShortcutViewModel note = NewNoteInGroup(f);
         note.NoteText = "kept";
         AppViewModel reloaded = ViewModelFactory.CreateAppViewModel();
-        ShortcutViewModel loaded = reloaded.Windows.SelectMany(w => w.RootShortcuts).SelectMany(s => s.Children).Single(s => s.ID == note.ID);
+        ShortcutViewModel loaded = reloaded.Panels.SelectMany(w => w.RootShortcuts).SelectMany(s => s.Children).Single(s => s.ID == note.ID);
         Assert.True(loaded.IsNote);
         Assert.Equal("kept", loaded.NoteText);
       });
@@ -709,8 +709,8 @@ namespace MDSHO.Tests {
         TextEditWindow window = TextEditWindow.ForNote(note);
         Shown(window, () => {
           Assert.Equal("Restart checklist", Named<TextBlock>(window, "TextTitle").Text);
-          Assert.Equal(note.OwningWindow.Appearance.Icons.Note, Named<TextBlock>(window, "TextTitleIcon").Text);
-          Assert.Equal(note.OwningWindow.Appearance.Icons.Note, GlyphIcon.GlyphOf(window.Icon));
+          Assert.Equal(note.OwningPanel.Appearance.Icons.Note, Named<TextBlock>(window, "TextTitleIcon").Text);
+          Assert.Equal(note.OwningPanel.Appearance.Icons.Note, GlyphIcon.GlyphOf(window.Icon));
           TextBox text = Named<TextBox>(window, "TextComment");
           Assert.Equal("old", text.Text);
           Assert.Equal(640, window.Width);
@@ -792,7 +792,7 @@ namespace MDSHO.Tests {
     public void The_pin_shows_the_thumbtack_left_when_not_on_top_and_down_when_on_top() {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
-        IconGlyphs icons = note.OwningWindow.Appearance.Icons;
+        IconGlyphs icons = note.OwningPanel.Appearance.Icons;
         bool solid = icons.SolidIcons;
         TextEditWindow window = TextEditWindow.ForNote(note);
         try {
@@ -1074,8 +1074,8 @@ namespace MDSHO.Tests {
 
     // ---- Panel view ----
 
-    private static void WithView(Fixture f, ShortcutViewModel note, Action<DesktopWindowView, Button> check) {
-      DesktopWindowView view = new DesktopWindowView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
+    private static void WithView(Fixture f, ShortcutViewModel note, Action<PanelView, Button> check) {
+      PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
       try {
         view.Show();
         WpfAppHost.Pump();
@@ -1113,7 +1113,7 @@ namespace MDSHO.Tests {
           Button groupButton = WpfAppHost.VisualDescendants<Button>(groupItem).First(b => b.DataContext == f.Group);
           (string header, string icon)[] expected = { ("New group", "Shortcuts"), ("New command", "Run"), ("New note", "Note") };
           // Empty space of the panel (bound to the window) and a group's menu (bound to the group's window).
-          foreach ((ContextMenu menu, string prefix) in new[] { (tree.ContextMenu, "Appearance.Icons."), (groupButton.ContextMenu, "OwningWindow.Appearance.Icons.") }) {
+          foreach ((ContextMenu menu, string prefix) in new[] { (tree.ContextMenu, "Appearance.Icons."), (groupButton.ContextMenu, "OwningPanel.Appearance.Icons.") }) {
             foreach ((string header, string icon) in expected) {
               MenuItem item = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == header);
               Assert.Equal(prefix + icon, BindingOperations.GetBinding((TextBlock)item.Icon, TextBlock.TextProperty).Path.Path);
@@ -1143,14 +1143,14 @@ namespace MDSHO.Tests {
         WithView(f, note, (view, button) => {
           TreeView tree = (TreeView)view.FindName("TreeViewShortcuts");
           MenuItem treeNew = tree.ContextMenu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "New note");
-          Assert.Equal(nameof(DesktopWindowViewModel.NewNoteShortcutCommand), BindingOperations.GetBinding(treeNew, MenuItem.CommandProperty).Path.Path);
+          Assert.Equal(nameof(PanelViewModel.NewNoteShortcutCommand), BindingOperations.GetBinding(treeNew, MenuItem.CommandProperty).Path.Path);
           List<MenuItem> items = button.ContextMenu.Items.OfType<MenuItem>().ToList();
           MenuItem groupNew = items.Single(m => (m.Header as string) == "New note");
           Assert.Equal(nameof(ShortcutViewModel.ShowNewShortcut), BindingOperations.GetBinding(groupNew, UIElement.VisibilityProperty).Path.Path);
           MenuItem edit = items.Single(m => (m.Header as string) == "Edit note...");
           Assert.Equal(nameof(ShortcutViewModel.EditNoteCommand), BindingOperations.GetBinding(edit, MenuItem.CommandProperty).Path.Path);
           Assert.Equal(nameof(ShortcutViewModel.ShowNote), BindingOperations.GetBinding(edit, UIElement.VisibilityProperty).Path.Path);
-          Assert.Equal("OwningWindow.Appearance.Icons.Note", BindingOperations.GetBinding((TextBlock)edit.Icon, TextBlock.TextProperty).Path.Path);
+          Assert.Equal("OwningPanel.Appearance.Icons.Note", BindingOperations.GetBinding((TextBlock)edit.Icon, TextBlock.TextProperty).Path.Path);
           MenuItem comment = items.Single(m => (m.Header as string) == "Comment...");
           Assert.Equal(nameof(ShortcutViewModel.ShowComment), BindingOperations.GetBinding(comment, UIElement.VisibilityProperty).Path.Path);
           // The note's text is copied from its Note window.

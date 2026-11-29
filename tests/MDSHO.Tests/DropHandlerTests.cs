@@ -51,14 +51,14 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_view_model_is_not_a_gong_drop_target() {
-      Assert.False(typeof(IDropTarget).IsAssignableFrom(typeof(DesktopWindowViewModel)));
+      Assert.False(typeof(IDropTarget).IsAssignableFrom(typeof(PanelViewModel)));
       Assert.True(typeof(IDropTarget).IsAssignableFrom(typeof(ShortcutDropHandler)));
     }
 
     [Fact]
     public void Dropped_folder_and_url_file_become_shortcuts() {
       using (TempDb db = new TempDb()) {
-        DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
+        PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
         string folder = Path.Combine(db.Folder, "My Folder");
         Directory.CreateDirectory(folder);
         string url = Path.Combine(db.Folder, "site.url");
@@ -78,7 +78,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Dropped_text_becomes_a_web_shortcut_only_when_it_is_an_absolute_address() {
       using (TempDb db = new TempDb()) {
-        DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
+        PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
         System.Collections.Generic.List<ShortcutViewModel> created = new System.Collections.Generic.List<ShortcutViewModel>();
         win.AddDroppedText("not a link", null, win, created);
         Assert.Empty(created);
@@ -93,7 +93,7 @@ namespace MDSHO.Tests {
     public void Dropping_files_from_Explorer_on_an_empty_window_adds_them_at_the_root() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
+          PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
           string folder = Path.Combine(db.Folder, "Dropped");
           Directory.CreateDirectory(folder);
           DataObject data = new DataObject();
@@ -114,11 +114,11 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_window_view_uses_a_drop_handler_for_its_view_model() {
+    public void The_panel_view_uses_a_drop_handler_for_its_view_model() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
-          DesktopWindowView view = new DesktopWindowView(win) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
+          PanelView view = new PanelView(win) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();

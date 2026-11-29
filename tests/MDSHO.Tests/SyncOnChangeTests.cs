@@ -17,6 +17,8 @@ namespace MDSHO.Tests {
     private readonly TempDb db = new TempDb();
     private readonly FakeClock clock = new FakeClock();
     private readonly ScreenSetupTests.FakeTimer timer = new ScreenSetupTests.FakeTimer();
+    // The wait before trying again after a problem: a timer of its own, so it never replaces the wait after a change.
+    private readonly ScreenSetupTests.FakeTimer retryTimer = new ScreenSetupTests.FakeTimer();
     private readonly string folder;
     private readonly FakeWatcher watcher = new FakeWatcher();
     private int rounds;
@@ -36,7 +38,7 @@ namespace MDSHO.Tests {
     // A service that counts the rounds the engine runs.
     private SyncService Service(Func<SyncOptions, SyncResult> run = null) {
       service = new SyncService(clock, "2.3.0", timer, action => action(), null, () => new HashSet<long>(), result => { }, null,
-        options => { rounds++; return (run ?? SyncEngine.Run)(options); }) { FolderWatcher = watcher };
+        options => { rounds++; return (run ?? SyncEngine.Run)(options); }) { FolderWatcher = watcher, RetryTimer = retryTimer };
       return service;
     }
 
@@ -45,13 +47,13 @@ namespace MDSHO.Tests {
       // A running service hears every save; it must not read the database then (a scope's save would open a second
       // connection, and the caller may still be in its transaction).
       Service().Start();
-      long id = DataStore.Windows.GetAll()[0].ID;
+      long id = DataStore.Panels.GetAll()[0].ID;
       long before = ConnectionFactory.OpenCount;
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
-        DataStore.Windows.UpdateTitle(id, "Inside");
+        DataStore.Panels.UpdateTitle(id, "Inside");
         tx.Commit();
       }
-      DataStore.Windows.UpdateTitle(id, "Outside");
+      DataStore.Panels.UpdateTitle(id, "Outside");
       // One for the scope, one for the save outside it: none for the service.
       Assert.Equal(2, ConnectionFactory.OpenCount - before);
     }
@@ -67,7 +69,7 @@ namespace MDSHO.Tests {
     }
 
     private static void Change(string title = "Changed") {
-      DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, title);
+      DataStore.Panels.UpdateTitle(DataStore.Panels.GetAll()[0].ID, title);
     }
 
     // The user saving while a round runs (a thread of its own: Task.Wait could run it on the round's thread).
@@ -81,8 +83,24 @@ namespace MDSHO.Tests {
       public string Folder;
       public Action<string> Changed;
       public int Stops;
-      public void Watch(string folder, Action<string> changed) { Folder = folder; Changed = changed; }
+      public bool IsWatching => Folder != null;
+      // Like a FileSystemWatcher: a folder that isn't there can't be watched.
+      public void Watch(string folder, Action<string> changed) {
+        if (!Directory.Exists(folder)) {
+          throw new ArgumentException("The directory name '" + folder + "' does not exist.");
+        }
+        Folder = folder;
+        Changed = changed;
+      }
       public void Stop() { Folder = null; Changed = null; Stops++; }
+      // Windows stopped telling changes (the folder went away): it says so with the folder itself, then watches nothing.
+      public void Lose() {
+        Action<string> changed = Changed;
+        string lost = Folder;
+        Folder = null;
+        Changed = null;
+        changed(lost);
+      }
     }
 
     // ---- Changes on this PC ----
@@ -345,20 +363,173 @@ namespace MDSHO.Tests {
       SyncService sync = Service();
       sync.Start();
       Assert.Equal(SyncState.Unreachable, sync.State);
-      Assert.True(timer.Running);
-      Assert.Equal(SyncService.FirstRetry, timer.Delay);
-      timer.Fire();
+      Assert.True(retryTimer.Running);
+      Assert.Equal(SyncService.FirstRetry, retryTimer.Delay);
+      retryTimer.Fire();
       Assert.Equal(2, rounds);
-      Assert.Equal(SyncService.FirstRetry * 2, timer.Delay);
+      Assert.Equal(SyncService.FirstRetry * 2, retryTimer.Delay);
       for (int i = 0; i < 10; i++) {
-        timer.Fire();
+        retryTimer.Fire();
       }
-      Assert.Equal(SyncService.LongestRetry, timer.Delay);
+      Assert.Equal(SyncService.LongestRetry, retryTimer.Delay);
       // The folder is back: the next retry works and no timer is left.
       Directory.CreateDirectory(gone);
-      timer.Fire();
+      retryTimer.Fire();
       Assert.Equal(SyncState.UpToDate, sync.State);
+      Assert.False(retryTimer.Running);
       Assert.False(timer.Running);
+    }
+
+    [Fact]
+    public void A_retry_never_replaces_the_wait_after_a_change() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      // A change waits its 2 seconds; meanwhile Sync now finds the folder gone and arms a retry.
+      Change();
+      Directory.Delete(folder, true);
+      sync.SyncNow();
+      Assert.Equal(SyncState.Unreachable, sync.State);
+      Assert.True(retryTimer.Running);
+      Assert.True(timer.Running);
+      Assert.Equal(SyncService.ChangeWait, timer.Delay);
+    }
+
+    [Fact]
+    public void A_save_during_a_problem_keeps_the_growing_wait_and_Sync_now_still_runs() {
+      string gone = Path.Combine(db.Folder, "gone");
+      SyncSettings.Save(true, gone);
+      SyncService sync = Service();
+      sync.Start();
+      retryTimer.Fire();
+      Assert.Equal(2, rounds);
+      Assert.Equal(SyncService.FirstRetry * 2, retryTimer.Delay);
+      // A save waits for the retry already on its way: no round of its own, and the wait doesn't start over.
+      Change();
+      Assert.False(timer.Running);
+      Assert.True(retryTimer.Running);
+      Assert.Equal(SyncService.FirstRetry * 2, retryTimer.Delay);
+      Assert.Equal(2, rounds);
+      // The retry takes the change along once the folder is back.
+      Directory.CreateDirectory(gone);
+      retryTimer.Fire();
+      Assert.Equal(3, rounds);
+      Assert.Equal(SyncState.UpToDate, sync.State);
+      Assert.NotNull(SyncFolder.ReadIndex(Path.Combine(gone, DeviceIdentity.Id)).Index);
+      // Sync now never waits.
+      sync.SyncNow();
+      Assert.Equal(4, rounds);
+    }
+
+    [Fact]
+    public void A_save_of_nothing_synced_runs_no_round_while_another_PC_is_newer() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service(options => {
+        SyncResult result = SyncEngine.Run(options);
+        result.NewerPcs.Add("Work PC");
+        return result;
+      });
+      sync.Start();
+      Assert.Equal(SyncState.NewerPc, sync.State);
+      DataStore.AppSettings.Set("SomeLocalThing", "x");
+      timer.Fire();
+      Assert.Equal(1, rounds);
+      // A synced change still goes.
+      Change();
+      timer.Fire();
+      Assert.Equal(2, rounds);
+    }
+
+    [Fact]
+    public void A_check_while_a_round_runs_makes_one_more_round_after_it() {
+      SyncSettings.Save(true, folder);
+      string stamp = "A";
+      SyncService sync = Service(options => {
+        SyncResult result = SyncEngine.Run(options);
+        if (rounds == 2) {
+          // Another PC wrote while this round runs, and the PC wakes up: the check must not be lost.
+          stamp = "B";
+          service.CheckForChanges();
+          Assert.Equal(2, rounds);
+        }
+        return result;
+      });
+      sync.OthersStampOf = store => stamp;
+      sync.Start();
+      sync.SyncNow();
+      Assert.Equal(3, rounds);
+      Assert.False(timer.Running);
+    }
+
+    [Fact]
+    public void Renaming_this_PC_syncs_the_new_name() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      DeviceIdentity.Name = "Work PC";
+      Assert.True(timer.Running);
+      timer.Fire();
+      Assert.Equal(2, rounds);
+      Assert.Equal("Work PC", SyncFolder.ReadIndex(Path.Combine(folder, DeviceIdentity.Id)).Index.Name);
+    }
+
+    [Fact]
+    public void The_other_PCs_unfinished_files_start_nothing() {
+      // The engine writes "x.tmp" and renames it; the index is moved to index.prev.json before the new one comes.
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      watcher.Changed(Path.Combine(folder, "other-pc", "index.tmp"));
+      watcher.Changed(Path.Combine(folder, "other-pc", SyncFolder.PreviousName));
+      watcher.Changed(Path.Combine(folder, "other-pc", "items", "x.json.tmp"));
+      Assert.False(timer.Running);
+      // A finished item file still counts: a cloud drive may bring it after the index, and the round that read the
+      // index then waits for it.
+      watcher.Changed(Path.Combine(folder, "other-pc", "items", "x.json"));
+      Assert.True(timer.Running);
+    }
+
+    [Fact]
+    public void A_folder_that_is_missing_at_start_is_watched_once_it_is_back() {
+      string gone = Path.Combine(db.Folder, "gone");
+      SyncSettings.Save(true, gone);
+      SyncService sync = Service();
+      sync.Start();
+      Assert.Null(watcher.Folder);
+      Directory.CreateDirectory(gone);
+      retryTimer.Fire();
+      Assert.Equal(SyncState.UpToDate, sync.State);
+      Assert.Equal(gone, watcher.Folder);
+    }
+
+    [Fact]
+    public void A_watcher_that_stopped_runs_a_round_and_watches_again() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      Assert.Equal(folder, watcher.Folder);
+      // The folder went away for a moment (a network drive); Windows stopped telling changes.
+      watcher.Lose();
+      Assert.True(timer.Running);
+      timer.Fire();
+      Assert.Equal(2, rounds);
+      Assert.Equal(folder, watcher.Folder);
+      Assert.False(retryTimer.Running);
+    }
+
+    [Fact]
+    public void A_lost_watcher_with_the_folder_gone_waits_for_the_retry_and_watches_again() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service();
+      sync.Start();
+      Directory.Delete(folder, true);
+      watcher.Lose();
+      timer.Fire();
+      Assert.Equal(SyncState.Unreachable, sync.State);
+      Assert.Null(watcher.Folder);
+      Directory.CreateDirectory(folder);
+      retryTimer.Fire();
+      Assert.Equal(folder, watcher.Folder);
     }
   }
 }

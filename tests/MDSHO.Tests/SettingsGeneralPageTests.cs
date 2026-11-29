@@ -17,7 +17,7 @@ namespace MDSHO.Tests {
     private static void WithSettings(Action<SettingsWindow> check) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           SettingsWindow settings = new SettingsWindow(w) {
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = -10000,

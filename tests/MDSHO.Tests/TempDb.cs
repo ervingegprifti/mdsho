@@ -35,7 +35,7 @@ namespace MDSHO.Tests {
         return;
       }
       // Creates the database through the normal create-database code path.
-      DataStore.Windows.LoadAll();
+      DataStore.Panels.LoadAll();
       if (!File.Exists(DbPath)) {
         throw new InvalidOperationException("Temp database was not created at " + DbPath);
       }

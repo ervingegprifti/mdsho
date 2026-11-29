@@ -74,7 +74,7 @@ namespace MDSHO {
     /// Delete window asks twice, with the panel's icon set; true only after Yes both times. The last warning puts No first,
     /// so a second click in the same place doesn't delete.
     /// </summary>
-    public static bool ConfirmDeleteWindow(Window owner, bool solidIcons) {
+    public static bool ConfirmDeletePanel(Window owner, bool solidIcons) {
       if (MdshoMessage.Show(owner, "Delete window confirmation", "This window and all its shortcuts will be deleted. Do you want to delete this window?",
           MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No, solidIcons) != MessageResult.Yes) {
         return false;

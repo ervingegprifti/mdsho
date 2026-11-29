@@ -10,7 +10,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Exported_json_keeps_the_v1_property_names() {
       using (TempDb db = new TempDb()) {
-        var window = DataStore.Windows.LoadAll()[0];
+        var window = DataStore.Panels.LoadAll()[0];
         DataStore.Clones.Create(window.ID, "D1", 1, 2);
         DataStore.Shortcuts.CreateGroup(null, window.ID);
         string zipPath = Path.Combine(db.Folder, "pin.zip");

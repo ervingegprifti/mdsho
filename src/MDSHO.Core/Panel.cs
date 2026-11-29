@@ -4,27 +4,27 @@ using System.Text.Json.Serialization;
 namespace MDSHO.Core {
 
   /// <summary>
-  /// Represents an DesktopWindow database MDSHOWindows table record.
+  /// A panel: a record of the MDSHOWindows table (the table keeps its old name).
   /// </summary>
-  public class DesktopWindow {
+  public class Panel {
     #region PROPERTIES
     /// <summary>Database ID (primary key).</summary>
     public long ID { get; set; }
-    /// <summary>The title shown in the window header.</summary>
+    /// <summary>The title shown in the panel header.</summary>
     public string Title { get; set; }
-    /// <summary>Name of the screen the window was last on.</summary>
+    /// <summary>Name of the screen the panel was last on.</summary>
     public string ScreenDeviceName { get; set; }
-    /// <summary>Distance of the window's left edge from the left of the virtual screen.</summary>
+    /// <summary>Distance of the panel's left edge from the left of the virtual screen.</summary>
     public long Left { get; set; }
-    /// <summary>Distance of the window's top edge from the top of the virtual screen.</summary>
+    /// <summary>Distance of the panel's top edge from the top of the virtual screen.</summary>
     public long Top { get; set; }
-    /// <summary>Window width.</summary>
+    /// <summary>Panel width.</summary>
     public long Width { get; set; }
-    /// <summary>Window height.</summary>
+    /// <summary>Panel height.</summary>
     public long Height { get; set; }
     /// <summary>Border colour as #AARRGGBB text.</summary>
     public string BorderColor { get; set; }
-    /// <summary>Window background colour as #AARRGGBB text.</summary>
+    /// <summary>Panel background colour as #AARRGGBB text.</summary>
     public string BackgroundColor { get; set; }
     /// <summary>Shortcut text colour as #AARRGGBB text.</summary>
     public string TextColor { get; set; }
@@ -32,7 +32,7 @@ namespace MDSHO.Core {
     public string TitleBackgroundColor { get; set; }
     /// <summary>Header text colour as #AARRGGBB text.</summary>
     public string TitleTextColor { get; set; }
-    /// <summary>Free notes about the window.</summary>
+    /// <summary>Free notes about the panel.</summary>
     public string Notes { get; set; }
     /// <summary>The fixed ID that names this panel on every PC (a GUID); it never changes. Empty in older export files.</summary>
     public string SyncId { get; set; } = "";
@@ -50,14 +50,14 @@ namespace MDSHO.Core {
     /// Children clones. Not a column and not part of export files (the clones are exported separately).
     /// </summary>
     [JsonIgnore]
-    public List<DesktopWindowClone> Clones { get; set; } = new List<DesktopWindowClone>();
+    public List<PanelClone> Clones { get; set; } = new List<PanelClone>();
     #endregion PROPERTIES
 
     /// <summary>Parameterless constructor for the data layer (row mapping) and serialization.</summary>
-    public DesktopWindow() { }
+    public Panel() { }
 
-    /// <summary>Creates a window record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindow(
+    /// <summary>Creates a panel record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
+    public Panel(
       string title,
       string screenDeviceName,
       long left,
@@ -85,8 +85,8 @@ namespace MDSHO.Core {
         titleTextColor,
         notes) { }
 
-    /// <summary>Creates a window record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
-    public DesktopWindow(
+    /// <summary>Creates a panel record (the first overload gets a new ID from the database, the second keeps the given ID).</summary>
+    public Panel(
       long id,
       string title,
       string screenDeviceName,

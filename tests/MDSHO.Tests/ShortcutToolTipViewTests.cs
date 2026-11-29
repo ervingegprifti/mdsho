@@ -24,14 +24,14 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
     }
 
     private static void WithPanel(Action<Fixture> body) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
           Fixture f = new Fixture { App = new AppViewModel() };
-          f.Win = f.App.AddWindow("TEST", 0, 0);
+          f.Win = f.App.AddPanel("TEST", 0, 0);
           body(f);
         }
       });
@@ -75,8 +75,8 @@ namespace MDSHO.Tests {
     }
 
     // Opens the panel (or a clone), opens the tooltip of each button and hands over its content.
-    private static void WithToolTips(DesktopWindowViewModel panel, ShortcutViewModel[] shortcuts, Action<ShortcutViewModel, Button, ToolTip> check) {
-      DesktopWindowView view = new DesktopWindowView(panel) { ShowActivated = false, Left = -10000, Top = -10000, Width = 300, Height = 900 };
+    private static void WithToolTips(PanelViewModel panel, ShortcutViewModel[] shortcuts, Action<ShortcutViewModel, Button, ToolTip> check) {
+      PanelView view = new PanelView(panel) { ShowActivated = false, Left = -10000, Top = -10000, Width = 300, Height = 900 };
       try {
         view.Show();
         WpfAppHost.Pump();
@@ -246,8 +246,8 @@ namespace MDSHO.Tests {
       WithPanel(f => {
         ShortcutViewModel link = Link(f, "https://example.com/reports");
         link.Comment = "Weekly";
-        f.Win.CloneWindow("TEST2", 0, 0);
-        DesktopWindowViewModel clone = f.Win.Clones.Last();
+        f.Win.ClonePanel("TEST2", 0, 0);
+        PanelViewModel clone = f.Win.Clones.Last();
         WithToolTips(clone, new[] { link }, (s, button, tip) =>
           Assert.Equal(new[] { "{Opens:} https://example.com/reports", "---", "{Comment:} Weekly" }, Parts(tip)));
       });

@@ -58,8 +58,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Export_logs_start_and_counts() {
-      DataStore.Windows.Create("SCREEN1", 1, 1);
-      int windows = DataStore.Windows.GetAll().Count;
+      DataStore.Panels.Create("SCREEN1", 1, 1);
+      int windows = DataStore.Panels.GetAll().Count;
       string zip = Work("export.zip");
       DataExporter.Export(zip);
       Assert.Contains(log.Messages, m => m.StartsWith("Export started", StringComparison.Ordinal) && m.Contains(zip));
@@ -77,8 +77,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Import_logs_start_mode_counts_and_backup() {
-      DataStore.Windows.Create("SCREEN1", 1, 1);
-      int windows = DataStore.Windows.GetAll().Count;
+      DataStore.Panels.Create("SCREEN1", 1, 1);
+      int windows = DataStore.Panels.GetAll().Count;
       string zip = Work("export.zip");
       DataExporter.Export(zip);
       int before = log.Events.Count;

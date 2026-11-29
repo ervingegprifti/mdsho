@@ -79,12 +79,12 @@ namespace MDSHO.Tests {
 
     /// <summary>Window with a clone, a group with children, and a file / folder / url / command shortcut.</summary>
     private static void SeedData() {
-      DesktopWindowSeed.Seed();
+      PanelSeed.Seed();
     }
 
-    private static class DesktopWindowSeed {
+    private static class PanelSeed {
       public static void Seed() {
-        var window = DataStore.Windows.LoadAll()[0];
+        var window = DataStore.Panels.LoadAll()[0];
         DataStore.Clones.Create(window.ID, "\\\\.\\DISPLAY1", 50, 50);
         DataStore.Shortcuts.Create(null, window.ID, "File", System.IO.Path.GetTempFileName(), ".lnk", "11111111111111111111111111111111");
         DataStore.Shortcuts.Create(null, window.ID, "Folder", System.IO.Path.GetTempPath(), ".lnk", "22222222222222222222222222222222");
@@ -117,10 +117,10 @@ namespace MDSHO.Tests {
 
             AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
             List<Window> windows = new List<Window>();
-            foreach (DesktopWindowViewModel windowVm in appVm.Windows) {
-              windows.Add(new DesktopWindowView(windowVm));
-              foreach (DesktopWindowViewModel cloneVm in windowVm.Clones) {
-                windows.Add(new DesktopWindowView(cloneVm));
+            foreach (PanelViewModel panelVm in appVm.Panels) {
+              windows.Add(new PanelView(panelVm));
+              foreach (PanelViewModel cloneVm in panelVm.Clones) {
+                windows.Add(new PanelView(cloneVm));
               }
             }
             Assert.True(windows.Count >= 2, "expected a window and a clone");
@@ -154,13 +154,13 @@ namespace MDSHO.Tests {
             }
             // Settings dialog content (not shown modally: shown as a normal window).
             Window first = windows[0];
-            SettingsWindow settings = new SettingsWindow((DesktopWindowViewModel)first.DataContext);
+            SettingsWindow settings = new SettingsWindow((PanelViewModel)first.DataContext);
             settings.ShowActivated = false;
             settings.Show();
             settings.UpdateLayout();
             Pump();
             settings.Close();
-            ColorsWindow colors = new ColorsWindow((DesktopWindowViewModel)first.DataContext);
+            ColorsWindow colors = new ColorsWindow((PanelViewModel)first.DataContext);
             colors.ShowActivated = false;
             colors.Show();
             colors.UpdateLayout();
@@ -175,7 +175,7 @@ namespace MDSHO.Tests {
             Assert.Equal("Share", new System.Windows.Documents.TextRange(((System.Windows.Documents.Hyperlink)about.FindName("HyperlinkShare")).ContentStart, ((System.Windows.Documents.Hyperlink)about.FindName("HyperlinkShare")).ContentEnd).Text.Trim());
             about.Close();
             // Run Command window and its Examples popup, over the seeded run command (shown off screen, never activated).
-            ShortcutViewModel command = appVm.Windows[0].RootShortcuts.Single(s => s.IsProcessCommand);
+            ShortcutViewModel command = appVm.Panels[0].RootShortcuts.Single(s => s.IsProcessCommand);
             RunCommandViewModel runVm = new RunCommandViewModel(command, false);
             RunCommandWindow runWindow = new RunCommandWindow(runVm);
             ShowOffScreen(runWindow);
@@ -195,11 +195,11 @@ namespace MDSHO.Tests {
             Action<ShortcutViewModel> oldNoteEditor = ShortcutViewModel.OpenNoteEditor;
             ShortcutViewModel.OpenNoteEditor = s => { };
             try {
-              appVm.Windows[0].NewNoteShortcutCommand.Execute(null);
+              appVm.Panels[0].NewNoteShortcutCommand.Execute(null);
             } finally {
               ShortcutViewModel.OpenNoteEditor = oldNoteEditor;
             }
-            ShortcutViewModel note = appVm.Windows[0].RootShortcuts.Last();
+            ShortcutViewModel note = appVm.Panels[0].RootShortcuts.Last();
             TextEditWindow noteWindow = TextEditWindow.ForNote(note);
             ShowOffScreen(noteWindow);
             ColorsWindow noteColours = new ColorsWindow(note);

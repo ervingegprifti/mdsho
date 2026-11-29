@@ -66,9 +66,9 @@ namespace MDSHO.Tests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Delete_window_uses_the_panels_icon_set(bool solid) {
+    public void Delete_panel_uses_the_panels_icon_set(bool solid) {
       WpfAppHost.Run(() => {
-        MessageWindow window = Captured(() => AppMessages.ConfirmDeleteWindow(null, solid));
+        MessageWindow window = Captured(() => AppMessages.ConfirmDeletePanel(null, solid));
         AssertIcons(window, solid, warning: true);
       });
     }
@@ -113,7 +113,7 @@ namespace MDSHO.Tests {
     private sealed class PanelFixture : IDisposable {
       public readonly TempDb Db = new TempDb();
       public readonly AppViewModel App = new AppViewModel();
-      public readonly DesktopWindowViewModel Win;
+      public readonly PanelViewModel Win;
       private readonly Func<string, string, bool> oldConfirm = Dialogs.Confirm;
       private readonly Action<string, string> oldMessage = Dialogs.ShowMessage;
       private readonly Action<string, string, string> oldError = Dialogs.ShowError;
@@ -124,7 +124,7 @@ namespace MDSHO.Tests {
       public readonly List<MessageWindow> Shown = new List<MessageWindow>();
 
       public PanelFixture(bool solid) {
-        Win = App.AddWindow("TEST", 0, 0);
+        Win = App.AddPanel("TEST", 0, 0);
         Win.Appearance.SolidIcons = solid;
         WpfBridge.Connect();
         CommandErrorWindow.ShowWindow = w => Shown.Add(w);
@@ -184,8 +184,8 @@ namespace MDSHO.Tests {
     public void A_button_in_a_clone_uses_the_parents_setting() {
       WpfAppHost.Run(() => {
         using (PanelFixture f = new PanelFixture(false)) {
-          f.Win.CloneWindow("TEST", 10, 10);
-          DesktopWindowViewModel clone = System.Linq.Enumerable.Last(f.Win.Clones);
+          f.Win.ClonePanel("TEST", 10, 10);
+          PanelViewModel clone = System.Linq.Enumerable.Last(f.Win.Clones);
           Assert.Same(f.Win.Appearance, clone.Appearance);
           Assert.False(clone.Appearance.SolidIcons);
           ShortcutViewModel s = ViewModelFactory.NewProcessCommandShortcut(f.App, null, f.Win);

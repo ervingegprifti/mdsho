@@ -17,7 +17,7 @@ namespace MDSHO.Tests {
     private readonly long windowId;
 
     public SyncDatabase28Tests() {
-      windowId = DataStore.Windows.GetAll().Single().ID;
+      windowId = DataStore.Panels.GetAll().Single().ID;
     }
 
     public void Dispose() { db.Dispose(); }

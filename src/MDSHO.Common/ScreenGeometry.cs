@@ -54,7 +54,7 @@ namespace MDSHO.Common {
 
     /// <summary>Top-left (DIPs) of a new window, at its initial size, centred on the screen.</summary>
     public static ScreenPoint CenterNewWindow(ScreenInfo screen) {
-      return CenterOnScreen(screen, AppConstants.InitialWindowWidth, AppConstants.InitialWindowHeight);
+      return CenterOnScreen(screen, AppConstants.InitialPanelWidth, AppConstants.InitialPanelHeight);
     }
 
     /// <summary>

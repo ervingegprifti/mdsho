@@ -176,7 +176,7 @@ namespace MDSHO.Tests {
 
     /// <summary>A window with a clone and a nested tree of every kind of shortcut.</summary>
     private static void Seed() {
-      var window = DataStore.Windows.LoadAll()[0];
+      var window = DataStore.Panels.LoadAll()[0];
       DataStore.Clones.Create(window.ID, "\\\\.\\DISPLAY1", -10000, -10000);
       DataStore.Shortcuts.Create(null, window.ID, "File", System.IO.Path.GetTempFileName(), ".lnk", "11111111111111111111111111111111");
       DataStore.Shortcuts.Create(null, window.ID, "Url", "https://example.com/", ".url", "33333333333333333333333333333333");
@@ -201,12 +201,12 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Seed();
             AppViewModel app = ViewModelFactory.CreateAppViewModel();
-            DesktopWindowViewModel windowVm = app.Windows[0];
-            DesktopWindowViewModel cloneVm = windowVm.Clones.Single();
+            PanelViewModel panelVm = app.Panels[0];
+            PanelViewModel cloneVm = panelVm.Clones.Single();
 
             // The window and its clone (the clone shows "Close this clone" instead of "Clone this Window").
-            foreach (DesktopWindowViewModel vm in new[] { windowVm, cloneVm }) {
-              problems.AddRange(Check(new DesktopWindowView(vm), view => {
+            foreach (PanelViewModel vm in new[] { panelVm, cloneVm }) {
+              problems.AddRange(Check(new PanelView(vm), view => {
                 ExpandTree(view);
                 foreach (Button button in Descendants(view).OfType<Button>().Where(b => b.Name == "ButtonShortcut")) {
                   shortcutNames.Add(((ShortcutViewModel)button.DataContext).Name);
@@ -215,12 +215,12 @@ namespace MDSHO.Tests {
               }));
             }
 
-            ShortcutViewModel command = windowVm.RootShortcuts.Single(s => s.IsProcessCommand);
+            ShortcutViewModel command = panelVm.RootShortcuts.Single(s => s.IsProcessCommand);
             RunCommandViewModel runCommand = new RunCommandViewModel(command, false);
             problems.AddRange(Check(new RunCommandWindow(runCommand)));
             problems.AddRange(Check(new RunCommandExamplesWindow(runCommand)));
-            problems.AddRange(Check(new SettingsWindow(windowVm)));
-            problems.AddRange(Check(new ColorsWindow(windowVm)));
+            problems.AddRange(Check(new SettingsWindow(panelVm)));
+            problems.AddRange(Check(new ColorsWindow(panelVm)));
             problems.AddRange(Check(new AboutWindow()));
             problems.AddRange(Check(new ErrorWindow(new InvalidOperationException("Test error"))));
           }

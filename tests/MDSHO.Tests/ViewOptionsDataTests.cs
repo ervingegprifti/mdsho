@@ -21,7 +21,7 @@ namespace MDSHO.Tests {
   public class ViewOptionsDataTests : IDisposable {
     private TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly ShortcutViewModel group;
     private readonly string work = Path.Combine(Path.GetTempPath(), "MDSHO.Tests", "view-options-" + Guid.NewGuid().ToString("N"));
 
@@ -30,7 +30,7 @@ namespace MDSHO.Tests {
 
     public ViewOptionsDataTests() {
       Directory.CreateDirectory(work);
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
       group = ViewModelFactory.NewGroupShortcut(app, null, win);
       win.RootShortcuts.Add(group);
     }
@@ -139,8 +139,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_old_shared_settings_are_gone() {
-      Assert.Null(typeof(DesktopWindow).GetProperty("CommentWrapText"));
-      Assert.Null(typeof(DesktopWindowAppearance).GetProperty("CommentWrapText"));
+      Assert.Null(typeof(Panel).GetProperty("CommentWrapText"));
+      Assert.Null(typeof(PanelAppearance).GetProperty("CommentWrapText"));
       Assert.DoesNotContain("HighlightCurrentLine", PortableSettings.Keys);
       Assert.Equal(0, Columns("MDSHOWindows", "CommentWrapText"));
       foreach (string column in NewColumns) {

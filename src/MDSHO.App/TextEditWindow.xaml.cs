@@ -96,7 +96,7 @@ namespace MDSHO {
       InitializeComponent();
       this.shortcut = shortcut ?? throw new ArgumentNullException(nameof(shortcut));
       this.kind = kind;
-      this.icons = shortcut.OwningWindow?.Appearance?.Icons ?? new IconGlyphs(true);
+      this.icons = shortcut.OwningPanel?.Appearance?.Icons ?? new IconGlyphs(true);
       // Just the button's name: the icon already says whether it is a note or a comment. It follows renames while open.
       ShowTitle();
       System.ComponentModel.PropertyChangedEventHandler nameChanged = (s, e) => {
@@ -281,7 +281,7 @@ namespace MDSHO {
       MoveItems(BuildSizeMenu(), size, skipTag: "Header");
       menu.Items.Add(size);
       if (note) {
-        menu.Items.Add(TitleItem("Change colours...", "Colours", this.icons.Brush, ShowNoteColours));
+        menu.Items.Add(TitleItem("Change colours...", "Colours", this.icons.Brush, ShowChangeColours));
       }
       menu.Items.Add(new System.Windows.Controls.Separator());
       // The on/off view options.
@@ -985,7 +985,7 @@ namespace MDSHO {
     /// <summary>At start: opens every note window that was open, where it was; a saved window of a note that is gone is marked closed.</summary>
     public static void ReopenOpenNotes(AppViewModel app) {
       List<ShortcutViewModel> all = new List<ShortcutViewModel>();
-      foreach (DesktopWindowViewModel panel in app.Windows) {
+      foreach (PanelViewModel panel in app.Panels) {
         AddWithChildren(panel.RootShortcuts, all);
       }
       foreach (NoteWindowPlace place in DataStore.NoteWindows.GetOpen()) {
@@ -1137,18 +1137,18 @@ namespace MDSHO {
     }
 
     /// <summary>Shows the Note colours window modally. Tests replace it so no modal window blocks them.</summary>
-    public static Func<Window, bool?> ShowNoteColoursDialog = w => w.ShowDialog();
+    public static Func<Window, bool?> ShowChangeColoursDialog = w => w.ShowDialog();
 
     /// <summary>The gap between a note and its Note colours window (DIPs).</summary>
     public const double NoteColoursGap = 20;
 
     // Opens the Colours window as "Note colours" beside this note (right or left, where there is room); the note
     // follows the colours while they change.
-    private void ShowNoteColours() {
+    private void ShowChangeColours() {
       try {
         ColorsWindow colours = new ColorsWindow(this.shortcut);
         DialogPlacement.BesideWindow(colours, this, NoteColoursGap);
-        ShowNoteColoursDialog(colours);
+        ShowChangeColoursDialog(colours);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }

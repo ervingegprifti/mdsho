@@ -319,10 +319,10 @@ namespace MDSHO.ViewModels {
   }
 
   /// <summary>A panel or clone as a placed item. Moving it moves its view model.</summary>
-  public sealed class DesktopWindowPlacedItem : IPlacedItem {
-    private readonly DesktopWindowViewModel window;
+  public sealed class PanelPlacedItem : IPlacedItem {
+    private readonly PanelViewModel window;
 
-    public DesktopWindowPlacedItem(DesktopWindowViewModel window) {
+    public PanelPlacedItem(PanelViewModel window) {
       this.window = window ?? throw new ArgumentNullException(nameof(window));
     }
 
@@ -343,8 +343,8 @@ namespace MDSHO.ViewModels {
           DataStore.Clones.UpdateLeftTopWidthHeight(ID, left, top, width, height);
           DataStore.Clones.UpdateLeftTopScreenDeviceName(ID, left, top, screen);
         } else {
-          DataStore.Windows.UpdateLeftTopWidthHeight(ID, left, top, width, height);
-          DataStore.Windows.UpdateLeftTopScreenDeviceName(ID, left, top, screen);
+          DataStore.Panels.UpdateLeftTopWidthHeight(ID, left, top, width, height);
+          DataStore.Panels.UpdateLeftTopScreenDeviceName(ID, left, top, screen);
         }
         tx.Commit();
       }

@@ -48,7 +48,7 @@ namespace MDSHO.Tests {
     }
 
     private static SettingsWindow Open() {
-      DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+      PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
       SettingsWindow settings = new SettingsWindow(w) {
         WindowStartupLocation = WindowStartupLocation.Manual,
         Left = -10000,
@@ -290,6 +290,20 @@ namespace MDSHO.Tests {
           // No Apply: every change acts at once.
           Assert.Null(window.FindName("ButtonApply"));
         });
+      }
+    }
+
+    [Fact]
+    public void A_folder_picked_with_the_box_cleared_is_kept_and_sync_stays_off() {
+      using (Setup s = new Setup()) {
+        SettingsWindow.PickSyncFolder = start => s.SyncFolder;
+        WithSettings(window => {
+          Click(window, "ButtonSyncFolderChange");
+          Assert.False(SyncSettings.IsOn);
+          Assert.Equal(s.SyncFolder, SyncSettings.Folder);
+        });
+        // Opened again, the folder is still there.
+        WithSettings(window => Assert.Equal(s.SyncFolder, Named<TextBox>(window, "TextSyncFolder").Text));
       }
     }
 

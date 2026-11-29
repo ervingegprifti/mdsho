@@ -16,8 +16,8 @@ namespace MDSHO.ViewModels {
 
   /// <summary>
   /// The sync dot in every panel's title bar, from <see cref="SyncService"/>. A round shows the dot only once it has run
-  /// <see cref="Delay"/>, so the round every minute doesn't blink. A problem shows at once and stays while sync tries
-  /// again. The tooltip says what the Sync page says.
+  /// <see cref="Delay"/>, so a small round doesn't blink. A problem shows at once and stays while sync tries again. The
+  /// tooltip says what the Sync page says.
   /// </summary>
   public sealed class SyncIndicator : INotifyPropertyChanged {
     /// <summary>How long a round runs before the dot shows.</summary>

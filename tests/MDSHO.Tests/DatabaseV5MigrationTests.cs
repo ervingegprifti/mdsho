@@ -102,7 +102,7 @@ namespace MDSHO.Tests {
       db.Exec("PRAGMA foreign_keys = ON; DELETE FROM MDSHOWindows WHERE ID = 2;");
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM MDSHOWindowClones WHERE ID = 8"));
       // The data loads through the normal code.
-      Assert.Single(DataStore.Windows.LoadAll());
+      Assert.Single(DataStore.Panels.LoadAll());
     }
 
     [Fact]
@@ -132,7 +132,7 @@ namespace MDSHO.Tests {
       Assert.Equal(0, Columns("MDSHOWindows", "RoundedCorners"));
       Assert.Equal(0, Columns("MDSHOWindowClones", "RoundedCorners"));
       // New windows and clones can be saved without the column.
-      long w = DataStore.Windows.Create("D", 1, 2).ID;
+      long w = DataStore.Panels.Create("D", 1, 2).ID;
       DataStore.Clones.Create(w, "D", 3, 4);
       Assert.Equal(1, db.Scalar("SELECT count(*) FROM MDSHOWindowClones"));
     }

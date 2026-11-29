@@ -43,14 +43,14 @@ namespace MDSHO.Tests {
       Assert.True(group.ShowGroup);
       Assert.True(group.ShowNewShortcut);
       Assert.False(group.ShowSetNameTheSameAsTarget);
-      Assert.False(group.ShowCopyTargetToMemory);
+      Assert.False(group.ShowCopyTarget);
       Assert.False(group.ShowShortcut);
       Assert.False(group.ShowCommand);
       Assert.True(group.ShowMark);
       Assert.False(file.ShowGroup);
       Assert.True(file.ShowShortcut);
       Assert.True(file.ShowSetNameTheSameAsTarget);
-      Assert.True(file.ShowCopyTargetToMemory);
+      Assert.True(file.ShowCopyTarget);
       Assert.False(file.ShowCommand);
       Assert.False(file.ShowMark);
       Assert.True(command.ShowCommand);
@@ -62,32 +62,32 @@ namespace MDSHO.Tests {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
           AppViewModel app = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel win = app.Windows[0];
-          win.CloneWindow("TEST", 0, 0);
-          DesktopWindowViewModel clone = win.Clones[0];
-          Assert.True(win.ShowCloneWindow);
-          Assert.False(win.ShowCloseWindow);
-          Assert.True(clone.ShowCloseWindow);
-          Assert.False(clone.ShowCloneWindow);
+          PanelViewModel win = app.Panels[0];
+          win.ClonePanel("TEST", 0, 0);
+          PanelViewModel clone = win.Clones[0];
+          Assert.True(win.ShowCloneToAllScreens);
+          Assert.False(win.ShowCloseClone);
+          Assert.True(clone.ShowCloseClone);
+          Assert.False(clone.ShowCloneToAllScreens);
           Assert.True(win.ShowDragItemsHereInfo);
 
-          foreach (DesktopWindowViewModel vm in new[] { win, clone }) {
-            DesktopWindowView view = new DesktopWindowView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          foreach (PanelViewModel vm in new[] { win, clone }) {
+            PanelView view = new PanelView(vm) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
             view.Show();
             try {
               WpfAppHost.Pump();
               // Clone this window to all screens is only in the title menu.
               Assert.Null(view.FindName("ButtonHeaderCloneThisWindowToAllScreens"));
-              Visibility closeButton = Named<Button>(view, "ButtonHeaderCloseWindow").Visibility;
+              Visibility closeButton = Named<Button>(view, "ButtonHeaderCloseClone").Visibility;
               Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, closeButton);
               // The title menu binds once it has the window's data context (as when it opens).
-              MenuItem cloneItem = Named<MenuItem>(view, "MenuItemHeaderCloneThisWindowToAllScreens");
+              MenuItem cloneItem = Named<MenuItem>(view, "MenuItemHeaderCloneToAllScreens");
               DependencyObject menu = cloneItem;
               while (!(menu is ContextMenu)) { menu = LogicalTreeHelper.GetParent(menu); }
               ((ContextMenu)menu).DataContext = vm;
               WpfAppHost.Pump();
               Assert.Equal(vm.IsClone ? Visibility.Collapsed : Visibility.Visible, cloneItem.Visibility);
-              Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderCloseWindow").Visibility);
+              Assert.Equal(vm.IsClone ? Visibility.Visible : Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderCloseClone").Visibility);
             } finally {
               view.Close();
             }
@@ -131,11 +131,11 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_corners_are_rounded_when_floating_and_square_when_docked() {
+    public void Panel_corners_are_rounded_when_floating_and_square_when_docked() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -196,7 +196,7 @@ namespace MDSHO.Tests {
     public void Shortcut_mark_colour_is_kept_as_normalised_hex_and_saved() {
       using (TempDb db = new TempDb()) {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+        PanelViewModel win = app.AddPanel("TEST", 0, 0);
         ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
         win.RootShortcuts.Add(group);
         group.MarkColor = "#FF00FF00";
@@ -210,14 +210,14 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Window_colours_reach_the_view_and_the_colour_picker_writes_them_back() {
+    public void Panel_colours_reach_the_view_and_the_colour_picker_writes_them_back() {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           w.Appearance.BorderColor = "#FF102030";
           w.Appearance.TitleBackgroundColor = "#CC405060";
           w.Appearance.BackgroundColor = "#99708090";
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -257,7 +257,7 @@ namespace MDSHO.Tests {
     public void Mark_command_takes_the_colour_text_and_an_empty_one_removes_the_mark() {
       using (TempDb db = new TempDb()) {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+        PanelViewModel win = app.AddPanel("TEST", 0, 0);
         ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
         win.RootShortcuts.Add(group);
         group.MarkShortcutCommand.Execute("#ffff0000");
@@ -270,7 +270,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Mark_menu_items_pass_their_colour_tag_to_the_mark_command() {
-      string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(ThirdPartyNoticesTests.RepoRoot(), "src", "MDSHO.App", "DesktopWindowView.xaml"));
+      string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(ThirdPartyNoticesTests.RepoRoot(), "src", "MDSHO.App", "PanelView.xaml"));
       Assert.Contains("<Setter Property=\"CommandParameter\" Value=\"{Binding Tag, RelativeSource={RelativeSource Self}}\"/>", xaml);
     }
     #endregion COLOURS
@@ -287,8 +287,8 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Key_handling_takes_plain_keys() {
-      Assert.DoesNotContain("DesktopWindowViewModel.HandleKey", MethodsWithParametersFrom("WindowsBase"));
-      Assert.DoesNotContain("DesktopWindowViewModel.HandleKey", MethodsWithParametersFrom("PresentationCore"));
+      Assert.DoesNotContain("PanelViewModel.HandleKey", MethodsWithParametersFrom("WindowsBase"));
+      Assert.DoesNotContain("PanelViewModel.HandleKey", MethodsWithParametersFrom("PresentationCore"));
     }
 
     [Fact]

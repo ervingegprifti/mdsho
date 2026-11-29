@@ -19,8 +19,8 @@ namespace MDSHO.Tests {
   public class ShortcutIconViewTests {
 
     private sealed class Ctx {
-      public DesktopWindowViewModel Vm;
-      public DesktopWindowView View;
+      public PanelViewModel Vm;
+      public PanelView View;
       public Func<string, TextBlock> IconOf;
       public string DoomedFile;
     }
@@ -32,9 +32,9 @@ namespace MDSHO.Tests {
     private static void WithWindow(Action<Ctx> check) {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
-          var window = DataStore.Windows.LoadAll()[0];
+          var window = DataStore.Panels.LoadAll()[0];
           // A text colour that is neither the old folder yellow nor the old file black, so the checks can tell them apart.
-          DataStore.Windows.UpdateTextColor(window.ID, "#FF336699");
+          DataStore.Panels.UpdateTextColor(window.ID, "#FF336699");
           string doomed = Path.Combine(db.Folder, "doomed.txt");
           File.WriteAllText(doomed, "x");
           DataStore.Shortcuts.Create(null, window.ID, "Folder", Path.GetTempPath().TrimEnd('\\'), ".lnk", "22222222222222222222222222222222");
@@ -50,8 +50,8 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.UpdateName(group.ID, "Group");
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false };
           try {
             view.Show();
             view.UpdateLayout();
@@ -65,7 +65,7 @@ namespace MDSHO.Tests {
               return WpfAppHost.VisualDescendants<TextBlock>(item)
                 .Single(t => t.DataContext == item.DataContext && Grid.GetColumn(t) == 0 && t.Visibility == Visibility.Visible && t.FontSize == 16);
             };
-            check(new Ctx { Vm = windowVm, View = view, IconOf = iconOf, DoomedFile = doomed });
+            check(new Ctx { Vm = panelVm, View = view, IconOf = iconOf, DoomedFile = doomed });
           } finally {
             view.Close();
             WpfAppHost.Pump();

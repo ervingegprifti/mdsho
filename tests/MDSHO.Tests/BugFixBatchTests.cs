@@ -50,13 +50,13 @@ namespace MDSHO.Tests {
   public class CopyOrphanFileTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
-    public CopyOrphanFileTests() { win = app.AddWindow("TEST", 0, 0); }
+    private readonly PanelViewModel win;
+    public CopyOrphanFileTests() { win = app.AddPanel("TEST", 0, 0); }
     public void Dispose() { db.Dispose(); }
 
     private string Dir { get { return Paths.GetShortcutsPath(); } }
     private string[] Files() { return Directory.Exists(Dir) ? Directory.GetFiles(Dir).OrderBy(f => f).ToArray() : new string[0]; }
-    private ShortcutViewModel Group(ShortcutViewModel parent, DesktopWindowViewModel w) {
+    private ShortcutViewModel Group(ShortcutViewModel parent, PanelViewModel w) {
       ShortcutViewModel g = ViewModelFactory.NewGroupShortcut(app, parent, w);
       if (parent != null) parent.Children.Add(g); else w.RootShortcuts.Add(g);
       return g;

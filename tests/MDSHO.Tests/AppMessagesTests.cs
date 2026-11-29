@@ -222,10 +222,10 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Deleting_a_window_asks_twice_with_no_as_default_and_stops_at_the_first_no() {
+    public void Deleting_a_panel_asks_twice_with_no_as_default_and_stops_at_the_first_no() {
       WpfAppHost.Run(() => {
         answers.Enqueue(MessageResult.No);
-        Assert.False(AppMessages.ConfirmDeleteWindow(null, true));
+        Assert.False(AppMessages.ConfirmDeletePanel(null, true));
         MessageWindow first = Only();
         Assert.StartsWith("Delete window confirmation", first.Title);
         Assert.Equal("This window and all its shortcuts will be deleted. Do you want to delete this window?", Heading(first));
@@ -236,11 +236,11 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Deleting_a_window_needs_yes_twice_and_the_last_warning_puts_No_first() {
+    public void Deleting_a_panel_needs_yes_twice_and_the_last_warning_puts_No_first() {
       WpfAppHost.Run(() => {
         answers.Enqueue(MessageResult.Yes);
         answers.Enqueue(MessageResult.Yes);
-        Assert.True(AppMessages.ConfirmDeleteWindow(null, true));
+        Assert.True(AppMessages.ConfirmDeletePanel(null, true));
         Assert.Equal(2, shown.Count);
         MessageWindow second = shown[1];
         Assert.StartsWith("Delete window warning", second.Title);

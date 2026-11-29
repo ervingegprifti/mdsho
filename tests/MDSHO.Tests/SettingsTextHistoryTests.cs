@@ -37,7 +37,7 @@ namespace MDSHO.Tests {
     private static void WithGeneralPage(Action<SettingsWindow, AppViewModel> check) {
       WpfAppHost.Run(() => {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel w = app.AddWindow("TEST", 100, 100);
+        PanelViewModel w = app.AddPanel("TEST", 100, 100);
         SettingsWindow settings = new SettingsWindow(w) {
           WindowStartupLocation = WindowStartupLocation.Manual,
           Left = -10000,
@@ -91,7 +91,7 @@ namespace MDSHO.Tests {
       using (Setup s = new Setup()) {
         TextHistorySetting.SetKeep(25);
         WithGeneralPage((window, app) => {
-          DesktopWindowViewModel win = app.Windows.Single();
+          PanelViewModel win = app.Panels.Single();
           win.NewNoteShortcutCommand.Execute(null);
           ShortcutViewModel note = win.RootShortcuts.Last();
           note.CancelEdit();

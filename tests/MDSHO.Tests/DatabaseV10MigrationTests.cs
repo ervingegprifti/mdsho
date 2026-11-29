@@ -85,7 +85,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Note_colours_are_saved_read_and_copied_with_the_note() {
       db = new TempDb();
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       DataStore.Shortcuts.UpdateNoteColors(note.ID, "#FF2F4F6F", "#FF2F4F6F", "#FFFFFFFF", "#FFFFF8DC", "#FF1F2F3F");
       Shortcut read = DataStore.Shortcuts.GetAll().Single(s => s.ID == note.ID);

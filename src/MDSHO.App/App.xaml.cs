@@ -104,6 +104,9 @@ namespace MDSHO
         // Get the data context for the application.
         this.DataContext = this.host.Services.GetRequiredService<AppViewModel>();
 
+        // The sync service before the panels open: their sync dot and the backups use this one from the start.
+        CreateSync();
+
         // MDSHO's own windows and menus follow the Window theme setting (Same as Windows, Light or Dark).
         StartWindowTheme();
 
@@ -240,12 +243,12 @@ namespace MDSHO
 
     private void SetWindows() {
       try {
-        foreach (DesktopWindowViewModel desktopWindow in DataContext.Windows) {
-          DesktopWindowView windowView = this.windows.DesktopWindow(desktopWindow);
+        foreach (PanelViewModel panel in DataContext.Panels) {
+          PanelView windowView = this.windows.Panel(panel);
           windowView.Show();
-          // Create the DesktopWindowView clones for this DesktopWindowView if any.
-          foreach (DesktopWindowViewModel cloneWindow in desktopWindow.Clones) {
-            DesktopWindowView cloneView = this.windows.DesktopWindow(cloneWindow);
+          // Create the PanelView clones for this PanelView if any.
+          foreach (PanelViewModel clone in panel.Clones) {
+            PanelView cloneView = this.windows.Panel(clone);
             cloneView.Show();
           }
         }
@@ -289,7 +292,7 @@ namespace MDSHO
       }
       // The user looks at the panels: anything new from the other PCs?
       if (AppServices.Current.PanelsToFront?.IsInFront == true) {
-        CheckSyncForChanges();
+        CheckSyncForChanges("bring to front");
       }
     }
 
@@ -351,10 +354,11 @@ namespace MDSHO
     }
 
     /// <summary>
-    /// At startup: sync with the other PCs when it is on. Rounds run in the background; changes they bring show in the open
-    /// panels and text windows at once. A window with unsaved typing is never changed under the user: its button waits.
+    /// At startup, once the data is open: makes the sync service (it doesn't sync yet; <see cref="StartSync"/> does).
+    /// Rounds run in the background; changes they bring show in the open panels and text windows at once. A window with
+    /// unsaved typing is never changed under the user: its button waits.
     /// </summary>
-    private void StartSync() {
+    private void CreateSync() {
       try {
         System.Windows.Threading.Dispatcher ui = this.Dispatcher;
         AppServices.Current.Sync = new SyncService(TimeProvider.System, Data.DataExporter.AppVersion(), new DispatcherOneShotTimer(),
@@ -366,6 +370,16 @@ namespace MDSHO
           newPanelPlace: () => SyncService.CentreOf(AppServices.Current.Screens.PrimaryScreen()));
         // Other PCs' changes in a sync folder start a round; Google Drive and OneDrive are checked on wake and unlock.
         AppServices.Current.Sync.FolderWatcher = new SyncFolderWatcher();
+        // A retry after a problem waits on a timer of its own, so it never replaces the short wait after a change.
+        AppServices.Current.Sync.RetryTimer = new DispatcherOneShotTimer();
+      } catch (Exception ex) {
+        Common.AppLog.Error(ex, "Sync could not be set up");
+      }
+    }
+
+    /// <summary>At startup: sync with the other PCs when it is on, then on every change.</summary>
+    private void StartSync() {
+      try {
         Microsoft.Win32.SystemEvents.PowerModeChanged += SyncOnResume;
         Microsoft.Win32.SystemEvents.SessionSwitch += SyncOnUnlock;
         Common.LabOptions lab = Common.LabOptions.Current;
@@ -390,7 +404,7 @@ namespace MDSHO
     private void ShowSyncedChanges(Data.SyncResult result) {
       try {
         this.DataContext.ApplySync(result, window => {
-          DesktopWindowView view = this.windows.DesktopWindow(window);
+          PanelView view = this.windows.Panel(window);
           view.Show();
         }, window => window.CloseThisWindow(null));
         // Open note, comment and snippet windows with nothing typed since their last save show the new text.
@@ -412,20 +426,20 @@ namespace MDSHO
     // The PC woke from sleep: anything new from the other PCs?
     private static void SyncOnResume(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) {
       if (e.Mode == Microsoft.Win32.PowerModes.Resume) {
-        CheckSyncForChanges();
+        CheckSyncForChanges("wake");
       }
     }
 
     // The user unlocked Windows: anything new from the other PCs?
     private static void SyncOnUnlock(object sender, Microsoft.Win32.SessionSwitchEventArgs e) {
       if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) {
-        CheckSyncForChanges();
+        CheckSyncForChanges("unlock");
       }
     }
 
-    private static void CheckSyncForChanges() {
+    private static void CheckSyncForChanges(string why) {
       try {
-        AppServices.Current.Sync.CheckForChanges();
+        AppServices.Current.Sync.CheckForChanges(why);
       } catch (Exception ex) {
         Common.AppLog.Warning(ex, "The check for sync changes failed");
       }
@@ -466,10 +480,10 @@ namespace MDSHO
     public static IList<IPlacedItem> PlacedItems(AppViewModel app) {
       List<IPlacedItem> items = new List<IPlacedItem>();
       if (app != null) {
-        foreach (DesktopWindowViewModel panel in app.Windows) {
-          items.Add(new DesktopWindowPlacedItem(panel));
-          foreach (DesktopWindowViewModel clone in panel.Clones) {
-            items.Add(new DesktopWindowPlacedItem(clone));
+        foreach (PanelViewModel panel in app.Panels) {
+          items.Add(new PanelPlacedItem(panel));
+          foreach (PanelViewModel clone in panel.Clones) {
+            items.Add(new PanelPlacedItem(clone));
           }
         }
       }
@@ -482,10 +496,10 @@ namespace MDSHO
     }
 
     /// <summary>Saves the panel's place for the current screen setup.</summary>
-    public static void RememberPlace(DesktopWindowViewModel window) {
+    public static void RememberPlace(PanelViewModel window) {
       try {
         if (window != null) {
-          AppServices.Current.ScreenSetups.Remember(new DesktopWindowPlacedItem(window));
+          AppServices.Current.ScreenSetups.Remember(new PanelPlacedItem(window));
         }
       } catch (Exception ex) {
         Common.AppLog.Warning(ex, "Could not save a place for the screen setup");
@@ -574,7 +588,7 @@ namespace MDSHO
     #region CONTEXT MENU
     /// <summary>The icon set (solid or outline) of the first desktop window, which the tray menu and About from the tray follow; solid when there is no window.</summary>
     public static IconGlyphs FirstWindowIcons(AppViewModel appViewModel) {
-      DesktopWindowViewModel first = appViewModel?.Windows.FirstOrDefault();
+      PanelViewModel first = appViewModel?.Panels.FirstOrDefault();
       return first?.Appearance?.Icons ?? new IconGlyphs(true);
     }
     /// <summary>The font icon of each tray menu item, by its text. Start with Windows has none: Windows draws its check mark in the icon spot.</summary>
@@ -637,10 +651,10 @@ namespace MDSHO
       menu.Disposed += (s, e) => shortcut.Changed -= showShortcut;
       menu.Opening += (s, e) => showShortcut();
       menu.Items.Add(bringToFrontMenuItem);
-      menu.Items.Add("New panel").Click += (s, e) => app.NewWindow(null);
+      menu.Items.Add("New panel").Click += (s, e) => app.NewPanel(null);
       menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
       // The tray only shows on the main taskbar, so "this screen" is the primary screen.
-      menu.Items.Add("Bring panels to this screen").Click += (s, e) => BringMdshoWindows(app?.DataContext, AppServices.Current.Screens.PrimaryScreen());
+      menu.Items.Add("Bring panels to this screen").Click += (s, e) => BringPanelsToThisScreen(app?.DataContext, AppServices.Current.Screens.PrimaryScreen());
       menu.Items.Add("Bring other windows to this screen").Click += (s, e) => BringOtherWindows(AppServices.Current.Screens.PrimaryScreen());
       menu.Items.Add(CreateScreenSetupsMenu());
       menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
@@ -654,7 +668,7 @@ namespace MDSHO
       menu.Items.Add("Browse app data").Click += (s, e) => BrowseAppData();
       System.Windows.Forms.ToolStripItem aboutMenuItem = menu.Items.Add("About");
       aboutMenuItem.Click += (s, e) => app.ShowAboutWindow();
-      menu.Items.Add("Exit MDSHO").Click += (s, e) => app.ExitApplication(silent: false);
+      menu.Items.Add("Exit MDSHO").Click += (s, e) => app.ExitMdsho(silent: false);
       UpdateTrayIcons(menu, icons());
       menu.Opening += (s, e) => UpdateTrayIcons(menu, icons());
       // The window theme: dark or the Windows look, now and whenever it changes, also for submenu items made on opening.
@@ -673,7 +687,7 @@ namespace MDSHO
     /// </summary>
     public static void ShowSettings(AppViewModel appViewModel) {
       try {
-        Window open = DesktopWindowView.OpenSettings;
+        Window open = PanelView.OpenSettings;
         if (open != null) {
           if (open.WindowState == WindowState.Minimized) {
             open.WindowState = WindowState.Normal;
@@ -681,12 +695,12 @@ namespace MDSHO
           open.Activate();
           return;
         }
-        DesktopWindowView panel = DesktopWindowView.LastUsed;
-        DesktopWindowViewModel first = appViewModel?.Windows.FirstOrDefault();
+        PanelView panel = PanelView.LastUsed;
+        PanelViewModel first = appViewModel?.Panels.FirstOrDefault();
         if (panel == null && first != null) {
-          panel = WindowLookup.GetViewFromViewModel(first) as DesktopWindowView;
+          panel = WindowLookup.GetViewFromViewModel(first) as PanelView;
         }
-        panel ??= Application.Current?.Windows.OfType<DesktopWindowView>().FirstOrDefault(v => v.IsVisible);
+        panel ??= Application.Current?.Windows.OfType<PanelView>().FirstOrDefault(v => v.IsVisible);
         panel?.ShowSettingsWindow();
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
@@ -708,7 +722,7 @@ namespace MDSHO
       }
     }
     /// <summary>Creates a new window (saved in the database) in the centre of the given screen, or of the primary screen when null, and shows it.</summary>
-    public void NewWindow(Common.ScreenInfo screen) {
+    public void NewPanel(Common.ScreenInfo screen) {
       try {
         AppViewModel appViewModel = ((App)Application.Current).DataContext;
         if (screen == null) {
@@ -719,10 +733,10 @@ namespace MDSHO
         Common.ScreenPoint center = Common.ScreenGeometry.CenterNewWindow(screen);
         int centerLeft = (int)center.X;
         int centerTop = (int)center.Y;
-        DesktopWindowViewModel desktopWindow = appViewModel.AddWindow(screenDeviceName, centerLeft, centerTop);
-        DesktopWindowView windowView = this.windows.DesktopWindow(desktopWindow);
+        PanelViewModel panel = appViewModel.AddPanel(screenDeviceName, centerLeft, centerTop);
+        PanelView windowView = this.windows.Panel(panel);
         windowView.Show();
-        RememberPlace(desktopWindow);
+        RememberPlace(panel);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }
@@ -741,22 +755,22 @@ namespace MDSHO
       }
     }
     /// <summary>Gathers every window and clone of <paramref name="appViewModel"/> to the middle of <paramref name="screen"/>, slightly offset from each other.</summary>
-    public static void BringMdshoWindows(AppViewModel appViewModel, Common.ScreenInfo screen) {
+    public static void BringPanelsToThisScreen(AppViewModel appViewModel, Common.ScreenInfo screen) {
       try {
         if (appViewModel == null || screen == null) {
           return;
         }
-        foreach (DesktopWindowViewModel desktopWindow in appViewModel.Windows) {
-          RestoreWindowState(desktopWindow);
-          foreach (DesktopWindowViewModel cloneWindow in desktopWindow.Clones) {
-            RestoreWindowState(cloneWindow);
+        foreach (PanelViewModel panel in appViewModel.Panels) {
+          RestoreWindowState(panel);
+          foreach (PanelViewModel clone in panel.Clones) {
+            RestoreWindowState(clone);
           }
         }
-        appViewModel.BringWindows(screen);
-        foreach (DesktopWindowViewModel desktopWindow in appViewModel.Windows) {
-          RememberPlace(desktopWindow);
-          foreach (DesktopWindowViewModel cloneWindow in desktopWindow.Clones) {
-            RememberPlace(cloneWindow);
+        appViewModel.BringPanels(screen);
+        foreach (PanelViewModel panel in appViewModel.Panels) {
+          RememberPlace(panel);
+          foreach (PanelViewModel clone in panel.Clones) {
+            RememberPlace(clone);
           }
         }
       } catch (Exception ex) {
@@ -781,8 +795,8 @@ namespace MDSHO
       }
     }
     /// <summary>A minimized or maximized window goes back to normal, so the position Bring MDSHO windows gives it shows.</summary>
-    private static void RestoreWindowState(DesktopWindowViewModel desktopWindow) {
-      Window window = WindowLookup.GetViewFromViewModel(desktopWindow);
+    private static void RestoreWindowState(PanelViewModel panel) {
+      Window window = WindowLookup.GetViewFromViewModel(panel);
       if (window != null) {
         window.WindowState = WindowState.Normal;
       }
@@ -791,13 +805,13 @@ namespace MDSHO
     /// Exit the application.
     /// </summary>
     /// <param name="silent">If true then do not disturb the user with the confirmation question.</param>
-    public void ExitApplication(bool silent) {
+    public void ExitMdsho(bool silent) {
       try {
         if (silent) {
-          ExitApplication();
+          ExitMdsho();
         } else {
           if (AppMessages.ConfirmExit()) {
-            ExitApplication();
+            ExitMdsho();
           }
         }
       } catch (Exception ex) {
@@ -921,14 +935,14 @@ namespace MDSHO
     /// <summary>Exits and starts the same program again once this instance has released the single instance mutex (see OnExit).</summary>
     private void RestartApplication() {
       this.restartAfterExit = true;
-      ExitApplication();
+      ExitMdsho();
     }
     #endregion EXPORT / RESTORE
 
 
     // Every note is saved on its own; if some can't be saved, asks before exiting (No keeps MDSHO running). Then each
     // step runs on its own, so one that fails never stops MDSHO from exiting.
-    private void ExitApplication() {
+    private void ExitMdsho() {
       IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotesForExit();
       if (unsaved.Count > 0) {
         string question = TextEditWindow.UnsavedNotesMessage(unsaved) + "\n\nExit anyway? What you typed in them since the last save will be lost.";

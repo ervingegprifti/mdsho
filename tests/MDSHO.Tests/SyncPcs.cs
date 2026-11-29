@@ -76,10 +76,10 @@ namespace MDSHO.Tests {
       Home = home;
       Directory.CreateDirectory(home);
       Use();
-      DataStore.Windows.LoadAll();
+      DataStore.Panels.LoadAll();
       DeviceIdentity.Name = name;
       DeviceId = DeviceIdentity.Id;
-      FirstPanelId = DataStore.Windows.GetAll().Single().ID;
+      FirstPanelId = DataStore.Panels.GetAll().Single().ID;
     }
 
     /// <summary>Makes this PC the one Paths points at.</summary>
@@ -140,17 +140,17 @@ namespace MDSHO.Tests {
     }
 
     public Shortcut Button(string syncId) { Use(); return DataStore.Shortcuts.GetAll().SingleOrDefault(s => s.SyncId == syncId); }
-    public DesktopWindow Panel(string syncId) { Use(); return DataStore.Windows.GetAll().SingleOrDefault(w => w.SyncId == syncId); }
+    public Panel Panel(string syncId) { Use(); return DataStore.Panels.GetAll().SingleOrDefault(w => w.SyncId == syncId); }
     public List<Shortcut> Buttons() { Use(); return DataStore.Shortcuts.GetAll(); }
-    public List<DesktopWindow> Panels() { Use(); return DataStore.Windows.GetAll(); }
+    public List<Panel> Panels() { Use(); return DataStore.Panels.GetAll(); }
     public List<HistoryEntry> History() { Use(); return DataStore.History.GetAll(); }
     public List<DeletedItem> Deleted() { Use(); return DataStore.DeletedItems.GetAll(); }
-    public string FirstPanelSyncId { get { Use(); return DataStore.Windows.Get(FirstPanelId).SyncId; } }
+    public string FirstPanelSyncId { get { Use(); return DataStore.Panels.Get(FirstPanelId).SyncId; } }
 
     /// <summary>Every item as text: SyncId, parent SyncIds, sort key, change record and the synced fields, sorted.</summary>
     public string Snapshot() {
       Use();
-      List<DesktopWindow> panels = DataStore.Windows.GetAll();
+      List<Panel> panels = DataStore.Panels.GetAll();
       List<Shortcut> buttons = DataStore.Shortcuts.GetAll();
       Dictionary<long, string> panelSync = panels.ToDictionary(p => p.ID, p => p.SyncId);
       Dictionary<long, string> buttonSync = buttons.ToDictionary(b => b.ID, b => b.SyncId);

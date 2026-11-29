@@ -8,7 +8,7 @@ namespace MDSHO.Helpers {
   public static class ScreenInfoProvider {
 
     /// <summary>Restore: if the saved window (DIPs) is not reachable on any current screen, move it (named screen, else primary) and save it.</summary>
-    public static void EnsureWindowOnScreen(DesktopWindowViewModel vm) {
+    public static void EnsureWindowOnScreen(PanelViewModel vm) {
       System.Collections.Generic.IList<MDSHO.Common.ScreenInfo> screens = AppServices.Current.Screens.AllScreens();
       MDSHO.Common.ScreenRect saved = new MDSHO.Common.ScreenRect(vm.Left, vm.Top, vm.Width, vm.Height);
       MDSHO.Common.ScreenRect fixedRect = MDSHO.Common.ScreenGeometry.EnsureOnScreen(saved, vm.ScreenDeviceName, screens);
@@ -29,8 +29,8 @@ namespace MDSHO.Helpers {
         DataStore.Clones.UpdateLeftTopScreenDeviceName(vm.ID, vm.Left, vm.Top, deviceName);
         DataStore.Clones.UpdateWidthHeightScreenDeviceName(vm.ID, vm.Width, vm.Height, deviceName);
       } else {
-        DataStore.Windows.UpdateLeftTopScreenDeviceName(vm.ID, vm.Left, vm.Top, deviceName);
-        DataStore.Windows.UpdateWidthHeightScreenDeviceName(vm.ID, vm.Width, vm.Height, deviceName);
+        DataStore.Panels.UpdateLeftTopScreenDeviceName(vm.ID, vm.Left, vm.Top, deviceName);
+        DataStore.Panels.UpdateWidthHeightScreenDeviceName(vm.ID, vm.Width, vm.Height, deviceName);
       }
     }
 

@@ -8,10 +8,10 @@ namespace MDSHO.Helpers {
   public static class WindowLookup {
 
     /// <summary>The open window whose DataContext is the given view model, or null when none is open.</summary>
-    public static Window GetViewFromViewModel(DesktopWindowViewModel desktopWindow) {
+    public static Window GetViewFromViewModel(PanelViewModel panel) {
       foreach (Window window in ((App)Application.Current).Windows) {
-        if (window.DataContext is DesktopWindowViewModel) {
-          if ((DesktopWindowViewModel)window.DataContext == desktopWindow) {
+        if (window.DataContext is PanelViewModel) {
+          if ((PanelViewModel)window.DataContext == panel) {
             return window;
           }
         }
@@ -26,8 +26,8 @@ namespace MDSHO.Helpers {
     }
 
     /// <summary>The screen the view model's open window is on, or null when its window is not open.</summary>
-    public static MDSHO.Common.ScreenInfo GetScreenFromViewModel(DesktopWindowViewModel desktopWindow) {
-      Window window = GetViewFromViewModel(desktopWindow);
+    public static MDSHO.Common.ScreenInfo GetScreenFromViewModel(PanelViewModel panel) {
+      Window window = GetViewFromViewModel(panel);
       if (window != null) {
         return GetScreenFromWindow(window);
       }

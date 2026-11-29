@@ -26,10 +26,15 @@ namespace MDSHO.ViewModels {
 
   /// <summary>Watches the sync folder for files other PCs write (a FileSystemWatcher in the app; tests fake it).</summary>
   public interface ISyncFolderWatcher {
-    /// <summary>Starts watching <paramref name="folder"/> and its subfolders; <paramref name="changed"/> gets each full path (on any thread).</summary>
+    /// <summary>
+    /// Starts watching <paramref name="folder"/> and its subfolders; <paramref name="changed"/> gets each full path (on any
+    /// thread), and the folder itself when Windows stopped telling changes (the folder went away).
+    /// </summary>
     void Watch(string folder, Action<string> changed);
     /// <summary>Stops watching.</summary>
     void Stop();
+    /// <summary>True while Windows tells the changes of the folder.</summary>
+    bool IsWatching { get; }
   }
 
   /// <summary>What Connect did.</summary>
@@ -91,7 +96,7 @@ namespace MDSHO.ViewModels {
     private readonly Func<SyncPanelPlace> newPanelPlace;
     private readonly object gate = new object();
     private bool running;
-    private DateTimeOffset? lastRound;
+    // The change stamp after the last round that reached the sync place: a newer one means something here waits.
     private string lastStamp;
     // What the other PCs had written when the last good round started (OthersStampOf).
     private string othersStamp;
@@ -103,6 +108,11 @@ namespace MDSHO.ViewModels {
     private bool waitForced;
     private bool savedDuringRound;
     private bool retryArmed;
+    // Why the waiting round and the round after the running one run, for the log ("save here", "folder change", ...).
+    private readonly SortedSet<string> waitWhy = new SortedSet<string>(StringComparer.Ordinal);
+    private readonly SortedSet<string> againWhy = new SortedSet<string>(StringComparer.Ordinal);
+    // The status last written to the log, so each change is logged once.
+    private SyncState? loggedState;
     private TimeSpan retryDelay = FirstRetry;
     private string watched;
     // True on the thread running a round: its own saves start nothing.
@@ -162,6 +172,14 @@ namespace MDSHO.ViewModels {
 
     /// <summary>Watches the sync folder for other PCs' changes, or null (the app sets it).</summary>
     public ISyncFolderWatcher FolderWatcher { get; set; }
+
+    /// <summary>
+    /// Waits before trying again after a problem: a timer apart from the wait after a change, so a retry never replaces
+    /// it (the app sets one; null uses the change timer).
+    /// </summary>
+    public IOneShotTimer RetryTimer { get; set; }
+
+    private IOneShotTimer Retry => RetryTimer ?? this.timer;
 
     /// <summary>What the other PCs wrote to a sync place, as a short text (SyncEngine.OthersStamp; tests replace it).</summary>
     public Func<ISyncStore, string> OthersStampOf { get; set; } = store => SyncEngine.OthersStamp(store, DeviceIdentity.Id);
@@ -272,6 +290,10 @@ namespace MDSHO.ViewModels {
       } catch (IOException ex) {
         AppLog.Warning(ex, "Signing in to {Kind} did not work", name);
         return new SyncConnect { Error = "Can't reach " + name + ". Check the connection and try again." };
+      } catch (Exception ex) {
+        // The browser could not be opened, the sign-in could not be kept on this PC, ...: said, never thrown.
+        AppLog.Warning(ex, "Signing in to {Kind} did not work", name);
+        return new SyncConnect { Error = "Connecting to " + name + " did not work: " + ex.Message };
       }
     }
 
@@ -337,7 +359,7 @@ namespace MDSHO.ViewModels {
       DataChanges.Saved += OnSaved;
       Watch();
       if (IsOn) {
-        StartRound(true);
+        StartRound(true, "start");
       }
     }
 
@@ -346,31 +368,41 @@ namespace MDSHO.ViewModels {
       this.running = false;
       DataChanges.Saved -= OnSaved;
       this.timer.Stop();
+      Retry.Stop();
+      lock (this.flags) {
+        this.retryArmed = false;
+      }
       Watch();
     }
 
-    // Watches the sync folder while running and on with a folder; else not.
+    // Watches the sync folder while running and on with a folder; else not. A watcher that stopped (the folder went
+    // away) or never started (the folder wasn't there) starts again here, after a round that reached the folder.
     private void Watch() {
       if (FolderWatcher == null) {
         return;
       }
       try {
         string folder = this.running && IsOn && SyncSettings.Kind == SyncKinds.Folder ? SyncSettings.Folder : null;
-        if (folder == this.watched) {
+        if (folder == this.watched && (folder == null || FolderWatcher.IsWatching)) {
           return;
         }
         FolderWatcher.Stop();
+        if (this.watched != null && string.IsNullOrWhiteSpace(folder)) {
+          AppLog.Information("Sync no longer watches the folder");
+        }
         this.watched = null;
         if (!string.IsNullOrWhiteSpace(folder)) {
           FolderWatcher.Watch(folder, OnFolderChanged);
           this.watched = folder;
+          AppLog.Information("Sync watches the folder {Folder}", folder);
         }
       } catch (Exception ex) {
         AppLog.Warning(ex, "The sync folder could not be watched");
       }
     }
 
-    // Data was saved here (on any thread): a round after the short wait, unless the round itself saved it. It reads
+    // Data was saved here (on any thread): a round after the short wait, unless the round itself saved it. While a
+    // retry waits (the sync place can't be reached) the retry takes the change along: the growing wait goes on. It reads
     // nothing from the database here (the saver may still be in its transaction): it uses the last IsOn read.
     private void OnSaved() {
       if (inRound || !this.running || !this.knownOn) {
@@ -381,48 +413,67 @@ namespace MDSHO.ViewModels {
           // The running round may have read the data before this save.
           this.savedDuringRound = true;
         }
+        if (this.retryArmed) {
+          return;
+        }
       }
-      Wait(false);
+      Wait(false, "save here");
     }
 
-    // A file changed in the sync folder (on any thread). This PC's own files and the backups start nothing.
+    // A file changed in the sync folder (on any thread). This PC's own files, the backups and files still being written
+    // start nothing. The folder itself: the watcher stopped (the folder went away), so a round finds out and the watcher
+    // starts again once the folder is reachable.
     private void OnFolderChanged(string path) {
       try {
         string root = this.watched;
         if (!this.running || root == null || path == null) {
           return;
         }
-        string[] parts = Path.GetRelativePath(root, path).Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
-        // Only files in another PC's folder count (sync.json at the root is read by the next round anyway).
-        if (parts.Length < 2 || parts[0] == ".." || parts[0].StartsWith(".", StringComparison.Ordinal)
-          || string.Equals(parts[0], DeviceIdentity.Id, StringComparison.OrdinalIgnoreCase)
-          || string.Equals(parts[1], BackupService.SyncPlaceFolder, StringComparison.OrdinalIgnoreCase)) {
+        string relative = Path.GetRelativePath(root, path);
+        if (relative == ".") {
+          AppLog.Information("Sync no longer gets changes from the folder; a round checks it");
+          Wait(true, "folder watcher stopped");
           return;
         }
-        Wait(true);
+        string[] parts = relative.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+        // Only files in another PC's folder count (sync.json at the root is read by the next round anyway). A ".tmp" file
+        // is renamed when written, and index.prev.json is the old index moved aside before the new one comes.
+        string name = parts.Length > 0 ? parts[parts.Length - 1] : "";
+        if (parts.Length < 2 || parts[0] == ".." || parts[0].StartsWith(".", StringComparison.Ordinal)
+          || string.Equals(parts[0], DeviceIdentity.Id, StringComparison.OrdinalIgnoreCase)
+          || string.Equals(parts[1], BackupService.SyncPlaceFolder, StringComparison.OrdinalIgnoreCase)
+          || name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+          || string.Equals(name, SyncFolder.PreviousName, StringComparison.OrdinalIgnoreCase)) {
+          return;
+        }
+        Wait(true, "folder change");
       } catch (Exception ex) {
         AppLog.Warning(ex, "A change in the sync folder could not be handled");
       }
     }
 
     // A round after the short wait; a new change in it starts the wait again. Forced: the other PCs changed.
-    private void Wait(bool forced) {
+    private void Wait(bool forced, string why) {
       lock (this.flags) {
         this.waitForced |= forced;
-        this.retryArmed = false;
+        this.waitWhy.Add(why);
       }
       this.timer.Start(ChangeDelay, () => {
         bool f;
+        string whyText;
         lock (this.flags) {
           f = this.waitForced;
           this.waitForced = false;
+          whyText = string.Join(", ", this.waitWhy);
+          this.waitWhy.Clear();
         }
-        Due(f);
+        Due(f, whyText);
       });
     }
 
-    // The wait ended: a round when forced, after a problem, or when something synced changed here.
-    private void Due(bool forced) {
+    // The wait ended: a round when forced, or when something synced changed here since the last round that reached the
+    // sync place (a problem alone is no reason: a retry waits for the sync place, and a newer PC stays newer).
+    private void Due(bool forced, string why) {
       if (!this.running || !IsOn) {
         return;
       }
@@ -432,24 +483,26 @@ namespace MDSHO.ViewModels {
           if (this.roundBusy) {
             this.again = true;
             this.againForced |= forced;
+            this.againWhy.Add(why);
             return;
           }
           saved = this.savedDuringRound;
         }
-        if (forced || saved || IsProblem || SyncEngine.ChangeStamp() != this.lastStamp) {
-          StartRound(forced);
+        if (forced || saved || SyncEngine.ChangeStamp() != this.lastStamp) {
+          StartRound(forced, why);
         }
       } catch (Exception ex) {
         AppLog.Warning(ex, "The sync check failed");
       }
     }
 
-    // A round in the background, unless one runs: then one more after it.
-    private void StartRound(bool forced) {
+    // A round in the background, unless one runs: then one more after it. Why: for the log.
+    private void StartRound(bool forced, string why) {
       lock (this.flags) {
         if (this.roundBusy) {
           this.again = true;
           this.againForced |= forced;
+          this.againWhy.Add(why);
           return;
         }
         this.roundBusy = true;
@@ -457,19 +510,22 @@ namespace MDSHO.ViewModels {
       }
       this.runInBackground(() => {
         try {
-          Round();
+          Round(why);
         } finally {
           bool more;
           bool moreForced;
+          string moreWhy;
           lock (this.flags) {
             this.roundBusy = false;
             more = this.again;
             moreForced = this.againForced;
+            moreWhy = string.Join(", ", this.againWhy);
             this.again = false;
             this.againForced = false;
+            this.againWhy.Clear();
           }
           if (more) {
-            Due(moreForced);
+            Due(moreForced, moreWhy);
           }
         }
       });
@@ -478,8 +534,9 @@ namespace MDSHO.ViewModels {
     /// <summary>
     /// Anything new from the other PCs? For Google Drive and OneDrive, which can't tell MDSHO (at wake, unlock and Bring
     /// panels to front). Cheap: a round only when another PC wrote since the last round. A failed check is quiet.
+    /// <paramref name="why"/> ("wake", "unlock", "bring to front") goes in the log.
     /// </summary>
-    public void CheckForChanges() {
+    public void CheckForChanges(string why = "check") {
       if (!this.running || !IsOn) {
         return;
       }
@@ -487,6 +544,11 @@ namespace MDSHO.ViewModels {
         try {
           lock (this.flags) {
             if (this.roundBusy) {
+              // The running round may have read the sync place before the other PC wrote: one more after it.
+              this.again = true;
+              this.againForced = true;
+              this.againWhy.Add("check at " + why);
+              AppLog.Information("Sync check ({Why}): a round runs; one more after it", why);
               return;
             }
           }
@@ -495,10 +557,13 @@ namespace MDSHO.ViewModels {
             return;
           }
           if (OthersStampOf(store) != this.othersStamp) {
-            StartRound(true);
+            AppLog.Information("Sync check ({Why}): changes found", why);
+            StartRound(true, "check at " + why);
+          } else {
+            AppLog.Information("Sync check ({Why}): nothing new", why);
           }
         } catch (Exception ex) {
-          AppLog.Information("The check for changes from other PCs did not work: {Reason}", ex.Message);
+          AppLog.Information("Sync check ({Why}) did not work: {Reason}", why, ex.Message);
         }
       });
     }
@@ -513,11 +578,15 @@ namespace MDSHO.ViewModels {
         lock (this.flags) {
           wait = this.retryDelay;
           this.retryDelay = this.retryDelay + this.retryDelay > LongestRetry ? LongestRetry : this.retryDelay + this.retryDelay;
-        }
-        this.timer.Start(wait, () => Due(true));
-        lock (this.flags) {
           this.retryArmed = true;
         }
+        AppLog.Information("Sync tries again in {Seconds} s", (int)wait.TotalSeconds);
+        Retry.Start(wait, () => {
+          lock (this.flags) {
+            this.retryArmed = false;
+          }
+          Due(true, "retry");
+        });
         return;
       }
       bool armed;
@@ -527,14 +596,14 @@ namespace MDSHO.ViewModels {
         this.retryArmed = false;
       }
       if (armed) {
-        this.timer.Stop();
+        Retry.Stop();
       }
     }
 
     /// <summary>Sync now (Settings): a round in the background.</summary>
     public void SyncNow() {
       if (IsOn) {
-        StartRound(true);
+        StartRound(true, "Sync now");
       }
     }
 
@@ -552,7 +621,7 @@ namespace MDSHO.ViewModels {
         if (open == null) {
           return;
         }
-        System.Threading.Tasks.Task round = System.Threading.Tasks.Task.Run(() => Round(open, WaitLimit));
+        System.Threading.Tasks.Task round = System.Threading.Tasks.Task.Run(() => Round(open, WaitLimit, "exit"));
         if (!round.Wait(WaitLimit)) {
           AppLog.Warning(null, "The sync at exit took longer than {Seconds} s and was skipped; the changes go at the next start", WaitLimit.TotalSeconds);
         }
@@ -563,10 +632,10 @@ namespace MDSHO.ViewModels {
 
     // One round. Rounds never overlap. Never throws. The open text windows are read before the lock, so a round waiting
     // on the UI thread never holds it while the UI thread waits for the lock (at exit).
-    private void Round() {
+    private void Round(string why) {
       ISet<long> open = OpenWindows();
       if (open != null) {
-        Round(open, System.Threading.Timeout.InfiniteTimeSpan);
+        Round(open, System.Threading.Timeout.InfiniteTimeSpan, why);
       }
     }
 
@@ -580,13 +649,15 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    private void Round(ISet<long> open, TimeSpan wait) {
+    private void Round(ISet<long> open, TimeSpan wait, string why) {
       if (!System.Threading.Monitor.TryEnter(this.gate, wait)) {
         AppLog.Warning(null, "A sync round is still running; this one is skipped");
         return;
       }
       bool wasInRound = inRound;
       inRound = true;
+      System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew();
+      SyncResult result = null;
       try {
         try {
           if (!IsOn) {
@@ -600,7 +671,7 @@ namespace MDSHO.ViewModels {
           ISyncStore store = StoreFor?.Invoke(this.kind, folder);
           // Read before the round, so a PC that writes during it is found by the next check.
           string others = OthersBefore(store);
-          SyncResult result = this.kind != SyncKinds.Folder && store == null ? new SyncResult() : this.run(new SyncOptions {
+          result = this.kind != SyncKinds.Folder && store == null ? new SyncResult() : this.run(new SyncOptions {
             Folder = folder,
             Store = store,
             DeviceId = DeviceIdentity.Id,
@@ -612,9 +683,8 @@ namespace MDSHO.ViewModels {
             NewPanelPlace = this.newPanelPlace,
             Progress = OnProgress
           });
-          this.lastRound = this.clock.GetUtcNow();
-          this.lastStamp = SyncEngine.ChangeStamp();
           if (result.FolderReachable) {
+            this.lastStamp = SyncEngine.ChangeStamp();
             this.othersStamp = others;
           }
           this.peers = result.Peers.ToList();
@@ -625,9 +695,11 @@ namespace MDSHO.ViewModels {
           if (result.Applied) {
             this.applied?.Invoke(result);
           }
+          if (result.FolderReachable && this.kind == SyncKinds.Folder) {
+            Watch();
+          }
         } catch (Exception ex) {
           AppLog.Error(ex, "Sync failed");
-          this.lastRound = this.clock.GetUtcNow();
           this.state = SyncState.Unreachable;
         }
       } finally {
@@ -635,8 +707,35 @@ namespace MDSHO.ViewModels {
         inRound = wasInRound;
         System.Threading.Monitor.Exit(this.gate);
       }
+      LogRound(why, took.ElapsedMilliseconds, result);
       Changed?.Invoke();
       AfterRound();
+    }
+
+    // One line per round (why, how long, how it ended) and one per status change. Never the data itself.
+    private void LogRound(string why, long ms, SyncResult result) {
+      SyncState now = this.state;
+      AppLog.Information("Sync round ({Why}) took {Ms} ms: {State}; {Applied} changes applied, {Written} files written",
+        why, ms, StateWords(now), result?.AppliedCount ?? 0, result?.WrittenCount ?? 0);
+      if (this.loggedState != now) {
+        if (this.loggedState == null) {
+          AppLog.Information("Sync status: {State}", StateWords(now));
+        } else {
+          AppLog.Information("Sync status: {Old} -> {State}", StateWords(this.loggedState.Value), StateWords(now));
+        }
+        this.loggedState = now;
+      }
+    }
+
+    private static string StateWords(SyncState state) {
+      switch (state) {
+        case SyncState.UpToDate: return "synced";
+        case SyncState.Unreachable: return "can't reach the sync place";
+        case SyncState.NewerPc: return "another PC has a newer MDSHO";
+        case SyncState.OtherKind: return "another kind of sync uses the sync place";
+        case SyncState.Off: return "off";
+        default: return "syncing";
+      }
     }
 
     // What the other PCs had written, or null when it can't be read (the next check then runs a round).
@@ -718,13 +817,12 @@ namespace MDSHO.ViewModels {
       SyncSettings.Save(true, folder);
       SyncSettings.BackupNotice = backup;
       AppLog.Information("Sync turned on through {Kind} {Folder}; backup {Backup}", SyncKinds.DisplayName(kind), kind == SyncKinds.Folder ? folder : "", backup);
-      this.lastRound = null;
       this.state = SyncState.Syncing;
       Changed?.Invoke();
       // Kept in the sync place too when the user asked (in the background, like every copy there).
       this.backups?.CopyToSyncPlace(backup);
       Watch();
-      StartRound(true);
+      StartRound(true, "turned on");
       return new SyncJoin { Ok = true, BackupPath = backup };
     }
 
@@ -733,6 +831,7 @@ namespace MDSHO.ViewModels {
       SyncSettings.Save(false, SyncSettings.Folder);
       this.state = SyncState.Off;
       this.othersStamp = null;
+      this.loggedState = null;
       Watch();
       AppLog.Information("Sync turned off");
       Changed?.Invoke();
@@ -849,19 +948,19 @@ namespace MDSHO.ViewModels {
       return "on " + local.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + " at " + clockTime;
     }
 
-    // A time as "today 08:41" (or "Today 08:41" in the table).
-    private string When(DateTimeOffset time, bool table) {
+    // A time for the table of other PCs: "Today 08:41", "Yesterday 08:41", "3 days ago" or a date.
+    private string When(DateTimeOffset time) {
       DateTime local = TimeZoneInfo.ConvertTime(time, this.clock.LocalTimeZone).DateTime;
       DateTime today = this.clock.GetLocalNow().Date;
       string clockTime = local.ToString("HH:mm", CultureInfo.InvariantCulture);
       if (local.Date == today) {
-        return (table ? "Today " : "today ") + clockTime;
+        return "Today " + clockTime;
       }
       if (local.Date == today.AddDays(-1)) {
-        return (table ? "Yesterday " : "yesterday ") + clockTime;
+        return "Yesterday " + clockTime;
       }
       int days = (today - local.Date).Days;
-      if (table && days > 1 && days < 7) {
+      if (days > 1 && days < 7) {
         return days + " days ago";
       }
       return local.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture);
@@ -871,7 +970,7 @@ namespace MDSHO.ViewModels {
     public IReadOnlyList<SyncPeerRow> PeerRows() {
       return this.peers.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).Select(p => new SyncPeerRow {
         Name = p.Name,
-        LastSync = p.LastSync == null ? "" : When(p.LastSync.Value, true),
+        LastSync = p.LastSync == null ? "" : When(p.LastSync.Value),
         Version = p.AppVersion
       }).ToList();
     }

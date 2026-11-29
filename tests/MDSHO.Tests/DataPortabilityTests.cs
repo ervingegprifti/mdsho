@@ -30,20 +30,20 @@ namespace MDSHO.Tests {
     private static string ShortcutsDir { get { return Paths.GetShortcutsPath(); } }
 
     #region HELPERS
-    private Shortcut FileShortcut(long? parentShortcut, long? parentWindow, string name) {
+    private Shortcut FileShortcut(long? parentShortcut, long? parentPanel, string name) {
       string guid = Identifiers.NewGuid();
-      Shortcut s = DataStore.Shortcuts.Create(parentShortcut, parentWindow, name, @"C:\Target\" + name + ".exe", ".lnk", guid);
+      Shortcut s = DataStore.Shortcuts.Create(parentShortcut, parentPanel, name, @"C:\Target\" + name + ".exe", ".lnk", guid);
       File.WriteAllText(Path.Combine(ShortcutsDir, guid + ".lnk"), "content of " + name);
       return s;
     }
 
     /// <summary>W1 (clone, roots: g[c, d], a, b — reordered), W2 (root e, root m with a missing file).</summary>
     private void Seed() {
-      foreach (DesktopWindow existing in DataStore.Windows.GetAll()) { DataStore.Windows.Delete(existing.ID); } // the new database has one default window
-      DesktopWindow w1 = DataStore.Windows.Create("SCREEN1", 10, 20);
-      DataStore.Windows.UpdateTitle(w1.ID, "W1");
-      DesktopWindow w2 = DataStore.Windows.Create("SCREEN2", 30, 40);
-      DataStore.Windows.UpdateTitle(w2.ID, "W2");
+      foreach (Panel existing in DataStore.Panels.GetAll()) { DataStore.Panels.Delete(existing.ID); } // the new database has one default window
+      Panel w1 = DataStore.Panels.Create("SCREEN1", 10, 20);
+      DataStore.Panels.UpdateTitle(w1.ID, "W1");
+      Panel w2 = DataStore.Panels.Create("SCREEN2", 30, 40);
+      DataStore.Panels.UpdateTitle(w2.ID, "W2");
       DataStore.Clones.Create(w1.ID, "SCREEN2", 5, 6);
       Shortcut g = DataStore.Shortcuts.CreateGroup(null, w1.ID);
       Shortcut a = FileShortcut(null, w1.ID, "a");
@@ -60,8 +60,8 @@ namespace MDSHO.Tests {
 
     private static List<string> Snapshot() {
       List<string> rows = new List<string>();
-      foreach (DesktopWindow w in DataStore.Windows.GetAll().OrderBy(x => x.ID)) { rows.Add("W" + JsonSerializer.Serialize(new { w.ID, w.Title, w.ScreenDeviceName, w.Left, w.Top, w.Width, w.Height, w.BorderColor, w.BackgroundColor, w.TextColor, w.TitleBackgroundColor, w.TitleTextColor, w.Notes }, Json)); }
-      foreach (DesktopWindowClone c in DataStore.Clones.GetAll().OrderBy(x => x.ID)) { rows.Add("C" + JsonSerializer.Serialize(new { c.ID, c.ParentWindowID, c.ScreenDeviceName, c.Left, c.Top, c.Width, c.Height }, Json)); }
+      foreach (Panel w in DataStore.Panels.GetAll().OrderBy(x => x.ID)) { rows.Add("W" + JsonSerializer.Serialize(new { w.ID, w.Title, w.ScreenDeviceName, w.Left, w.Top, w.Width, w.Height, w.BorderColor, w.BackgroundColor, w.TextColor, w.TitleBackgroundColor, w.TitleTextColor, w.Notes }, Json)); }
+      foreach (PanelClone c in DataStore.Clones.GetAll().OrderBy(x => x.ID)) { rows.Add("C" + JsonSerializer.Serialize(new { c.ID, c.ParentWindowID, c.ScreenDeviceName, c.Left, c.Top, c.Width, c.Height }, Json)); }
       foreach (Shortcut s in DataStore.Shortcuts.GetAll().OrderBy(x => x.ID)) { rows.Add("S" + JsonSerializer.Serialize(new { s.ID, s.ParentShortcutID, s.ParentWindowID, s.Name, s.Target, s.Ext, s.Guid, s.IsGroup, s.IsGroupExpanded, s.Comment, s.IsMarked, s.MarkColor, s.SortKey, s.SyncId, s.IsProcessCommand, s.ProcessFileName, s.ProcessArguments }, Json)); }
       return rows;
     }
@@ -211,8 +211,8 @@ namespace MDSHO.Tests {
       DataExporter.Export(Zip());
 
       // Change everything afterwards.
-      foreach (DesktopWindow w in DataStore.Windows.GetAll()) { DataStore.Windows.Delete(w.ID); }
-      DataStore.Windows.Create("SCREEN9", 1, 1);
+      foreach (Panel w in DataStore.Panels.GetAll()) { DataStore.Panels.Delete(w.ID); }
+      DataStore.Panels.Create("SCREEN9", 1, 1);
       foreach (string f in Directory.GetFiles(ShortcutsDir)) { File.Delete(f); }
       File.WriteAllText(Path.Combine(ShortcutsDir, "stray.lnk"), "stray");
 
@@ -222,7 +222,7 @@ namespace MDSHO.Tests {
       Assert.Equal(files, Files());
       Assert.Empty(TempFolders());
       // Tree order (Position) and clone link.
-      DesktopWindow w1 = DataStore.Windows.LoadAll().Single(w => w.Title == "W1");
+      Panel w1 = DataStore.Panels.LoadAll().Single(w => w.Title == "W1");
       Assert.Equal(new[] { "b", "a", "New group" }, w1.RootShortcuts.Select(s => s.Name).ToArray());
       Assert.Single(w1.Clones);
       Assert.Equal(new[] { "c", "d" }, w1.RootShortcuts[2].Shortcuts.Select(s => s.Name).ToArray());
@@ -234,7 +234,7 @@ namespace MDSHO.Tests {
       Seed();
       DataExporter.Export(Zip());
       List<string> before = Snapshot();
-      DataStore.Windows.Create("SCREEN9", 1, 1);
+      DataStore.Panels.Create("SCREEN9", 1, 1);
       List<string> beforeImport = Snapshot();
       ImportResult r = DataImporter.Import(Zip(), ImportMode.Replace);
       Assert.NotNull(r.BackupPath);
@@ -242,7 +242,7 @@ namespace MDSHO.Tests {
       Assert.StartsWith(Paths.GetImportBackupsPath(), r.BackupPath, StringComparison.OrdinalIgnoreCase);
       Assert.StartsWith("MDSHO-before-import-", Path.GetFileName(r.BackupPath));
       Assert.EndsWith(".zip", r.BackupPath);
-      Assert.Equal(DataStore.Windows.GetAll().Count + 1, DataImporter.Inspect(r.BackupPath).Counts.Windows);
+      Assert.Equal(DataStore.Panels.GetAll().Count + 1, DataImporter.Inspect(r.BackupPath).Counts.Windows);
       // Restoring the backup brings back the state before the import.
       DataImporter.Import(r.BackupPath, ImportMode.Replace);
       Assert.Equal(beforeImport, Snapshot());
@@ -255,7 +255,7 @@ namespace MDSHO.Tests {
       List<string> rows = Snapshot();
       Dictionary<string, string> files = Files();
       DataExporter.Export(Zip());
-      foreach (DesktopWindow w in DataStore.Windows.GetAll()) { DataStore.Windows.Delete(w.ID); }
+      foreach (Panel w in DataStore.Panels.GetAll()) { DataStore.Panels.Delete(w.ID); }
       foreach (string f in Directory.GetFiles(ShortcutsDir)) { File.Delete(f); }
       DataImporter.Import(Zip(), ImportMode.Replace);
       Assert.Equal(rows, Snapshot());
@@ -279,7 +279,7 @@ namespace MDSHO.Tests {
       Seed();
       List<string> originalRows = Snapshot();
       Dictionary<string, string> originalFiles = Files();
-      List<long> oldWindowIds = DataStore.Windows.GetAll().Select(w => w.ID).ToList();
+      List<long> oldPanelIds = DataStore.Panels.GetAll().Select(w => w.ID).ToList();
       List<long> oldShortcutIds = DataStore.Shortcuts.GetAll().Select(s => s.ID).ToList();
       DataExporter.Export(Zip());
 
@@ -288,13 +288,13 @@ namespace MDSHO.Tests {
       Assert.Null(r.BackupPath);
       List<string> after = Snapshot();
       Assert.Equal(originalRows, after.Where(x => originalRows.Contains(x)).ToList()); // originals untouched
-      Assert.Equal(4, DataStore.Windows.GetAll().Count);
+      Assert.Equal(4, DataStore.Panels.GetAll().Count);
       Assert.Equal(2, DataStore.Clones.GetAll().Count);
       Assert.Equal(14, DataStore.Shortcuts.GetAll().Count);
-      List<DesktopWindow> windows = DataStore.Windows.LoadAll();
-      List<DesktopWindow> added = windows.Where(w => !oldWindowIds.Contains(w.ID)).ToList();
+      List<Panel> windows = DataStore.Panels.LoadAll();
+      List<Panel> added = windows.Where(w => !oldPanelIds.Contains(w.ID)).ToList();
       Assert.Equal(2, added.Count);
-      DesktopWindow nw1 = added.Single(w => w.Title == "W1");
+      Panel nw1 = added.Single(w => w.Title == "W1");
       Assert.Single(nw1.Clones);
       Assert.Equal(nw1.ID, nw1.Clones[0].ParentWindowID);
       Assert.Equal(new[] { "b", "a", "New group" }, nw1.RootShortcuts.Select(s => s.Name).ToArray());
@@ -323,8 +323,8 @@ namespace MDSHO.Tests {
     [InlineData(ImportMode.Replace)]
     [InlineData(ImportMode.AddAsNew)]
     public void Import_gives_shortcuts_that_share_a_guid_their_own_guid_and_shortcut_file(ImportMode mode) {
-      foreach (DesktopWindow existing in DataStore.Windows.GetAll()) { DataStore.Windows.Delete(existing.ID); }
-      DesktopWindow w = DataStore.Windows.Create("SCREEN1", 0, 0);
+      foreach (Panel existing in DataStore.Panels.GetAll()) { DataStore.Panels.Delete(existing.ID); }
+      Panel w = DataStore.Panels.Create("SCREEN1", 0, 0);
       Shortcut a = FileShortcut(null, w.ID, "a");
       FileShortcut(null, w.ID, "b");
       DataExporter.Export(Zip());
@@ -353,7 +353,7 @@ namespace MDSHO.Tests {
       DataExporter.Export(Zip());
       DataImporter.Import(Zip(), ImportMode.AddAsNew);
       DataImporter.Import(Zip(), ImportMode.AddAsNew);
-      Assert.Equal(6, DataStore.Windows.GetAll().Count);
+      Assert.Equal(6, DataStore.Panels.GetAll().Count);
       Assert.Equal(21, DataStore.Shortcuts.GetAll().Count);
       Assert.Equal(21, DataStore.Shortcuts.GetAll().Select(s => s.Guid).Distinct().Count());
     }
@@ -368,7 +368,7 @@ namespace MDSHO.Tests {
       Assert.Equal(2, m.Counts.Windows);
       Assert.Equal(1, m.Counts.Clones);
       Assert.Equal(7, m.Counts.Shortcuts);
-      Assert.Equal("2.2.2", m.AppVersion);
+      Assert.Equal("2.2.3", m.AppVersion);
       Assert.Equal(DateTimeKind.Utc, m.ExportedAtUtc.Kind);
     }
 
@@ -426,7 +426,7 @@ namespace MDSHO.Tests {
       DataExporter.Export(Zip());
       string older = MutateJson(Zip(), "manifest.json", n => n["schemaVersion"] = 2);
       DataImporter.Import(older, ImportMode.Replace);
-      Assert.Equal(2, DataStore.Windows.GetAll().Count);
+      Assert.Equal(2, DataStore.Panels.GetAll().Count);
     }
 
     [Fact]
@@ -584,7 +584,7 @@ namespace MDSHO.Tests {
     public void Failure_during_replace_rolls_back_database_files_and_temp() {
       Seed();
       DataExporter.Export(Zip());
-      DataStore.Windows.Create("SCREEN9", 1, 1); // so rollback differs from "replaced"
+      DataStore.Panels.Create("SCREEN9", 1, 1); // so rollback differs from "replaced"
       List<string> rows = Snapshot();
       Dictionary<string, string> files = Files();
       db.Exec("CREATE TRIGGER boom BEFORE INSERT ON Shortcuts WHEN NEW.Name = 'e' BEGIN SELECT RAISE(ABORT, 'boom'); END;");
@@ -600,7 +600,7 @@ namespace MDSHO.Tests {
     public void Replace_with_a_locked_shortcut_file_changes_nothing() {
       Seed();
       DataExporter.Export(Zip());
-      DataStore.Windows.Create("SCREEN9", 1, 1); // so "replaced" differs from "unchanged"
+      DataStore.Panels.Create("SCREEN9", 1, 1); // so "replaced" differs from "unchanged"
       List<string> rows = Snapshot();
       Dictionary<string, string> files = Files();
       string locked = Directory.GetFiles(ShortcutsDir).First();
@@ -648,14 +648,14 @@ namespace MDSHO.Tests {
     #region REPOSITORY ID INSERT
     [Fact]
     public void Add_with_explicit_id_keeps_the_id_and_zero_means_auto() {
-      DesktopWindow w = DataStore.Windows.Get(DataStore.Windows.GetAll()[0].ID);
+      Panel w = DataStore.Panels.Get(DataStore.Panels.GetAll()[0].ID);
       w.ID = 500;
       w.SyncId = ""; // a second row of the same panel needs its own SyncId
-      Assert.Equal(500, DataStore.Windows.Add(w));
-      Assert.NotNull(DataStore.Windows.Get(500));
+      Assert.Equal(500, DataStore.Panels.Add(w));
+      Assert.NotNull(DataStore.Panels.Get(500));
       w.ID = 0;
       w.SyncId = "";
-      long auto = DataStore.Windows.Add(w);
+      long auto = DataStore.Panels.Add(w);
       Assert.True(auto > 500);
     }
     #endregion REPOSITORY ID INSERT

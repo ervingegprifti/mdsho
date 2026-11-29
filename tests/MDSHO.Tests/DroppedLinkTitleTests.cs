@@ -158,7 +158,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_dropped_link_with_a_title_is_named_after_it_and_keeps_the_url_as_target() {
       using (TempDb db = new TempDb()) {
-        DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
+        PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
         List<ShortcutViewModel> created = new List<ShortcutViewModel>();
         win.AddDroppedText(Url, "Example Domain", null, win, created);
         ShortcutViewModel s = Assert.Single(created);
@@ -171,7 +171,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_dropped_link_with_an_unusable_title_is_named_after_the_url() {
       using (TempDb db = new TempDb()) {
-        DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
+        PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
         List<ShortcutViewModel> created = new List<ShortcutViewModel>();
         win.AddDroppedText(Url, "  ", null, win, created);
         Assert.Equal(Url, Assert.Single(created).Name);
@@ -183,7 +183,7 @@ namespace MDSHO.Tests {
       ShortcutViewModel added = null;
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel win = new AppViewModel().AddWindow("TEST", 0, 0);
+          PanelViewModel win = new AppViewModel().AddPanel("TEST", 0, 0);
           DataObject data = new DataObject();
           fill(data);
           var drop = new DropHandlerTests.FakeDropInfo { Data = data, TargetCollection = win.RootShortcuts, InsertIndex = 0, UnfilteredInsertIndex = 0 };

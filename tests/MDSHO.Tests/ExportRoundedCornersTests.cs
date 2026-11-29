@@ -32,8 +32,8 @@ namespace MDSHO.Tests {
     }
 
     private string ExportWithAClone() {
-      DesktopWindow window = DataStore.Windows.LoadAll()[0];
-      DataStore.Windows.UpdateTitle(window.ID, "Old file");
+      Panel window = DataStore.Panels.LoadAll()[0];
+      DataStore.Panels.UpdateTitle(window.ID, "Old file");
       DataStore.Clones.Create(window.ID, "D1", 7, 8);
       string zip = Path.Combine(db.Folder, "export.zip");
       DataExporter.Export(zip);
@@ -65,9 +65,9 @@ namespace MDSHO.Tests {
       DataImporter.Inspect(zip);
       DataImporter.Import(zip, ImportMode.Replace);
 
-      DesktopWindow imported = Assert.Single(DataStore.Windows.GetAll());
+      Panel imported = Assert.Single(DataStore.Panels.GetAll());
       Assert.Equal("Old file", imported.Title);
-      DesktopWindowClone clone = Assert.Single(DataStore.Clones.GetAll());
+      PanelClone clone = Assert.Single(DataStore.Clones.GetAll());
       Assert.Equal((7L, 8L, "D1"), (clone.Left, clone.Top, clone.ScreenDeviceName));
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM pragma_table_info('MDSHOWindows') WHERE name='RoundedCorners'"));
     }

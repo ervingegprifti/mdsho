@@ -24,6 +24,8 @@ namespace MDSHO {
     // The kind shown before a change, to go back when a switch is cancelled.
     private string shownSyncKind;
     private bool showingSyncKind;
+    // True while Connect... waits for the sign-in in the browser: Connect stays greyed out, whatever the kind shown.
+    private bool connecting;
 
     /// <summary>The AppSettings key of the page Settings opens on: the page's name, for example "Backups".</summary>
     public const string PageSettingKey = "SettingsPage";
@@ -57,14 +59,14 @@ namespace MDSHO {
     public static System.Func<System.Windows.Input.ModifierKeys> KeyboardModifiers { get; set; } = () => System.Windows.Input.Keyboard.Modifiers;
 
     /// <summary>Creates the Settings window, opened from a panel (its icons and title).</summary>
-    public SettingsWindow(DesktopWindowViewModel desktopWindow) {
+    public SettingsWindow(PanelViewModel panel) {
       InitializeComponent();
-      DesktopWindowAppearance a = desktopWindow.Appearance;
+      PanelAppearance a = panel.Appearance;
       this.Title = "Settings: " + a.Title + Common.LabOptions.Current.TitleSuffix;
 #if DEBUG
       this.Title += " DEBUG";
 #endif
-      this.DataContext = desktopWindow;
+      this.DataContext = panel;
       // Opens on the page used last, on this PC.
       ShowPage(ReadSavedPage());
       ShowFooter();
@@ -324,6 +326,7 @@ namespace MDSHO {
       this.ButtonSyncConnect.Click += async (s, e) => {
         string kind = SelectedSyncKind;
         this.syncError = null;
+        this.connecting = true;
         this.ButtonSyncConnect.IsEnabled = false;
         try {
           if (sync.IsConnected(kind)) {
@@ -335,7 +338,12 @@ namespace MDSHO {
               StartSync(sync);
             }
           }
+        } catch (System.Exception ex) {
+          // An async click handler must never let an error out: it is said in the footer.
+          AppLog.Warning(ex, "Connect or Disconnect did not work");
+          this.syncError = ex.Message;
         } finally {
+          this.connecting = false;
           ShowSyncKind(sync);
           ShowSyncState(sync);
         }
@@ -347,6 +355,9 @@ namespace MDSHO {
           this.syncError = null;
           if (this.CheckSyncOn.IsChecked == true) {
             StartSync(sync);
+          } else {
+            // Sync stays off, but the folder is kept for when it is turned on (every change acts at once).
+            Act(() => SyncSettings.Save(false, chosen));
           }
           ShowSyncState(sync);
         }
@@ -464,7 +475,7 @@ namespace MDSHO {
       this.TextSyncAccount.Text = !connected ? "Not connected" : account.Length > 0 ? "Connected: " + account : "Connected";
       this.ButtonSyncConnect.Content = connected ? "Disconnect" : "Connect...";
       this.ButtonSyncConnect.ToolTip = connected ? "Sign this PC out and forget the sign-in" : "Sign in in your browser";
-      this.ButtonSyncConnect.IsEnabled = true;
+      this.ButtonSyncConnect.IsEnabled = !this.connecting;
     }
 
     private readonly System.Windows.Threading.DispatcherTimer syncDots = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(400) };

@@ -102,9 +102,9 @@ namespace MDSHO {
     /// </summary>
     public static Window FindOwner(ShortcutViewModel shortcut) {
       Window[] open = Application.Current?.Windows.OfType<Window>().Where(w => w.IsVisible).ToArray() ?? new Window[0];
-      DesktopWindowViewModel owningWindow = shortcut?.OwningWindow;
+      PanelViewModel owningWindow = shortcut?.OwningPanel;
       if (owningWindow != null) {
-        Window[] family = open.Where(w => w.DataContext is DesktopWindowViewModel vm && (vm == owningWindow || owningWindow.Clones.Contains(vm))).ToArray();
+        Window[] family = open.Where(w => w.DataContext is PanelViewModel vm && (vm == owningWindow || owningWindow.Clones.Contains(vm))).ToArray();
         Window found = family.FirstOrDefault(IsActiveWindow)
           ?? family.FirstOrDefault(w => w.DataContext == owningWindow)
           ?? family.FirstOrDefault();

@@ -78,7 +78,7 @@ namespace MDSHO.Tests {
     public void A_note_window_place_is_saved_updated_and_read_back() {
       db = new TempDb();
       Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       Assert.Null(DataStore.NoteWindows.Get(note.ID));
 
@@ -101,7 +101,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void GetOpen_lists_only_open_note_windows() {
       db = new TempDb();
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut open = DataStore.Shortcuts.CreateNote(null, windowId);
       Shortcut closed = DataStore.Shortcuts.CreateNote(null, windowId);
       DataStore.NoteWindows.Save(new NoteWindowPlace(open.ID, 1, 2, 300, 200, NoteWindowPlace.Normal, isOpen: true));
@@ -112,7 +112,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Deleting_a_note_deletes_its_window_place() {
       db = new TempDb();
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       DataStore.NoteWindows.Save(new NoteWindowPlace(note.ID, 1, 2, 300, 200, NoteWindowPlace.Normal, isOpen: true));
       DataStore.Shortcuts.Delete(note.ID);

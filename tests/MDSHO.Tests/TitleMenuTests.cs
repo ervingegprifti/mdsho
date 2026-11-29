@@ -196,16 +196,16 @@ namespace MDSHO.Tests {
     public void Change_colours_opens_the_note_colours_window() {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
-        Func<Window, bool?> old = TextEditWindow.ShowNoteColoursDialog;
+        Func<Window, bool?> old = TextEditWindow.ShowChangeColoursDialog;
         Window shown = null;
-        TextEditWindow.ShowNoteColoursDialog = w => { shown = w; return false; };
+        TextEditWindow.ShowChangeColoursDialog = w => { shown = w; return false; };
         try {
           LiveHighlightTests.Shown(window, () => {
             Click(Item(window.BuildTitleMenu(), "Colours"));
             Assert.IsType<ColorsWindow>(shown);
           });
         } finally {
-          TextEditWindow.ShowNoteColoursDialog = old;
+          TextEditWindow.ShowChangeColoursDialog = old;
         }
       });
     }
