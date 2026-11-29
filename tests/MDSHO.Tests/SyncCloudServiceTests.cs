@@ -79,6 +79,15 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public async Task Connect_never_throws_when_the_browser_can_not_be_opened() {
+      SyncService sync = Service();
+      SyncConnect result = await sync.ConnectAsync(SyncKinds.GoogleDrive, url => throw new System.ComponentModel.Win32Exception(2, "No browser"));
+      Assert.False(result.Ok);
+      Assert.False(string.IsNullOrEmpty(result.Error));
+      Assert.False(sync.IsConnected(SyncKinds.GoogleDrive));
+    }
+
+    [Fact]
     public void OneDrive_is_set_up_and_Google_Drive_is_when_the_build_has_its_secret() {
       SyncService sync = new SyncService(clock, "2.1.0", new ScreenSetupTests.FakeTimer(), a => a(), backups, null, null);
       Assert.Equal(!string.IsNullOrEmpty(SyncClients.GoogleClientSecret), sync.IsSetUp(SyncKinds.GoogleDrive));

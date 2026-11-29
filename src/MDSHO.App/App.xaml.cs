@@ -104,6 +104,9 @@ namespace MDSHO
         // Get the data context for the application.
         this.DataContext = this.host.Services.GetRequiredService<AppViewModel>();
 
+        // The sync service before the panels open: their sync dot and the backups use this one from the start.
+        CreateSync();
+
         // MDSHO's own windows and menus follow the Window theme setting (Same as Windows, Light or Dark).
         StartWindowTheme();
 
@@ -351,10 +354,11 @@ namespace MDSHO
     }
 
     /// <summary>
-    /// At startup: sync with the other PCs when it is on. Rounds run in the background; changes they bring show in the open
-    /// panels and text windows at once. A window with unsaved typing is never changed under the user: its button waits.
+    /// At startup, once the data is open: makes the sync service (it doesn't sync yet; <see cref="StartSync"/> does).
+    /// Rounds run in the background; changes they bring show in the open panels and text windows at once. A window with
+    /// unsaved typing is never changed under the user: its button waits.
     /// </summary>
-    private void StartSync() {
+    private void CreateSync() {
       try {
         System.Windows.Threading.Dispatcher ui = this.Dispatcher;
         AppServices.Current.Sync = new SyncService(TimeProvider.System, Data.DataExporter.AppVersion(), new DispatcherOneShotTimer(),
@@ -366,6 +370,16 @@ namespace MDSHO
           newPanelPlace: () => SyncService.CentreOf(AppServices.Current.Screens.PrimaryScreen()));
         // Other PCs' changes in a sync folder start a round; Google Drive and OneDrive are checked on wake and unlock.
         AppServices.Current.Sync.FolderWatcher = new SyncFolderWatcher();
+        // A retry after a problem waits on a timer of its own, so it never replaces the short wait after a change.
+        AppServices.Current.Sync.RetryTimer = new DispatcherOneShotTimer();
+      } catch (Exception ex) {
+        Common.AppLog.Error(ex, "Sync could not be set up");
+      }
+    }
+
+    /// <summary>At startup: sync with the other PCs when it is on, then on every change.</summary>
+    private void StartSync() {
+      try {
         Microsoft.Win32.SystemEvents.PowerModeChanged += SyncOnResume;
         Microsoft.Win32.SystemEvents.SessionSwitch += SyncOnUnlock;
         Common.LabOptions lab = Common.LabOptions.Current;
