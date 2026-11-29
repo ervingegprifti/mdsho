@@ -227,8 +227,9 @@ namespace MDSHO.Tests {
       LookSettings.SingleClickToOpen = true;
       LookSettings.ShowVersionInTitle = false;
       a.Sync();
-      string items = Path.Combine(pcs.Folder, a.DeviceId, "items");
-      string panel = Directory.GetFiles(items).Select(File.ReadAllText).Single(t => t.Contains("\"kind\": \"panel\""));
+      string packs = Path.Combine(pcs.Folder, a.DeviceId, SyncFolder.PacksName);
+      string panel = Directory.GetFiles(packs).Select(File.ReadAllBytes).Select(SyncFolder.ReadItemPack).Where(p => p != null)
+        .SelectMany(p => p.Values).Select(System.Text.Encoding.UTF8.GetString).Single(t => t.Contains("\"kind\": \"panel\""));
       using (JsonDocument doc = JsonDocument.Parse(panel)) {
         JsonElement fields = doc.RootElement.GetProperty("fields");
         Assert.Equal(1, fields.GetProperty("SolidIcons").GetInt64());

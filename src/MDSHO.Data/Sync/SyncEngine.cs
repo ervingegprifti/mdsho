@@ -1156,6 +1156,9 @@ namespace MDSHO.Data {
         if (prevPacked) {
           had.UnionWith(this.prev.Items.Values.Where(e => e.Pack != null).Select(e => e.Pack));
           had.UnionWith(this.prev.BlobPacks?.Values ?? Enumerable.Empty<string>());
+          // One listing, so a pack that went missing from the sync place is written again.
+          HashSet<string> there = new HashSet<string>(this.store.List(this.me, SyncFolder.PacksName).Select(f => f.Name), StringComparer.OrdinalIgnoreCase);
+          had.RemoveWhere(h => !there.Contains(h + ".json"));
         }
         List<(string Hash, byte[] Bytes, int Count)> toWrite = new List<(string, byte[], int)>();
 

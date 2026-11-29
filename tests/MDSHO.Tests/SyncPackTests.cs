@@ -100,6 +100,25 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void A_pack_that_went_missing_is_written_again_on_the_next_write() {
+      List<Shortcut> notes = Notes(a, 300);
+      a.Sync();
+      string[] packs = Files(Folder(a, SyncFolder.PacksName));
+      Assert.Equal(2, packs.Length);
+      SyncIndex index = Index(a);
+      string untouched = index.Items[notes[0].SyncId].Pack;
+      Shortcut other = notes.First(n => index.Items[n.SyncId].Pack != untouched);
+      string missing = Path.Combine(Folder(a, SyncFolder.PacksName), untouched + ".json");
+      File.Delete(missing);
+      a.Use();
+      DataStore.Shortcuts.UpdateNoteText(other.ID, "changed");
+      a.Sync();
+      Assert.True(File.Exists(missing));
+      b.Sync();
+      Assert.Equal("note 0", b.Button(notes[0].SyncId).NoteText);
+    }
+
+    [Fact]
     public void A_reader_downloads_only_the_packs_with_items_it_has_not_merged() {
       FakeCloudStore cloud = new FakeCloudStore();
       a.Store = cloud;
