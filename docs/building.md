@@ -232,6 +232,30 @@ draft, so delete the drafts you no longer need.
 A build that adds a database version upgrades your data, and older builds can't open it afterwards: export your data
 before installing such a build if you may want to go back.
 
+## Build the Microsoft Store package
+
+The Store takes an unsigned upload file (`.msixupload`); Partner Center signs the package itself, so no certificate is
+needed. The project is already linked to the Store app (`src/MDSHO.Package/Package.StoreAssociation.xml`).
+
+1. Check the version (see [2. Check the version](#2-check-the-version)): it must be higher than the version live in the
+   Store, with `0` as the 4th part.
+2. Make sure the Google client secret is in place (see [Google Drive sign-in](#google-drive-sign-in)), or Google Drive
+   sync won't work in the Store version.
+3. Build it, either way:
+   - **Visual Studio:** right-click **MDSHO.Package** › **Publish** › **Create App Packages...** › **Microsoft Store
+     under the current app name**, choose **x64** only, **Release**, and **Generate app bundle: Always**.
+   - **Command line**, from the repository root:
+     ```powershell
+     & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" `
+       src\MDSHO.Package\MDSHO.Package.wapproj -restore `
+       -p:Configuration=Release -p:Platform=x64 `
+       -p:UapAppxPackageBuildMode=StoreUpload `
+       -p:AppxBundle=Always -p:AppxBundlePlatforms=x64 `
+       -p:AppxPackageDir="<output folder>\"
+     ```
+4. Upload `<output folder>\MDSHO.Package_<version>_x64_bundle.msixupload` in Partner Center (a new submission ›
+   **Packages**). The `MDSHO.Package_<version>_Test` folder next to it holds a test copy that is not for upload.
+
 ## Install a sideload package
 
 The target PC needs Windows 10 version 1809 or later, or Windows 11, on x64.
