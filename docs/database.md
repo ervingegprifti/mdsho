@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 29** (from 2.2.0). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 29** (from 2.2.1). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -220,11 +220,11 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `SyncSeen` | How far this PC has merged each other PC: `deviceId=seq` pairs split by `;`. Added in 2.0.0 (version 28). |
 | `SyncLastTime` | When this PC last synced (UTC, round-trip format). Added in 2.0.0 (version 28). |
 | `SyncBackupNotice` | The backup made when this PC joined sync, until Settings has said so once. Added in 2.0.0 (version 28). |
-| `SyncKind` | What this PC syncs through (**Sync through**, Settings > Sync): `Folder`, `GoogleDrive` or `OneDrive`. Without a row, or with any other value: `Folder`. Added in 2.2.0. Settings shows OneDrive for a PC with neither this row nor a `SyncFolder`. |
-| `SyncGoogleToken` | The Google Drive refresh token after **Connect...**, protected by Windows for this user (DPAPI, `CryptProtectData`) and stored as base64; only this Windows user on this PC can open it. Never in the sync place, exported or synced. **Disconnect** revokes and deletes it. Added in 2.2.0. |
-| `SyncOneDriveToken` | The OneDrive refresh token, kept like `SyncGoogleToken`. Microsoft has no revoke call for it, so **Disconnect** deletes it. Added in 2.2.0. |
-| `SyncGoogleAccount` | The Google account shown as **Connected:** in Settings. Added in 2.2.0. |
-| `SyncOneDriveAccount` | The Microsoft account shown as **Connected:** in Settings. Added in 2.2.0. |
+| `SyncKind` | What this PC syncs through (**Sync through**, Settings > Sync): `Folder`, `GoogleDrive` or `OneDrive`. Without a row, or with any other value: `Folder`. Added in 2.2.1. Settings shows OneDrive for a PC with neither this row nor a `SyncFolder`. |
+| `SyncGoogleToken` | The Google Drive refresh token after **Connect...**, protected by Windows for this user (DPAPI, `CryptProtectData`) and stored as base64; only this Windows user on this PC can open it. Never in the sync place, exported or synced. **Disconnect** revokes and deletes it. Added in 2.2.1. |
+| `SyncOneDriveToken` | The OneDrive refresh token, kept like `SyncGoogleToken`. Microsoft has no revoke call for it, so **Disconnect** deletes it. Added in 2.2.1. |
+| `SyncGoogleAccount` | The Google account shown as **Connected:** in Settings. Added in 2.2.1. |
+| `SyncOneDriveAccount` | The Microsoft account shown as **Connected:** in Settings. Added in 2.2.1. |
 
 ### ScreenSetups
 
@@ -356,7 +356,7 @@ that worked.
 | 28 | 2.0.0 | Sync through a folder. `History.FromPc` (`TEXT NOT NULL DEFAULT ''`): the PC a text that lost a sync clash came from. New app settings `SyncOn`, `SyncSeq`, `SyncSeen`, `SyncLastTime` and `SyncBackupNotice` (all local). Exports and backups carry `fromPc` on history rows (still export format 3); older exports import with `''`. |
 | 27 | 1.30.0 | Groundwork for sync, nothing visible changes. `MDSHOWindows` and `Shortcuts` get `SyncId` (a new GUID for every row), `SortKey` (keys in the old order: `Position`, then `ID`; panels by `ID`), `ChangedAt` (the upgrade time) and `ChangedBy` (this PC); `Shortcuts.Position` is dropped. New: the `DeletedItems` table, the `UX_` indexes, the `Sync_` triggers and the `DeviceId` setting. Exports and backups carry the new columns and `deletedItems` (still export format 3); older exports import with new IDs and keys in their old order. |
 | 26 | 1.27.0 | More options settings per button: `Shortcuts.TextCurrentLine`, `TextWholeWords`, `TextMatchCase`, `TextWrapText`, `CommentCurrentLine`, `CommentWholeWords`, `CommentMatchCase` and `CommentWrapText` (`INTEGER NOT NULL`, current line `DEFAULT 1`, the rest `DEFAULT 0`). The step turns current line off on every button when the app setting `HighlightCurrentLine` (1.26.2) was `Off`, then deletes that setting; it copies each panel's `MDSHOWindows.CommentWrapText` to its buttons' comment wrap and its snippets' text wrap, then drops that column. Exports and backups carry the new columns (still export format 3); older exports import the same way as the step. |
-| 29 | 2.2.0 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
+| 29 | 2.2.1 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
 
 ### Backup before an upgrade
 
