@@ -8,13 +8,13 @@ namespace MDSHO.ViewModels {
   public partial class PanelAppearance : ObservableObject {
     private PanelViewModel parentPanel = null;
     private long parentWindowID;
-    /// <summary>Window title.</summary>
+    /// <summary>Panel title.</summary>
     [ObservableProperty]
     private string title;
     /// <summary>Border colour ("#AARRGGBB")</summary>
     [ObservableProperty]
     private string borderColor;
-    /// <summary>Window background colour ("#AARRGGBB")</summary>
+    /// <summary>Panel background colour ("#AARRGGBB")</summary>
     [ObservableProperty]
     private string backgroundColor;
     /// <summary>Shortcut text colour ("#AARRGGBB")</summary>
@@ -26,7 +26,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Header text colour ("#AARRGGBB")</summary>
     [ObservableProperty]
     private string titleTextColor;
-    /// <summary>Free notes about the window.</summary>
+    /// <summary>Free notes about the panel.</summary>
     [ObservableProperty]
     private string notes;
     // Used only without an AppViewModel.
@@ -35,7 +35,7 @@ namespace MDSHO.ViewModels {
     #region PROPERTIES
     /// <summary>The application view model this belongs to.</summary>
     public AppViewModel AppViewModel { get; private set; }
-    /// <summary>The real window these settings belong to.</summary>
+    /// <summary>The panel these settings belong to.</summary>
     public PanelViewModel ParentPanel {
       get {
         if (this.parentPanel == null) {
@@ -48,7 +48,7 @@ namespace MDSHO.ViewModels {
         return this.parentPanel;
       }
     }
-    /// <summary>Database ID of that window.</summary>
+    /// <summary>Database ID of that panel.</summary>
     public long ParentWindowID { get { return parentWindowID; } set { parentWindowID = value; } }
     /// <summary>The app-wide look every panel follows.</summary>
     public GlobalLook Look => this.AppViewModel?.Look ?? this.ownLook;

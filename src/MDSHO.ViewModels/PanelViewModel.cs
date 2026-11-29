@@ -42,19 +42,19 @@ namespace MDSHO.ViewModels {
     private long id;
     private long? parentWindowID;
     private bool isClone;
-    /// <summary>Name of the screen the window is on.</summary>
+    /// <summary>Name of the screen the panel is on.</summary>
     [ObservableProperty]
     private string screenDeviceName;
-    /// <summary>Left edge of the window.</summary>
+    /// <summary>Left edge of the panel.</summary>
     [ObservableProperty]
     private long left;
-    /// <summary>Top edge of the window.</summary>
+    /// <summary>Top edge of the panel.</summary>
     [ObservableProperty]
     private long top;
-    /// <summary>Window width.</summary>
+    /// <summary>Panel width.</summary>
     [ObservableProperty]
     private long width;
-    /// <summary>Window height.</summary>
+    /// <summary>Panel height.</summary>
     [ObservableProperty]
     private long height;
     private bool isDocked;
@@ -63,9 +63,9 @@ namespace MDSHO.ViewModels {
     private ObservableCollection<ShortcutViewModel> rootShortcuts = new ObservableCollection<ShortcutViewModel>();
 
     #region PROPERTIES
-    /// <summary>The application view model this window belongs to.</summary>
+    /// <summary>The application view model this panel belongs to.</summary>
     public AppViewModel AppViewModel { get; private set; }
-    /// <summary>For a clone, the real window it copies; null for a real window.</summary>
+    /// <summary>For a clone, the panel it copies; null when this is not a clone.</summary>
     public PanelViewModel ParentPanel {
       get {
         if (this.parentPanel == null) {
@@ -80,28 +80,28 @@ namespace MDSHO.ViewModels {
         return this.parentPanel;
       }
     }
-    /// <summary>Database ID: of the window row, or of the clone row for a clone.</summary>
+    /// <summary>Database ID: of the panel row, or of the clone row for a clone.</summary>
     public long ID { get { return id; } set { id = value; } }
-    /// <summary>For a clone, the ID of its real window.</summary>
+    /// <summary>For a clone, the ID of its panel.</summary>
     public long? ParentWindowID { get { return parentWindowID; } set { parentWindowID = value; } }
-    /// <summary>True for a clone of another window.</summary>
+    /// <summary>True for a clone of another panel.</summary>
     public bool IsClone { get { return isClone; } set { isClone = value; } }
     /// <summary>
-    /// True while the window is docked to the left or right screen edge. Docked windows have square corners,
-    /// floating windows rounded ones.
+    /// True while the panel is docked to the left or right screen edge. Docked panels have square corners,
+    /// floating panels rounded ones.
     /// </summary>
     public bool IsDocked {
       // Hand-written: the setter is private, which a generated property cannot be.
       get { return this.isDocked; }
       private set { SetProperty(ref this.isDocked, value); }
     }
-    /// <summary>Works out again whether the window is docked to a side of one of the screens, from its position and size.</summary>
+    /// <summary>Works out again whether the panel is docked to a side of one of the screens, from its position and size.</summary>
     public void RefreshDocked(IEnumerable<MDSHO.Common.ScreenInfo> screens) {
       MDSHO.Common.ScreenRect rect = new MDSHO.Common.ScreenRect(Left, Top, Width, Height);
       IsDocked = screens != null && screens.Any(screen => MDSHO.Common.ScreenGeometry.IsDockedToSide(rect, screen));
     }
     /// <summary>
-    /// Docks the window: saves left/top/height (window or clone row) in one transaction, then changes memory,
+    /// Docks the panel: saves left/top/height (panel or clone row) in one transaction, then changes memory,
     /// which makes the corners square.
     /// </summary>
     public void ApplyDock(long left, long top, long height) {
@@ -133,14 +133,14 @@ namespace MDSHO.ViewModels {
       }
     }
     // Shown or hidden (the views turn these into Visibility).
-    /// <summary>True only while the window has no shortcuts, to show the drag items here hint.</summary>
+    /// <summary>True only while the panel has no shortcuts, to show the drag items here hint.</summary>
     public bool ShowDragItemsHereInfo => RootShortcuts.Count == 0;
-    /// <summary>True for a real window (only real windows can be cloned).</summary>
+    /// <summary>True when this is not a clone (only panels can be cloned, not clones).</summary>
     public bool ShowCloneToAllScreens => !this.isClone;
-    /// <summary>True for a clone (a clone can be closed, a real window is deleted).</summary>
+    /// <summary>True for a clone (a clone can be closed, a panel is deleted instead).</summary>
     public bool ShowCloseClone => this.isClone;
     //
-    /// <summary>Title, colours and settings, shared by a window and all its clones.</summary>
+    /// <summary>Title, colours and settings, shared by a panel and all its clones.</summary>
     public PanelAppearance Appearance { get { return appearance; } set { appearance = value; } }
     /// <summary>Checks every shortcut target again, so a target deleted or restored since loading gets the right icon.</summary>
     public void RefreshTargetKinds() {
@@ -152,7 +152,7 @@ namespace MDSHO.ViewModels {
         RefreshTargetKinds(shortcut.Children);
       }
     }
-    /// <summary>The shortcuts and groups at the top level of the window (shared with the clones).</summary>
+    /// <summary>The shortcuts and groups at the top level of the panel (shared with the clones).</summary>
     public ObservableCollection<ShortcutViewModel> RootShortcuts {
       get {
         return this.rootShortcuts;
@@ -162,7 +162,7 @@ namespace MDSHO.ViewModels {
         this.rootShortcuts.CollectionChanged += RootShortcuts_CollectionChanged;
       }
     }
-    /// <summary>The clones of this window (empty for a clone).</summary>
+    /// <summary>The clones of this panel (empty for a clone).</summary>
     public ObservableCollection<PanelViewModel> Clones {
       get {
         return clones;
@@ -183,7 +183,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Text being edited; the edit box binds to this. Written to the Title only by CommitEditTitle.</summary>
     [ObservableProperty]
     private string titleEditText;
-    /// <summary>True while the header title edit box is open (this window only; the title itself is shared with the clones).</summary>
+    /// <summary>True while the header title edit box is open (this panel only; the title itself is shared with the clones).</summary>
     public bool IsEditingTitle {
       // Hand-written: the setter is private, which a generated property cannot be.
       get { return this.isEditingTitle; }
@@ -195,7 +195,7 @@ namespace MDSHO.ViewModels {
       this.TitleEditText = this.Appearance.Title;
       this.IsEditingTitle = true;
     }
-    /// <summary>Closes the edit box; writes the Title (shared appearance, saved once by the real window) only if it changed.</summary>
+    /// <summary>Closes the edit box; writes the Title (shared appearance, saved once by the panel) only if it changed.</summary>
     [RelayCommand]
     public void CommitEditTitle() {
       if (!this.isEditingTitle) { return; }
@@ -212,7 +212,7 @@ namespace MDSHO.ViewModels {
     #endregion TITLE EDIT
     #endregion PROPERTIES
 
-    /// <summary>Creates the view model of a window or clone from its stored values.</summary>
+    /// <summary>Creates the view model of a panel or clone from its stored values.</summary>
     public PanelViewModel(AppViewModel appViewModel, long id, long? parentWindowID, bool isClone, string screenDeviceName, long left, long top, long width, long height, PanelAppearance appearance) {
       this.AppViewModel = appViewModel;
       this.id = id;
@@ -239,8 +239,8 @@ namespace MDSHO.ViewModels {
       if (e.PropertyName == nameof(this.Appearance.Title) || e.PropertyName == nameof(this.Appearance.ShowVersionInTitle)) {
         OnPropertyChanged(nameof(this.TitleDisplay)); // So to refresh the Title View with the new change.
       }
-      // PanelAppearance is shared between the window and its clones. Only the window (non clone) saves it, so it is saved once and against the Windows table ID.
-      // For a clone this.ID is the clones table ID and must not be used with the Windows repository update methods.
+      // PanelAppearance is shared between the panel and its clones. Only the panel (not a clone) saves it, so it is saved once and against the panel row ID (MDSHOWindows table).
+      // For a clone this.ID is the clones table ID and must not be used with the Panels repository update methods.
       if (this.IsClone) {
         return;
       }
@@ -275,7 +275,7 @@ namespace MDSHO.ViewModels {
       return this.AppViewModel.CanPaste;
     }
     // Methods
-    /// <summary>Adds a new group at the window root.</summary>
+    /// <summary>Adds a new group at the panel root.</summary>
     [RelayCommand]
     private void NewGroupShortcut() {
       // This is a Root Command Shortcut.
@@ -284,7 +284,7 @@ namespace MDSHO.ViewModels {
       ShortcutViewModel shortcut = ViewModelFactory.NewGroupShortcut(this.AppViewModel, parentShortcut, shortcutParentPanel);
       shortcutParentPanel.RootShortcuts.Add(shortcut);
     }
-    /// <summary>Adds a new run-command shortcut at the window root.</summary>
+    /// <summary>Adds a new run-command shortcut at the panel root.</summary>
     [RelayCommand]
     private void NewProcessCommandShortcut() {
       // This is a Root Command Shortcut.
@@ -303,7 +303,7 @@ namespace MDSHO.ViewModels {
       shortcutParentPanel.RootShortcuts.Add(note);
       ShortcutViewModel.OpenNoteEditor?.Invoke(note);
     }
-    /// <summary>Adds a new snippet at the window root and starts its rename.</summary>
+    /// <summary>Adds a new snippet at the panel root and starts its rename.</summary>
     [RelayCommand]
     private void NewSnippetShortcut() {
       PanelViewModel shortcutParentPanel = this.IsClone ? this.ParentPanel : this;
@@ -311,7 +311,7 @@ namespace MDSHO.ViewModels {
       shortcutParentPanel.RootShortcuts.Add(clip);
       clip.BeginEdit(EditField.Name);
     }
-    /// <summary>Pastes the cut or copied shortcut at the window root.</summary>
+    /// <summary>Pastes the cut or copied shortcut at the panel root.</summary>
     [RelayCommand(CanExecute = nameof(CanExecutePasteShortcut))]
     private void PasteShortcut() {
       this.AppViewModel.PasteShortcut(pasteToParentShortcut: null, pasteToParentPanel: this);
@@ -377,7 +377,7 @@ namespace MDSHO.ViewModels {
       CloseWindow?.Invoke();
     }
     /// <summary>
-    /// Deletes this clone: first from the database (a failure leaves the view models untouched), then from its window's
+    /// Deletes this clone: first from the database (a failure leaves the view models untouched), then from its panel's
     /// Clones, which frees its screen for "Clone to all screens". The window closes its view afterwards.
     /// </summary>
     public void DeleteClone() {
@@ -388,7 +388,7 @@ namespace MDSHO.ViewModels {
       this.ParentPanel?.Clones.Remove(this);
     }
     /// <summary>
-    /// Unsubscribe from the objects shared with the parent window (used when a clone is removed).
+    /// Unsubscribe from the objects shared with the parent panel (used when a clone is removed).
     /// </summary>
     private void DetachFromSharedObjects() {
       this.appearance.PropertyChanged -= Appearance_PropertyChanged;
@@ -399,7 +399,7 @@ namespace MDSHO.ViewModels {
 
     #region FUNCTIONS
     /// <summary>
-    /// Deletes this (non-clone) window and all its shortcuts from the database in one transaction, then updates the view models
+    /// Deletes this (non-clone) panel and all its shortcuts from the database in one transaction, then updates the view models
     /// and deletes the physical shortcut files. Its clones must already be closed.
     /// </summary>
     public void DeletePanelAndShortcuts() {
@@ -419,7 +419,7 @@ namespace MDSHO.ViewModels {
         ShortcutFileService.DeleteShortcutFiles(shortcut);
       }
     }
-    /// <summary>Creates a clone of this window on the given screen at the given position, saves it and adds it to Clones.</summary>
+    /// <summary>Creates a clone of this panel on the given screen at the given position, saves it and adds it to Clones.</summary>
     public void ClonePanel(string screenDeviceName, int left, int top) {
       PanelClone cloneRecord = DataStore.Clones.Create(this.ID, screenDeviceName, left, top);
       ViewModelFactory.ClonePanel(appViewModel: this.AppViewModel, parentPanel: this, cloneRecord: cloneRecord);

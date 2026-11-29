@@ -26,7 +26,7 @@ namespace MDSHO.ViewModels {
         return copiedShortcut != null;
       }
     }
-    /// <summary>All real windows (not clones); each one holds its own clones.</summary>
+    /// <summary>All panels (not clones); each one holds its own clones.</summary>
     public ObservableCollection<PanelViewModel> Panels { get; set; } = new ObservableCollection<PanelViewModel>();
     /// <summary>The welcome note added on a brand-new database; null otherwise or once it was opened.</summary>
     public ShortcutViewModel FirstStartNote { get; set; }
@@ -54,7 +54,7 @@ namespace MDSHO.ViewModels {
         ShortcutViewModel.OpenNoteEditor?.Invoke(note);
       }
     }
-    /// <summary>Creates a new window in the database, adds its view model to Windows and returns it.</summary>
+    /// <summary>Creates a new panel in the database, adds its view model to Panels and returns it.</summary>
     public PanelViewModel AddPanel(string screenDeviceName, long left, long top) {
       // Create the new MDSHO window into the database.
       Panel panelRecord = DataStore.Panels.Create(screenDeviceName, left, top);
@@ -66,7 +66,7 @@ namespace MDSHO.ViewModels {
       return panel;
     }
     /// <summary>
-    /// Bring MDSHO windows to this screen: gathers every window and clone to the middle of <paramref name="screen"/> at the
+    /// Bring panels to this screen: gathers every panel and clone to the middle of <paramref name="screen"/> at the
     /// initial size, each one slightly offset from the previous, so none is lost off screen.
     /// </summary>
     public void BringPanels(MDSHO.Common.ScreenInfo screen) {
@@ -108,8 +108,8 @@ namespace MDSHO.ViewModels {
     /// open or closed state.
     /// </summary>
     /// <param name="result">What the sync round changed.</param>
-    /// <param name="show">Opens the window of a new panel.</param>
-    /// <param name="close">Closes the window of a panel (and is called for each of its clones).</param>
+    /// <param name="show">Opens the view of a new panel.</param>
+    /// <param name="close">Closes the view of a panel (and is called for each of its clones).</param>
     public void ApplySync(SyncResult result, System.Action<PanelViewModel> show, System.Action<PanelViewModel> close) {
       Dictionary<long, Panel> records = new Dictionary<long, Panel>();
       foreach (Panel record in DataStore.Panels.LoadAll()) {
@@ -197,7 +197,7 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    /// <summary>Number of real windows (clones not counted).</summary>
+    /// <summary>Number of panels (clones not counted).</summary>
     public int CountPanels() {
       int counter = 0;
       foreach (PanelViewModel panel in Panels) {
@@ -261,7 +261,7 @@ namespace MDSHO.ViewModels {
       }
       return false;
     }
-    /// <summary>Pastes the remembered shortcut into a group or onto a window root: moves it after a cut, copies it (with its files) after a copy.</summary>
+    /// <summary>Pastes the remembered shortcut into a group or onto a panel root: moves it after a cut, copies it (with its files) after a copy.</summary>
     public void PasteShortcut(ShortcutViewModel pasteToParentShortcut, PanelViewModel pasteToParentPanel) {
       if (!this.CanPasteTo(pasteToParentShortcut)) {
         // Invalid target (e.g. cut group pasted into itself or a descendant): do nothing and keep the clipboard.
@@ -318,7 +318,7 @@ namespace MDSHO.ViewModels {
       NotifyPasteTargetsChanged();
     }
     /// <summary>
-    /// Tells every Paste command (each window, clone and group) to ask again whether it can run. Called when the cut or
+    /// Tells every Paste command (each panel, clone and group) to ask again whether it can run. Called when the cut or
     /// copied shortcut changes and after a move, so Paste menu items enable and disable at once.
     /// </summary>
     public void NotifyPasteTargetsChanged() {

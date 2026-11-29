@@ -15,17 +15,17 @@ namespace MDSHO.Core {
     /// </summary>
     [JsonPropertyName("parentMDSHOWindowID")]
     public long ParentWindowID { get; set; }
-    /// <summary>Name of the screen the window was last on.</summary>
+    /// <summary>Name of the screen the panel was last on.</summary>
     public string ScreenDeviceName { get; set; }
-    /// <summary>Distance of the window's left edge from the left of the virtual screen.</summary>
+    /// <summary>Distance of the panel's left edge from the left of the virtual screen.</summary>
     public long Left { get; set; }
-    /// <summary>Distance of the window's top edge from the top of the virtual screen.</summary>
+    /// <summary>Distance of the panel's top edge from the top of the virtual screen.</summary>
     public long Top { get; set; }
-    /// <summary>Window width.</summary>
+    /// <summary>Panel width.</summary>
     public long Width { get; set; }
-    /// <summary>Window height.</summary>
+    /// <summary>Panel height.</summary>
     public long Height { get; set; }
-    /// <summary>The shortcuts shown by the clone: the same list as the window's root shortcuts.</summary>
+    /// <summary>The shortcuts shown by the clone: the same list as the panel's root shortcuts.</summary>
     public List<Shortcut> Shortcuts { get; set; } = new List<Shortcut>();
     #endregion PROPERTIES
 

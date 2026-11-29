@@ -14,7 +14,7 @@ namespace MDSHO.ViewModels {
 
 
     #region Panel
-    /// <summary>Builds the view model of a clone and adds it to its window; the clone shares the window's appearance and shortcuts.</summary>
+    /// <summary>Builds the view model of a clone and adds it to its panel; the clone shares the panel's appearance and shortcuts.</summary>
     public static void ClonePanel(AppViewModel appViewModel, PanelViewModel parentPanel, PanelClone cloneRecord) {
       PanelViewModel clone = new PanelViewModel(
         appViewModel: appViewModel,
@@ -30,7 +30,7 @@ namespace MDSHO.ViewModels {
       clone.RootShortcuts = parentPanel.RootShortcuts;
       parentPanel.Clones.Add(clone);
     }
-    /// <summary>Builds the view model of a window with its shortcuts and clones.</summary>
+    /// <summary>Builds the view model of a panel with its shortcuts and clones.</summary>
     public static PanelViewModel PanelToViewModel(AppViewModel appViewModel, Panel panelRecord) {
       PanelAppearance appearance = new PanelAppearance(
         appViewModel: appViewModel,
@@ -62,7 +62,7 @@ namespace MDSHO.ViewModels {
       }
       return panel;
     }
-    /// <summary>Builds the view models of several windows.</summary>
+    /// <summary>Builds the view models of several panels.</summary>
     public static ObservableCollection<PanelViewModel> PanelsToViewModels(AppViewModel appViewModel, List<Panel> panelRecords) {
       ObservableCollection<PanelViewModel> windows = new ObservableCollection<PanelViewModel>();
       foreach (Panel panelRecord in panelRecords) {
@@ -117,7 +117,7 @@ namespace MDSHO.ViewModels {
       }
       return shortcut;
     }
-    /// <summary>Builds the view models of a window's root shortcuts.</summary>
+    /// <summary>Builds the view models of a panel's root shortcuts.</summary>
     public static ObservableCollection<ShortcutViewModel> RootShortcutsToViewModels(AppViewModel appViewModel, List<Shortcut> rootShortcutRecords) {
       ObservableCollection<ShortcutViewModel> rootShortcuts = new ObservableCollection<ShortcutViewModel>();
       foreach (Shortcut rootShortcutRecord in rootShortcutRecords) {
@@ -193,7 +193,7 @@ namespace MDSHO.ViewModels {
       }
       return appViewModel;
     }
-    /// <summary>The real window a shortcut belongs to: the window of its top level shortcut or group (null if that is not attached to a window).</summary>
+    /// <summary>The panel a shortcut belongs to: the panel of its top level shortcut or group (null if that is not attached to a panel).</summary>
     public static PanelViewModel GetOwningPanel(ShortcutViewModel shortcut) {
       ShortcutViewModel rootShortcut = GetRootShortcut(shortcut);
       if (rootShortcut != null) {
@@ -212,7 +212,7 @@ namespace MDSHO.ViewModels {
 
 
     #region NEW
-    /// <summary>Inserts a copy of a shortcut (new GUID, last position) under a group or window and copies its file; the caller owns the transaction.</summary>
+    /// <summary>Inserts a copy of a shortcut (new GUID, last position) under a group or panel and copies its file; the caller owns the transaction.</summary>
     public static Shortcut CreateShortcutCopy(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, Action<string> fileCreated = null) {
       RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
@@ -280,7 +280,7 @@ namespace MDSHO.ViewModels {
         throw new Exception("Both parentShortcut and parentPanel cannot be NOT null.");
       }
     }
-    /// <summary>Creates a new empty group under a group or window root.</summary>
+    /// <summary>Creates a new empty group under a group or panel root.</summary>
     public static ShortcutViewModel NewGroupShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
       RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
@@ -289,7 +289,7 @@ namespace MDSHO.ViewModels {
       ShortcutViewModel shortcut = ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
       return shortcut;
     }
-    /// <summary>Creates a new shortcut and its .lnk or .url file under a group or window root.</summary>
+    /// <summary>Creates a new shortcut and its .lnk or .url file under a group or panel root.</summary>
     public static ShortcutViewModel NewShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, string name, string target, string ext, string guid) {
       RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
@@ -319,7 +319,7 @@ namespace MDSHO.ViewModels {
       }
       return shortcut;
     }
-    /// <summary>Creates a new run-command shortcut under a group or window root.</summary>
+    /// <summary>Creates a new run-command shortcut under a group or panel root.</summary>
     public static ShortcutViewModel NewProcessCommandShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
       RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
@@ -329,7 +329,7 @@ namespace MDSHO.ViewModels {
       return shortcut;
     }
     /// <summary>
-    /// Creates a new empty note named "New note" under a group or a window (exactly one of the two). It starts with the
+    /// Creates a new empty note named "New note" under a group or a panel (exactly one of the two). It starts with the
     /// note defaults saved with "Set as default", if any.
     /// </summary>
     public static ShortcutViewModel NewNoteShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
@@ -345,7 +345,7 @@ namespace MDSHO.ViewModels {
         return note;
       }
     }
-    /// <summary>Creates a new empty snippet named "New snippet" under a group or a window (exactly one of the two).</summary>
+    /// <summary>Creates a new empty snippet named "New snippet" under a group or a panel (exactly one of the two).</summary>
     public static ShortcutViewModel NewSnippetShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
       RequireOneParent(parentShortcut, parentPanel);
       Shortcut shortcutRecord = DataStore.Shortcuts.CreateSnippet(parentShortcut?.ID, parentPanel?.ID);
@@ -367,8 +367,8 @@ namespace MDSHO.ViewModels {
     /// <param name="sourceList">The list the moved shortcuts currently live in (null if none).</param>
     /// <param name="destinationList">The list the shortcuts are moved or added to.</param>
     /// <param name="insertIndex">Index in destinationList BEFORE the moved items are removed from it.</param>
-    /// <param name="newParentShortcut">The group the shortcuts go into (null when they go to a window root).</param>
-    /// <param name="newParentPanel">The real window whose root the shortcuts go to (null when they go into a group).</param>
+    /// <param name="newParentShortcut">The group the shortcuts go into (null when they go to a panel root).</param>
+    /// <param name="newParentPanel">The panel whose root the shortcuts go to (null when they go into a group).</param>
     /// <param name="moved">The existing shortcuts that are moved.</param>
     /// <param name="create">Optional: creates new shortcuts (DB rows + files) and adds them to the given list.</param>
     public static void ApplyShortcutMove(IList sourceList, IList destinationList, int insertIndex, ShortcutViewModel newParentShortcut, PanelViewModel newParentPanel, IList<ShortcutViewModel> moved, Action<List<ShortcutViewModel>> create) {

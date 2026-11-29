@@ -8,7 +8,7 @@ namespace MDSHO.Core {
     PanelClone Get(long id);
     /// <summary>All clone rows.</summary>
     List<PanelClone> GetAll();
-    /// <summary>The clones of one window.</summary>
+    /// <summary>The clones of one panel.</summary>
     List<PanelClone> GetForPanel(long parentWindowID);
     /// <summary>Creates a clone with the default size and returns the stored row.</summary>
     PanelClone Create(long parentWindowID, string screenDeviceName, long left, long top);

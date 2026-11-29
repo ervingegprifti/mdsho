@@ -5,24 +5,24 @@ namespace MDSHO.Core {
   /// <summary>Persistence of <see cref="Panel"/> (MDSHOWindows table).</summary>
   public interface IPanelRepository {
     /// <summary>
-    /// Loads every window with its whole shortcut tree (ordered by Position) and its clones, in a fixed number of queries.
-    /// The clones share their window's <see cref="Panel.RootShortcuts"/> list.
-    /// When there is no window yet (first run) the first one is created.
+    /// Loads every panel with its whole shortcut tree (ordered by Position) and its clones, in a fixed number of queries.
+    /// The clones share their panel's <see cref="Panel.RootShortcuts"/> list.
+    /// When there is no panel yet (first run) the first one is created.
     /// </summary>
     List<Panel> LoadAll();
     /// <summary>Like <see cref="LoadAll()"/>; <paramref name="brandNew"/> is true when the database had never held a panel, a button or a screen setup.</summary>
     List<Panel> LoadAll(out bool brandNew);
-    /// <summary>The window row (without shortcuts and clones) or null.</summary>
+    /// <summary>The panel row (without shortcuts and clones) or null.</summary>
     Panel Get(long id);
-    /// <summary>All window rows (without shortcuts and clones).</summary>
+    /// <summary>All panel rows (without shortcuts and clones).</summary>
     List<Panel> GetAll();
-    /// <summary>Creates a window with the default title, size and colors and returns the stored row.</summary>
+    /// <summary>Creates a panel with the default title, size and colors and returns the stored row.</summary>
     Panel Create(string screenDeviceName = "", long left = 0, long top = 0);
-    /// <summary>Inserts the window row (with its ID when not 0, otherwise a new one is assigned), sets <see cref="Panel.ID"/> and returns it.</summary>
+    /// <summary>Inserts the panel row (with its ID when not 0, otherwise a new one is assigned), sets <see cref="Panel.ID"/> and returns it.</summary>
     long Add(Panel window);
     /// <summary>Writes every column of the row.</summary>
     void Update(Panel window);
-    /// <summary>Deletes the window; its clones and shortcuts are deleted by the database (cascade).</summary>
+    /// <summary>Deletes the panel; its clones and shortcuts are deleted by the database (cascade).</summary>
     void Delete(long id);
 
     /// <summary>Saves the title.</summary>
