@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
-## [2.2.1]
+## [2.2.2]
 
 ### Added
 
@@ -20,6 +20,7 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 - **Restore...** in Settings > Backups: one list of the backups of this PC and of the sync place, by date and PC, and
   **Browse...** for any zip. It replaces Import data.
 - **Settings...** in the tray menu.
+- **Set name the same as value** for run commands: the button takes its command line as its name.
 - A sixth highlight colour for notes: purple.
 - Database version 29: export your data before installing.
 
@@ -43,8 +44,15 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 - A big sync shows its percent, the time left and a bar under **Sync now** ("84 of 200 files"); a normal one shows
   "Syncing" with moving dots.
 - Export data and Import data left the tray and panel menus: **Export...** and **Restore...** are in Settings > Backups.
-- A panel's title bar ends with **More options** (•••), which opens the title menu (Alt+F too). Clone this window to
-  all screens moved into that menu; a clone keeps its × button.
+- A panel's title bar ends with **More options** (•••), which opens the title menu (Alt+F too). Clone to all screens
+  moved into that menu; a clone keeps its × button.
+- **Every menu is regrouped**: the items used most come first, related items sit together (some under a grey title),
+  settings come near the end and Delete or Exit last. The menus say **panel** where they said window, for example
+  **New panel**, **Rename panel** and **Delete panel...**. The panel menu splits into **This panel** and **All
+  panels**, with Rate, Share, Support, Browse app data and About in an **MDSHO** submenu. A button's menu starts with
+  its main action (Edit..., Comment..., Copy command text). **Colours...** and **Note colours...** are now **Change
+  colours...**; Copy ... to memory is now **Copy command text**, **Copy snippet text** or **Copy target**; Exit
+  application is now **Exit MDSHO**.
 - Disabled buttons are pale, so they don't look clickable.
 - The three dots of **More options** are never bold.
 - **One click to mark or highlight**: a button's menu shows the mark colours in a row under **Mark**, and a note's
