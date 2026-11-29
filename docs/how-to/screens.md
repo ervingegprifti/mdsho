@@ -34,8 +34,7 @@ again, and they go back where they were with those screens.
 3. Choose **Put panels back for this setup** to move them back now.
 4. Choose **Forget the other setups** to keep only the one in use.
 
-To turn this off, open a panel's **Settings**, choose **Screens** and clear **Remember places for each screen setup**,
-then click **Apply**.
+To turn this off, open a panel's **Settings**, choose **Screens** and clear **Remember places for each screen setup**.
 
 ## Bring windows to a screen
 

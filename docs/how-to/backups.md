@@ -26,17 +26,18 @@ To see them, open a panel's **Settings**, choose **Backups** and click **Open**.
 
 1. Open a panel's **Settings** and choose **Backups**.
 2. Tick or clear **Back up my data every day**.
-3. Choose how many **latest backups of this PC to keep**: 3, 5, 10, 20 or 30.
-4. Click **Apply**.
+3. Under **Backups to keep**, choose how many of this PC's latest backups to keep: 3, 5, 10, 20 or 30.
 
-**Last backup** shows when the last one was made. If a backup failed, the reason shows in red below it.
+Each change is saved at once. **Last backup** shows when the last one was made. If a backup failed, the reason shows in
+red at the bottom of the window.
 
 ## Keep a copy in the cloud
 
 1. Open a panel's **Settings** and choose **Backups**.
 2. Click **...** (Change folder) and pick a OneDrive or Google Drive folder, for example `G:\My Drive\mdsho-backups`.
 3. Click **Back up now** to check that it works.
-4. Click **Apply**.
+
+If you sync through OneDrive or Google Drive, you can instead tick **Keep my backups here too** on the **Sync** page.
 
 Several PCs can share the same folder. Each PC deletes only its own old backups.
 

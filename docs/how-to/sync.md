@@ -33,15 +33,18 @@ backups, text history) stay on that PC.
 2. Tick **Keep this PC in sync with my other PCs**. Until then, the rest of the page is grey.
 3. Under **Sync through**, choose **OneDrive** (the first choice), **Google Drive** or **Folder**.
    - OneDrive or Google Drive: click **Connect...**, sign in in your browser and allow MDSHO. The page then says you can
-     close the tab. Settings shows **Connected:** and the account. Use the same account on each PC.
+     close the tab. Settings shows **Connected:** and the account's email. Use the same account on each PC.
    - Folder: click **...** and pick the folder, for example `G:\My Drive\MDSHO Sync`. Pick the same folder on each PC.
-4. Check **This PC's name**. Your other PCs show it, and so does Text history.
-5. Click **Apply**.
+4. Check **This PC's name**. Your other PCs show it, and so does Text history. It's saved when you leave the box.
 
-Point at the (i) next to a setting to see what it does.
+Sync starts as soon as the place is ready: right after Connect, or right after you pick the folder. There is no Apply.
+To keep this PC's backups in the sync place too, tick **Keep my backups here too**. Point at the (i) next to a setting
+to see what it does.
+
+Choosing another **Sync through** while syncing asks first, then moves this PC there.
 
 MDSHO makes a backup of this PC first, in your backup folder (`MDSHO-backup-<PC>-before-sync-....zip`), and says so
-once on the Sync page. **Import data** restores it.
+once at the bottom of the window. **Restore...** on the Backups page puts it back.
 
 Then this PC's panels go to the folder and the other PCs' panels come in. Nothing is matched by name: if you made the
 same panel on two PCs, it shows twice. Delete the double once; the delete syncs.
@@ -100,7 +103,7 @@ You don't need Settings open to see sync. Each panel's title bar shows a small d
 
 ## Turn it off
 
-Clear **Keep this PC in sync with my other PCs** and click **Apply**. This PC keeps everything as it is and stops
+Clear **Keep this PC in sync with my other PCs**. This PC keeps everything as it is and stops
 syncing. The folder is not touched.
 
 ## What Google and Microsoft can see

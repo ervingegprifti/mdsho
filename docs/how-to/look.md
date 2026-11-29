@@ -38,16 +38,14 @@ Notes have their own colours and defaults. See [Keep notes beside your work](not
 ## Choose solid or outlined icons
 
 1. Open a panel's **Settings** and choose **Appearance**.
-2. Under **Icons appearance**, choose **Solid icons** or **Outlined icons**.
-3. Click **Apply**.
+2. Under **Icons**, choose **Solid icons** or **Outlined icons**. It's for every panel on this PC.
 
 ## Choose the window theme
 
 MDSHO's own windows, comments and menus follow Windows' light or dark mode. To choose:
 
 1. Open a panel's **Settings** and choose **Appearance**.
-2. Under **Window theme**, choose **Same as Windows**, **Light** or **Dark**. You see it as you choose.
-3. Click **Apply**.
+2. Under **Window theme**, choose **Same as Windows**, **Light** or **Dark**. It changes at once.
 
 The theme is for this PC. Panels and notes keep their own colours.
 

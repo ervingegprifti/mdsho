@@ -343,7 +343,7 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
   at startup; when another app holds the keys it stays unregistered without a message, and the Settings window shows it
   in red. After a Replace import, `ApplyImported()` registers the imported keys; if another app holds them it turns the
   shortcut off and the import's message says so.
-  `ShortcutRecorder.cs` is the Settings box (record, Default, Off, Apply).
+  `ShortcutRecorder.cs` is the Settings box (record, Default, Off); each takes effect at once.
 - `src/MDSHO.Infrastructure/GlobalHotkeyService.cs` (`RegisterHotKey` with `MOD_NOREPEAT` on a message-only window,
   released at exit) and `WindowZOrder.cs` (z-order and foreground window calls) are the thin Win32 part;
   `src/MDSHO.App/Helpers/WpfPanelWindows.cs` raises the panels (Topmost on and off) and focuses the first one's buttons.
@@ -390,8 +390,8 @@ Settings). The parts:
 
 **Window theme** in Settings (Same as Windows, Light or Dark) changes MDSHO's own windows and menus: Settings, Colours
 (but not its colour swatches and palette), Run command, Examples, About, the error windows, the Comment window, the
-right-click menus and the tray menu. Panels, clones and notes keep their own colours. Settings shows a choice at once
-(`WindowThemeSetting.Preview`); Apply saves it and closing without Apply goes back. The parts:
+right-click menus and the tray menu. Panels, clones and notes keep their own colours. Settings saves and shows a choice
+at once. The parts:
 
 - `src/MDSHO.ViewModels/WindowThemeSetting.cs`: the choice, saved in `AppSettings` (`WindowTheme`), and the theme in
   use. Same as Windows asks `IWindowsAppMode`, which `src/MDSHO.Infrastructure/WindowsAppMode.cs` reads from
@@ -410,14 +410,16 @@ right-click menus and the tray menu. Panels, clones and notes keep their own col
 
 `src/MDSHO.App/SettingsWindow.xaml` has a list of pages on the left (`ListSettingsPages`: Appearance, General,
 Keyboard, Screens, Backups, Sync) and shows the chosen page on the right. All pages share one cell of `PanelBody`; hidden pages keep
-their space, so the window fits the tallest page and its height never changes. Apply saves every page at once; when the
-shortcut is taken it switches to the Keyboard page. The page used last is saved in `AppSettings` (`SettingsPage`).
+their space, so the window fits the tallest page and its height never changes. There is no Apply: every change is saved
+as it is made, and closing just closes. Long messages (a taken shortcut, a backup or sync error, the sync bar) go in the
+footer for the page shown (`SetMessage`, `ShowFooter`). The page used last is saved in `AppSettings` (`SettingsPage`).
 To add a page, add a `ListBoxItem` to the list and a panel in `PanelBody` with `Style="{StaticResource StyleSettingsPage}"`
 and its `Tag` bound to that item.
-Like Run command and Colours, every outer margin of the page and of the Apply bar (`Footer`, on `Theme.BarBackground`)
-equals the Apply button height, set in code; the list starts at that height too, so its first item lines up with the
-page title (`StyleSettingsCategory`, 15 px semibold). Groups are 16 px apart, and a hint (`StyleSettingsHint`, 12 px)
-sits 4 px under its control. Buttons on the pages use `StyleSettingsButton` (filled like Apply, 26 px high).
+Every outer margin of the page is 26 px; the list starts at that height too, so its first item lines up with the page
+name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.BarBackground`) is 78 px high on every
+page, its message top left. Each control has a label above it (`StyleFieldLabel`: 14 px under the control before, 4 px
+above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages use
+`StyleSettingsButton` (filled, 26 px high).
 
 ## Database upgrades
 

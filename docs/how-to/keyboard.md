@@ -21,8 +21,8 @@ notification area.
 ## Change the shortcut
 
 1. Open a panel's **Settings** and choose **Keyboard**.
-2. Click the box under **Bring panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key.
-3. Click **Apply**.
+2. Click the box under **Bring panels to front**, then press the new shortcut. Use Ctrl, Alt or Win with a key. It works
+   at once.
 
 Click **Default** for Ctrl+Shift+Alt+M, or **Off** for no shortcut. If another app already uses the shortcut, MDSHO
 says so; choose another one.
@@ -73,8 +73,8 @@ In **Settings**, **Colours** and **About**:
 
 - Tab and Shift+Tab move between the controls; the focused button shows a blue ring.
 - In a group of options, such as **Window theme**, the arrow keys choose the option.
-- Enter clicks **Apply** in Settings and Colours.
-- Esc closes the window. In Settings and Colours, nothing is kept unless you click Apply.
+- Esc closes the window. In Settings, every change is already saved; there is no Apply.
+- In Colours, Enter clicks **Apply**, and nothing is kept unless you click it.
 
 ## Notes and comments
 
