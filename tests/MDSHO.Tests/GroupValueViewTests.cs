@@ -16,7 +16,7 @@ namespace MDSHO.Tests {
     public void Run_command_tooltip_shows_the_resolved_command_line_and_follows_a_group_rename() {
       WpfAppHost.Run(() => {
         using (TempDb db = new TempDb()) {
-          var window = DataStore.Windows.LoadAll()[0];
+          var window = DataStore.Panels.LoadAll()[0];
           var group = DataStore.Shortcuts.CreateGroup(null, window.ID);
           DataStore.Shortcuts.UpdateName(group.ID, "Test {SRV01}");
           DataStore.Shortcuts.UpdateIsGroupExpanded(group.ID, true);
@@ -26,8 +26,8 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.UpdateProcessArguments(command.ID, "/K ping {=1}");
 
           AppViewModel appVm = ViewModelFactory.CreateAppViewModel();
-          DesktopWindowViewModel windowVm = appVm.Windows[0];
-          DesktopWindowView view = new DesktopWindowView(windowVm) { ShowActivated = false };
+          PanelViewModel panelVm = appVm.Panels[0];
+          PanelView view = new PanelView(panelVm) { ShowActivated = false };
           try {
             view.Show();
             view.UpdateLayout();
@@ -59,7 +59,7 @@ namespace MDSHO.Tests {
             };
 
             Assert.Equal("cmd.exe /K ping SRV01", toolTipOf("Ping"));
-            ShortcutViewModel groupVm = windowVm.RootShortcuts.Single(s => s.Name == "Test {SRV01}");
+            ShortcutViewModel groupVm = panelVm.RootShortcuts.Single(s => s.Name == "Test {SRV01}");
             groupVm.Name = "Test {SRV02}";
             Assert.Equal("cmd.exe /K ping SRV02", toolTipOf("Ping"));
             // The group itself is shown exactly as typed.

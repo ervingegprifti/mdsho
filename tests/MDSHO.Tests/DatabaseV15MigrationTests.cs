@@ -51,7 +51,7 @@ namespace MDSHO.Tests {
       Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Assert.Equal(1, Tables("DefaultColors"));
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM DefaultColors"));
-      Assert.Equal("W1", DataStore.Windows.GetAll().Single().Title);
+      Assert.Equal("W1", DataStore.Panels.GetAll().Single().Title);
       Assert.Null(DataStore.DefaultColors.Get(ColorSetKind.Window));
       Assert.Null(DataStore.DefaultColors.Get(ColorSetKind.Note));
     }

@@ -113,9 +113,9 @@ namespace MDSHO.Tests {
     public void The_default_panel_colours_are_the_Halloween_preset() {
       ColorPreset h = ColorPresets.Halloween;
       string[] defaults = {
-        MDSHO.Common.AppConstants.DefaultWindowBorderColor, MDSHO.Common.AppConstants.DefaultWindowTitleBackgroundColor,
-        MDSHO.Common.AppConstants.DefaultWindowTitleTextColor, MDSHO.Common.AppConstants.DefaultWindowBackgroundColor,
-        MDSHO.Common.AppConstants.DefaultWindowTextColor };
+        MDSHO.Common.AppConstants.DefaultPanelBorderColor, MDSHO.Common.AppConstants.DefaultPanelTitleBackgroundColor,
+        MDSHO.Common.AppConstants.DefaultPanelTitleTextColor, MDSHO.Common.AppConstants.DefaultPanelBackgroundColor,
+        MDSHO.Common.AppConstants.DefaultPanelTextColor };
       Assert.Equal(ColoursOf(h), defaults);
       Assert.Same(h, ColorPresets.Match(defaults[0], defaults[1], defaults[2], defaults[3], defaults[4]));
     }

@@ -20,11 +20,11 @@ namespace MDSHO.Helpers {
   public sealed class ShortcutDropHandler : IDropTarget {
 
     /// <summary>The window (or clone) whose tree this handler serves.</summary>
-    public DesktopWindowViewModel Window { get; }
-    private readonly DesktopWindowViewModel window;
+    public PanelViewModel Window { get; }
+    private readonly PanelViewModel window;
 
     /// <summary>Creates the handler for a window's view model.</summary>
-    public ShortcutDropHandler(DesktopWindowViewModel window) {
+    public ShortcutDropHandler(PanelViewModel window) {
       this.window = window;
       Window = window;
     }
@@ -231,19 +231,19 @@ namespace MDSHO.Helpers {
 
       // Root Shortcut:
       // shortcutParentShortcut NULL
-      // shortcutParentWindow NOT NULL
+      // shortcutParentPanel NOT NULL
       //
       // Non Root Shortcut:
       // shortcutParentShortcut NOT NULL
-      // shortcutParentWindow NULL
+      // shortcutParentPanel NULL
       ShortcutViewModel shortcutParentShortcut = null;
-      DesktopWindowViewModel shortcutParentWindow = window.IsClone ? window.ParentWindow : window;
+      PanelViewModel shortcutParentPanel = window.IsClone ? window.ParentPanel : window;
       if (dropInfo.VisualTargetItem == null) {
         // dropInfo.VisualTargetItem is null -> The TreeViewShortcuts has no items and this is the first time an item is draged.
         // dropInfo.VisualTargetItem is null -> The TreeViewShortcuts has items and the item is draged at the bottom of the root items list.
         // Root Shortcut:
         shortcutParentShortcut = null;
-        shortcutParentWindow = window.IsClone ? window.ParentWindow : window;
+        shortcutParentPanel = window.IsClone ? window.ParentPanel : window;
       } else {
         // dropInfo.VisualTargetItem is NOT null -> The TreeViewShortcuts has items and the item is draged NOT at the bottom of the root items list.
         if (dropInfo.InsertPosition.HasFlag(RelativeInsertPosition.TargetItemCenter) && dropInfo.VisualTargetItem is TreeViewItem) {
@@ -253,17 +253,17 @@ namespace MDSHO.Helpers {
             if (treeViewItem.DataContext is ShortcutViewModel) {
               // Non Root Shortcut:
               shortcutParentShortcut = (ShortcutViewModel)treeViewItem.DataContext;
-              shortcutParentWindow = null;
+              shortcutParentPanel = null;
             }
           }
         } else {
           // Drop is NOT on top of a TreeViewItem but in between TreeViewItems
           if (destinationList.Count > 0) {
-            // We just get the first element and check its ParentShortcut and ParentWindow.
+            // We just get the first element and check its ParentShortcut and ParentPanel.
             if (destinationList[0] is ShortcutViewModel) {
               ShortcutViewModel destinationListFirstShortcut = (ShortcutViewModel)destinationList[0];
               shortcutParentShortcut = destinationListFirstShortcut.ParentShortcut;
-              shortcutParentWindow = destinationListFirstShortcut.ParentWindow;
+              shortcutParentPanel = destinationListFirstShortcut.ParentPanel;
             }
           } else {
             // destinationList.Count = 0 is not possible here.
@@ -307,7 +307,7 @@ namespace MDSHO.Helpers {
             List<string> copiedFiles = new List<string>();
             try {
               foreach (ShortcutViewModel shortcut in dragged) {
-                created.Add(ViewModelFactory.DeepCloneShortcut(shortcut, shortcutParentShortcut, shortcutParentWindow, copiedFiles.Add));
+                created.Add(ViewModelFactory.DeepCloneShortcut(shortcut, shortcutParentShortcut, shortcutParentPanel, copiedFiles.Add));
               }
             } catch (Exception) {
               foreach (string file in copiedFiles) {
@@ -339,7 +339,7 @@ namespace MDSHO.Helpers {
                 // ******************************************************************************************************************************************
                 // We can have more than one file dropped.
                 var droppedFilePaths = dataObject.GetFileDropList();
-                window.AddDroppedFiles(droppedFilePaths.Cast<string>(), shortcutParentShortcut, shortcutParentWindow, created);
+                window.AddDroppedFiles(droppedFilePaths.Cast<string>(), shortcutParentShortcut, shortcutParentPanel, created);
               } else if (dataObject.ContainsText() && dataObject.GetDataPresent(DataFormats.Text, true)) {
                 // ******************************************************************************************************************************************
                 // AbsoluteUri. Queries a data object for the presence of data in the System.Windows.DataFormats.UnicodeText format.
@@ -347,7 +347,7 @@ namespace MDSHO.Helpers {
                 string dataText = (string)dataObject.GetData(DataFormats.Text, true);
                 // The page or link title a browser puts in the drop data (never fetched from the web).
                 string title = MDSHO.Core.DroppedLinkTitle.Find(dataText, ReadBytes(dataObject, "FileGroupDescriptorW"), ReadBytes(dataObject, "text/x-moz-url"));
-                window.AddDroppedText(dataText, title, shortcutParentShortcut, shortcutParentWindow, created);
+                window.AddDroppedText(dataText, title, shortcutParentShortcut, shortcutParentPanel, created);
               } else {
                 // ******************************************************************************************************************************************
                 // ShellIDListArray. Perhaps data contain virtual files
@@ -367,7 +367,7 @@ namespace MDSHO.Helpers {
       }
 
       // Apply: database (one transaction) first, then the treeview and view model changes.
-      ViewModelFactory.ApplyShortcutMove(sourceList, destinationList, insertIndex, shortcutParentShortcut, shortcutParentWindow, moved, create);
+      ViewModelFactory.ApplyShortcutMove(sourceList, destinationList, insertIndex, shortcutParentShortcut, shortcutParentPanel, moved, create);
     }
   }
 }

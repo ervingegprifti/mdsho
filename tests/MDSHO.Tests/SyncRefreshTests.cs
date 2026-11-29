@@ -16,7 +16,7 @@ namespace MDSHO.Tests {
     private readonly long panelId;
 
     public SyncRefreshTests() {
-      panelId = DataStore.Windows.GetAll().Single().ID;
+      panelId = DataStore.Panels.GetAll().Single().ID;
       DataStore.Shortcuts.CreateNote(null, panelId);
       app = ViewModelFactory.CreateAppViewModel(db.Folder);
     }
@@ -36,10 +36,10 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_changed_panel_shows_its_new_title_colours_and_buttons() {
-      DesktopWindowViewModel panel = app.Windows.Single();
+      PanelViewModel panel = app.Panels.Single();
       Shortcut old = DataStore.Shortcuts.GetAll().Single();
-      DataStore.Windows.UpdateTitle(panelId, "From work");
-      DataStore.Windows.UpdateBorderColor(panelId, "#FF102030");
+      DataStore.Panels.UpdateTitle(panelId, "From work");
+      DataStore.Panels.UpdateBorderColor(panelId, "#FF102030");
       DataStore.Shortcuts.UpdateName(old.ID, "Renamed at work");
       Shortcut added = DataStore.Shortcuts.CreateNote(null, panelId);
       List<ShortcutViewModel> closed = new List<ShortcutViewModel>();
@@ -54,7 +54,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_button_deleted_by_another_PC_closes_its_note() {
-      DesktopWindowViewModel panel = app.Windows.Single();
+      PanelViewModel panel = app.Panels.Single();
       ShortcutViewModel note = panel.RootShortcuts.Single();
       DataStore.Shortcuts.Delete(note.ID);
       List<ShortcutViewModel> closed = new List<ShortcutViewModel>();
@@ -66,19 +66,19 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void An_added_panel_opens_and_a_removed_one_closes() {
-      DesktopWindow added = DataStore.Windows.Create("", 10, 10);
-      List<DesktopWindowViewModel> shown = new List<DesktopWindowViewModel>();
-      List<DesktopWindowViewModel> closed = new List<DesktopWindowViewModel>();
+      Panel added = DataStore.Panels.Create("", 10, 10);
+      List<PanelViewModel> shown = new List<PanelViewModel>();
+      List<PanelViewModel> closed = new List<PanelViewModel>();
       app.ApplySync(Result(added: new[] { added.ID }), w => shown.Add(w), w => closed.Add(w));
       Assert.Equal(new[] { added.ID }, shown.Select(w => w.ID));
-      Assert.Equal(2, app.Windows.Count);
+      Assert.Equal(2, app.Panels.Count);
 
-      DesktopWindowViewModel first = app.Windows.First(w => w.ID == panelId);
-      DataStore.Windows.Delete(panelId);
+      PanelViewModel first = app.Panels.First(w => w.ID == panelId);
+      DataStore.Panels.Delete(panelId);
       ShortcutViewModel.NotesDeleted = s => { };
       app.ApplySync(Result(removed: new[] { panelId }), w => shown.Add(w), w => closed.Add(w));
       Assert.Equal(new[] { first }, closed);
-      Assert.Equal(new[] { added.ID }, app.Windows.Select(w => w.ID));
+      Assert.Equal(new[] { added.ID }, app.Panels.Select(w => w.ID));
     }
   }
 }

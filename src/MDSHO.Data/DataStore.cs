@@ -4,8 +4,8 @@ namespace MDSHO.Data {
 
   /// <summary>The SQLite implementation of <see cref="IDataStore"/>.</summary>
   internal sealed class SqliteDataStore : IDataStore {
-    public IDesktopWindowRepository Windows { get; }
-    public IDesktopWindowCloneRepository Clones { get; }
+    public IPanelRepository Panels { get; }
+    public IPanelCloneRepository Clones { get; }
     public IShortcutRepository Shortcuts { get; }
     public INoteWindowRepository NoteWindows { get; }
     public IDefaultColorsRepository DefaultColors { get; }
@@ -15,7 +15,7 @@ namespace MDSHO.Data {
     public IDeletedItemsRepository DeletedItems { get; }
 
     public SqliteDataStore() {
-      Clones = new DesktopWindowCloneRepository();
+      Clones = new PanelCloneRepository();
       Shortcuts = new ShortcutRepository();
       NoteWindows = new NoteWindowRepository();
       DefaultColors = new DefaultColorsRepository();
@@ -23,7 +23,7 @@ namespace MDSHO.Data {
       ScreenSetups = new ScreenSetupRepository();
       History = new HistoryRepository();
       DeletedItems = new DeletedItemsRepository();
-      Windows = new DesktopWindowRepository(Clones, DefaultColors);
+      Panels = new PanelRepository(Clones, DefaultColors);
     }
 
     public ITransactionScope BeginTransaction() {
@@ -50,10 +50,10 @@ namespace MDSHO.Data {
     /// <summary>The store used by the application. Created at first use; replace it only at startup or in tests.</summary>
     public static IDataStore Current { get; set; } = CreateSqlite();
 
-    /// <summary>Windows repository.</summary>
-    public static IDesktopWindowRepository Windows { get { return Current.Windows; } }
+    /// <summary>Panels repository.</summary>
+    public static IPanelRepository Panels { get { return Current.Panels; } }
     /// <summary>Clones repository.</summary>
-    public static IDesktopWindowCloneRepository Clones { get { return Current.Clones; } }
+    public static IPanelCloneRepository Clones { get { return Current.Clones; } }
     /// <summary>Shortcuts repository.</summary>
     public static IShortcutRepository Shortcuts { get { return Current.Shortcuts; } }
     public static INoteWindowRepository NoteWindows { get { return Current.NoteWindows; } }

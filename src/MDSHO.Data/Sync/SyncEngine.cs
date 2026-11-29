@@ -642,7 +642,7 @@ namespace MDSHO.Data {
             panelPlace = panelPlace ?? this.o.NewPanelPlace?.Invoke() ?? new SyncPanelPlace { Left = 100, Top = 100 };
             Dictionary<string, object> values = new Dictionary<string, object>(v.Item.Fields, StringComparer.Ordinal) {
               ["ScreenDeviceName"] = panelPlace.ScreenDeviceName ?? "", ["Left"] = panelPlace.Left + 30L * added, ["Top"] = panelPlace.Top + 30L * added,
-              ["Width"] = (long)AppConstants.InitialWindowWidth, ["Height"] = (long)AppConstants.InitialWindowHeight,
+              ["Width"] = (long)AppConstants.InitialPanelWidth, ["Height"] = (long)AppConstants.InitialPanelHeight,
               ["SyncId"] = v.SyncId, ["ChangedAt"] = v.At, ["ChangedBy"] = v.By
             };
             added++;

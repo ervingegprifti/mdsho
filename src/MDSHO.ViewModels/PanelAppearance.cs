@@ -3,18 +3,18 @@
 namespace MDSHO.ViewModels {
 
   /// <summary>
-  /// Represents the common info ViewModel of an DesktopWindow or an MDSHOClone object.
+  /// Represents the common info ViewModel of a panel or of a clone of a panel.
   /// </summary>
-  public partial class DesktopWindowAppearance : ObservableObject {
-    private DesktopWindowViewModel parentWindow = null;
+  public partial class PanelAppearance : ObservableObject {
+    private PanelViewModel parentPanel = null;
     private long parentWindowID;
-    /// <summary>Window title.</summary>
+    /// <summary>Panel title.</summary>
     [ObservableProperty]
     private string title;
     /// <summary>Border colour ("#AARRGGBB")</summary>
     [ObservableProperty]
     private string borderColor;
-    /// <summary>Window background colour ("#AARRGGBB")</summary>
+    /// <summary>Panel background colour ("#AARRGGBB")</summary>
     [ObservableProperty]
     private string backgroundColor;
     /// <summary>Shortcut text colour ("#AARRGGBB")</summary>
@@ -26,7 +26,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Header text colour ("#AARRGGBB")</summary>
     [ObservableProperty]
     private string titleTextColor;
-    /// <summary>Free notes about the window.</summary>
+    /// <summary>Free notes about the panel.</summary>
     [ObservableProperty]
     private string notes;
     // Used only without an AppViewModel.
@@ -35,20 +35,20 @@ namespace MDSHO.ViewModels {
     #region PROPERTIES
     /// <summary>The application view model this belongs to.</summary>
     public AppViewModel AppViewModel { get; private set; }
-    /// <summary>The real window these settings belong to.</summary>
-    public DesktopWindowViewModel ParentWindow {
+    /// <summary>The panel these settings belong to.</summary>
+    public PanelViewModel ParentPanel {
       get {
-        if (this.parentWindow == null) {
-          foreach(DesktopWindowViewModel desktopWindow in this.AppViewModel.Windows) {
-            if (desktopWindow.ID == this.parentWindowID) {
-              parentWindow = desktopWindow;
+        if (this.parentPanel == null) {
+          foreach(PanelViewModel panel in this.AppViewModel.Panels) {
+            if (panel.ID == this.parentWindowID) {
+              parentPanel = panel;
             }
           }
         }
-        return this.parentWindow;
+        return this.parentPanel;
       }
     }
-    /// <summary>Database ID of that window.</summary>
+    /// <summary>Database ID of that panel.</summary>
     public long ParentWindowID { get { return parentWindowID; } set { parentWindowID = value; } }
     /// <summary>The app-wide look every panel follows.</summary>
     public GlobalLook Look => this.AppViewModel?.Look ?? this.ownLook;
@@ -90,11 +90,11 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public void ResetColorsToDefaults() {
       MDSHO.Core.ColorSet saved = MDSHO.Data.DataStore.DefaultColors.Get(MDSHO.Core.ColorSetKind.Window);
-      this.BorderColor = saved?.BorderColor ?? MDSHO.Common.AppConstants.DefaultWindowBorderColor;
-      this.BackgroundColor = saved?.BackgroundColor ?? MDSHO.Common.AppConstants.DefaultWindowBackgroundColor;
-      this.TextColor = saved?.TextColor ?? MDSHO.Common.AppConstants.DefaultWindowTextColor;
-      this.TitleBackgroundColor = saved?.TitleBackgroundColor ?? MDSHO.Common.AppConstants.DefaultWindowTitleBackgroundColor;
-      this.TitleTextColor = saved?.TitleTextColor ?? MDSHO.Common.AppConstants.DefaultWindowTitleTextColor;
+      this.BorderColor = saved?.BorderColor ?? MDSHO.Common.AppConstants.DefaultPanelBorderColor;
+      this.BackgroundColor = saved?.BackgroundColor ?? MDSHO.Common.AppConstants.DefaultPanelBackgroundColor;
+      this.TextColor = saved?.TextColor ?? MDSHO.Common.AppConstants.DefaultPanelTextColor;
+      this.TitleBackgroundColor = saved?.TitleBackgroundColor ?? MDSHO.Common.AppConstants.DefaultPanelTitleBackgroundColor;
+      this.TitleTextColor = saved?.TitleTextColor ?? MDSHO.Common.AppConstants.DefaultPanelTitleTextColor;
     }
 
     /// <summary>Saves the five colours as the panel defaults ("Set as default" in the Colours window).</summary>
@@ -106,7 +106,7 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>Creates the settings from the stored values.</summary>
-    public DesktopWindowAppearance(AppViewModel appViewModel, long parentWindowID, string title, string borderColor, string backgroundColor, string textColor, string titleBackgroundColor, string titleTextColor, string notes) {
+    public PanelAppearance(AppViewModel appViewModel, long parentWindowID, string title, string borderColor, string backgroundColor, string textColor, string titleBackgroundColor, string titleTextColor, string notes) {
       this.AppViewModel = appViewModel;
       this.parentWindowID = parentWindowID;
       this.title = title;

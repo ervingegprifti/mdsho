@@ -52,11 +52,11 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_v28_database_takes_the_look_of_the_first_panel_and_drops_the_columns() {
-      long first = DataStore.Windows.GetAll().Single().ID;
-      DataStore.Windows.Create("D1", 0, 0);
+      long first = DataStore.Panels.GetAll().Single().ID;
+      DataStore.Panels.Create("D1", 0, 0);
       MakeV28();
       // The panel with the higher ID comes first by SortKey, and has the other values.
-      long second = DataStore.Windows.GetAll().Single(w => w.ID != first).ID;
+      long second = DataStore.Panels.GetAll().Single(w => w.ID != first).ID;
       db.Exec("UPDATE MDSHOWindows SET SortKey = 'a5', SolidIcons = 1, SingleClickToOpen = 0, ShowVersionInTitle = 1 WHERE ID = " + first + ";"
         + "UPDATE MDSHOWindows SET SortKey = 'a1', SolidIcons = 0, SingleClickToOpen = 1, ShowVersionInTitle = 0 WHERE ID = " + second + ";");
       DataStore.Upgrade();
@@ -71,7 +71,7 @@ namespace MDSHO.Tests {
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.SolidIconsKey));
       Assert.Equal("On", DataStore.AppSettings.Get(LookSettings.SingleClickToOpenKey));
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.ShowVersionInTitleKey));
-      Assert.Equal(2, DataStore.Windows.GetAll().Count);
+      Assert.Equal(2, DataStore.Panels.GetAll().Count);
     }
 
     [Fact]
@@ -125,29 +125,29 @@ namespace MDSHO.Tests {
     [Fact]
     public void Setting_the_icons_on_one_panel_sets_them_on_every_panel() {
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel w1 = app.AddWindow("TEST", 0, 0);
-      DesktopWindowViewModel w2 = app.AddWindow("TEST", 0, 0);
+      PanelViewModel w1 = app.AddPanel("TEST", 0, 0);
+      PanelViewModel w2 = app.AddPanel("TEST", 0, 0);
       List<string> raised = new List<string>();
       w2.Appearance.PropertyChanged += (s, e) => raised.Add(e.PropertyName);
       w1.Appearance.SolidIcons = false;
       Assert.False(w2.Appearance.SolidIcons);
       Assert.False(w2.Appearance.Icons.SolidIcons);
-      Assert.Contains(nameof(DesktopWindowAppearance.SolidIcons), raised);
+      Assert.Contains(nameof(PanelAppearance.SolidIcons), raised);
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.SolidIconsKey));
     }
 
     [Fact]
     public void Single_click_and_the_version_follow_on_every_panel() {
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel w1 = app.AddWindow("TEST", 0, 0);
-      DesktopWindowViewModel w2 = app.AddWindow("TEST", 0, 0);
+      PanelViewModel w1 = app.AddPanel("TEST", 0, 0);
+      PanelViewModel w2 = app.AddPanel("TEST", 0, 0);
       List<string> titles = new List<string>();
       w2.PropertyChanged += (s, e) => titles.Add(e.PropertyName);
       w1.Appearance.SingleClickToOpen = true;
       w1.Appearance.ShowVersionInTitle = false;
       Assert.True(w2.Appearance.SingleClickToOpen);
       Assert.False(w2.Appearance.ShowVersionInTitle);
-      Assert.Contains(nameof(DesktopWindowViewModel.TitleDisplay), titles);
+      Assert.Contains(nameof(PanelViewModel.TitleDisplay), titles);
       Assert.Equal("On", DataStore.AppSettings.Get(LookSettings.SingleClickToOpenKey));
       Assert.Equal("Off", DataStore.AppSettings.Get(LookSettings.ShowVersionInTitleKey));
     }
@@ -158,7 +158,7 @@ namespace MDSHO.Tests {
       LookSettings.SingleClickToOpen = true;
       LookSettings.ShowVersionInTitle = false;
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel w = app.AddWindow("TEST", 0, 0);
+      PanelViewModel w = app.AddPanel("TEST", 0, 0);
       Assert.False(w.Appearance.SolidIcons);
       Assert.False(w.Appearance.Icons.SolidIcons);
       Assert.True(w.Appearance.SingleClickToOpen);
@@ -200,7 +200,7 @@ namespace MDSHO.Tests {
         }
       }
       DataImporter.Import(zip, ImportMode.Replace);
-      Assert.Single(DataStore.Windows.GetAll());
+      Assert.Single(DataStore.Panels.GetAll());
       Assert.True(LookSettings.SolidIcons);
       Assert.False(LookSettings.SingleClickToOpen);
       Assert.True(LookSettings.ShowVersionInTitle);
@@ -246,7 +246,7 @@ namespace MDSHO.Tests {
       a.Sync();
       b.Sync();
       b.Use();
-      Assert.Equal(2, DataStore.Windows.GetAll().Count);
+      Assert.Equal(2, DataStore.Panels.GetAll().Count);
       Assert.False(LookSettings.SolidIcons);
       Assert.True(LookSettings.SingleClickToOpen);
       Assert.False(LookSettings.ShowVersionInTitle);

@@ -30,9 +30,9 @@ namespace MDSHO {
     private Func<ColorPreset> matchingPreset = () => null;
 
     /// <summary>Creates the window as "Window colours" for a panel (a clone edits its window's colours).</summary>
-    public ColorsWindow(DesktopWindowViewModel desktopWindow) {
-      DesktopWindowAppearance a = desktopWindow.Appearance;
-      Init(desktopWindow, a.Icons);
+    public ColorsWindow(PanelViewModel panel) {
+      PanelAppearance a = panel.Appearance;
+      Init(panel, a.Icons);
       this.Title = "Window colours: " + a.Title;
       SetTitle();
       this.ButtonDefaultColours.Click += (s, e) => a.ResetColorsToDefaults();
@@ -58,13 +58,13 @@ namespace MDSHO {
         a.TitleTextColor = old.titleText;
       };
       this.save = () => {
-        long windowID = (desktopWindow.IsClone) ? desktopWindow.ParentWindow.ID : desktopWindow.ID;
+        long windowID = (panel.IsClone) ? panel.ParentPanel.ID : panel.ID;
         using (MDSHO.Core.ITransactionScope tx = DataStore.BeginTransaction()) {
-          DataStore.Windows.UpdateBorderColor(windowID, a.BorderColor);
-          DataStore.Windows.UpdateBackgroundColor(windowID, a.BackgroundColor);
-          DataStore.Windows.UpdateTextColor(windowID, a.TextColor);
-          DataStore.Windows.UpdateTitleBackgroundColor(windowID, a.TitleBackgroundColor);
-          DataStore.Windows.UpdateTitleTextColor(windowID, a.TitleTextColor);
+          DataStore.Panels.UpdateBorderColor(windowID, a.BorderColor);
+          DataStore.Panels.UpdateBackgroundColor(windowID, a.BackgroundColor);
+          DataStore.Panels.UpdateTextColor(windowID, a.TextColor);
+          DataStore.Panels.UpdateTitleBackgroundColor(windowID, a.TitleBackgroundColor);
+          DataStore.Panels.UpdateTitleTextColor(windowID, a.TitleTextColor);
           tx.Commit();
         }
       };
@@ -72,7 +72,7 @@ namespace MDSHO {
 
     /// <summary>Creates the window as "Note colours" for a note.</summary>
     public ColorsWindow(ShortcutViewModel note) {
-      Init(new NoteColorsTarget(note), note.OwningWindow?.Appearance?.Icons ?? new IconGlyphs(true));
+      Init(new NoteColorsTarget(note), note.OwningPanel?.Appearance?.Icons ?? new IconGlyphs(true));
       this.Title = "Note colours: " + note.Name;
       SetTitle();
       this.LabelAppearanceHeading.Content = "Note colours";
@@ -289,7 +289,7 @@ namespace MDSHO {
 
     /// <summary>The visible label of a colour button ("Border", "Title background", ...).</summary>
     private static string ColorLabel(ListBoxItem item) {
-      return ((TextBlock)((Panel)item.Content).Children[1]).Text;
+      return ((TextBlock)((System.Windows.Controls.Panel)item.Content).Children[1]).Text;
     }
 
 #endregion FUNCTIONS

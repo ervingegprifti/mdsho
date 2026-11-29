@@ -50,8 +50,8 @@ namespace MDSHO.Helpers {
         return IntPtr.Zero;
       }
       Window owner = app.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w.IsVisible && !(w is ReviewWindow))
-        ?? DesktopWindowView.LastUsed
-        ?? app.Windows.OfType<DesktopWindowView>().FirstOrDefault(w => w.IsVisible)
+        ?? PanelView.LastUsed
+        ?? app.Windows.OfType<PanelView>().FirstOrDefault(w => w.IsVisible)
         ?? app.MainWindow;
       return owner == null ? IntPtr.Zero : new WindowInteropHelper(owner).EnsureHandle();
     }

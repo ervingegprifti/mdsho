@@ -30,7 +30,7 @@ namespace MDSHO.Tests {
       a.Use();
       List<string> ids = new List<string> { a.FirstPanelSyncId };
       for (int i = 0; i < 2; i++) {
-        ids.Add(DataStore.Windows.Create("HOME-SCREEN", 7, 8).SyncId);
+        ids.Add(DataStore.Panels.Create("HOME-SCREEN", 7, 8).SyncId);
       }
       return ids;
     }
@@ -41,12 +41,12 @@ namespace MDSHO.Tests {
       a.Sync();
       b.NewPanelPlace = () => new SyncPanelPlace { ScreenDeviceName = @"\.\DISPLAY1", Left = 640, Top = 270 };
       b.Sync();
-      List<DesktopWindow> arrived = ids.Select(b.Panel).OrderBy(p => p.Left).ToList();
+      List<Panel> arrived = ids.Select(b.Panel).OrderBy(p => p.Left).ToList();
       Assert.Equal(new[] { (640L, 270L), (670L, 300L), (700L, 330L) }, arrived.Select(p => (p.Left, p.Top)).ToArray());
       Assert.All(arrived, p => {
         Assert.Equal(@"\.\DISPLAY1", p.ScreenDeviceName);
-        Assert.Equal((long)AppConstants.InitialWindowWidth, p.Width);
-        Assert.Equal((long)AppConstants.InitialWindowHeight, p.Height);
+        Assert.Equal((long)AppConstants.InitialPanelWidth, p.Width);
+        Assert.Equal((long)AppConstants.InitialPanelHeight, p.Height);
       });
       // The panel this PC already had stays where it was.
       Assert.NotEqual(640L, b.Panels().Single(p => p.ID == b.FirstPanelId).Left);
@@ -57,7 +57,7 @@ namespace MDSHO.Tests {
       List<string> ids = ThreeMorePanelsAtHome();
       a.Sync();
       b.Sync();
-      List<DesktopWindow> arrived = ids.Select(b.Panel).OrderBy(p => p.Left).ToList();
+      List<Panel> arrived = ids.Select(b.Panel).OrderBy(p => p.Left).ToList();
       Assert.Equal(new[] { (100L, 100L), (130L, 130L), (160L, 160L) }, arrived.Select(p => (p.Left, p.Top)).ToArray());
       Assert.All(arrived, p => Assert.Equal("", p.ScreenDeviceName));
     }
@@ -69,13 +69,13 @@ namespace MDSHO.Tests {
       b.NewPanelPlace = () => new SyncPanelPlace { ScreenDeviceName = @"\.\DISPLAY1", Left = 640, Top = 270 };
       b.Sync();
       b.Use();
-      DesktopWindow moved = b.Panel(ids[1]);
-      DataStore.Windows.UpdateLeftTopWidthHeight(moved.ID, 5, 6, 333, 444);
+      Panel moved = b.Panel(ids[1]);
+      DataStore.Panels.UpdateLeftTopWidthHeight(moved.ID, 5, 6, 333, 444);
       a.Use();
-      DataStore.Windows.UpdateTitle(a.Panel(ids[1]).ID, "Renamed at home");
+      DataStore.Panels.UpdateTitle(a.Panel(ids[1]).ID, "Renamed at home");
       a.Sync();
       b.Sync();
-      DesktopWindow after = b.Panel(ids[1]);
+      Panel after = b.Panel(ids[1]);
       Assert.Equal("Renamed at home", after.Title);
       Assert.Equal((5L, 6L, 333L, 444L), (after.Left, after.Top, after.Width, after.Height));
     }

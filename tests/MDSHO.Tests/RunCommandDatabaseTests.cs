@@ -45,7 +45,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Version_3_database_is_upgraded_with_defaults_and_a_backup() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       long id = Shortcuts.CreateProcessCommand(null, win).ID;
       // Turn it back into a version 3 database (as 1.1.0 wrote it).
       // Before version 27 there are no sync triggers.
@@ -82,7 +82,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void New_rows_default_to_not_admin_and_no_folder() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       foreach (Shortcut s in new[] { Shortcuts.CreateProcessCommand(null, win), Shortcuts.CreateGroup(null, win), Shortcuts.Create(null, win, "n", "t", ".lnk", "g") }) {
         Assert.Equal(0, s.ProcessRunAsAdmin);
         Assert.Equal("", s.ProcessWorkingFolder);
@@ -99,7 +99,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Add_Update_and_Append_store_both_fields() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       Shortcut s = Shortcuts.CreateProcessCommand(null, win);
       s.ProcessRunAsAdmin = 1;
       s.ProcessWorkingFolder = @"C:\Work";
@@ -121,7 +121,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Single_field_updates_save_admin_and_folder() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       Shortcut s = Shortcuts.CreateProcessCommand(null, win);
       Shortcuts.UpdateProcessRunAsAdmin(s.ID, true);
       Shortcuts.UpdateProcessWorkingFolder(s.ID, @"C:\Temp\{}");
@@ -134,12 +134,12 @@ namespace MDSHO.Tests {
     [Fact]
     public void LoadAll_tree_carries_both_fields() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       Shortcut g = Shortcuts.CreateGroup(null, win);
       Shortcut c = Shortcuts.CreateProcessCommand(g.ID, null);
       Shortcuts.UpdateProcessRunAsAdmin(c.ID, true);
       Shortcuts.UpdateProcessWorkingFolder(c.ID, @"C:\W");
-      Shortcut loaded = DataStore.Windows.LoadAll()[0].RootShortcuts.Single(r => r.ID == g.ID).Shortcuts.Single();
+      Shortcut loaded = DataStore.Panels.LoadAll()[0].RootShortcuts.Single(r => r.ID == g.ID).Shortcuts.Single();
       Assert.Equal((1L, @"C:\W"), (loaded.ProcessRunAsAdmin, loaded.ProcessWorkingFolder));
     }
 
@@ -173,7 +173,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Export_writes_both_fields_and_import_restores_them() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       Shortcut c = Shortcuts.CreateProcessCommand(null, win);
       Shortcuts.UpdateProcessRunAsAdmin(c.ID, true);
       Shortcuts.UpdateProcessWorkingFolder(c.ID, @"C:\Work");
@@ -197,7 +197,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Older_export_without_the_fields_imports_with_defaults() {
       db = new TempDb();
-      long win = DataStore.Windows.LoadAll()[0].ID;
+      long win = DataStore.Panels.LoadAll()[0].ID;
       Shortcut c = Shortcuts.CreateProcessCommand(null, win);
       Shortcuts.UpdateProcessFileName(c.ID, "cmd.exe");
       Shortcuts.UpdateProcessArguments(c.ID, "/K ping localhost");

@@ -21,7 +21,7 @@ namespace MDSHO.Tests {
     private sealed class Fixture {
       public TempDb Db;
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Command;
       public ShortcutViewModel Snippet;
       public List<ErrorWindow> Errors = new List<ErrorWindow>();
@@ -52,7 +52,7 @@ namespace MDSHO.Tests {
             f.Db = db;
             Dialogs.Confirm = (message, caption) => { f.Confirms.Add(message); return f.ConfirmAnswer; };
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Command = ViewModelFactory.NewProcessCommandShortcut(f.App, null, f.Win);
             f.Win.RootShortcuts.Add(f.Command);
             f.Command.Name = "Ping";

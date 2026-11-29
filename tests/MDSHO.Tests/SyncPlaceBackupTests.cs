@@ -54,8 +54,8 @@ namespace MDSHO.Tests {
     }
 
     private static void ChangeData() {
-      DesktopWindow w = DataStore.Windows.GetAll()[0];
-      DataStore.Windows.UpdateTitle(w.ID, "Changed " + Guid.NewGuid().ToString("N"));
+      Panel w = DataStore.Panels.GetAll()[0];
+      DataStore.Panels.UpdateTitle(w.ID, "Changed " + Guid.NewGuid().ToString("N"));
     }
 
     #region SETTING

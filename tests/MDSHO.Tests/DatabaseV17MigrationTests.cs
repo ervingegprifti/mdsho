@@ -64,7 +64,7 @@ namespace MDSHO.Tests {
       Assert.Equal(1, Tables("ScreenSetupPlaces"));
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM ScreenSetups"));
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM ScreenSetupPlaces"));
-      Assert.Equal("W1", DataStore.Windows.GetAll().Single().Title);
+      Assert.Equal("W1", DataStore.Panels.GetAll().Single().Title);
       Assert.Empty(DataStore.ScreenSetups.GetAll());
     }
 
@@ -144,9 +144,9 @@ namespace MDSHO.Tests {
     [Fact]
     public void Places_of_deleted_panels_clones_and_notes_are_cleaned_up() {
       db = new TempDb();
-      DesktopWindow kept = DataStore.Windows.Create("D", 0, 0);
-      DesktopWindow gone = DataStore.Windows.Create("D", 0, 0);
-      DesktopWindowClone clone = DataStore.Clones.Create(kept.ID, "D", 0, 0);
+      Panel kept = DataStore.Panels.Create("D", 0, 0);
+      Panel gone = DataStore.Panels.Create("D", 0, 0);
+      PanelClone clone = DataStore.Clones.Create(kept.ID, "D", 0, 0);
       long note = AddNote(kept.ID);
       long setup = DataStore.ScreenSetups.Ensure("A", "a");
       DataStore.ScreenSetups.SavePlace(setup, Place(0, kept.ID, 1));
@@ -155,7 +155,7 @@ namespace MDSHO.Tests {
       DataStore.ScreenSetups.SavePlace(setup, Place(1, clone.ID + 100, 4));
       DataStore.ScreenSetups.SavePlace(setup, Place(2, note, 5));
       DataStore.ScreenSetups.SavePlace(setup, Place(2, note + 100, 6));
-      DataStore.Windows.Delete(gone.ID);
+      DataStore.Panels.Delete(gone.ID);
       Assert.Equal(3, DataStore.ScreenSetups.DeletePlacesOfMissingItems());
       Assert.Equal(new long[] { 1, 3, 5 }, DataStore.ScreenSetups.GetPlaces(setup).Select(p => p.Left).OrderBy(x => x).ToArray());
     }
@@ -164,10 +164,10 @@ namespace MDSHO.Tests {
     public void Deleting_a_panel_keeps_the_places_until_the_clean_up() {
       // No cascade from MDSHOWindows: an import that replaces the data deletes and adds the panels again with the same IDs.
       db = new TempDb();
-      DesktopWindow w = DataStore.Windows.Create("D", 0, 0);
+      Panel w = DataStore.Panels.Create("D", 0, 0);
       long setup = DataStore.ScreenSetups.Ensure("A", "a");
       DataStore.ScreenSetups.SavePlace(setup, Place(0, w.ID, 1));
-      DataStore.Windows.Delete(w.ID);
+      DataStore.Panels.Delete(w.ID);
       Assert.Single(DataStore.ScreenSetups.GetPlaces(setup));
     }
 
@@ -299,7 +299,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Export_leaves_the_screen_setups_out_and_replace_import_keeps_them_but_clears_their_places() {
       db = new TempDb();
-      DesktopWindow w = DataStore.Windows.Create("D", 0, 0);
+      Panel w = DataStore.Panels.Create("D", 0, 0);
       long setup = DataStore.ScreenSetups.Ensure("A", "1 screen: 1920×1080");
       DataStore.ScreenSetups.SavePlace(setup, Place(0, w.ID, 77));
       string zip = Path.Combine(db.Folder, "export.zip");

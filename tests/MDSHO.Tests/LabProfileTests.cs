@@ -138,7 +138,7 @@ namespace MDSHO.Tests {
     public void A_panel_title_shows_the_profile() {
       using (TempDb db = new TempDb()) {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+        PanelViewModel win = app.AddPanel("TEST", 0, 0);
         Assert.DoesNotContain("[PC-A]", win.TitleDisplay);
         LabOptions.Current = Parse(false, "--profile", "PC-A");
         Assert.Contains(win.Appearance.Title + " [PC-A]", win.TitleDisplay);
@@ -168,7 +168,7 @@ namespace MDSHO.Tests {
           ChangeDelay = TimeSpan.FromSeconds(1)
         };
         sync.Start();
-        DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, "Changed");
+        DataStore.Panels.UpdateTitle(DataStore.Panels.GetAll()[0].ID, "Changed");
         Assert.Equal(TimeSpan.FromSeconds(1), timer.Delay);
         timer.Fire();
         Assert.Equal(2, runs);

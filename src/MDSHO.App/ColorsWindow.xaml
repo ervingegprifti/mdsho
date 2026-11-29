@@ -196,7 +196,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <controls:DialogTitleBar x:Name="TitleBar" Grid.Row="0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
-        <Grid Grid.Row="1" d:DataContext="{d:DesignInstance Type=viewmodels:DesktopWindowViewModel}">
+        <Grid Grid.Row="1" d:DataContext="{d:DesignInstance Type=viewmodels:PanelViewModel}">
             <Grid.RowDefinitions>
                 <!--Body-->
                 <RowDefinition Height="*"/>

@@ -22,7 +22,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Note;
     }
 
@@ -34,7 +34,7 @@ namespace MDSHO.Tests {
           using (TempDb db = new TempDb()) {
             Fixture f = new Fixture();
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Win.NewNoteShortcutCommand.Execute(null);
             f.Note = f.Win.RootShortcuts.Last();
             f.Note.Name = "Checklist";
@@ -126,7 +126,7 @@ namespace MDSHO.Tests {
       WithNote(f => {
         f.Note.NoteColors.BackgroundColor = "#FFFFF8DC";
         f.Note.SaveNoteColors();
-        ShortcutViewModel loaded = ViewModelFactory.CreateAppViewModel().Windows.SelectMany(w => w.RootShortcuts).Single(s => s.ID == f.Note.ID);
+        ShortcutViewModel loaded = ViewModelFactory.CreateAppViewModel().Panels.SelectMany(w => w.RootShortcuts).Single(s => s.ID == f.Note.ID);
         Assert.Equal("#FFFFF8DC", loaded.NoteColors.BackgroundColor);
         f.Note.CopyShortcutCommand.Execute(null);
         f.Win.PasteShortcutCommand.Execute(null);
@@ -149,7 +149,7 @@ namespace MDSHO.Tests {
           Assert.Empty(WpfAppHost.VisualDescendants<RadioButton>(window));
           Assert.Null(window.FindName("CheckSingleClickToOpen"));
           Assert.Equal(Visibility.Visible, Named<Button>(window, "ButtonDefaultColours").Visibility);
-          Assert.Equal(f.Note.OwningWindow.Appearance.Icons.Brush, GlyphIcon.GlyphOf(window.Icon));
+          Assert.Equal(f.Note.OwningPanel.Appearance.Icons.Brush, GlyphIcon.GlyphOf(window.Icon));
         });
       });
     }
@@ -226,7 +226,7 @@ namespace MDSHO.Tests {
           Assert.Null(window.FindName("ButtonColors"));
           MenuItem colours = window.BuildTitleMenu().Items.OfType<MenuItem>().Single(i => i.Tag as string == "Colours");
           Assert.Equal("Change colours...", colours.Header);
-          Assert.Equal(f.Note.OwningWindow.Appearance.Icons.Brush, ((TextBlock)colours.Icon).Text);
+          Assert.Equal(f.Note.OwningPanel.Appearance.Icons.Brush, ((TextBlock)colours.Icon).Text);
         });
       });
     }

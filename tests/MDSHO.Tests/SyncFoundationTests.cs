@@ -22,7 +22,7 @@ namespace MDSHO.Tests {
     private readonly long windowId;
 
     public SyncFoundationTests() {
-      windowId = DataStore.Windows.GetAll().Single().ID;
+      windowId = DataStore.Panels.GetAll().Single().ID;
     }
 
     public void Dispose() { db.Dispose(); }
@@ -34,7 +34,7 @@ namespace MDSHO.Tests {
       return (db.Scalar("SELECT ChangedAt FROM Shortcuts WHERE ID = " + id), db.ScalarText("SELECT ChangedBy FROM Shortcuts WHERE ID = " + id));
     }
 
-    private (long At, string By) WindowRecord(long id) {
+    private (long At, string By) PanelRecord(long id) {
       return (db.Scalar("SELECT ChangedAt FROM MDSHOWindows WHERE ID = " + id), db.ScalarText("SELECT ChangedBy FROM MDSHOWindows WHERE ID = " + id));
     }
 
@@ -42,7 +42,7 @@ namespace MDSHO.Tests {
       db.Exec("UPDATE Shortcuts SET ChangedAt = " + at + ", ChangedBy = '" + by + "' WHERE ID = " + id);
     }
 
-    private void SetWindowRecord(long id, long at, string by = "other-pc") {
+    private void SetPanelRecord(long id, long at, string by = "other-pc") {
       db.Exec("UPDATE MDSHOWindows SET ChangedAt = " + at + ", ChangedBy = '" + by + "' WHERE ID = " + id);
     }
 
@@ -145,7 +145,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Every_new_panel_and_button_gets_its_own_fixed_sync_id() {
-      DesktopWindow w = DataStore.Windows.Create("S", 0, 0);
+      Panel w = DataStore.Panels.Create("S", 0, 0);
       Shortcut g = DataStore.Shortcuts.CreateGroup(null, w.ID);
       List<Shortcut> made = new List<Shortcut> {
         g,
@@ -155,13 +155,13 @@ namespace MDSHO.Tests {
         DataStore.Shortcuts.CreateSnippet(g.ID, null),
         DataStore.Shortcuts.CreateProcessCommand(null, w.ID),
       };
-      List<string> ids = made.Select(s => s.SyncId).Append(w.SyncId).Append(DataStore.Windows.Get(windowId).SyncId).ToList();
+      List<string> ids = made.Select(s => s.SyncId).Append(w.SyncId).Append(DataStore.Panels.Get(windowId).SyncId).ToList();
       Assert.All(ids, id => Assert.Matches(GuidText, id));
       Assert.Equal(ids.Count, ids.Distinct().Count());
       DataStore.Shortcuts.UpdateName(g.ID, "renamed");
-      DataStore.Windows.UpdateTitle(w.ID, "renamed");
+      DataStore.Panels.UpdateTitle(w.ID, "renamed");
       Assert.Equal(g.SyncId, DataStore.Shortcuts.Get(g.ID).SyncId);
-      Assert.Equal(w.SyncId, DataStore.Windows.Get(w.ID).SyncId);
+      Assert.Equal(w.SyncId, DataStore.Panels.Get(w.ID).SyncId);
       // A full row update can't change it either.
       Shortcut row = DataStore.Shortcuts.Get(g.ID);
       row.SyncId = Guid.NewGuid().ToString();
@@ -179,7 +179,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_copy_gets_new_sync_ids_and_a_move_keeps_them() {
       AppViewModel app = new AppViewModel();
-      DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+      PanelViewModel win = app.AddPanel("TEST", 0, 0);
       ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
       win.RootShortcuts.Add(group);
       ShortcutViewModel note = ViewModelFactory.NewNoteShortcut(app, group, null);
@@ -203,10 +203,10 @@ namespace MDSHO.Tests {
     [Fact]
     public void New_rows_record_when_and_on_which_PC_they_were_made() {
       long before = Now();
-      DesktopWindow w = DataStore.Windows.Create("S", 0, 0);
+      Panel w = DataStore.Panels.Create("S", 0, 0);
       Shortcut s = DataStore.Shortcuts.CreateNote(null, w.ID);
       long after = Now();
-      foreach ((long at, string by) in new[] { WindowRecord(w.ID), ShortcutRecord(s.ID) }) {
+      foreach ((long at, string by) in new[] { PanelRecord(w.ID), ShortcutRecord(s.ID) }) {
         Assert.InRange(at, before - 1000, after + 1000);
         Assert.Equal(DeviceIdentity.Id, by);
       }
@@ -255,14 +255,14 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_change_of_a_synced_panel_field_updates_its_change_record() {
       foreach (Action change in new Action[] {
-        () => DataStore.Windows.UpdateTitle(windowId, "T"),
-        () => DataStore.Windows.UpdateBorderColor(windowId, "#FF010203"),
-        () => DataStore.Windows.UpdateTitleTextColor(windowId, "#FF010204"),
+        () => DataStore.Panels.UpdateTitle(windowId, "T"),
+        () => DataStore.Panels.UpdateBorderColor(windowId, "#FF010203"),
+        () => DataStore.Panels.UpdateTitleTextColor(windowId, "#FF010204"),
       }) {
-        SetWindowRecord(windowId, 5);
+        SetPanelRecord(windowId, 5);
         change();
-        Assert.NotEqual(5, WindowRecord(windowId).At);
-        Assert.Equal(DeviceIdentity.Id, WindowRecord(windowId).By);
+        Assert.NotEqual(5, PanelRecord(windowId).At);
+        Assert.Equal(DeviceIdentity.Id, PanelRecord(windowId).By);
       }
     }
 
@@ -272,17 +272,17 @@ namespace MDSHO.Tests {
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       SetShortcutRecord(g.ID, 5);
       SetShortcutRecord(note.ID, 5);
-      SetWindowRecord(windowId, 5);
+      SetPanelRecord(windowId, 5);
       DataStore.Shortcuts.UpdateIsGroupExpanded(g.ID, false);
-      DataStore.Windows.UpdateLeftTopWidthHeight(windowId, 11, 12, 300, 400);
-      DataStore.Windows.UpdateLeftTopScreenDeviceName(windowId, 13, 14, "OTHER");
+      DataStore.Panels.UpdateLeftTopWidthHeight(windowId, 11, 12, 300, 400);
+      DataStore.Panels.UpdateLeftTopScreenDeviceName(windowId, 13, 14, "OTHER");
       DataStore.Clones.Create(windowId, "S2", 1, 2);
       DataStore.NoteWindows.Save(new NoteWindowPlace { ShortcutID = note.ID, Left = 1, Top = 2, Width = 300, Height = 200 });
       DataStore.NoteWindows.Save(new NoteWindowPlace { ShortcutID = note.ID, Left = 5, Top = 6, Width = 310, Height = 210, State = 2, IsOpen = true, IsTopmost = true });
       DataStore.NoteWindows.SetOpen(note.ID, false);
       Assert.Equal((5L, "other-pc"), ShortcutRecord(g.ID));
       Assert.Equal((5L, "other-pc"), ShortcutRecord(note.ID));
-      Assert.Equal((5L, "other-pc"), WindowRecord(windowId));
+      Assert.Equal((5L, "other-pc"), PanelRecord(windowId));
     }
 
     [Fact]
@@ -344,11 +344,11 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Deleting_a_panel_remembers_it_and_its_buttons_but_not_its_clones() {
-      DesktopWindow w = DataStore.Windows.Create("S", 0, 0);
+      Panel w = DataStore.Panels.Create("S", 0, 0);
       DataStore.Clones.Create(w.ID, "S2", 1, 2);
       Shortcut g = DataStore.Shortcuts.CreateGroup(null, w.ID);
       Shortcut s = DataStore.Shortcuts.CreateSnippet(g.ID, null);
-      DataStore.Windows.Delete(w.ID);
+      DataStore.Panels.Delete(w.ID);
       Assert.Equal(new[] { w.SyncId, g.SyncId, s.SyncId }.OrderBy(x => x), Deleted().Select(d => d.SyncId).OrderBy(x => x));
       Assert.Equal("Panel", Deleted().Single(d => d.SyncId == w.SyncId).Kind);
     }
@@ -436,7 +436,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void A_v26_database_gets_sync_ids_change_records_and_sort_keys_in_the_same_order() {
-      DesktopWindow w2 = DataStore.Windows.Create("S", 0, 0);
+      Panel w2 = DataStore.Panels.Create("S", 0, 0);
       Shortcut a = DataStore.Shortcuts.CreateGroup(null, windowId);
       Shortcut b = DataStore.Shortcuts.CreateNote(null, windowId);
       Shortcut c = DataStore.Shortcuts.CreateSnippet(null, windowId);
@@ -455,14 +455,14 @@ namespace MDSHO.Tests {
       Assert.Equal(0, db.Scalar("SELECT count(*) FROM pragma_table_info('Shortcuts') WHERE name = 'Position'"));
       Assert.Equal(new[] { c.ID, b.ID, d.ID, a.ID }, DataStore.Shortcuts.GetRoots(windowId).Select(s => s.ID));
       Assert.Equal(new[] { a2.ID, a1.ID }, DataStore.Shortcuts.GetChildren(a.ID).Select(s => s.ID));
-      Assert.Equal(new[] { windowId, w2.ID }, DataStore.Windows.GetAll().Select(w => w.ID));
-      List<DesktopWindow> loaded = DataStore.Windows.LoadAll();
+      Assert.Equal(new[] { windowId, w2.ID }, DataStore.Panels.GetAll().Select(w => w.ID));
+      List<Panel> loaded = DataStore.Panels.LoadAll();
       Assert.Equal(new[] { c.ID, b.ID, d.ID, a.ID }, loaded[0].RootShortcuts.Select(s => s.ID));
 
       string device = DeviceIdentity.Id;
       Assert.Matches(GuidText, device);
       List<Shortcut> rows = DataStore.Shortcuts.GetAll();
-      List<DesktopWindow> windows = DataStore.Windows.GetAll();
+      List<Panel> windows = DataStore.Panels.GetAll();
       List<string> ids = rows.Select(s => s.SyncId).Concat(windows.Select(w => w.SyncId)).ToList();
       Assert.All(ids, id => Assert.Matches(GuidText, id));
       Assert.Equal(ids.Count, ids.Distinct().Count());

@@ -149,7 +149,7 @@ namespace MDSHO.Tests {
     public void A_new_database_has_the_column_and_the_size_is_saved_with_the_place() {
       db = new TempDb();
       Assert.Equal(1, Columns("NoteWindows", "FontSize"));
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       DataStore.NoteWindows.Save(new NoteWindowPlace(note.ID, 1, 2, 300, 200, NoteWindowPlace.Normal, isOpen: true) { FontSize = 24 });
       Assert.Equal(24, DataStore.NoteWindows.Get(note.ID).FontSize);
@@ -168,7 +168,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void V20_database_converts_note_sizes_from_dips_to_whole_points_after_a_backup() {
       db = new TempDb();
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       long[] dips = { 0, 12, 16, 22, 60, 100, 6, -4 };
       List<long> notes = new List<long>();
       foreach (long size in dips) {
@@ -190,7 +190,7 @@ namespace MDSHO.Tests {
     public void A_new_database_starts_at_the_current_version_and_keeps_points_as_they_are() {
       db = new TempDb();
       Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       long id = DataStore.Shortcuts.CreateNote(null, windowId).ID;
       DataStore.NoteWindows.Save(new NoteWindowPlace(id, 1, 2, 300, 200, NoteWindowPlace.Normal, isOpen: true) { FontSize = 14 });
       DataStore.Upgrade();
@@ -203,7 +203,7 @@ namespace MDSHO.Tests {
 
     private sealed class Fixture {
       public AppViewModel App;
-      public DesktopWindowViewModel Win;
+      public PanelViewModel Win;
       public ShortcutViewModel Note;
     }
 
@@ -224,7 +224,7 @@ namespace MDSHO.Tests {
           using (TempDb tempDb = new TempDb()) {
             Fixture f = new Fixture();
             f.App = new AppViewModel();
-            f.Win = f.App.AddWindow("TEST", 0, 0);
+            f.Win = f.App.AddPanel("TEST", 0, 0);
             f.Win.NewNoteShortcutCommand.Execute(null);
             f.Note = f.Win.RootShortcuts.Last();
             f.Note.Name = "Checklist";

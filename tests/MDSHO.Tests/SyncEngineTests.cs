@@ -84,17 +84,17 @@ namespace MDSHO.Tests {
     [Fact]
     public void Panel_colours_sync_but_window_places_stay_on_each_PC() {
       a.Use();
-      DataStore.Windows.UpdateBorderColor(a.FirstPanelId, "#FF112233");
-      DataStore.Windows.UpdateLeftTopWidthHeight(a.FirstPanelId, 111, 222, 333, 444);
+      DataStore.Panels.UpdateBorderColor(a.FirstPanelId, "#FF112233");
+      DataStore.Panels.UpdateLeftTopWidthHeight(a.FirstPanelId, 111, 222, 333, 444);
       SyncAll();
-      DesktopWindow there = b.Panel(a.FirstPanelSyncId);
+      Panel there = b.Panel(a.FirstPanelSyncId);
       Assert.Equal("#FF112233", there.BorderColor);
       Assert.NotEqual(111, there.Left);
       b.Use();
-      DataStore.Windows.UpdateLeftTopWidthHeight(there.ID, 5, 6, 333, 444);
-      DataStore.Windows.UpdateTitle(there.ID, "Renamed at work");
+      DataStore.Panels.UpdateLeftTopWidthHeight(there.ID, 5, 6, 333, 444);
+      DataStore.Panels.UpdateTitle(there.ID, "Renamed at work");
       SyncAll();
-      DesktopWindow home = a.Panel(a.FirstPanelSyncId);
+      Panel home = a.Panel(a.FirstPanelSyncId);
       Assert.Equal("Renamed at work", home.Title);
       Assert.Equal((111L, 222L), (home.Left, home.Top));
     }
@@ -145,7 +145,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_move_to_another_panel_arrives_there() {
       a.Use();
-      DesktopWindow second = DataStore.Windows.Create("", 0, 0);
+      Panel second = DataStore.Panels.Create("", 0, 0);
       Shortcut note = Note(a, null, a.FirstPanelId, "Traveller");
       SyncAll();
       a.Use();
@@ -184,11 +184,11 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_deleted_panel_goes_with_its_buttons_on_the_other_PC() {
       a.Use();
-      DesktopWindow second = DataStore.Windows.Create("", 0, 0);
+      Panel second = DataStore.Panels.Create("", 0, 0);
       Shortcut note = Note(a, null, second.ID, "Inside");
       SyncAll();
       a.Use();
-      DataStore.Windows.Delete(second.ID);
+      DataStore.Panels.Delete(second.ID);
       SyncAll();
       Assert.Null(b.Panel(second.SyncId));
       Assert.Null(b.Button(note.SyncId));
@@ -359,18 +359,18 @@ namespace MDSHO.Tests {
     [Fact]
     public void An_item_that_arrives_for_a_deleted_panel_brings_the_panel_back() {
       a.Use();
-      DesktopWindow second = DataStore.Windows.Create("", 0, 0);
-      DataStore.Windows.UpdateTitle(second.ID, "Projects");
+      Panel second = DataStore.Panels.Create("", 0, 0);
+      DataStore.Panels.UpdateTitle(second.ID, "Projects");
       SyncAll();
       a.Use();
-      DataStore.Windows.Delete(second.ID);
+      DataStore.Panels.Delete(second.ID);
       a.StampDelete(second.SyncId, T + 1000);
       Shortcut added = Note(b, null, b.Panel(second.SyncId).ID, "Added at work");
       b.Stamp(added.SyncId, T + 2000);
       SyncAll();
       b.Sync();
       foreach (SyncPc pc in new[] { a, b }) {
-        DesktopWindow back = pc.Panel(second.SyncId);
+        Panel back = pc.Panel(second.SyncId);
         Assert.NotNull(back);
         Assert.Equal("Projects", back.Title);
         Assert.Equal(back.ID, pc.Button(added.SyncId).ParentWindowID);

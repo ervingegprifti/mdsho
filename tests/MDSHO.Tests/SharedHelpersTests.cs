@@ -104,7 +104,7 @@ namespace MDSHO.Tests {
     public void A_new_window_is_centred_on_the_screen_at_its_initial_size() {
       // Secondary 3000x1800 physical at 150% (= 2000x1200 DIPs), left of the primary.
       ScreenInfo screen = new ScreenInfo("\\\\.\\DISPLAY2", new ScreenRect(-3000, 0, 3000, 1800), new ScreenRect(-3000, 0, 3000, 1740), 1.5, false);
-      ScreenPoint expected = ScreenGeometry.CenterOnScreen(screen, AppConstants.InitialWindowWidth, AppConstants.InitialWindowHeight);
+      ScreenPoint expected = ScreenGeometry.CenterOnScreen(screen, AppConstants.InitialPanelWidth, AppConstants.InitialPanelHeight);
       Assert.Equal(expected, ScreenGeometry.CenterNewWindow(screen));
     }
     #endregion NEW WINDOW POSITION
@@ -125,21 +125,21 @@ namespace MDSHO.Tests {
     public void New_shortcuts_need_exactly_one_parent() {
       using (TempDb db = new TempDb()) {
         AppViewModel app = new AppViewModel();
-        DesktopWindowViewModel win = app.AddWindow("TEST", 0, 0);
+        PanelViewModel win = app.AddPanel("TEST", 0, 0);
         ShortcutViewModel group = ViewModelFactory.NewGroupShortcut(app, null, win);
         win.RootShortcuts.Add(group);
-        List<Action<ShortcutViewModel, DesktopWindowViewModel>> creators = new List<Action<ShortcutViewModel, DesktopWindowViewModel>> {
+        List<Action<ShortcutViewModel, PanelViewModel>> creators = new List<Action<ShortcutViewModel, PanelViewModel>> {
           (p, w) => ViewModelFactory.NewGroupShortcut(app, p, w),
           (p, w) => ViewModelFactory.NewShortcut(app, p, w, "n", "t", ".lnk", Identifiers.NewGuid()),
           (p, w) => ViewModelFactory.NewProcessCommandShortcut(app, p, w),
           (p, w) => ViewModelFactory.CreateShortcutCopy(group, p, w),
         };
         long before = db.Scalar("SELECT COUNT(*) FROM Shortcuts");
-        foreach (Action<ShortcutViewModel, DesktopWindowViewModel> create in creators) {
+        foreach (Action<ShortcutViewModel, PanelViewModel> create in creators) {
           Exception none = Assert.Throws<Exception>(() => create(null, null));
-          Assert.Equal("Both parentShortcut and parentWindow cannot be null.", none.Message);
+          Assert.Equal("Both parentShortcut and parentPanel cannot be null.", none.Message);
           Exception both = Assert.Throws<Exception>(() => create(group, win));
-          Assert.Equal("Both parentShortcut and parentWindow cannot be NOT null.", both.Message);
+          Assert.Equal("Both parentShortcut and parentPanel cannot be NOT null.", both.Message);
         }
         Assert.Equal(before, db.Scalar("SELECT COUNT(*) FROM Shortcuts"));
       }

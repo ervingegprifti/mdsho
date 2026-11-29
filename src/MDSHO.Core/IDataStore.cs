@@ -4,10 +4,10 @@
   /// Entry point to the persistence layer: the repositories, transaction scopes and the schema upgrade.
   /// </summary>
   public interface IDataStore {
-    /// <summary>Windows repository.</summary>
-    IDesktopWindowRepository Windows { get; }
+    /// <summary>Panels repository.</summary>
+    IPanelRepository Panels { get; }
     /// <summary>Clones repository.</summary>
-    IDesktopWindowCloneRepository Clones { get; }
+    IPanelCloneRepository Clones { get; }
     /// <summary>Shortcuts repository.</summary>
     IShortcutRepository Shortcuts { get; }
     /// <summary>The places of note windows.</summary>

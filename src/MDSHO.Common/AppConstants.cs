@@ -67,22 +67,22 @@
     public static readonly string[] OldBackupsFolderNames = { "MDSHO backups", "MDSHO backups (debug)" };
 
     /// <summary>Width in device independent pixels of a new window or clone.</summary>
-    public const int InitialWindowWidth = 300;
+    public const int InitialPanelWidth = 300;
     /// <summary>Height in device independent pixels of a new window or clone.</summary>
-    public const int InitialWindowHeight = 500;
+    public const int InitialPanelHeight = 500;
 
     // The colours of a new window (also what Default colours puts back when no defaults are saved): the colour preset
     // Autumn: Halloween (ColorPresets.Halloween in MDSHO.Core; ColorPresetsTests keeps the two equal).
     /// <summary>Border colour of a new window.</summary>
-    public const string DefaultWindowBorderColor = "#FF000000";
+    public const string DefaultPanelBorderColor = "#FF000000";
     /// <summary>Background colour of a new window.</summary>
-    public const string DefaultWindowBackgroundColor = "#80000000";
+    public const string DefaultPanelBackgroundColor = "#80000000";
     /// <summary>Text colour of a new window.</summary>
-    public const string DefaultWindowTextColor = "#FFFFFFFF";
+    public const string DefaultPanelTextColor = "#FFFFFFFF";
     /// <summary>Title bar background colour of a new window.</summary>
-    public const string DefaultWindowTitleBackgroundColor = "#FF000000";
+    public const string DefaultPanelTitleBackgroundColor = "#FF000000";
     /// <summary>Title text colour of a new window.</summary>
-    public const string DefaultWindowTitleTextColor = "#FFFFFFFF";
+    public const string DefaultPanelTitleTextColor = "#FFFFFFFF";
 
     // File extensions.
     /// <summary>Extension of Windows shortcut files.</summary>

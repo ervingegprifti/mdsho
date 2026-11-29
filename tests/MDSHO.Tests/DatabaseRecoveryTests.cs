@@ -76,14 +76,14 @@ namespace MDSHO.Tests {
       string kept = Assert.Single(KeptFiles());
       Assert.Equal(before, File.ReadAllBytes(kept));
       // The new database works.
-      Assert.NotNull(DataStore.Windows.GetAll());
+      Assert.NotNull(DataStore.Panels.GetAll());
       Assert.Contains(shown, s => s.Contains(kept));
     }
 
     [Fact]
     public void Restore_brings_back_the_latest_backup() {
-      DesktopWindow w = DataStore.Windows.GetAll()[0];
-      DataStore.Windows.UpdateTitle(w.ID, "From the backup");
+      Panel w = DataStore.Panels.GetAll()[0];
+      DataStore.Panels.UpdateTitle(w.ID, "From the backup");
       Assert.True(Backups().BackUpNow());
       string backup = Directory.GetFiles(BackupFolder).Single();
       BreakDatabase();
@@ -92,7 +92,7 @@ namespace MDSHO.Tests {
 
       Assert.True(asked[0].hasBackup);
       Assert.Contains(Path.GetFileName(backup), asked[0].message);
-      Assert.Contains(DataStore.Windows.GetAll(), x => x.Title == "From the backup");
+      Assert.Contains(DataStore.Panels.GetAll(), x => x.Title == "From the backup");
       Assert.Single(KeptFiles());
       Assert.Contains(shown, s => s.Contains(Path.GetFileName(backup)));
     }

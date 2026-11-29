@@ -24,13 +24,13 @@ namespace MDSHO.Tests {
     private readonly List<string> confirms = new List<string>();
     private bool confirmAnswer = true;
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
 
     public RunCommandViewModelTests() {
       ShortcutViewModel.ProcessStarter = psi => started.Add(psi);
       ShortcutViewModel.OpenRunCommandEditor = (s, isNew) => opened.Add((s, isNew));
       Dialogs.Confirm = (message, caption) => { confirms.Add(message); return confirmAnswer; };
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
     public void Dispose() {
       ShortcutViewModel.ProcessStarter = oldStarter;
@@ -287,7 +287,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void Sample_commands_are_gone() {
       Assert.Null(typeof(ShortcutViewModel).GetProperty("SampleCommandsCommand"));
-      Assert.Null(typeof(DesktopWindowViewModel).GetProperty("SampleCommandsCommand"));
+      Assert.Null(typeof(PanelViewModel).GetProperty("SampleCommandsCommand"));
       Assert.Null(typeof(ViewModelFactory).GetMethod("SampleCommands"));
     }
 

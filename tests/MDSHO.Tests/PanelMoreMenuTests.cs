@@ -16,15 +16,15 @@ namespace MDSHO.Tests {
   /// </summary>
   public class PanelMoreMenuTests {
 
-    private static void WithView(bool clone, Action<DesktopWindowViewModel, DesktopWindowView> body) {
+    private static void WithView(bool clone, Action<PanelViewModel, PanelView> body) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           if (clone) {
-            w.CloneWindow("TEST", 0, 0);
+            w.ClonePanel("TEST", 0, 0);
             w = w.Clones[0];
           }
-          DesktopWindowView view = new DesktopWindowView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+          PanelView view = new PanelView(w) { ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
           view.Show();
           try {
             WpfAppHost.Pump();
@@ -40,7 +40,7 @@ namespace MDSHO.Tests {
       return Assert.IsAssignableFrom<T>(root.FindName(name));
     }
 
-    private static ContextMenu TitleMenu(DesktopWindowView view) {
+    private static ContextMenu TitleMenu(PanelView view) {
       return Assert.IsType<ContextMenu>(Named<Grid>(view, "GridHeader").ContextMenu);
     }
 
@@ -55,8 +55,8 @@ namespace MDSHO.Tests {
       WithView(clone, (w, view) => {
         Grid header = Named<Grid>(view, "GridHeader");
         Button more = Named<Button>(view, "ButtonHeaderMore");
-        Button close = Named<Button>(view, "ButtonHeaderCloseWindow");
-        Button dockRight = Named<Button>(view, "ButtonHeaderDockWindowRight");
+        Button close = Named<Button>(view, "ButtonHeaderCloseClone");
+        Button dockRight = Named<Button>(view, "ButtonHeaderDockRight");
         Assert.Same(header, more.Parent);
         Assert.Equal(Visibility.Visible, more.Visibility);
         Assert.Null(view.FindName("ButtonHeaderCloneThisWindowToAllScreens"));
@@ -111,7 +111,7 @@ namespace MDSHO.Tests {
       WithView(clone, (w, view) => {
         ContextMenu menu = TitleMenu(view);
         MenuItem settings = Named<MenuItem>(view, "MenuItemHeaderSettings");
-        MenuItem colours = Named<MenuItem>(view, "MenuItemHeaderColors");
+        MenuItem colours = Named<MenuItem>(view, "MenuItemHeaderChangeColours");
         Assert.Same(menu, settings.Parent);
         Assert.Same(menu, colours.Parent);
         Assert.Equal("Settings...", settings.Header);
@@ -128,25 +128,25 @@ namespace MDSHO.Tests {
 
     [Theory]
     [InlineData("MenuItemHeaderSettings", typeof(SettingsWindow))]
-    [InlineData("MenuItemHeaderColors", typeof(ColorsWindow))]
+    [InlineData("MenuItemHeaderChangeColours", typeof(ColorsWindow))]
     public void Settings_and_Colours_in_the_menu_open_their_window_20_pixels_beside_the_panel(string name, Type windowType) {
       WithView(false, (w, view) => {
-        Func<Window, bool?> old = DesktopWindowView.ShowSettingsDialog;
+        Func<Window, bool?> old = PanelView.ShowSettingsDialog;
         Window shown = null;
-        DesktopWindowView.ShowSettingsDialog = s => { shown = s; return false; };
+        PanelView.ShowSettingsDialog = s => { shown = s; return false; };
         try {
           MenuItem item = Named<MenuItem>(view, name);
           item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
           WpfAppHost.Pump();
         } finally {
-          DesktopWindowView.ShowSettingsDialog = old;
+          PanelView.ShowSettingsDialog = old;
         }
         Assert.NotNull(shown);
         Assert.IsType(windowType, shown);
         Assert.Same(w, shown.DataContext);
         Assert.Same(view, shown.Owner);
         Assert.Equal(WindowStartupLocation.Manual, shown.WindowStartupLocation);
-        Assert.Equal(view.Left + view.ActualWidth + DesktopWindowView.DialogGap, shown.Left, 1);
+        Assert.Equal(view.Left + view.ActualWidth + PanelView.DialogGap, shown.Left, 1);
         shown.Close();
       });
     }
@@ -168,7 +168,7 @@ namespace MDSHO.Tests {
           CustomPopupPlacement first = menu.CustomPopupPlacementCallback(new Size(200, 150), new Size(32, 32), new Point())[0];
           Assert.Equal(new Point(-168, 32), first.Point);
           // The items that depend on the window are set as for a right-click: no Delete panel on a clone or the last panel.
-          Assert.Equal(Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderDeleteWindow").Visibility);
+          Assert.Equal(Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderDeletePanel").Visibility);
         } finally {
           menu.IsOpen = false;
           WpfAppHost.Pump();
@@ -182,8 +182,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void Alt_F_opens_the_title_menu_below_More() {
       WithView(false, (w, view) => {
-        Func<ModifierKeys> old = DesktopWindowView.KeyboardModifiers;
-        DesktopWindowView.KeyboardModifiers = () => ModifierKeys.Alt;
+        Func<ModifierKeys> old = PanelView.KeyboardModifiers;
+        PanelView.KeyboardModifiers = () => ModifierKeys.Alt;
         ContextMenu menu = TitleMenu(view);
         try {
           TreeView tree = Named<TreeView>(view, "TreeViewShortcuts");
@@ -195,7 +195,7 @@ namespace MDSHO.Tests {
           Assert.True(menu.IsOpen);
           Assert.Same(Named<Button>(view, "ButtonHeaderMore"), menu.PlacementTarget);
         } finally {
-          DesktopWindowView.KeyboardModifiers = old;
+          PanelView.KeyboardModifiers = old;
           menu.IsOpen = false;
           WpfAppHost.Pump();
         }

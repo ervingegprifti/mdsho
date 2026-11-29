@@ -30,10 +30,10 @@ namespace MDSHO.Tests {
     private const string Text = "#FF112233";
 
     /// <summary>Shows the Colours window of a new window (with five different colours) off screen, runs the check, closes it.</summary>
-    private static void WithColors(Action<ColorsWindow, DesktopWindowViewModel> check) {
+    private static void WithColors(Action<ColorsWindow, PanelViewModel> check) {
       using (TempDb db = new TempDb()) {
         WpfAppHost.Run(() => {
-          DesktopWindowViewModel w = new AppViewModel().AddWindow("TEST", 100, 100);
+          PanelViewModel w = new AppViewModel().AddPanel("TEST", 100, 100);
           w.Appearance.BorderColor = Border;
           w.Appearance.TitleBackgroundColor = TitleBackground;
           w.Appearance.TitleTextColor = TitleText;
@@ -84,7 +84,7 @@ namespace MDSHO.Tests {
       return (Color)ColorConverter.ConvertFromString(hex);
     }
 
-    private static string[] Colours(DesktopWindowViewModel w) {
+    private static string[] Colours(PanelViewModel w) {
       return new[] { w.Appearance.BorderColor, w.Appearance.TitleBackgroundColor, w.Appearance.TitleTextColor, w.Appearance.BackgroundColor, w.Appearance.TextColor };
     }
 
@@ -251,7 +251,7 @@ namespace MDSHO.Tests {
         }
         Named<Button>(window, "ButtonApply").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         WpfAppHost.Pump();
-        MDSHO.Core.DesktopWindow saved = MDSHO.Data.DataStore.Windows.LoadAll().Single(r => r.ID == id);
+        MDSHO.Core.Panel saved = MDSHO.Data.DataStore.Panels.LoadAll().Single(r => r.ID == id);
         Assert.Equal("#FF108034", saved.BorderColor);
         Assert.Equal("#FF118034", saved.TitleBackgroundColor);
         Assert.Equal("#FF128034", saved.TitleTextColor);

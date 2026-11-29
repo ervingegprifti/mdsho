@@ -11,10 +11,10 @@ namespace MDSHO.Tests {
   public class EditingStateTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly List<ShortcutViewModel> started = new List<ShortcutViewModel>();
 
-    public EditingStateTests() { win = app.AddWindow("TEST", 0, 0); }
+    public EditingStateTests() { win = app.AddPanel("TEST", 0, 0); }
     public void Dispose() { db.Dispose(); }
 
     private ShortcutViewModel Group() {
@@ -103,7 +103,7 @@ namespace MDSHO.Tests {
     }
 
     private MDSHO.Core.Shortcut Row(ShortcutViewModel s) {
-      return MDSHO.Data.DataStore.Windows.LoadAll().Single(w => w.ID == win.ID).RootShortcuts.Single(r => r.ID == s.ID);
+      return MDSHO.Data.DataStore.Panels.LoadAll().Single(w => w.ID == win.ID).RootShortcuts.Single(r => r.ID == s.ID);
     }
     private static List<string> Changes(ShortcutViewModel s) {
       var l = new List<string>();

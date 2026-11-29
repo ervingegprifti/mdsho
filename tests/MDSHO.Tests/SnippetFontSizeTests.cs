@@ -19,12 +19,12 @@ namespace MDSHO.Tests {
   public class SnippetFontSizeTests : IDisposable {
     private TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
-    private readonly DesktopWindowViewModel win;
+    private readonly PanelViewModel win;
     private readonly string work = Path.Combine(Path.GetTempPath(), "MDSHO.Tests", "snippet-size-" + Guid.NewGuid().ToString("N"));
 
     public SnippetFontSizeTests() {
       Directory.CreateDirectory(work);
-      win = app.AddWindow("TEST", 0, 0);
+      win = app.AddPanel("TEST", 0, 0);
     }
 
     public void Dispose() {

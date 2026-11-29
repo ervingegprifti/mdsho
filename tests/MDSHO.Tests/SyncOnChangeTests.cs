@@ -45,13 +45,13 @@ namespace MDSHO.Tests {
       // A running service hears every save; it must not read the database then (a scope's save would open a second
       // connection, and the caller may still be in its transaction).
       Service().Start();
-      long id = DataStore.Windows.GetAll()[0].ID;
+      long id = DataStore.Panels.GetAll()[0].ID;
       long before = ConnectionFactory.OpenCount;
       using (ITransactionScope tx = DataStore.BeginTransaction()) {
-        DataStore.Windows.UpdateTitle(id, "Inside");
+        DataStore.Panels.UpdateTitle(id, "Inside");
         tx.Commit();
       }
-      DataStore.Windows.UpdateTitle(id, "Outside");
+      DataStore.Panels.UpdateTitle(id, "Outside");
       // One for the scope, one for the save outside it: none for the service.
       Assert.Equal(2, ConnectionFactory.OpenCount - before);
     }
@@ -67,7 +67,7 @@ namespace MDSHO.Tests {
     }
 
     private static void Change(string title = "Changed") {
-      DataStore.Windows.UpdateTitle(DataStore.Windows.GetAll()[0].ID, title);
+      DataStore.Panels.UpdateTitle(DataStore.Panels.GetAll()[0].ID, title);
     }
 
     // The user saving while a round runs (a thread of its own: Task.Wait could run it on the round's thread).

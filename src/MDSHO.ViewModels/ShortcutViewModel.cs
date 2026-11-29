@@ -232,12 +232,12 @@ namespace MDSHO.ViewModels {
     /// <summary>The application view model this shortcut belongs to.</summary>
     public AppViewModel AppViewModel { get; private set; }
     /// <summary>The window this shortcut sits directly in; null when it is inside a group.</summary>
-    public DesktopWindowViewModel ParentWindow {
+    public PanelViewModel ParentPanel {
       get {
         if (parentWindowID != null) {
-          foreach (DesktopWindowViewModel desktopWindow in this.AppViewModel.Windows) {
-            if (desktopWindow.ID == this.parentWindowID) {
-              return desktopWindow;
+          foreach (PanelViewModel panel in this.AppViewModel.Panels) {
+            if (panel.ID == this.parentWindowID) {
+              return panel;
             }
           }
         }
@@ -245,9 +245,9 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>The real window the shortcut belongs to, found by walking up through its groups.</summary>
-    public DesktopWindowViewModel OwningWindow {
+    public PanelViewModel OwningPanel {
       get {
-        return ViewModelFactory.GetOwningWindow(this);
+        return ViewModelFactory.GetOwningPanel(this);
       }
     }
     /// <summary>Database ID.</summary>
@@ -616,9 +616,9 @@ namespace MDSHO.ViewModels {
     /// <summary>True for a file, folder or web link shortcut.</summary>
     public bool ShowSetNameTheSameAsTarget => this.ShowShortcut;
     /// <summary>True for a file, folder or web link shortcut.</summary>
-    public bool ShowCopyTargetToMemory => this.ShowShortcut;
+    public bool ShowCopyTarget => this.ShowShortcut;
     /// <summary>True for a run command.</summary>
-    public bool ShowCopyCommandToMemory => this.ShowCommand;
+    public bool ShowCopyCommandText => this.ShowCommand;
     /// <summary>True for a file, folder or web link shortcut (not for groups and commands).</summary>
     public bool ShowShortcut => !this.isGroup && !this.isProcessCommand && !this.isNote && !this.isSnippet;
     /// <summary>True for a note button.</summary>
@@ -634,7 +634,7 @@ namespace MDSHO.ViewModels {
     /// <summary>True for a snippet.</summary>
     public bool ShowSnippet => !this.isGroup && this.isSnippet;
     /// <summary>True for a snippet.</summary>
-    public bool ShowCopySnippetToMemory => this.ShowSnippet;
+    public bool ShowCopySnippetText => this.ShowSnippet;
     /// <summary>True for a snippet or a run command.</summary>
     public bool ShowSetNameTheSameAsValue => this.ShowSnippet || this.ShowCommand;
     // The first non-blank line of the snippet text, trimmed; null when the text is blank.
@@ -679,10 +679,10 @@ namespace MDSHO.ViewModels {
     /// <summary>The tooltip's last line: how to paste in this button's panel.</summary>
     public string PasteHint => this.SingleClickToOpen ? "Click to paste" : "Double-click to paste";
     // The Single click to open setting of the panel this button is in.
-    private bool SingleClickToOpen => this.OwningWindow?.Appearance?.SingleClickToOpen ?? false;
+    private bool SingleClickToOpen => this.OwningPanel?.Appearance?.SingleClickToOpen ?? false;
     /// <summary>Prompts raised by this button use its panel's icon set (clones share their parent's setting).</summary>
     internal IDisposable PanelIcons() {
-      return Dialogs.UseIcons(this.OwningWindow?.Appearance?.SolidIcons ?? true);
+      return Dialogs.UseIcons(this.OwningPanel?.Appearance?.SolidIcons ?? true);
     }
     /// <summary>Tells the tooltips of the snippets in this button or group that the click setting changed.</summary>
     public void RaisePasteHintChanged() {
@@ -695,7 +695,7 @@ namespace MDSHO.ViewModels {
       }
     }
     // Commands: generated from the [RelayCommand] methods below (NewGroupShortcutCommand, NewProcessCommandShortcutCommand,
-    // EditRunCommandCommand, RenameCommand, SetNameTheSameAsTargetCommand, CopyTargetToMemoryCommand, CutShortcutCommand,
+    // EditRunCommandCommand, RenameCommand, SetNameTheSameAsTargetCommand, CopyTargetCommand, CutShortcutCommand,
     // CopyShortcutCommand, PasteShortcutCommand, MarkShortcutCommand, DeleteShortcutCommand, CommitEditCommand, CancelEditCommand).
     #endregion PROPERTIES
 
@@ -862,8 +862,8 @@ namespace MDSHO.ViewModels {
     private void NewGroupShortcut() {
       // This is not a Root Command Shortcut.
       ShortcutViewModel parentShortcut = this;
-      DesktopWindowViewModel shortcutParentWindow = null;
-      ShortcutViewModel shortcut = ViewModelFactory.NewGroupShortcut(this.AppViewModel, parentShortcut, shortcutParentWindow);
+      PanelViewModel shortcutParentPanel = null;
+      ShortcutViewModel shortcut = ViewModelFactory.NewGroupShortcut(this.AppViewModel, parentShortcut, shortcutParentPanel);
       parentShortcut.Children.Add(shortcut);
     }
     /// <summary>Adds a new command shortcut inside this group.</summary>
@@ -871,8 +871,8 @@ namespace MDSHO.ViewModels {
     private void NewProcessCommandShortcut() {
       // This is not a Root Command Shortcut.
       ShortcutViewModel parentShortcut = this;
-      DesktopWindowViewModel shortcutParentWindow = null;
-      ShortcutViewModel shortcut = ViewModelFactory.NewProcessCommandShortcut(this.AppViewModel, parentShortcut, shortcutParentWindow);
+      PanelViewModel shortcutParentPanel = null;
+      ShortcutViewModel shortcut = ViewModelFactory.NewProcessCommandShortcut(this.AppViewModel, parentShortcut, shortcutParentPanel);
       parentShortcut.Children.Add(shortcut);
       // A new command opens the Run Command window; on Cancel the new command stays.
       OpenRunCommandEditor?.Invoke(shortcut, true);
@@ -901,7 +901,7 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>Copies the value to the clipboard and leaves it there (a normal copy). Group values are not filled in.</summary>
     [RelayCommand]
-    private void CopySnippetToMemory() {
+    private void CopySnippetText() {
       if (this.isSnippet && !string.IsNullOrEmpty(this.snippetText)) {
         CopyText(this.snippetText);
       }
@@ -1136,14 +1136,14 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>Copies the target text to the clipboard.</summary>
     [RelayCommand]
-    private void CopyTargetToMemory() {
+    private void CopyTarget() {
       if (!string.IsNullOrEmpty(this.Target)) {
         CopyText(this.Target);
       }
     }
     /// <summary>Copies a run command's command line, as its tooltip shows it.</summary>
     [RelayCommand]
-    private void CopyCommandToMemory() {
+    private void CopyCommandText() {
       string commandLine = this.CommandLineText;
       if (!string.IsNullOrEmpty(commandLine)) {
         CopyText(commandLine);
@@ -1152,7 +1152,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Cuts the shortcut so it can be pasted elsewhere.</summary>
     [RelayCommand]
     private void CutShortcut() {
-      this.AppViewModel.CutShortcut(copiedShortcut: this, cutFromParentShortcut: this.ParentShortcut, cutFromParentWindow: this.ParentWindow);
+      this.AppViewModel.CutShortcut(copiedShortcut: this, cutFromParentShortcut: this.ParentShortcut, cutFromParentPanel: this.ParentPanel);
     }
     /// <summary>Copies the shortcut so a copy can be pasted elsewhere.</summary>
     [RelayCommand]
@@ -1162,7 +1162,7 @@ namespace MDSHO.ViewModels {
     /// <summary>Pastes the cut or copied shortcut into this group.</summary>
     [RelayCommand(CanExecute = nameof(CanExecutePasteShortcut))]
     private void PasteShortcut() {
-      this.AppViewModel.PasteShortcut(pasteToParentShortcut: this, pasteToParentWindow: null);
+      this.AppViewModel.PasteShortcut(pasteToParentShortcut: this, pasteToParentPanel: null);
     }
     /// <summary>Marks or unmarks the shortcut.</summary>
     [RelayCommand]
@@ -1182,14 +1182,14 @@ namespace MDSHO.ViewModels {
     [RelayCommand]
     private void DeleteShortcut() {
       IList<ShortcutViewModel> siblings;
-      if (this.ParentShortcut == null && this.ParentWindow != null) {
+      if (this.ParentShortcut == null && this.ParentPanel != null) {
         // This is a root shortcut.
-        siblings = this.ParentWindow.RootShortcuts;
-      } else if (this.ParentShortcut != null && this.ParentWindow == null) {
+        siblings = this.ParentPanel.RootShortcuts;
+      } else if (this.ParentShortcut != null && this.ParentPanel == null) {
         // This is not a root shortcut.
         siblings = this.ParentShortcut.Children;
       } else {
-        throw new Exception("ParentShortcut and ParentWindow cannot be null or not null at the same time.");
+        throw new Exception("ParentShortcut and ParentPanel cannot be null or not null at the same time.");
       }
       string message, caption;
       if (this.IsGroup) {

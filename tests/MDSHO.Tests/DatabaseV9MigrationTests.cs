@@ -79,7 +79,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_pin_is_saved_with_the_place() {
       db = new TempDb();
-      long windowId = DataStore.Windows.GetAll().First().ID;
+      long windowId = DataStore.Panels.GetAll().First().ID;
       Shortcut note = DataStore.Shortcuts.CreateNote(null, windowId);
       DataStore.NoteWindows.Save(new NoteWindowPlace(note.ID, 1, 2, 300, 200, NoteWindowPlace.Normal, isOpen: true) { IsTopmost = true });
       Assert.True(DataStore.NoteWindows.Get(note.ID).IsTopmost);
