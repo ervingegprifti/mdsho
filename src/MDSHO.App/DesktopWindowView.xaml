@@ -204,46 +204,42 @@
                     <!--Header Menu-->
                     <Grid.ContextMenu>
                         <ContextMenu>
-                            <MenuItem x:Name="MenuItemHeaderSettings" Header="Settings...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Settings}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderColors" Header="Colours...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Brush}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderCloneThisWindowToAllScreens" Header="Clone this window to all screens" Visibility="{Binding ShowCloneWindow, Converter={StaticResource BoolToVisibility}}">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Clones}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderRenameWindowTitle" Header="Rename window title">
+                            <!--This panel: a grey title, like Mark on the button menu-->
+                            <MenuItem Header="This panel" Tag="ThisPanelTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
+                            <MenuItem x:Name="MenuItemHeaderRenameWindowTitle" Header="Rename panel">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Rename}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderNewWindow" Header="New window">
+                            <MenuItem x:Name="MenuItemHeaderColors" Header="Change colours...">
                                 <MenuItem.Icon>
-                                    <TextBlock  Text="{Binding Appearance.Icons.Plus}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                    <TextBlock Text="{Binding Appearance.Icons.Brush}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderDockWindowLeft" Header="Dock window left">
+                            <MenuItem x:Name="MenuItemHeaderDockWindowLeft" Header="Dock left">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.DockLeft}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderDockWindowRight" Header="Dock window right">
+                            <MenuItem x:Name="MenuItemHeaderDockWindowRight" Header="Dock right">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.DockRight}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem x:Name="MenuItemHeaderCloneThisWindowToAllScreens" Header="Clone to all screens" Visibility="{Binding ShowCloneWindow, Converter={StaticResource BoolToVisibility}}">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="{Binding Appearance.Icons.Clones}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderBringMdshoWindows" Header="Bring MDSHO windows to this screen">
+                            <!--All panels-->
+                            <MenuItem Header="All panels" Tag="AllPanelsTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
+                            <MenuItem x:Name="MenuItemHeaderNewWindow" Header="New panel">
+                                <MenuItem.Icon>
+                                    <TextBlock  Text="{Binding Appearance.Icons.Plus}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="MenuItemHeaderBringMdshoWindows" Header="Bring panels to this screen">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Desktop}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
@@ -253,45 +249,58 @@
                                     <TextBlock Text="{Binding Appearance.Icons.Desktop}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <Separator/>
+                            <MenuItem x:Name="MenuItemHeaderSettings" Header="Settings...">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="{Binding Appearance.Icons.Settings}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <!--MDSHO: the items about the app itself, in a submenu-->
+                            <MenuItem x:Name="MenuItemHeaderMdsho" Header="MDSHO">
+                                <MenuItem.Icon>
+                                    <TextBlock Text="{Binding Appearance.Icons.MDSHO}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                </MenuItem.Icon>
+                                <MenuItem x:Name="MenuItemHeaderRate" Header="Rate...">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="{Binding Appearance.Icons.Star}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="MenuItemHeaderShare" Header="Share...">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="{Binding Appearance.Icons.Share}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="MenuItemHeaderSupport" Header="Support MDSHO...">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="{Binding Appearance.Icons.Heart}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator/>
+                                <MenuItem x:Name="MenuItemHeaderBrowseAppData" Header="Browse app data">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="{Binding Appearance.Icons.Folder}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="MenuItemHeaderAboutWindow" Header="About">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="{Binding Appearance.Icons.Info}" Style="{StaticResource StyleMenuItemFontIcon}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </MenuItem>
+                            <!--Always shown: Exit MDSHO is always under it-->
                             <Separator x:Name="SeparatorHeaderCloseDelete"/>
+                            <!--Close this clone on a clone; Delete panel... on a main panel that is not the last one (set in code)-->
                             <MenuItem x:Name="MenuItemHeaderCloseWindow" Header="Close this clone" Command="{Binding CloseWindowCommand}" Visibility="{Binding ShowCloseWindow, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Times}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderDeleteWindow" Header="Delete window">
+                            <MenuItem x:Name="MenuItemHeaderDeleteWindow" Header="Delete panel...">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Delete}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderBrowseAppData" Header="Browse app data">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Folder}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderRate" Header="Rate...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Star}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderShare" Header="Share...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Share}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderSupport" Header="Support MDSHO...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Heart}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderAboutWindow" Header="About">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Info}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderExitApplication" Header="Exit application">
+                            <MenuItem x:Name="MenuItemHeaderExitApplication" Header="Exit MDSHO">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Times}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
@@ -475,6 +484,42 @@
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <Separator Visibility="{Binding ShowNewShortcut, Converter={StaticResource BoolToVisibility}}"/>
+                                        <!--Edit, Comment and Copy: each kind shows only its own. Every kind has at least one, so the separator under them always shows.-->
+                                        <MenuItem Header="Edit run command..." Visibility="{Binding ShowCommand, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditRunCommandCommand}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Run}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Edit snippet..." Visibility="{Binding ShowSnippet, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditSnippetCommand}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Snippet}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Edit note..." Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditNoteCommand}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Note}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Comment..." Command="{Binding EditCommentCommand}" Visibility="{Binding ShowComment, Converter={StaticResource BoolToVisibility}}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Comment}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <!--Run commands only: copies the command line as the tooltip shows it (no icon)-->
+                                        <MenuItem Header="Copy command text" Command="{Binding CopyCommandToMemoryCommand}" Visibility="{Binding ShowCopyCommandToMemory, Converter={StaticResource BoolToVisibility}}" />
+                                        <!--Snippets only: copies the text and leaves it on the clipboard (no icon)-->
+                                        <MenuItem Header="Copy snippet text" Command="{Binding CopySnippetToMemoryCommand}" Visibility="{Binding ShowCopySnippetToMemory, Converter={StaticResource BoolToVisibility}}" />
+                                        <MenuItem Header="Copy target" Command="{Binding CopyTargetToMemoryCommand}" Visibility="{Binding ShowCopyTargetToMemory, Converter={StaticResource BoolToVisibility}}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}" />
+                                        <Separator/>
+                                        <MenuItem Header="Rename" Command="{Binding RenameCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Rename}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Rename}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <!--Snippets and run commands: renames to the first line of the text or to the command line (no icon)-->
+                                        <MenuItem Header="Set name the same as value" Command="{Binding SetNameTheSameAsValueCommand}" Visibility="{Binding ShowSetNameTheSameAsValue, Converter={StaticResource BoolToVisibility}}" />
+                                        <MenuItem Header="Set name the same as target" Command="{Binding SetNameTheSameAsTargetCommand}" Visibility="{Binding ShowSetNameTheSameAsTarget, Converter={StaticResource BoolToVisibility}}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}" />
+                                        <Separator/>
                                         <!--Mark: a grey title, then the colours in one row; one click marks the button. The empty box removes the mark.-->
                                         <MenuItem Header="Mark" Tag="MarkTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
                                         <MenuItem Tag="MarkRow" Focusable="False">
@@ -536,43 +581,6 @@
                                             </MenuItem.Header>
                                         </MenuItem>
                                         <Separator/>
-                                        <MenuItem Header="Rename" Command="{Binding RenameCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Rename}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}">
-                                            <MenuItem.Icon>
-                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Rename}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <!--Run commands only: copies the command line as the tooltip shows it (no icon)-->
-                                        <MenuItem Header="Copy command to memory" Command="{Binding CopyCommandToMemoryCommand}" Visibility="{Binding ShowCopyCommandToMemory, Converter={StaticResource BoolToVisibility}}" />
-                                        <!--Snippets only: renames to the first line of the text (no icon, like Set name the same as target)-->
-                                        <MenuItem Header="Set name the same as value" Command="{Binding SetNameTheSameAsValueCommand}" Visibility="{Binding ShowSetNameTheSameAsValue, Converter={StaticResource BoolToVisibility}}" />
-                                        <!--Snippets only: copies the text and leaves it on the clipboard (no icon, like Copy command to memory)-->
-                                        <MenuItem Header="Copy snippet to memory" Command="{Binding CopySnippetToMemoryCommand}" Visibility="{Binding ShowCopySnippetToMemory, Converter={StaticResource BoolToVisibility}}" />
-                                        <MenuItem Header="Set name the same as target" Command="{Binding SetNameTheSameAsTargetCommand}" Visibility="{Binding ShowSetNameTheSameAsTarget, Converter={StaticResource BoolToVisibility}}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}" />
-                                        <MenuItem Header="Copy target to memory" Command="{Binding CopyTargetToMemoryCommand}" Visibility="{Binding ShowCopyTargetToMemory, Converter={StaticResource BoolToVisibility}}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}" />
-                                        <MenuItem Header="Comment..." Command="{Binding EditCommentCommand}" Visibility="{Binding ShowComment, Converter={StaticResource BoolToVisibility}}">
-                                            <MenuItem.Icon>
-                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Comment}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator/>
-                                        <MenuItem Header="Edit note..." Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditNoteCommand}">
-                                            <MenuItem.Icon>
-                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Note}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisibility}}" />
-                                        <MenuItem Header="Edit snippet..." Visibility="{Binding ShowSnippet, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditSnippetCommand}">
-                                            <MenuItem.Icon>
-                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Snippet}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator Visibility="{Binding ShowSnippet, Converter={StaticResource BoolToVisibility}}" />
-                                        <MenuItem Header="Edit run command..." Visibility="{Binding ShowCommand, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditRunCommandCommand}">
-                                            <MenuItem.Icon>
-                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Run}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator Visibility="{Binding ShowCommand, Converter={StaticResource BoolToVisibility}}" />
                                         <MenuItem Header="Cut" Command="{Binding CutShortcutCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Cut}">
 						                    <MenuItem.Icon>
                                                 <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningWindow.Appearance.Icons.Cut}"/>

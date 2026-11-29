@@ -20,7 +20,7 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// Snippets (1.19.2): a name and a value. Double click (single click in Single click to open panels) pastes the
-  /// value into the window the user came from; Copy snippet to memory copies it; Edit snippet... edits it. Stored in
+  /// value into the window the user came from; Copy snippet text copies it; Edit snippet... edits it. Stored in
   /// Shortcuts.IsSnippet and Shortcuts.SnippetText (database version 19). The real paste never runs here: it goes
   /// through <see cref="ShortcutViewModel.PasteValue"/>, which the tests replace.
   /// </summary>
@@ -272,7 +272,7 @@ namespace MDSHO.Tests {
       Assert.Contains(nameof(ShortcutViewModel.ToolTipText), changed);
     }
 
-    // ---- Copy snippet to memory and Edit snippet ----
+    // ---- Copy snippet text and Edit snippet ----
 
     [Fact]
     public void Copy_snippet_to_memory_copies_the_text_exactly_without_group_values() {
@@ -322,7 +322,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Only_snippets_show_set_name_the_same_as_value() {
+    public void Snippets_show_set_name_the_same_as_value_groups_and_links_do_not() {
       ShortcutViewModel clip = NewSnippet();
       Assert.True(clip.ShowSetNameTheSameAsValue);
       Assert.False(Group("G").ShowSetNameTheSameAsValue);
@@ -415,7 +415,7 @@ namespace MDSHO.Tests {
       Assert.Equal("MDSHO", info.caption);
       Assert.Equal("No place to paste into.", info.heading);
       Assert.Equal("Click in a text field first, then double-click \"Home address\"." + Environment.NewLine + Environment.NewLine
-        + "To paste it yourself, right-click the button, choose Copy snippet to memory, then press Ctrl+V. Your clipboard is unchanged.", info.text);
+        + "To paste it yourself, right-click the button, choose Copy snippet text, then press Ctrl+V. Your clipboard is unchanged.", info.text);
     }
 
     [Fact]
@@ -436,7 +436,7 @@ namespace MDSHO.Tests {
       Assert.Equal("MDSHO", info.caption);
       Assert.Equal("Can't paste into this window.", info.heading);
       Assert.Equal("It runs as administrator, and Windows doesn't let MDSHO paste into it." + Environment.NewLine + Environment.NewLine
-        + "Right-click \"Home address\", choose Copy snippet to memory, then press Ctrl+V. Your clipboard is unchanged.", info.text);
+        + "Right-click \"Home address\", choose Copy snippet text, then press Ctrl+V. Your clipboard is unchanged.", info.text);
     }
 
     [Fact]
@@ -701,26 +701,24 @@ namespace MDSHO.Tests {
         List<object> visible = Visible(MenuOf(view, f.Clip));
         List<string> names = visible.Select(Describe).ToList();
         string all = string.Join(" | ", names);
-        int rename = names.IndexOf("Rename");
-        Assert.True(rename >= 0, all);
-        Assert.Equal(new[] { "Rename", "Set name the same as value", "Copy snippet to memory", "Comment...", "-", "Edit snippet...", "-", "Cut", "Copy", "Paste", "-", "Delete" },
-          names.Skip(rename).ToArray());
-        MenuItem setName = (MenuItem)visible[rename + 1];
+        Assert.Equal(new[] { "Edit snippet...", "Comment...", "Copy snippet text", "-", "Rename", "Set name the same as value", "-", "Mark", "(item)", "-", "Cut", "Copy", "Paste", "-", "Delete" },
+          names.ToArray());
+        MenuItem setName = (MenuItem)visible[names.IndexOf("Set name the same as value")];
         Assert.Same(f.Clip.SetNameTheSameAsValueCommand, setName.Command);
         Assert.Null(setName.Icon);
-        MenuItem copy = (MenuItem)visible[rename + 2];
+        MenuItem copy = (MenuItem)visible[names.IndexOf("Copy snippet text")];
         Assert.Same(f.Clip.CopySnippetToMemoryCommand, copy.Command);
         Assert.Null(copy.Icon);
         MenuItem edit = (MenuItem)visible[names.IndexOf("Edit snippet...")];
         Assert.Same(f.Clip.EditSnippetCommand, edit.Command);
         Assert.Equal("OwningWindow.Appearance.Icons.Snippet", IconPath(edit));
-        foreach (string other in new[] { "Edit note...", "Edit run command...", "Copy target to memory", "Copy command to memory", "Set name the same as target" }) {
+        foreach (string other in new[] { "Edit note...", "Edit run command...", "Copy target", "Copy command text", "Set name the same as target" }) {
           Assert.DoesNotContain(other, names);
         }
         // Other kinds don't get the snippet items.
         List<string> group = Visible(MenuOf(view, f.Group)).Select(Describe).ToList();
         Assert.DoesNotContain("Edit snippet...", group);
-        Assert.DoesNotContain("Copy snippet to memory", group);
+        Assert.DoesNotContain("Copy snippet text", group);
         for (int i = 1; i < group.Count; i++) {
           Assert.False(group[i] == "-" && group[i - 1] == "-", "Two separators in a row: " + string.Join(" | ", group));
         }

@@ -55,9 +55,9 @@ The button is named after the page or link title when the browser gives one, oth
 
 ## Add another panel
 
-1. Right-click the panel's title and choose **New window**.
+1. Right-click the panel's title and choose **New panel**.
 2. The new panel opens in the middle of the same screen. Drag it by its title to where you want it.
-3. To name it, right-click its title and choose **Rename window title**, or click the title text, wait a moment, and
+3. To name it, right-click its title and choose **Rename panel**, or click the title text, wait a moment, and
    click it again.
 
 The first time you start MDSHO, its panel has a **Getting started** group with a sample of each kind of button. Delete

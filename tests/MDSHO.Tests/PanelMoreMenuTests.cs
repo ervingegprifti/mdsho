@@ -107,16 +107,15 @@ namespace MDSHO.Tests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void The_title_menu_starts_with_Settings_and_Colours_with_their_icons(bool clone) {
+    public void The_title_menu_has_Settings_and_Change_colours_with_their_icons(bool clone) {
       WithView(clone, (w, view) => {
         ContextMenu menu = TitleMenu(view);
-        MenuItem settings = Assert.IsType<MenuItem>(menu.Items[0]);
-        MenuItem colours = Assert.IsType<MenuItem>(menu.Items[1]);
-        Assert.IsType<Separator>(menu.Items[2]);
-        Assert.Equal("MenuItemHeaderSettings", settings.Name);
+        MenuItem settings = Named<MenuItem>(view, "MenuItemHeaderSettings");
+        MenuItem colours = Named<MenuItem>(view, "MenuItemHeaderColors");
+        Assert.Same(menu, settings.Parent);
+        Assert.Same(menu, colours.Parent);
         Assert.Equal("Settings...", settings.Header);
-        Assert.Equal("MenuItemHeaderColors", colours.Name);
-        Assert.Equal("Colours...", colours.Header);
+        Assert.Equal("Change colours...", colours.Header);
         foreach (Tuple<MenuItem, string> item in new[] { Tuple.Create(settings, "Appearance.Icons.Settings"), Tuple.Create(colours, "Appearance.Icons.Brush") }) {
           TextBlock icon = Assert.IsType<TextBlock>(item.Item1.Icon);
           BindingExpression binding = BindingOperations.GetBindingExpression(icon, TextBlock.TextProperty);
@@ -168,7 +167,7 @@ namespace MDSHO.Tests {
           Assert.Equal(PlacementMode.Custom, menu.Placement);
           CustomPopupPlacement first = menu.CustomPopupPlacementCallback(new Size(200, 150), new Size(32, 32), new Point())[0];
           Assert.Equal(new Point(-168, 32), first.Point);
-          // The items that depend on the window are set as for a right-click: no Delete window on a clone or the last panel.
+          // The items that depend on the window are set as for a right-click: no Delete panel on a clone or the last panel.
           Assert.Equal(Visibility.Collapsed, Named<MenuItem>(view, "MenuItemHeaderDeleteWindow").Visibility);
         } finally {
           menu.IsOpen = false;
