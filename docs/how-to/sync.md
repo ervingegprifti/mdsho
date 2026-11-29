@@ -41,7 +41,7 @@ backups, text history) stay on that PC.
 Point at the (i) next to a setting to see what it does.
 
 MDSHO makes a backup of this PC first, in your backup folder (`MDSHO-backup-<PC>-before-sync-....zip`), and says so
-once on the Sync page. **Import data** restores it.
+once on the Sync page. **Settings** > **Backups** > **Restore...** restores it.
 
 Then this PC's panels go to the folder and the other PCs' panels come in. Nothing is matched by name: if you made the
 same panel on two PCs, it shows twice. Delete the double once; the delete syncs.

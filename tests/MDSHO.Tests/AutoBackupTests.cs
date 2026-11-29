@@ -657,25 +657,7 @@ namespace MDSHO.Tests {
 
     #region IMPORT
     [Fact]
-    public void The_import_question_first_says_where_the_file_is_from() {
-      ExportManifest m = new ExportManifest { PcName = "HOMEPC", ExportedAtUtc = new DateTime(2026, 11, 15, 9, 12, 0, DateTimeKind.Utc), AppVersion = "1.12.0" };
-      m.Counts.Windows = 4;
-      m.Counts.Clones = 2;
-      m.Counts.Shortcuts = 52;
-      string text = ImportQuestion.Text(m, TimeZoneInfo.Utc);
-      Assert.StartsWith("This file is from HOMEPC, 15 Nov 2026 09:12: 4 panels, 2 clones, 52 buttons.\n\n", text);
-      Assert.Contains("Yes = Replace", text);
-      Assert.Contains("No = Add as new windows", text);
-      Assert.Contains("Cancel = do nothing.", text);
-      m.PcName = null;
-      m.Counts.Windows = 1;
-      m.Counts.Clones = 0;
-      m.Counts.Shortcuts = 1;
-      Assert.StartsWith("This file is from 15 Nov 2026 09:12: 1 panel, 0 clones, 1 button.\n\n", ImportQuestion.Text(m, TimeZoneInfo.Utc));
-    }
-
-    [Fact]
-    public void The_import_dialog_opens_in_the_backup_folder_when_it_exists() {
+    public void Browse_opens_in_the_backup_folder_when_it_exists() {
       BackupService s = Service();
       Assert.Null(s.ImportStartFolder());
       s.BackUpNow();

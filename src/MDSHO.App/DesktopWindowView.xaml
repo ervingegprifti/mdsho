@@ -264,16 +264,6 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                             <Separator/>
-                            <MenuItem x:Name="MenuItemHeaderExportData" Header="Export data...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Send}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="MenuItemHeaderImportData" Header="Import data...">
-                                <MenuItem.Icon>
-                                    <TextBlock Text="{Binding Appearance.Icons.Database}" Style="{StaticResource StyleMenuItemFontIcon}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
                             <MenuItem x:Name="MenuItemHeaderBrowseAppData" Header="Browse app data">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Folder}" Style="{StaticResource StyleMenuItemFontIcon}"/>

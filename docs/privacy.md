@@ -38,8 +38,10 @@ Sync is off until you turn it on in **Settings** › **Sync**. It keeps your pan
 comments and snippets with their text and highlights; the shortcut files behind your buttons; and each PC's ID, name and
 MDSHO version. Paths in your user folder are stored without your Windows user name (as `%USERPROFILE%`).
 
-**What is not copied:** where your windows are on screen, panel clones, your settings, text history, log files and
-backups. They stay on each PC.
+**What is not copied:** where your windows are on screen, panel clones, your settings, text history and log files.
+They stay on each PC. Backups stay on each PC too, unless you tick **Keep my backups here too** on the Sync page: then
+each backup (a `.zip` with all your panels, buttons, notes and shortcut files) also goes to that PC's place in the sync
+location, where your other PCs can restore it.
 
 **Where it goes:** only to the place you choose, and all your PCs in one sync use the same kind:
 
@@ -102,8 +104,8 @@ you can delete the files at any time. If you report a problem, you decide whethe
 
 ## Export files
 
-When you choose **Export data...**, MDSHO writes a `.zip` file with your panels, buttons and shortcut files to the place
-you pick. Export files are made only when you ask, and MDSHO does not send them anywhere. Before an import that replaces
+When you choose **Export...** in Settings > Backups, MDSHO writes a `.zip` file with your panels, buttons and shortcut
+files to the place you pick. Export files are made only when you ask, and MDSHO does not send them anywhere. Before a restore that replaces
 your data, MDSHO saves a backup of your current data in its app data folder.
 
 ## Uninstalling

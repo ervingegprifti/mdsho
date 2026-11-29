@@ -183,8 +183,6 @@ namespace MDSHO {
       this.MenuItemHeaderDockWindowRight.Click += MenuItemHeaderDockWindowRight_Click;
       this.MenuItemHeaderBringMdshoWindows.Click += MenuItemHeaderBringMdshoWindows_Click;
       this.MenuItemHeaderBringOtherWindows.Click += MenuItemHeaderBringOtherWindows_Click;
-			this.MenuItemHeaderExportData.Click += MenuItemHeaderExportData_Click;
-			this.MenuItemHeaderImportData.Click += MenuItemHeaderImportData_Click;
 			this.MenuItemHeaderBrowseAppData.Click += MenuItemHeaderBrowseAppData_Click;
 			this.MenuItemHeaderRate.Click += MenuItemHeaderRate_Click;
 			this.MenuItemHeaderShare.Click += MenuItemHeaderShare_Click;
@@ -284,20 +282,6 @@ namespace MDSHO {
 						this.Close();
 					}
 				}
-			} catch (Exception ex) {
-				ErrorDialog.ShowDialog(ex);
-			}
-		}
-		private void MenuItemHeaderExportData_Click(object sender, RoutedEventArgs e) {
-			try {
-				((App)Application.Current).ExportData();
-			} catch (Exception ex) {
-				ErrorDialog.ShowDialog(ex);
-			}
-		}
-		private void MenuItemHeaderImportData_Click(object sender, RoutedEventArgs e) {
-			try {
-				((App)Application.Current).ImportData();
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
@@ -481,13 +465,22 @@ namespace MDSHO {
 		/// <summary>Shows the Settings or Colours window modally. Tests replace it so no modal window blocks them.</summary>
 		public static Func<Window, bool?> ShowSettingsDialog = w => w.ShowDialog();
 
-		// Settings, on one page when given (the sync dot opens Sync).
-		private void ShowSettingsWindow(string page = null) {
+		/// <summary>The Settings window while it is open, else null (the tray's Settings... brings it to the front).</summary>
+		public static Window OpenSettings { get; private set; }
+
+		/// <summary>Settings for this panel, on one page when given (the sync dot opens Sync). An open Settings comes to the front instead.</summary>
+		public void ShowSettingsWindow(string page = null) {
+			if (OpenSettings != null) {
+				OpenSettings.Activate();
+				return;
+			}
 			ShowDialogBesideThis(desktopWindow => {
 				SettingsWindow settings = new SettingsWindow(desktopWindow);
 				if (page != null) {
 					settings.ShowPage(page);
 				}
+				OpenSettings = settings;
+				settings.Closed += (s, e) => { if (OpenSettings == settings) { OpenSettings = null; } };
 				return settings;
 			});
 		}
@@ -501,7 +494,14 @@ namespace MDSHO {
 			try {
 				Window dialog = create((DesktopWindowViewModel)this.DataContext);
 				DialogPlacement.BesideWindow(dialog, this, DialogGap);
-				ShowSettingsDialog(dialog);
+				try {
+					ShowSettingsDialog(dialog);
+				} finally {
+					// Modal: once it returns the window is done with, even when a test's seam left it open.
+					if (OpenSettings == dialog) {
+						OpenSettings = null;
+					}
+				}
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}

@@ -293,7 +293,7 @@ namespace MDSHO.Tests {
         WithSettings(window => {
           TextBlock notice = Named<TextBlock>(window, "TextSyncBackupNotice");
           Assert.True(notice.IsVisible);
-          Assert.Contains("Import data restores it", notice.Text);
+          Assert.Contains("Settings > Backups > Restore... restores it", notice.Text);
           Assert.True(Named<CheckBox>(window, "CheckSyncOn").IsChecked);
           Assert.StartsWith("Synced ", Named<TextBlock>(window, "TextSyncStatus").Text);
           Assert.True(Named<Button>(window, "ButtonSyncNow").IsEnabled);
