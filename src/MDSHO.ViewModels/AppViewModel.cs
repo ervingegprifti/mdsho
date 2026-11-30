@@ -115,6 +115,7 @@ namespace MDSHO.ViewModels {
       foreach (Panel record in DataStore.Panels.LoadAll()) {
         records[record.ID] = record;
       }
+      HashSet<long> buttons = null;
       foreach (long id in result.RemovedPanels) {
         PanelViewModel window = FindPanel(id);
         if (window == null) {
@@ -123,11 +124,16 @@ namespace MDSHO.ViewModels {
         foreach (PanelViewModel clone in new List<PanelViewModel>(window.Clones)) {
           close(clone);
         }
+        window.IsRemovedBySync = true;
         close(window);
         Panels.Remove(window);
+        // Buttons that moved to another panel in the same round live on there: only the deleted ones close their notes.
+        buttons = buttons ?? new HashSet<long>(DataStore.Shortcuts.GetAll().Select(s => s.ID));
         foreach (ShortcutViewModel gone in Tree(window.RootShortcuts)) {
           ForgetDeleted(gone);
-          ShortcutViewModel.NotesDeleted?.Invoke(gone);
+          if (!buttons.Contains(gone.ID)) {
+            ShortcutViewModel.NotesDeleted?.Invoke(gone);
+          }
         }
       }
       foreach (long id in result.ChangedPanels) {

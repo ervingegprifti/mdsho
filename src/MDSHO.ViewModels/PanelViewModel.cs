@@ -371,6 +371,11 @@ namespace MDSHO.ViewModels {
     /// <summary>Set by the window; called to close it.</summary>
     public Action CloseWindow { get; set; }
     /// <summary>
+    /// True once the panel is gone from the database by a sync from another PC: closing its window then just closes it
+    /// (a panel's window otherwise only goes away through Delete Window or Exit).
+    /// </summary>
+    public bool IsRemovedBySync { get; set; }
+    /// <summary>
     /// The implementation of CloseThisWindow is at PanelView_Loaded.
     /// </summary>
     public void CloseThisWindow(object parameter) {
