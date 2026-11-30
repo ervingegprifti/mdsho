@@ -391,7 +391,10 @@ namespace MDSHO {
 							// Database first, then the parent's Clones (frees the screen), then close.
 							panel.DeleteClone();
 							this.Close();
-            }
+            } else if (panel.IsRemovedBySync) {
+							// Another PC deleted the panel: the database already has it gone.
+							this.Close();
+						}
 					};
 				}
 				//
@@ -726,7 +729,8 @@ namespace MDSHO {
 			bool canRename = false;
 			for (DependencyObject d = e.OriginalSource as DependencyObject; d != null; d = GetParent(d)) {
 				if (d is Button button && button.Name == "ButtonShortcut" && button.DataContext is ShortcutViewModel shortcut) {
-					if (!shortcut.OwningPanel.Appearance.SingleClickToOpen) {
+					// A button of a panel no longer in the app (a stale view) has no owning panel: nothing to rename.
+					if (shortcut.OwningPanel is PanelViewModel owning && !owning.Appearance.SingleClickToOpen) {
 						target = shortcut;
 						canRename = shortcut.IsSelected && !shortcut.IsEditing;
 					}
