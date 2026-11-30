@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 29** (from 2.2.4). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 29** (from 2.2.5). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -95,7 +95,7 @@ belongs directly to a panel (`ParentMDSHOWindowID` set, `ParentShortcutID` NULL)
 | `CommentFont` | TEXT | NOT NULL | `'Courier New'` | The font of the button's comment, by name, like `TextFont`. Added in version 22. |
 | `CommentFontSize` | INTEGER | NOT NULL | `0` | The text size of the button's comment in whole points (8 to 72); `0` = 12 pt. Added in version 22. |
 | `TextFontSize` | INTEGER | NOT NULL | `0` | The text size of a snippet in whole points (8 to 72); `0` = 12 pt. A note keeps its size in `NoteWindows.FontSize`. Added in version 23. |
-| `NoteHighlights` | TEXT | NOT NULL | `''` | A note's saved colour highlights, apart from its text: a JSON list of terms and colours, for example `[{"term":"pay","color":"Yellow"}]` (colours `Yellow`, `Orange`, `Pink`, `Green`, `Blue`, and `Purple` from 2.2.4, which older versions skip); empty = none. Each term colours every match in the text, by default ignoring case and also inside other words (see `TextWholeWords` and `TextMatchCase`). Added in version 25. |
+| `NoteHighlights` | TEXT | NOT NULL | `''` | A note's saved colour highlights, apart from its text: a JSON list of terms and colours, for example `[{"term":"pay","color":"Yellow"}]` (colours `Yellow`, `Orange`, `Pink`, `Green`, `Blue`, and `Purple` from 2.2.5, which older versions skip); empty = none. Each term colours every match in the text, by default ignoring case and also inside other words (see `TextWholeWords` and `TextMatchCase`). Added in version 25. |
 | `TextCurrentLine` | INTEGER | NOT NULL | `1` | `1` = the note's or snippet's window shades the line with the caret (**Highlight current line** in More options). Added in version 26. |
 | `TextWholeWords` | INTEGER | NOT NULL | `0` | `1` = the note's or snippet's highlights (the live grey ones, the match count and a note's colours) match whole words only: no letter, digit or `_` right before or after. Added in version 26. |
 | `TextMatchCase` | INTEGER | NOT NULL | `0` | `1` = the note's or snippet's highlights match the case. Added in version 26. |
@@ -196,7 +196,7 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `SingleClickToOpen` | **Open buttons with one click instead of two** for every panel: `On` or `Off` (double click). Without a row: off. Added in version 29, from the first panel's `MDSHOWindows.SingleClickToOpen`. |
 | `ShowVersionInTitle` | **Show app version in title** for every panel and clone: `On` or `Off`. Without a row: on. Added in version 29, from the first panel's `MDSHOWindows.ShowVersionInTitle`. |
 | `WindowTheme` | **Window theme** (Settings > Appearance): `SameAsWindows`, `Light` or `Dark`. Without a row, or with any other value: `SameAsWindows`. Added in 1.10.1; the database version stays 17. |
-| `SettingsPage` | The Settings page used last, which Settings opens on: `Appearance`, `General`, `Keyboard`, `Screens`, `Backups` (from 1.12.3) or `Sync` (from 2.0.0); `Keyboard` and `Screens` are part of `General` from 2.2.4. Without a row, or with any other value: `General` (`Appearance` before 2.2.4). Added in 1.11.0; the database version stays 17. |
+| `SettingsPage` | The Settings page used last, which Settings opens on: `Appearance`, `General`, `Keyboard`, `Screens`, `Backups` (from 1.12.3) or `Sync` (from 2.0.0); `Keyboard` and `Screens` are part of `General` from 2.2.5. Without a row, or with any other value: `General` (`Appearance` before 2.2.5). Added in 1.11.0; the database version stays 17. |
 | `BackupOn` | **Back up my shortcuts once a day** (Settings > Backups): `On` or `Off`. Without a row: on. Added in 1.12.3; the database version stays 17. |
 | `BackupFolder` | The backup folder (Settings > Backups). Without a row, empty, or an old default (`MDSHO backups` in the profile or Documents folder): `%USERPROFILE%\mdsho-backups` (`mdsho-backups-debug` in the Debug build). Added in 1.12.3; the database version stays 17. |
 | `BackupKeep` | How many regular backups of this PC to keep: `3`, `5`, `10`, `20` or `30`. Without a row, or with any other value: `10`. Added in 1.12.3; the database version stays 17. |
@@ -220,11 +220,11 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `SyncSeen` | How far this PC has merged each other PC: `deviceId=seq` pairs split by `;`. Added in 2.0.0 (version 28). |
 | `SyncLastTime` | When this PC last synced (UTC, round-trip format). Added in 2.0.0 (version 28). |
 | `SyncBackupNotice` | The backup made when this PC joined sync, until Settings has said so once. Added in 2.0.0 (version 28). |
-| `SyncKind` | What this PC syncs through (**Sync through**, Settings > Sync): `Folder`, `GoogleDrive` or `OneDrive`. Without a row, or with any other value: `Folder`. Added in 2.2.4. Settings shows OneDrive for a PC with neither this row nor a `SyncFolder`. |
-| `SyncGoogleToken` | The Google Drive refresh token after **Connect...**, protected by Windows for this user (DPAPI, `CryptProtectData`) and stored as base64; only this Windows user on this PC can open it. Never in the sync place, exported or synced. **Disconnect** revokes and deletes it. Added in 2.2.4. |
-| `SyncOneDriveToken` | The OneDrive refresh token, kept like `SyncGoogleToken`. Microsoft has no revoke call for it, so **Disconnect** deletes it. Added in 2.2.4. |
-| `SyncGoogleAccount` | The Google account shown as **Connected:** in Settings. Added in 2.2.4. |
-| `SyncOneDriveAccount` | The Microsoft account shown as **Connected:** in Settings. Added in 2.2.4. |
+| `SyncKind` | What this PC syncs through (**Sync through**, Settings > Sync): `Folder`, `GoogleDrive` or `OneDrive`. Without a row, or with any other value: `Folder`. Added in 2.2.5. Settings shows OneDrive for a PC with neither this row nor a `SyncFolder`. |
+| `SyncGoogleToken` | The Google Drive refresh token after **Connect...**, protected by Windows for this user (DPAPI, `CryptProtectData`) and stored as base64; only this Windows user on this PC can open it. Never in the sync place, exported or synced. **Disconnect** revokes and deletes it. Added in 2.2.5. |
+| `SyncOneDriveToken` | The OneDrive refresh token, kept like `SyncGoogleToken`. Microsoft has no revoke call for it, so **Disconnect** deletes it. Added in 2.2.5. |
+| `SyncGoogleAccount` | The Google account shown as **Connected:** in Settings. Added in 2.2.5. |
+| `SyncOneDriveAccount` | The Microsoft account shown as **Connected:** in Settings. Added in 2.2.5. |
 
 ### ScreenSetups
 
@@ -356,7 +356,7 @@ that worked.
 | 28 | 2.0.0 | Sync through a folder. `History.FromPc` (`TEXT NOT NULL DEFAULT ''`): the PC a text that lost a sync clash came from. New app settings `SyncOn`, `SyncSeq`, `SyncSeen`, `SyncLastTime` and `SyncBackupNotice` (all local). Exports and backups carry `fromPc` on history rows (still export format 3); older exports import with `''`. |
 | 27 | 1.30.0 | Groundwork for sync, nothing visible changes. `MDSHOWindows` and `Shortcuts` get `SyncId` (a new GUID for every row), `SortKey` (keys in the old order: `Position`, then `ID`; panels by `ID`), `ChangedAt` (the upgrade time) and `ChangedBy` (this PC); `Shortcuts.Position` is dropped. New: the `DeletedItems` table, the `UX_` indexes, the `Sync_` triggers and the `DeviceId` setting. Exports and backups carry the new columns and `deletedItems` (still export format 3); older exports import with new IDs and keys in their old order. |
 | 26 | 1.27.0 | More options settings per button: `Shortcuts.TextCurrentLine`, `TextWholeWords`, `TextMatchCase`, `TextWrapText`, `CommentCurrentLine`, `CommentWholeWords`, `CommentMatchCase` and `CommentWrapText` (`INTEGER NOT NULL`, current line `DEFAULT 1`, the rest `DEFAULT 0`). The step turns current line off on every button when the app setting `HighlightCurrentLine` (1.26.2) was `Off`, then deletes that setting; it copies each panel's `MDSHOWindows.CommentWrapText` to its buttons' comment wrap and its snippets' text wrap, then drops that column. Exports and backups carry the new columns (still export format 3); older exports import the same way as the step. |
-| 29 | 2.2.4 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
+| 29 | 2.2.5 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
 
 ### Backup before an upgrade
 
