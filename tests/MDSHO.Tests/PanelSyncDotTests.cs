@@ -16,8 +16,8 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// 2.1.0: each panel's title bar shows the sync dot just right of the title text. It follows <see cref="SyncIndicator"/>:
-  /// a blue dot that fades away and comes back while syncing, a steady orange dot on a problem; a click opens Settings
-  /// on the Sync page.
+  /// a dot in the title text's colour that fades away and comes back while syncing, a steady orange dot on a problem; a
+  /// click opens Settings on the Sync page.
   /// </summary>
   public class PanelSyncDotTests {
 
@@ -60,7 +60,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_long_round_shows_a_fading_blue_dot_a_little_right_of_the_title_text() {
+    public void A_long_round_shows_a_fading_dot_in_the_title_text_colour_a_little_right_of_the_title_text() {
       bool visible = false, fading = false, scaled = true;
       Rect dotPlace = Rect.Empty, borderPlace = Rect.Empty, dock = Rect.Empty;
       double textRight = double.NaN;
@@ -84,7 +84,7 @@ namespace MDSHO.Tests {
             textRight = text.TransformToAncestor(header).Transform(new Point(0, 0)).X + text.DesiredSize.Width;
             FrameworkElement d = Named<FrameworkElement>(view, "ButtonHeaderDockLeft");
             dock = d.TransformToAncestor(header).TransformBounds(new Rect(d.RenderSize));
-            Assert.Equal(((SolidColorBrush)view.FindResource("Theme.SyncDot")).Color, ((SolidColorBrush)dot.Fill).Color);
+            Assert.Equal(((SolidColorBrush)title.Foreground).Color, ((SolidColorBrush)dot.Fill).Color);
           }
         };
         sync.SyncNow();
@@ -101,6 +101,27 @@ namespace MDSHO.Tests {
         Ellipse after = Named<Ellipse>(view, "EllipseSyncDot");
         Assert.False(after.HasAnimatedProperties);
         Assert.Equal(1, after.Opacity);
+      });
+    }
+
+    [Fact]
+    public void The_fading_dot_follows_the_panel_title_text_colour() {
+      Color dotColour = Colors.Transparent;
+      WithPanel(o => new SyncResult { FolderReachable = true }, (sync, timer, view) => {
+        // A title colour of the panel's own: the dot must take it, not the theme's default.
+        PanelViewModel panel = Assert.IsType<PanelViewModel>(view.DataContext);
+        panel.Appearance.TitleTextColor = "#FF12AB34";
+        WpfAppHost.Pump();
+        sync.Changed += () => {
+          if (sync.State == SyncState.Syncing && timer.Running) {
+            timer.Fire();
+            WpfAppHost.Pump();
+            dotColour = ((SolidColorBrush)Named<Ellipse>(view, "EllipseSyncDot").Fill).Color;
+          }
+        };
+        sync.SyncNow();
+        WpfAppHost.Pump();
+        Assert.Equal(Color.FromArgb(0xFF, 0x12, 0xAB, 0x34), dotColour);
       });
     }
 
