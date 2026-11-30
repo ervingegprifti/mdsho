@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
-## [2.2.4]
+## [2.2.5]
 
 ### Added
 
@@ -67,6 +67,8 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 - MDSHO no longer closes when the sync folder disappears (a drive unplugged or a network share gone); it watches the
   folder again once it is back.
 - Renaming this PC on the Sync page now reaches the other PCs.
+- A panel deleted on another PC now closes on this one too, and clicking a button that moved away no longer shows an
+  error.
 - A check for changes while a sync runs is no longer lost, and a sync problem no longer starts a sync on every change.
 - OneDrive now shows which account is connected.
 - **Connect...** can't start a second sign-in while one waits, and its errors show in the footer.
