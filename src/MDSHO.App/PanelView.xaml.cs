@@ -97,13 +97,21 @@ namespace MDSHO {
 
 		private bool syncDotFading;
 
-		// Blue and fading while syncing, orange and steady on a problem, none otherwise.
+		// The title text's colour and fading while syncing, orange and steady on a problem, none otherwise.
 		private void ShowSyncDot(SyncIndicator indicator) {
 			SyncDot dot = indicator.Dot;
 			bool editing = (this.DataContext as PanelViewModel)?.IsEditingTitle == true;
 			this.BorderSyncDot.Visibility = dot == SyncDot.None || editing ? Visibility.Collapsed : Visibility.Visible;
 			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
-			this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dot == SyncDot.Problem ? "Theme.SyncProblemDot" : "Theme.SyncDot");
+			// The flashing dot takes the panel's title text colour, so it reads as part of the title; it follows a colour
+			// change live. A problem stays orange, to stand out from the rest of the title bar.
+			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty);
+			if (dot == SyncDot.Problem) {
+				this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Theme.SyncProblemDot");
+			} else {
+				System.Windows.Data.BindingOperations.SetBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty,
+					new System.Windows.Data.Binding(nameof(System.Windows.Controls.Control.Foreground)) { Source = this.EditableTextBlockHeaderTitle });
+			}
 			bool fade = dot == SyncDot.Syncing;
 			if (fade != this.syncDotFading) {
 				// Null stops the fade and leaves the dot at full opacity.

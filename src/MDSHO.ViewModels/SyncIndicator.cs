@@ -8,7 +8,7 @@ namespace MDSHO.ViewModels {
   public enum SyncDot {
     /// <summary>No dot: sync is off or all is well.</summary>
     None,
-    /// <summary>A blue dot that fades in and out: a round has run longer than a second.</summary>
+    /// <summary>A dot in the title text's colour that fades in and out: a round has run longer than a second.</summary>
     Syncing,
     /// <summary>An orange dot that stays: something is wrong.</summary>
     Problem
