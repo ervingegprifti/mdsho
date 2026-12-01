@@ -6,8 +6,10 @@ namespace MDSHO.ViewModels {
 
   /// <summary>Which sync dot the panels show.</summary>
   public enum SyncDot {
-    /// <summary>No dot: sync is off or all is well.</summary>
-    None,
+    /// <summary>A hollow circle in the title text's colour: sync is off.</summary>
+    Off,
+    /// <summary>A filled dot in the title text's colour: sync is on and up to date.</summary>
+    Connected,
     /// <summary>A dot in the title text's colour that fades in and out: a round has run longer than a second.</summary>
     Syncing,
     /// <summary>An orange dot that stays: something is wrong.</summary>
@@ -15,19 +17,19 @@ namespace MDSHO.ViewModels {
   }
 
   /// <summary>
-  /// The sync dot in every panel's title bar, from <see cref="SyncService"/>. A round shows the dot only once it has run
-  /// <see cref="Delay"/>, so a small round doesn't blink. A problem shows at once and stays while sync tries again. The
-  /// tooltip says what the Sync page says.
+  /// The sync dot in every panel's title bar, from <see cref="SyncService"/>. It is hollow while sync is off and filled
+  /// while connected. A round makes it fade in and out only once it has run <see cref="Delay"/>, so a small round doesn't
+  /// blink. A problem shows at once and stays while sync tries again. The tooltip says what the Sync page says.
   /// </summary>
   public sealed class SyncIndicator : INotifyPropertyChanged {
-    /// <summary>How long a round runs before the dot shows.</summary>
+    /// <summary>How long a round runs before the dot fades.</summary>
     public static readonly TimeSpan Delay = TimeSpan.FromSeconds(1);
 
     private SyncService sync;
     private readonly Action changed;
     private readonly IOneShotTimer timer;
     private readonly Action<Action> toUi;
-    private SyncDot dot = SyncDot.None;
+    private SyncDot dot = SyncDot.Off;
     private string toolTip = "";
 
     /// <param name="sync">The sync service.</param>
@@ -68,7 +70,8 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>
-    /// "Syncing...", "Syncing 42%, 84 of 200 items, about 1 minute left." or the problem and "Click for Sync settings.".
+    /// "Sync is off. Click for Sync settings.", the synced or problem words with "Click for Sync settings.", or
+    /// "Syncing..." with the progress.
     /// </summary>
     public string ToolTip {
       get { return this.toolTip; }
@@ -81,6 +84,12 @@ namespace MDSHO.ViewModels {
     }
 
     private void Update() {
+      if (!this.sync.IsOn) {
+        StopWaiting();
+        ToolTip = this.sync.StatusText + " Click for Sync settings.";
+        Dot = SyncDot.Off;
+        return;
+      }
       if (this.sync.IsProblem) {
         StopWaiting();
         ToolTip = this.sync.StatusText + " " + this.sync.StatusHint + " Click for Sync settings.";
@@ -89,19 +98,24 @@ namespace MDSHO.ViewModels {
       }
       if (this.sync.State != SyncState.Syncing) {
         StopWaiting();
-        Dot = SyncDot.None;
+        ToolTip = this.sync.StatusText + " Click for Sync settings.";
+        Dot = SyncDot.Connected;
         return;
       }
       // A problem stays orange, with its words, while sync tries again.
       if (Dot == SyncDot.Problem) {
         return;
       }
+      // The dot stays a steady "connected" dot through a quick round; only a longer one makes it fade.
+      if (Dot != SyncDot.Syncing) {
+        Dot = SyncDot.Connected;
+      }
       ToolTip = SyncingText();
-      if (Dot == SyncDot.None && !this.waiting) {
+      if (Dot != SyncDot.Syncing && !this.waiting) {
         this.waiting = true;
         this.timer.Start(Delay, () => {
           this.waiting = false;
-          if (this.sync.State == SyncState.Syncing) {
+          if (this.sync.IsOn && this.sync.State == SyncState.Syncing) {
             ToolTip = SyncingText();
             Dot = SyncDot.Syncing;
           }

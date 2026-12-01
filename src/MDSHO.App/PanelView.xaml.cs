@@ -97,20 +97,33 @@ namespace MDSHO {
 
 		private bool syncDotFading;
 
-		// The title text's colour and fading while syncing, orange and steady on a problem, none otherwise.
+		// The four states: a 1 px hollow ring while sync is off, a steady filled dot while connected, fading while a
+		// round runs, steady orange on a problem. The dot takes the panel's title text colour (the problem dot stays
+		// orange) and follows a colour change live; it is hidden only while the title is edited.
 		private void ShowSyncDot(SyncIndicator indicator) {
 			SyncDot dot = indicator.Dot;
 			bool editing = (this.DataContext as PanelViewModel)?.IsEditingTitle == true;
-			this.BorderSyncDot.Visibility = dot == SyncDot.None || editing ? Visibility.Collapsed : Visibility.Visible;
+			this.BorderSyncDot.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
 			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
-			// The flashing dot takes the panel's title text colour, so it reads as part of the title; it follows a colour
-			// change live. A problem stays orange, to stand out from the rest of the title bar.
 			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty);
-			if (dot == SyncDot.Problem) {
-				this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Theme.SyncProblemDot");
-			} else {
-				System.Windows.Data.BindingOperations.SetBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty,
+			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.StrokeProperty);
+			if (dot == SyncDot.Off) {
+				// Hollow: a 1 px ring in the title's colour, with nothing inside.
+				System.Windows.Data.BindingOperations.SetBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.StrokeProperty,
 					new System.Windows.Data.Binding(nameof(System.Windows.Controls.Control.Foreground)) { Source = this.EditableTextBlockHeaderTitle });
+				this.EllipseSyncDot.StrokeThickness = 1;
+				this.EllipseSyncDot.Fill = System.Windows.Media.Brushes.Transparent;
+			} else {
+				this.EllipseSyncDot.ClearValue(System.Windows.Shapes.Shape.StrokeProperty);
+				this.EllipseSyncDot.StrokeThickness = 0;
+				// The filled dot takes the panel's title text colour, so it reads as part of the title. A problem stays
+				// orange, to stand out from the rest of the title bar.
+				if (dot == SyncDot.Problem) {
+					this.EllipseSyncDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Theme.SyncProblemDot");
+				} else {
+					System.Windows.Data.BindingOperations.SetBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty,
+						new System.Windows.Data.Binding(nameof(System.Windows.Controls.Control.Foreground)) { Source = this.EditableTextBlockHeaderTitle });
+				}
 			}
 			bool fade = dot == SyncDot.Syncing;
 			if (fade != this.syncDotFading) {

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.7]
+
+### Changed
+
+- The sync dot stays in every panel's title bar: a hollow circle while sync is off, a steady dot while connected, fading
+  while a sync runs, and orange when something is wrong. Click it in any state to open Settings > Sync; the connected
+  dot no longer disappears.
+
 ## [2.2.6]
 
 ### Changed
