@@ -17,7 +17,7 @@ namespace MDSHO.Tests {
   public class MarkRowTests {
 
     private static readonly string[] Names = {
-      "No mark", "Red mark", "Orange mark", "Yellow mark", "Green yellow mark", "Green mark", "Cyan mark", "Blue mark",
+      "No mark", "Yellow mark", "Orange mark", "Red mark", "Green yellow mark", "Green mark", "Cyan mark", "Blue mark",
       "Blue violet mark", "White mark", "Black mark"
     };
 
