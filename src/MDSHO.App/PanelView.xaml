@@ -564,8 +564,8 @@
                                                     <Button Tag="#FF008000" ToolTip="Green mark" AutomationProperties.Name="Green mark">
                                                         <TextBlock Foreground="#FF008000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
-                                                    <Button Tag="#FF00FFFF" ToolTip="Cyan mark" AutomationProperties.Name="Cyan mark">
-                                                        <TextBlock Foreground="#FF00FFFF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
+                                                    <Button Tag="#FF4DD0E1" ToolTip="Galazio mark" AutomationProperties.Name="Galazio mark">
+                                                        <TextBlock Foreground="#FF4DD0E1" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
                                                     <Button Tag="#FF0000FF" ToolTip="Blue mark" AutomationProperties.Name="Blue mark">
                                                         <TextBlock Foreground="#FF0000FF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
