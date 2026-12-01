@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.8]
+
+### Added
+
+- A seventh highlight colour for notes: **Galazio**, a see-through blue-green that stays distinct from blue.
+
+### Changed
+
+- A button's **Mark** row now runs from warm to cold: yellow, orange and red, then the greens, cyans and blues from
+  light to dark, with white and black last.
+
 ## [2.2.7]
 
 ### Changed
