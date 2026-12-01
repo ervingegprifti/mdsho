@@ -17,7 +17,7 @@ namespace MDSHO.Tests {
   public class MarkRowTests {
 
     private static readonly string[] Names = {
-      "No mark", "Red mark", "Orange mark", "Yellow mark", "Green yellow mark", "Green mark", "Cyan mark", "Blue mark",
+      "No mark", "Yellow mark", "Orange mark", "Red mark", "Green yellow mark", "Green mark", "Galazio mark", "Blue mark",
       "Blue violet mark", "White mark", "Black mark"
     };
 
@@ -96,6 +96,19 @@ namespace MDSHO.Tests {
         ((IInvokeProvider)new ButtonAutomationPeer(Box(menu, "No mark")).GetPattern(PatternInterface.Invoke)).Invoke();
         WpfAppHost.Pump();
         Assert.False(group.ShowMark);
+        Assert.False(menu.IsOpen);
+      });
+    }
+
+    [Fact]
+    public void The_galazio_mark_is_the_galazio_colour() {
+      WithMenu((group, menu) => {
+        Open(menu);
+        Assert.Equal("#FF4DD0E1", (string)Box(menu, "Galazio mark").Tag, ignoreCase: true);
+        ((IInvokeProvider)new ButtonAutomationPeer(Box(menu, "Galazio mark")).GetPattern(PatternInterface.Invoke)).Invoke();
+        WpfAppHost.Pump();
+        Assert.True(group.ShowMark);
+        Assert.Equal("#FF4DD0E1", group.MarkColor, ignoreCase: true);
         Assert.False(menu.IsOpen);
       });
     }

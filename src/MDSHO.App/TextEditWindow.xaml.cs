@@ -443,7 +443,7 @@ namespace MDSHO {
 
     /// <summary>
     /// A note's text menu: Cut, Copy, Paste, then a grey title over one row of boxes: an empty box (Remove highlight: the
-    /// saved term selected or around the caret) and the six colours (they need a selection of at least 2 letters; the
+    /// saved term selected or around the caret) and the seven colours (they need a selection of at least 2 letters; the
     /// selection's colour is outlined). One click picks. Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {

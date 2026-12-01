@@ -14,7 +14,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// Saved colour highlights in the Note window: the text's right-click menu has a row of six colours and an empty box
+  /// Saved colour highlights in the Note window: the text's right-click menu has a row of seven colours and an empty box
   /// that removes a highlight. A saved term colours every match, also after the text changes. Comments and snippets keep the plain menu.
   /// </summary>
   public class SavedHighlightTests {
@@ -54,7 +54,7 @@ namespace MDSHO.Tests {
           Assert.Equal("Highlight selected text", title.Header);
           Assert.False(title.IsEnabled);
           Assert.False(title.Focusable);
-          Assert.Equal(new[] { "RemoveHighlight", "Yellow", "Orange", "Pink", "Green", "Blue", "Purple" }, Boxes(menu).Select(b => (string)b.Tag).ToArray());
+          Assert.Equal(new[] { "RemoveHighlight", "Yellow", "Orange", "Pink", "Green", "Galazio", "Blue", "Purple" }, Boxes(menu).Select(b => (string)b.Tag).ToArray());
           Assert.Equal("Remove highlight", Box(menu, "RemoveHighlight").ToolTip);
           foreach (string color in HighlightColors.All) {
             Assert.True(Box(menu, color).IsEnabled);
@@ -67,6 +67,17 @@ namespace MDSHO.Tests {
           Assert.Same(editor, Item(menu, "Cut").CommandTarget);
         });
       });
+    }
+
+    [Fact]
+    public void Galazio_is_a_see_through_blue_green_with_the_exact_value() {
+      Color galazio = TextHighlighter.SavedColor("Galazio");
+      Assert.Equal(Color.FromArgb(0x70, 0x4D, 0xD0, 0xE1), galazio);
+      Assert.Equal(Color.FromRgb(0x4D, 0xD0, 0xE1), TextHighlighter.SwatchColor("Galazio"));
+      Assert.True(galazio.A > 0 && galazio.A < 0xFF, "Galazio should be see-through.");
+      Assert.True(galazio.G > galazio.R && galazio.B > galazio.R, "Galazio should be blue-green.");
+      Assert.All(HighlightColors.All.Where(c => c != "Galazio"), c => Assert.NotEqual(TextHighlighter.SavedColor(c), galazio));
+      Assert.Equal(Colors.Transparent, TextHighlighter.SavedColor("Brown"));
     }
 
     [Fact]

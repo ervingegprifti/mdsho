@@ -11,8 +11,9 @@ namespace MDSHO.Tests {
   public class NoteHighlightsTests {
 
     [Fact]
-    public void There_are_six_colours() {
-      Assert.Equal(new[] { "Yellow", "Orange", "Pink", "Green", "Blue", "Purple" }, HighlightColors.All);
+    public void There_are_seven_colours_in_menu_order() {
+      Assert.Equal(new[] { "Yellow", "Orange", "Pink", "Green", "Galazio", "Blue", "Purple" }, HighlightColors.All);
+      Assert.True(HighlightColors.IsKnown("Galazio"));
       Assert.True(HighlightColors.IsKnown("Pink"));
       Assert.False(HighlightColors.IsKnown("Brown"));
       Assert.False(HighlightColors.IsKnown(null));

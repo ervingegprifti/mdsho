@@ -522,7 +522,7 @@
                                         <MenuItem Header="Set name the same as value" Command="{Binding SetNameTheSameAsValueCommand}" Visibility="{Binding ShowSetNameTheSameAsValue, Converter={StaticResource BoolToVisibility}}" />
                                         <MenuItem Header="Set name the same as target" Command="{Binding SetNameTheSameAsTargetCommand}" Visibility="{Binding ShowSetNameTheSameAsTarget, Converter={StaticResource BoolToVisibility}}" CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=Parent}" />
                                         <Separator/>
-                                        <!--Mark: a grey title, then the colours in one row; one click marks the button. The empty box removes the mark.-->
+                                        <!--Mark: a grey title, then the colours in one row; one click marks the button. The empty box removes the mark. The colours run warm to cold, light to dark, with white and black last.-->
                                         <MenuItem Header="Mark" Tag="MarkTitle" IsEnabled="False" Focusable="False" FontWeight="SemiBold"/>
                                         <MenuItem Tag="MarkRow" Focusable="False" AutomationProperties.Name="Mark colours" ToolTip="Mark colours">
                                             <MenuItem.Template>
@@ -549,14 +549,14 @@
                                             <MenuItem.Header>
                                                 <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
                                                     <Button Tag="" ToolTip="No mark" AutomationProperties.Name="No mark"/>
-                                                    <Button Tag="#FFFF0000" ToolTip="Red mark" AutomationProperties.Name="Red mark">
-                                                        <TextBlock Foreground="#FFFF0000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
+                                                    <Button Tag="#FFFFFF00" ToolTip="Yellow mark" AutomationProperties.Name="Yellow mark">
+                                                        <TextBlock Foreground="#FFFFFF00" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
                                                     <Button Tag="#FFFFA500" ToolTip="Orange mark" AutomationProperties.Name="Orange mark">
                                                         <TextBlock Foreground="#FFFFA500" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
-                                                    <Button Tag="#FFFFFF00" ToolTip="Yellow mark" AutomationProperties.Name="Yellow mark">
-                                                        <TextBlock Foreground="#FFFFFF00" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
+                                                    <Button Tag="#FFFF0000" ToolTip="Red mark" AutomationProperties.Name="Red mark">
+                                                        <TextBlock Foreground="#FFFF0000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
                                                     <Button Tag="#FFADFF2F" ToolTip="Green yellow mark" AutomationProperties.Name="Green yellow mark">
                                                         <TextBlock Foreground="#FFADFF2F" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
@@ -564,8 +564,8 @@
                                                     <Button Tag="#FF008000" ToolTip="Green mark" AutomationProperties.Name="Green mark">
                                                         <TextBlock Foreground="#FF008000" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
-                                                    <Button Tag="#FF00FFFF" ToolTip="Cyan mark" AutomationProperties.Name="Cyan mark">
-                                                        <TextBlock Foreground="#FF00FFFF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
+                                                    <Button Tag="#FF4DD0E1" ToolTip="Galazio mark" AutomationProperties.Name="Galazio mark">
+                                                        <TextBlock Foreground="#FF4DD0E1" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
                                                     </Button>
                                                     <Button Tag="#FF0000FF" ToolTip="Blue mark" AutomationProperties.Name="Blue mark">
                                                         <TextBlock Foreground="#FF0000FF" Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Bookmark}"/>
