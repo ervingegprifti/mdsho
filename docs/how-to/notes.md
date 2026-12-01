@@ -44,8 +44,8 @@ selection and go away when nothing is selected. This works in comments and snipp
 ## Keep words in colour
 
 1. Select a word (or any text of at least 2 letters) in the note.
-2. Right-click it and click a colour in the row under **Highlight selected text**: yellow, orange, pink, green, blue
-   or purple.
+2. Right-click it and click a colour in the row under **Highlight selected text**: yellow, orange, pink, green, cyan,
+   blue or purple.
 
 Every place in the note with that text gets the colour, like the live highlights: case doesn't matter, and it also
 colours it inside other words. The note keeps the word, not its place, so the colour follows when you change the text.

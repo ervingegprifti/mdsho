@@ -31,6 +31,7 @@ namespace MDSHO.Helpers {
       switch (name) {
         case "Yellow": return Color.FromArgb(0x80, 0xFF, 0xD8, 0x00);
         case "Green": return Color.FromArgb(0x70, 0x4C, 0xC9, 0x4C);
+        case "Cyan": return Color.FromArgb(0x70, 0x4D, 0xD0, 0xE1);
         case "Blue": return Color.FromArgb(0x70, 0x4D, 0xA6, 0xFF);
         case "Pink": return Color.FromArgb(0x70, 0xFF, 0x6E, 0xB4);
         case "Orange": return Color.FromArgb(0x78, 0xFF, 0x99, 0x33);

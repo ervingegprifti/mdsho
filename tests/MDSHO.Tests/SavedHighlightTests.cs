@@ -14,7 +14,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// Saved colour highlights in the Note window: the text's right-click menu has a row of six colours and an empty box
+  /// Saved colour highlights in the Note window: the text's right-click menu has a row of seven colours and an empty box
   /// that removes a highlight. A saved term colours every match, also after the text changes. Comments and snippets keep the plain menu.
   /// </summary>
   public class SavedHighlightTests {
@@ -54,7 +54,7 @@ namespace MDSHO.Tests {
           Assert.Equal("Highlight selected text", title.Header);
           Assert.False(title.IsEnabled);
           Assert.False(title.Focusable);
-          Assert.Equal(new[] { "RemoveHighlight", "Yellow", "Orange", "Pink", "Green", "Blue", "Purple" }, Boxes(menu).Select(b => (string)b.Tag).ToArray());
+          Assert.Equal(new[] { "RemoveHighlight", "Yellow", "Orange", "Pink", "Green", "Cyan", "Blue", "Purple" }, Boxes(menu).Select(b => (string)b.Tag).ToArray());
           Assert.Equal("Remove highlight", Box(menu, "RemoveHighlight").ToolTip);
           foreach (string color in HighlightColors.All) {
             Assert.True(Box(menu, color).IsEnabled);
@@ -67,6 +67,15 @@ namespace MDSHO.Tests {
           Assert.Same(editor, Item(menu, "Cut").CommandTarget);
         });
       });
+    }
+
+    [Fact]
+    public void Cyan_is_a_see_through_blue_green_of_its_own() {
+      Color cyan = TextHighlighter.SavedColor("Cyan");
+      Assert.True(cyan.A > 0 && cyan.A < 0xFF, "Cyan should be see-through.");
+      Assert.True(cyan.G > cyan.R && cyan.B > cyan.R, "Cyan should be blue-green.");
+      Assert.All(HighlightColors.All.Where(c => c != "Cyan"), c => Assert.NotEqual(TextHighlighter.SavedColor(c), cyan));
+      Assert.Equal(Colors.Transparent, TextHighlighter.SavedColor("Brown"));
     }
 
     [Fact]
