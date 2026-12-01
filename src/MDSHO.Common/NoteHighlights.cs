@@ -9,7 +9,7 @@ namespace MDSHO.Common {
   /// <summary>The colours a note's text can be highlighted in, by name (the names are saved).</summary>
   public static class HighlightColors {
     /// <summary>The seven colours in menu order: warm and light first, cool and dark last.</summary>
-    public static readonly IReadOnlyList<string> All = new[] { "Yellow", "Orange", "Pink", "Green", "Cyan", "Blue", "Purple" };
+    public static readonly IReadOnlyList<string> All = new[] { "Yellow", "Orange", "Pink", "Green", "Galazio", "Blue", "Purple" };
 
     /// <summary>True for one of <see cref="All"/>.</summary>
     public static bool IsKnown(string color) => color != null && All.Contains(color);
