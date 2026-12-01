@@ -345,7 +345,9 @@
                         EditPadding="1"
                         VerticalAlignment="Center"/>
                     <!--The sync dot (2.1.0): 12 px right of the title text, 6 px of room after it (its left margin is the
-                        text's width, set in code). Set in code from SyncIndicator; a click opens Settings on the Sync page.-->
+                        text's width, set in code). Set in code from SyncIndicator: a 1 px hollow ring while sync is off, a
+                        steady dot while connected, a fading dot while syncing, orange on a problem. A click opens Settings
+                        on the Sync page.-->
                     <Border x:Name="BorderSyncDot" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center"
                         Height="16" Padding="12,0,6,0" Background="Transparent" Cursor="Hand" Visibility="Collapsed"
                         ToolTipService.InitialShowDelay="200" AutomationProperties.Name="Sync status">

@@ -8,8 +8,9 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// 2.1.0: the sync dot in every panel's title bar. Blue and fading while a round runs longer than a second, orange
-  /// while something is wrong, none otherwise. Its tooltip says what the Sync page says.
+  /// 2.1.0: the sync dot in every panel's title bar. A hollow circle while sync is off, a steady dot while connected,
+  /// a dot that fades in and out while a round runs longer than a second, an orange dot while something is wrong. Its
+  /// tooltip says what the Sync page says.
   /// </summary>
   public class SyncIndicatorTests : IDisposable {
     private readonly TempDb db = new TempDb();
@@ -31,18 +32,28 @@ namespace MDSHO.Tests {
     private SyncIndicator Indicator(SyncService sync) => new SyncIndicator(sync, dotTimer, action => action());
 
     [Fact]
-    public void No_dot_while_sync_is_off_or_all_is_well() {
+    public void Sync_off_shows_the_hollow_dot_and_says_so() {
       SyncService sync = Service(o => new SyncResult { FolderReachable = true });
       SyncIndicator dot = Indicator(sync);
-      Assert.Equal(SyncDot.None, dot.Dot);
-      SyncSettings.Save(true, folder);
-      sync.SyncNow();
-      Assert.Equal(SyncDot.None, dot.Dot);
+      Assert.Equal(SyncDot.Off, dot.Dot);
+      Assert.Equal("Sync is off. Click for Sync settings.", dot.ToolTip);
       Assert.False(dotTimer.Running);
     }
 
     [Fact]
-    public void A_round_shorter_than_a_second_shows_no_dot() {
+    public void All_is_well_shows_the_steady_connected_dot() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service(o => new SyncResult { FolderReachable = true });
+      SyncIndicator dot = Indicator(sync);
+      sync.SyncNow();
+      Assert.Equal(SyncDot.Connected, dot.Dot);
+      Assert.StartsWith("Shortcuts synced", dot.ToolTip);
+      Assert.EndsWith(" Click for Sync settings.", dot.ToolTip);
+      Assert.False(dotTimer.Running);
+    }
+
+    [Fact]
+    public void A_round_shorter_than_a_second_shows_only_the_connected_dot() {
       SyncSettings.Save(true, folder);
       SyncDot during = SyncDot.Problem;
       SyncIndicator dot = null;
@@ -54,15 +65,15 @@ namespace MDSHO.Tests {
       });
       dot = Indicator(sync);
       sync.SyncNow();
-      Assert.Equal(SyncDot.None, during);
-      Assert.Equal(SyncDot.None, dot.Dot);
+      Assert.Equal(SyncDot.Connected, during);
+      Assert.Equal(SyncDot.Connected, dot.Dot);
       // A late tick after the round changes nothing.
       dotTimer.Fire();
-      Assert.Equal(SyncDot.None, dot.Dot);
+      Assert.Equal(SyncDot.Connected, dot.Dot);
     }
 
     [Fact]
-    public void A_longer_round_shows_the_blue_dot_with_the_progress_in_its_tooltip() {
+    public void A_longer_round_shows_the_flashing_dot_with_the_progress_in_its_tooltip() {
       SyncSettings.Save(true, folder);
       List<(SyncDot, string)> seen = new List<(SyncDot, string)>();
       SyncIndicator dot = null;
@@ -80,7 +91,8 @@ namespace MDSHO.Tests {
       dot.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
       sync.SyncNow();
       Assert.Equal(new[] { (SyncDot.Syncing, "Syncing..."), (SyncDot.Syncing, "Syncing 42%, 84 of 200 items, about 1 minute left.") }, seen.ToArray());
-      Assert.Equal(SyncDot.None, dot.Dot);
+      Assert.Equal(SyncDot.Connected, dot.Dot);
+      Assert.StartsWith("Shortcuts synced", dot.ToolTip);
       Assert.Contains(nameof(SyncIndicator.Dot), changed);
       Assert.Contains(nameof(SyncIndicator.ToolTip), changed);
     }
@@ -92,9 +104,11 @@ namespace MDSHO.Tests {
       SyncIndicator dot = Indicator(early);
       SyncService started = Service(o => new SyncResult { FolderReachable = false });
       dot.Follow(started);
+      // The new service, still idle, leaves the connected dot.
+      Assert.Equal(SyncDot.Connected, dot.Dot);
       // The old service no longer moves the dot; the new one does.
       early.SyncNow();
-      Assert.Equal(SyncDot.None, dot.Dot);
+      Assert.Equal(SyncDot.Connected, dot.Dot);
       started.SyncNow();
       Assert.Equal(SyncDot.Problem, dot.Dot);
     }
@@ -128,12 +142,26 @@ namespace MDSHO.Tests {
       Assert.Equal(SyncDot.Problem, dot.Dot);
       // The next round keeps it orange while it tries again; no blinking every minute.
       sync.SyncNow();
-      Assert.Equal(new[] { SyncDot.None, SyncDot.Problem }, during.ToArray());
+      Assert.Equal(new[] { SyncDot.Connected, SyncDot.Problem }, during.ToArray());
       Assert.StartsWith("Can't sync. The sync folder can't be reached: ", dot.ToolTip);
       Assert.EndsWith(" Click for Sync settings.", dot.ToolTip);
       reachable = true;
       sync.SyncNow();
-      Assert.Equal(SyncDot.None, dot.Dot);
+      Assert.Equal(SyncDot.Connected, dot.Dot);
+      Assert.StartsWith("Shortcuts synced", dot.ToolTip);
+    }
+
+    [Fact]
+    public void Turning_sync_off_makes_it_a_hollow_dot_at_once() {
+      SyncSettings.Save(true, folder);
+      SyncService sync = Service(o => new SyncResult { FolderReachable = true });
+      SyncIndicator dot = Indicator(sync);
+      sync.SyncNow();
+      Assert.Equal(SyncDot.Connected, dot.Dot);
+      sync.TurnOff();
+      Assert.Equal(SyncDot.Off, dot.Dot);
+      Assert.Equal("Sync is off. Click for Sync settings.", dot.ToolTip);
+      Assert.False(dotTimer.Running);
     }
   }
 }

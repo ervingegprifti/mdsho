@@ -102,11 +102,14 @@ The table above it lists your other PCs, when they last synced and their MDSHO v
 
 You don't need Settings open to see sync. Each panel's title bar shows a small dot just after the title:
 
-- **Blue, fading away and back**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
+- **A hollow circle**: sync is off. Click it to open **Settings > Sync** and set it up.
+- **A plain dot**: sync is on and up to date. Click it to open **Settings > Sync**.
+- **Fading away and back**: a sync is running. It shows only when a sync takes more than a second, so it doesn't
   blink for small syncs. Point at it to see how far it is, for example "Syncing 42%, 84 of 200 items, about 1 minute
   left."
 - **Orange**: something is wrong. Point at it to see what; click it to open **Settings > Sync**.
-- **No dot**: sync is off, or all is well.
+
+The dot takes the title text's colour, so it fits any title colour; the orange problem dot stands out.
 
 ## Turn it off
 

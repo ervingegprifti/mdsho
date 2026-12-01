@@ -28,7 +28,7 @@
     <SolidColorBrush x:Key="Theme.TextFaint" Color="#FF8C8C8C"/>
     <SolidColorBrush x:Key="Theme.ErrorText" Color="#FFFF7B72"/>
     <SolidColorBrush x:Key="Theme.HintErrorText" Color="#FFFF7B72"/>
-    <!-- The sync dot in the panels: orange on a problem (while syncing it takes the title text's colour) -->
+    <!-- The sync dot in the panels: orange on a problem (otherwise it takes the title text's colour) -->
     <SolidColorBrush x:Key="Theme.SyncProblemDot" Color="#FFFF8A4C"/>
     <SolidColorBrush x:Key="Theme.Link" Color="#FF6CB6FF"/>
     <!-- Tooltips keep the Windows look in both themes, so this stays the light colour -->

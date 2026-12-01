@@ -16,8 +16,8 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// 2.1.0: each panel's title bar shows the sync dot just right of the title text. It follows <see cref="SyncIndicator"/>:
-  /// a dot in the title text's colour that fades away and comes back while syncing, a steady orange dot on a problem; a
-  /// click opens Settings on the Sync page.
+  /// a hollow ring in the title text's colour while sync is off, a steady dot in that colour while connected, a dot that
+  /// fades away and comes back while syncing, a steady orange dot on a problem; a click opens Settings on the Sync page.
   /// </summary>
   public class PanelSyncDotTests {
 
@@ -25,13 +25,29 @@ namespace MDSHO.Tests {
       return Assert.IsAssignableFrom<T>(root.FindName(name));
     }
 
-    // A panel with sync on through a test folder; the round says if the folder is there.
-    private static void WithPanel(Func<SyncOptions, SyncResult> round, Action<SyncService, ScreenSetupTests.FakeTimer, PanelView> body) {
+    // Clicks the dot and checks that Settings opened on the Sync page.
+    private static void AssertClickOpensSyncSettings(FrameworkElement border) {
+      Window shown = null;
+      Func<Window, bool?> old = PanelView.ShowSettingsDialog;
+      PanelView.ShowSettingsDialog = w => { shown = w; return false; };
+      try {
+        border.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        WpfAppHost.Pump();
+      } finally {
+        PanelView.ShowSettingsDialog = old;
+      }
+      SettingsWindow settings = Assert.IsType<SettingsWindow>(shown);
+      Assert.Equal("Sync", ((ListBoxItem)((ListBox)settings.FindName("ListSettingsPages")).SelectedItem).Content);
+      settings.Close();
+    }
+
+    // A panel with sync on (unless asked off) through a test folder; the round says if the folder is there.
+    private static void WithPanel(Func<SyncOptions, SyncResult> round, Action<SyncService, ScreenSetupTests.FakeTimer, PanelView> body, bool on = true) {
       using (TempDb db = new TempDb())
       using (FakeAppServices services = new FakeAppServices()) {
         string folder = System.IO.Path.Combine(db.Folder, "Sync");
         Directory.CreateDirectory(folder);
-        SyncSettings.Save(true, folder);
+        SyncSettings.Save(on, folder);
         SyncService sync = new SyncService(new FakeClock(), "2.0.0", new ScreenSetupTests.FakeTimer(), a => a(), null, null, null, null, round);
         ScreenSetupTests.FakeTimer dotTimer = new ScreenSetupTests.FakeTimer();
         services.Services.Sync = sync;
@@ -51,12 +67,44 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void No_dot_when_all_is_well() {
+    public void The_connected_dot_stays_visible_and_its_click_opens_the_Sync_page() {
       WithPanel(o => new SyncResult { FolderReachable = true }, (sync, timer, view) => {
         sync.SyncNow();
         WpfAppHost.Pump();
-        Assert.False(Named<FrameworkElement>(view, "BorderSyncDot").IsVisible);
+        FrameworkElement border = Named<FrameworkElement>(view, "BorderSyncDot");
+        Ellipse dot = Named<Ellipse>(view, "EllipseSyncDot");
+        Control title = Named<Control>(view, "EditableTextBlockHeaderTitle");
+        // A steady filled dot in the title's colour, with no ring.
+        Assert.True(border.IsVisible);
+        Assert.False(dot.HasAnimatedProperties);
+        Assert.Equal(1, dot.Opacity);
+        Assert.Equal(((SolidColorBrush)title.Foreground).Color, ((SolidColorBrush)dot.Fill).Color);
+        Assert.Null(dot.Stroke);
+        TextBlock tip = Assert.IsType<TextBlock>(border.ToolTip);
+        Assert.StartsWith("Shortcuts synced", tip.Text);
+        Assert.EndsWith(" Click for Sync settings.", tip.Text);
+        Assert.Equal(Cursors.Hand, border.Cursor);
+        AssertClickOpensSyncSettings(border);
       });
+    }
+
+    [Fact]
+    public void Sync_off_shows_a_hollow_1px_ring_in_the_title_text_colour_and_its_click_opens_the_Sync_page() {
+      WithPanel(o => new SyncResult { FolderReachable = true }, (sync, timer, view) => {
+        FrameworkElement border = Named<FrameworkElement>(view, "BorderSyncDot");
+        Ellipse dot = Named<Ellipse>(view, "EllipseSyncDot");
+        Control title = Named<Control>(view, "EditableTextBlockHeaderTitle");
+        // A 1 px ring in the title's colour, with nothing inside.
+        Assert.True(border.IsVisible);
+        Assert.False(dot.HasAnimatedProperties);
+        Assert.Equal(1, dot.Opacity);
+        Assert.Equal(1, dot.StrokeThickness);
+        Assert.Equal(((SolidColorBrush)title.Foreground).Color, ((SolidColorBrush)dot.Stroke).Color);
+        Assert.Equal(0, ((SolidColorBrush)dot.Fill).Color.A);
+        Assert.Equal("Sync is off. Click for Sync settings.", Assert.IsType<TextBlock>(border.ToolTip).Text);
+        Assert.Equal(Cursors.Hand, border.Cursor);
+        AssertClickOpensSyncSettings(border);
+      }, on: false);
     }
 
     [Fact]
@@ -96,8 +144,8 @@ namespace MDSHO.Tests {
         Assert.InRange(dotPlace.Left - textRight, 11.5, 12.5);
         Assert.InRange(borderPlace.Right - dotPlace.Right, 5.5, 6.5);
         Assert.True(borderPlace.Right < dock.Left - 20);
-        // Done: gone, no animation left, at full opacity for next time.
-        Assert.False(Named<FrameworkElement>(view, "BorderSyncDot").IsVisible);
+        // Done: the steady connected dot is back, no animation left, at full opacity for next time.
+        Assert.True(Named<FrameworkElement>(view, "BorderSyncDot").IsVisible);
         Ellipse after = Named<Ellipse>(view, "EllipseSyncDot");
         Assert.False(after.HasAnimatedProperties);
         Assert.Equal(1, after.Opacity);
@@ -158,18 +206,7 @@ namespace MDSHO.Tests {
         Assert.Equal(((SolidColorBrush)view.FindResource("Theme.SyncProblemDot")).Color, ((SolidColorBrush)dot.Fill).Color);
         Assert.StartsWith("Can't sync.", Assert.IsType<TextBlock>(border.ToolTip).Text);
         Assert.Equal(Cursors.Hand, border.Cursor);
-        Window shown = null;
-        Func<Window, bool?> old = PanelView.ShowSettingsDialog;
-        PanelView.ShowSettingsDialog = w => { shown = w; return false; };
-        try {
-          border.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
-          WpfAppHost.Pump();
-        } finally {
-          PanelView.ShowSettingsDialog = old;
-        }
-        SettingsWindow settings = Assert.IsType<SettingsWindow>(shown);
-        Assert.Equal("Sync", ((ListBoxItem)((ListBox)settings.FindName("ListSettingsPages")).SelectedItem).Content);
-        settings.Close();
+        AssertClickOpensSyncSettings(border);
       });
     }
   }
