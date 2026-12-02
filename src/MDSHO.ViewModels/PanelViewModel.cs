@@ -58,6 +58,7 @@ namespace MDSHO.ViewModels {
     [ObservableProperty]
     private long height;
     private bool isDocked;
+    private bool isTopmost;
     private PanelAppearance appearance;
     private ObservableCollection<PanelViewModel> clones = new ObservableCollection<PanelViewModel>();
     private ObservableCollection<ShortcutViewModel> rootShortcuts = new ObservableCollection<ShortcutViewModel>();
@@ -117,6 +118,21 @@ namespace MDSHO.ViewModels {
       Top = top;
       Height = height;
       IsDocked = true;
+    }
+    /// <summary>True while the panel or clone stays on top of other apps (the pin in its title bar); each has its own.</summary>
+    public bool IsTopmost {
+      // Hand-written: the setter is private, which a generated property cannot be.
+      get { return this.isTopmost; }
+      private set { SetProperty(ref this.isTopmost, value); }
+    }
+    /// <summary>Saves the pin (panel or clone row), then changes it.</summary>
+    public void SetTopmost(bool topmost) {
+      if (IsClone) {
+        DataStore.Clones.UpdateIsTopmost(ID, topmost);
+      } else {
+        DataStore.Panels.UpdateIsTopmost(ID, topmost);
+      }
+      IsTopmost = topmost;
     }
     /// <summary>
     /// The title as shown: with the suffix (Clone) for a clone, DEBUG in Debug builds, and the version when
@@ -213,7 +229,7 @@ namespace MDSHO.ViewModels {
     #endregion PROPERTIES
 
     /// <summary>Creates the view model of a panel or clone from its stored values.</summary>
-    public PanelViewModel(AppViewModel appViewModel, long id, long? parentWindowID, bool isClone, string screenDeviceName, long left, long top, long width, long height, PanelAppearance appearance) {
+    public PanelViewModel(AppViewModel appViewModel, long id, long? parentWindowID, bool isClone, string screenDeviceName, long left, long top, long width, long height, PanelAppearance appearance, bool isTopmost = false) {
       this.AppViewModel = appViewModel;
       this.id = id;
       this.parentWindowID = parentWindowID;
@@ -224,6 +240,7 @@ namespace MDSHO.ViewModels {
       this.width = width;
       this.height = height;
       this.appearance = appearance;
+      this.isTopmost = isTopmost;
       // Events.
       this.appearance.PropertyChanged += Appearance_PropertyChanged;
       this.clones.CollectionChanged += Clones_CollectionChanged;

@@ -35,6 +35,7 @@ namespace MDSHO {
 			this.DataContext = panel;
 			// Drops on the shortcut tree go through the App's drop handler, which uses this window's view model.
 			GongSolutions.Wpf.DragDrop.DragDrop.SetDropHandler(this.TreeViewShortcuts, new ShortcutDropHandler(panel));
+			SetPinned(panel.IsTopmost);
 			// A window restored at a docked position starts with square corners.
 			RefreshDocked();
 			// The More options dots follow the icon set (bold with solid icons).
@@ -256,6 +257,8 @@ namespace MDSHO {
       this.MenuItemHeaderRestartMdsho.Click += MenuItemHeaderRestartMdsho_Click;
       this.MenuItemHeaderExitMdsho.Click += MenuItemHeaderExitMdsho_Click;
       // Header Controls
+      this.ButtonHeaderPin.Click += ButtonHeaderPin_Click;
+      this.BorderHeaderRoundedCorners.SizeChanged += (s, e) => ShowPinIfItFits();
       this.ButtonHeaderMore.Click += (s, e) => OpenMoreMenu();
       this.ButtonHeaderDockLeft.Click += ButtonHeaderDockLeft_Click;
       this.ButtonHeaderDockRight.Click += ButtonHeaderDockRight_Click;
@@ -300,7 +303,7 @@ namespace MDSHO {
 		private void ContentControlHeader_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
 			if (e.OriginalSource == this.TextBlockHeaderIcon) {
 				OpenAbout();
-			} else {
+			} else if (!IsOnPin(e.OriginalSource as DependencyObject)) {
 				CenterWindowToItsOwnScreen();
 			}
 		}
@@ -854,6 +857,45 @@ namespace MDSHO {
 			}
 		}
 		#endregion RUN SHORTCUT
+
+
+		#region KEEP ON TOP
+		// Keep on top: each panel and clone has its own pin, remembered in its row.
+		private void ButtonHeaderPin_Click(object sender, RoutedEventArgs e) {
+			try {
+				PanelViewModel panel = (PanelViewModel)this.DataContext;
+				panel.SetTopmost(!panel.IsTopmost);
+				SetPinned(panel.IsTopmost);
+			} catch (Exception ex) {
+				ErrorDialog.ShowDialog(ex);
+			}
+		}
+		/// <summary>Puts the panel on top of other apps, or back among them. Its open notes keep their own pins.</summary>
+		private void SetPinned(bool pinned) {
+			if (pinned) {
+				PinnedPanels.ReleaseNotes(this);
+			}
+			this.Topmost = pinned;
+		}
+		// The pin goes first when the title bar has no room for every button.
+		private void ShowPinIfItFits() {
+			double needed = this.TextBlockHeaderIcon.ActualWidth + 2; // 2: the border
+			foreach (Button button in new[] { this.ButtonHeaderPin, this.ButtonHeaderDockLeft, this.ButtonHeaderDockRight, this.ButtonHeaderMore, this.ButtonHeaderCloseClone }) {
+				if (button == this.ButtonHeaderPin || button.Visibility == Visibility.Visible) {
+					needed += button.Width;
+				}
+			}
+			this.ButtonHeaderPin.Visibility = this.BorderHeaderRoundedCorners.ActualWidth >= needed ? Visibility.Visible : Visibility.Collapsed;
+		}
+		private bool IsOnPin(DependencyObject d) {
+			for (; d != null; d = GetParent(d)) {
+				if (d == this.ButtonHeaderPin) {
+					return true;
+				}
+			}
+			return false;
+		}
+		#endregion KEEP ON TOP
 
 
 		#region DOCK WINDOW

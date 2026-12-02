@@ -6,16 +6,16 @@ namespace MDSHO.Data {
 
   internal sealed class PanelCloneRepository : RepositoryBase, IPanelCloneRepository {
     /// <summary>Column list for SELECTs: the database column ParentMDSHOWindowID is exposed as the property ParentWindowID.</summary>
-    private const string SelectColumns = "ID, ParentMDSHOWindowID AS ParentWindowID, ScreenDeviceName, Left, Top, Width, Height";
+    private const string SelectColumns = "ID, ParentMDSHOWindowID AS ParentWindowID, ScreenDeviceName, Left, Top, Width, Height, IsTopmost";
 
     private const string InsertSql = @"
-      INSERT INTO MDSHOWindowClones (ID, ParentMDSHOWindowID, ScreenDeviceName, Left, Top, Width, Height)
-      VALUES (NULLIF(@ID, 0), @ParentWindowID, @ScreenDeviceName, @Left, @Top, @Width, @Height)";
+      INSERT INTO MDSHOWindowClones (ID, ParentMDSHOWindowID, ScreenDeviceName, Left, Top, Width, Height, IsTopmost)
+      VALUES (NULLIF(@ID, 0), @ParentWindowID, @ScreenDeviceName, @Left, @Top, @Width, @Height, @IsTopmost)";
 
     private const string UpdateSql = @"
       UPDATE MDSHOWindowClones SET
         ParentMDSHOWindowID = @ParentWindowID, ScreenDeviceName = @ScreenDeviceName, Left = @Left, Top = @Top,
-        Width = @Width, Height = @Height
+        Width = @Width, Height = @Height, IsTopmost = @IsTopmost
       WHERE ID = @ID";
 
     public PanelClone Get(long id) {
@@ -61,6 +61,9 @@ namespace MDSHO.Data {
     }
     public void UpdateWidthHeightScreenDeviceName(long id, long width, long height, string screenDeviceName) {
       Run("UPDATE MDSHOWindowClones SET Width = @width, Height = @height, ScreenDeviceName = @screenDeviceName WHERE ID = @id;", new { id, width, height, screenDeviceName });
+    }
+    public void UpdateIsTopmost(long id, bool isTopmost) {
+      Run("UPDATE MDSHOWindowClones SET IsTopmost = @isTopmost WHERE ID = @id;", new { id, isTopmost });
     }
   }
 

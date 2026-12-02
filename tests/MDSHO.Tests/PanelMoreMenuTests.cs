@@ -99,8 +99,8 @@ namespace MDSHO.Tests {
         Assert.Null(view.FindName("ButtonHeaderSettings"));
         Assert.Null(view.FindName("ButtonHeaderColors"));
         Grid header = Named<Grid>(view, "GridHeader");
-        // Icon, title, Dock left, Dock right, More, Close (a clone).
-        Assert.Equal(6, header.ColumnDefinitions.Count);
+        // Icon, title, pin, Dock left, Dock right, More, Close (a clone).
+        Assert.Equal(7, header.ColumnDefinitions.Count);
       });
     }
 

@@ -20,6 +20,7 @@ namespace MDSHO.Infrastructure {
     private const int DWMWA_CLOAKED = 14;
     private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
     private const int SW_RESTORE = 9;
+    private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
     // Guards against a z-order list that changes while we walk it.
     private const int MaxWalk = 10000;
 
@@ -77,6 +78,11 @@ namespace MDSHO.Infrastructure {
     /// <summary>True for an always-on-top window.</summary>
     public static bool IsTopmost(IntPtr window) {
       return (GetWindowLongPtr(window, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
+    }
+
+    /// <summary>Makes the window always on top, or normal again, without activating it.</summary>
+    public static void SetTopmost(IntPtr window, bool topmost) {
+      SetWindowPos(window, topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     /// <summary>The visible window right above this one, or zero.</summary>

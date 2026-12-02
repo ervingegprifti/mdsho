@@ -46,6 +46,7 @@ namespace MDSHO.Data {
       S("MDSHOWindows", "TitleBackgroundColor"),
       S("MDSHOWindows", "TitleTextColor"),
       S("MDSHOWindows", "Notes"),
+      L("MDSHOWindows", "IsTopmost", "keeps the panel on top of this PC's other apps"),
       S("MDSHOWindows", "SyncId", "names the panel on every PC"),
       S("MDSHOWindows", "SortKey", "order of the panels"),
       S("MDSHOWindows", "ChangedAt", "change record"),
@@ -59,6 +60,7 @@ namespace MDSHO.Data {
       L("MDSHOWindowClones", "Top", Place),
       L("MDSHOWindowClones", "Width", Place),
       L("MDSHOWindowClones", "Height", Place),
+      L("MDSHOWindowClones", "IsTopmost", "keeps the clone on top of this PC's other apps"),
 
       // Buttons: shortcuts, links, groups, notes, snippets and run commands.
       L("Shortcuts", "ID", RowId),

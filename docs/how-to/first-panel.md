@@ -54,6 +54,15 @@ The button is named after the page or link title when the browser gives one, oth
   **Text history** (the earlier versions of the comment, to put one back), like a note.
 - **Delete** a button: right-click it and choose **Delete**. The file it opens is not deleted.
 
+## Keep a panel on top
+
+1. Click **Keep on top** (the pin) in the panel's title bar, left of the dock buttons. The panel stays above your other
+   windows, also after a restart.
+2. Click it again (**Stop keeping on top**) to let other windows cover it.
+
+Each panel and each clone has its own pin, and it stays on that PC. A new panel or clone is not pinned. A very narrow
+panel has no room for the pin: make the panel wider to see it.
+
 ## Add another panel
 
 1. Click **More options** (•••) in the panel's title bar, or right-click the title, and choose **New panel** (under

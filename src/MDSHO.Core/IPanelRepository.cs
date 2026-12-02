@@ -45,6 +45,8 @@ namespace MDSHO.Core {
     void UpdateLeftTopScreenDeviceName(long id, long left, long top, string screenDeviceName);
     /// <summary>Saves size and the screen it is on.</summary>
     void UpdateWidthHeightScreenDeviceName(long id, long width, long height, string screenDeviceName);
+    /// <summary>Saves the pin (Keep on top).</summary>
+    void UpdateIsTopmost(long id, bool isTopmost);
   }
 
 }

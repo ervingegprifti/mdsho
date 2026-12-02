@@ -26,7 +26,8 @@ namespace MDSHO.ViewModels {
         top: cloneRecord.Top,
         width: cloneRecord.Width,
         height: cloneRecord.Height,
-        appearance: parentPanel.Appearance);
+        appearance: parentPanel.Appearance,
+        isTopmost: cloneRecord.IsTopmost);
       clone.RootShortcuts = parentPanel.RootShortcuts;
       parentPanel.Clones.Add(clone);
     }
@@ -53,7 +54,8 @@ namespace MDSHO.ViewModels {
         top: panelRecord.Top,
         width: panelRecord.Width,
         height: panelRecord.Height,
-        appearance: appearance);
+        appearance: appearance,
+        isTopmost: panelRecord.IsTopmost);
 
       panel.RootShortcuts = RootShortcutsToViewModels(appViewModel, panelRecord.RootShortcuts);
 

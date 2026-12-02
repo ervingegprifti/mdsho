@@ -24,7 +24,7 @@ says so and reads and changes nothing there.
 - Panels, groups, buttons, notes, comments and snippets, with their text and colours.
 - Their order, moves between panels and groups, and deletes.
 
-Window places, the default colours and all of each PC's settings (window theme, keyboard shortcut, screen setups,
+Window places and pins (**Keep on top**), the default colours and all of each PC's settings (window theme, keyboard shortcut, screen setups,
 backups, text history) stay on that PC.
 
 ## Turn it on

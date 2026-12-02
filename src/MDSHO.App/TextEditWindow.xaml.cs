@@ -695,6 +695,10 @@ namespace MDSHO {
       Window owner = RunCommandWindow.FindOwner(window.shortcut);
       if (owner != null) {
         DialogPlacement.CenterOnScreenOf(window, owner);
+        if (owner is PanelView && owner.Topmost) {
+          // Windows would keep the note on top with its pinned panel.
+          window.Owner = null;
+        }
       } else {
         window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
       }
@@ -743,6 +747,7 @@ namespace MDSHO {
             open.WindowState = WindowState.Normal;
           }
           open.Activate();
+          PinnedPanels.ShowAbove(open);
           return;
         }
         TextEditWindow window = ForNote(shortcut);
@@ -761,6 +766,7 @@ namespace MDSHO {
         window.Closed += (s, e) => openNoteWindows.Remove(window);
         window.TrackNotePlace();
         window.Show();
+        PinnedPanels.ShowAbove(window);
         window.SaveNotePlace();
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);

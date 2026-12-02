@@ -191,7 +191,7 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
 
 - `manifest.json`: the format name (`MDSHO-export`) and version, the MDSHO version and database version that wrote it,
   the date, and the counts of panels (`windows`), clones, shortcuts, note windows and files;
-- `data.json`: all panels (`windows`), clones and shortcuts; the note window places (where each note window was, its size,
+- `data.json`: all panels (`windows`), clones and shortcuts (panels and clones with their pin); the note window places (where each note window was, its size,
   state, whether it was open, pinned or wrapped, and its text size), each linked to its note by the note's ID; the
   default colours (`defaultColors`: `Window` for panels and `Note`, `null` when never set); and three settings (`settings`:
   `WindowTheme`, `BringToFrontShortcut` and `RememberScreenSetupPlaces`, `null` when never set). Settings tied to the PC
@@ -379,7 +379,9 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
   window right above it, so sending back puts each panel where it was in the z-order and gives the focus back. When the
   panels are already in front without it (a panel has the focus, or no other app's window is above any panel; MDSHO and
   always-on-top windows don't count), the press sends each panel behind the nearest other app's window below it and
-  focuses the one under the top panel. Switching to another app ends it without moving anything.
+  focuses the one under the top panel. Switching to another app ends it without moving anything. Pinned panels (Keep
+  on top) stay on top: they don't count as covered or in front and are never sent back. With only pinned panels, the
+  press just focuses them and the next one gives the focus back.
 - `src/MDSHO.ViewModels/BringToFrontShortcut.cs`: the saved shortcut (the `AppSettings` table, see
   [Database](database.md#appsettings); exported, and set by an import that replaces the data). It registers the shortcut
   at startup; when another app holds the keys it stays unregistered without a message, and the Settings window shows it
@@ -388,7 +390,16 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
   `ShortcutRecorder.cs` is the Settings box (record, Default, Off); each takes effect at once.
 - `src/MDSHO.Infrastructure/GlobalHotkeyService.cs` (`RegisterHotKey` with `MOD_NOREPEAT` on a message-only window,
   released at exit) and `WindowZOrder.cs` (z-order and foreground window calls) are the thin Win32 part;
-  `src/MDSHO.App/Helpers/WpfPanelWindows.cs` raises the panels (Topmost on and off) and focuses the first one's buttons.
+  `src/MDSHO.App/Helpers/WpfPanelWindows.cs` raises the panels (Topmost on and off; a
+  pinned one only to the top of the windows on top) and focuses the first one's buttons.
+
+## Keep on top
+
+Each panel and clone has its own pin (`IsTopmost` of its row, see [Database](database.md#mdshowindows)), set as the
+window's Topmost by `PanelView`. MDSHO's dialogs are Topmost or owned by a Topmost window, so they show above a pinned
+panel. A note is a normal window: `src/MDSHO.App/Helpers/PinnedPanels.cs` shows a note the user opens above the pinned
+panels until the user leaves it, without changing the note's own pin. Windows moves owned windows on and off the top
+with their owner, so a pinned panel owns no notes.
 
 ## Places per screen setup
 

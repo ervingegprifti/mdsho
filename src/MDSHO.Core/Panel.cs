@@ -22,6 +22,8 @@ namespace MDSHO.Core {
     public long Width { get; set; }
     /// <summary>Panel height.</summary>
     public long Height { get; set; }
+    /// <summary>True when the panel stays on top of other apps on this PC (the pin in its title bar).</summary>
+    public bool IsTopmost { get; set; }
     /// <summary>Border colour as #AARRGGBB text.</summary>
     public string BorderColor { get; set; }
     /// <summary>Panel background colour as #AARRGGBB text.</summary>
