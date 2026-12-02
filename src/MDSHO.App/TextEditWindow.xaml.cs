@@ -442,19 +442,15 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// A note's text menu: Cut, Copy, Paste, then a grey title over one row of boxes: an empty box (Remove highlight: the
-    /// saved term selected or around the caret) and the seven colours (they need a selection of at least 2 letters; the
-    /// selection's colour is outlined). One click picks. Null for a comment or snippet.
+    /// A note's text menu: a grey title over one row of boxes: an empty box (Remove highlight: the saved term selected or
+    /// around the caret) and the seven colours (they need a selection of at least 2 letters; the selection's colour is
+    /// outlined), then Cut, Copy and Paste. One click picks. Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {
       if (this.kind != TextKind.Note) {
         return null;
       }
       System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
-      menu.Items.Add(CommandItem("Cut", ApplicationCommands.Cut, this.icons.Cut));
-      menu.Items.Add(CommandItem("Copy", ApplicationCommands.Copy, this.icons.Copy));
-      menu.Items.Add(CommandItem("Paste", ApplicationCommands.Paste, this.icons.Paste));
-      menu.Items.Add(new System.Windows.Controls.Separator());
       // A grey title over the colours says what they do; it can't be clicked or focused.
       menu.Items.Add(new System.Windows.Controls.MenuItem {
         Header = "Highlight selected text", Tag = "HighlightTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold
@@ -475,6 +471,10 @@ namespace MDSHO {
       };
       System.Windows.Automation.AutomationProperties.SetName(rowItem, "Highlight colours");
       menu.Items.Add(rowItem);
+      menu.Items.Add(new System.Windows.Controls.Separator());
+      menu.Items.Add(CommandItem("Cut", ApplicationCommands.Cut, this.icons.Cut));
+      menu.Items.Add(CommandItem("Copy", ApplicationCommands.Copy, this.icons.Copy));
+      menu.Items.Add(CommandItem("Paste", ApplicationCommands.Paste, this.icons.Paste));
       return menu;
     }
 
