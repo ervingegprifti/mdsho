@@ -34,16 +34,21 @@ namespace MDSHO.Common {
 
     /// <summary>The saved highlights, in the order they were added. Broken values, unknown colours and short terms are skipped.</summary>
     public static IReadOnlyList<SavedHighlight> Parse(string stored) {
+      return Stored(stored).Where(h => HighlightColors.IsKnown(h.Color)).ToList();
+    }
+
+    // Every entry worth keeping: also the ones with a colour of a newer version, so a change here doesn't lose them.
+    private static List<SavedHighlight> Stored(string stored) {
       if (string.IsNullOrWhiteSpace(stored)) {
-        return Array.Empty<SavedHighlight>();
+        return new List<SavedHighlight>();
       }
       List<SavedHighlight> list;
       try {
         list = JsonSerializer.Deserialize<List<SavedHighlight>>(stored);
       } catch (JsonException) {
-        return Array.Empty<SavedHighlight>();
+        return new List<SavedHighlight>();
       }
-      return (list ?? new List<SavedHighlight>()).Where(h => h != null && TextMatches.IsSearchable(h.Term) && HighlightColors.IsKnown(h.Color)).ToList();
+      return (list ?? new List<SavedHighlight>()).Where(h => h != null && (TextMatches.IsSearchable(h.Term) || !HighlightColors.IsKnown(h.Color))).ToList();
     }
 
     /// <summary>The stored value of these highlights; "" for none.</summary>
@@ -57,9 +62,9 @@ namespace MDSHO.Common {
       return Parse(stored).FirstOrDefault(h => Same(h.Term, term));
     }
 
-    /// <summary>Adds a term with a colour; a term saved already (in any case) takes the new term and colour in its place.</summary>
+    /// <summary>Adds a term with a colour; a term saved already (in any case) takes the new term and colour in its place. Entries with an unknown colour stay.</summary>
     public static string With(string stored, string term, string color) {
-      List<SavedHighlight> list = Parse(stored).ToList();
+      List<SavedHighlight> list = Stored(stored);
       if (!TextMatches.IsSearchable(term) || !HighlightColors.IsKnown(color)) {
         return Format(list);
       }
@@ -73,9 +78,9 @@ namespace MDSHO.Common {
       return Format(list);
     }
 
-    /// <summary>Removes a term (case-insensitive).</summary>
+    /// <summary>Removes a term (case-insensitive). Entries with an unknown colour stay.</summary>
     public static string Without(string stored, string term) {
-      return Format(Parse(stored).Where(h => !Same(h.Term, term)));
+      return Format(Stored(stored).Where(h => !HighlightColors.IsKnown(h.Color) || !Same(h.Term, term)));
     }
 
     /// <summary>Every match of every saved term with its colour: term by term, each in order.</summary>

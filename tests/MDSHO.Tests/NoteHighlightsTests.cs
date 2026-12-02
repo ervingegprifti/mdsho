@@ -77,6 +77,23 @@ namespace MDSHO.Tests {
       Assert.Equal(new[] { "pay" }, NoteHighlights.Parse(stored).Select(h => h.Term).ToArray());
     }
 
+    private const string WithBrown = "[{\"term\":\"rent\",\"color\":\"Brown\"},{\"term\":\"pay\",\"color\":\"Yellow\"}]";
+
+    [Fact]
+    public void Adding_and_removing_keep_the_entries_whose_colour_is_not_known_in_their_place() {
+      Assert.Equal("[{\"term\":\"rent\",\"color\":\"Brown\"},{\"term\":\"pay\",\"color\":\"Yellow\"},{\"term\":\"gas\",\"color\":\"Blue\"}]", NoteHighlights.With(WithBrown, "gas", "Blue"));
+      Assert.Equal("[{\"term\":\"rent\",\"color\":\"Brown\"},{\"term\":\"PAY\",\"color\":\"Blue\"}]", NoteHighlights.With(WithBrown, "PAY", "Blue"));
+      // Nothing added: nothing lost either.
+      Assert.Equal(WithBrown, NoteHighlights.With(WithBrown, "gas", "Grey"));
+      Assert.Equal("[{\"term\":\"rent\",\"color\":\"Brown\"}]", NoteHighlights.Without(WithBrown, "pay"));
+      Assert.Equal(WithBrown, NoteHighlights.Without(WithBrown, "rent"));
+    }
+
+    [Fact]
+    public void A_colour_picked_for_a_term_with_an_unknown_colour_replaces_it() {
+      Assert.Equal("[{\"term\":\"rent\",\"color\":\"Pink\"},{\"term\":\"pay\",\"color\":\"Yellow\"}]", NoteHighlights.With(WithBrown, "rent", "Pink"));
+    }
+
     [Fact]
     public void The_matches_of_every_term_are_found_with_its_colour() {
       string text = "Pay the gas bill\r\nBook the dentist\r\nPay rent on Friday";
