@@ -110,7 +110,6 @@ namespace MDSHO.Tests {
       ("Theme.WindowBackground", "#FFF4F3ED"),
       ("Theme.WindowBorder", "#FFB9B39F"),
       ("Theme.BarBackground", "#FFDFDACB"),
-      ("Theme.ButtonBarBackground", "#FFDDDDDD"),
       ("Theme.Text", "#FF000000"),
       ("Theme.TextStrong", "#FF333333"),
       ("Theme.TextSecondary", "#FF5A5648"),
@@ -166,7 +165,7 @@ namespace MDSHO.Tests {
         Dictionary<object, object> dark = Entries(WindowThemes.DarkUri);
         Assert.Equal("#FF202020", Hex(dark["Theme.WindowBackground"]));
         Assert.Equal("#FF171717", Hex(dark["Theme.BarBackground"]));
-        Assert.Equal("#FF171717", Hex(dark["Theme.ButtonBarBackground"]));
+        Assert.False(dark.ContainsKey("Theme.ButtonBarBackground")); // one colour for the title bar and the footer
         Assert.Equal("#FFECECEC", Hex(dark["Theme.Text"]));
         Assert.Equal("#FFA8A8A8", Hex(dark["Theme.TextSecondary"]));
         Assert.Equal("#FF2C2C2C", Hex(dark["Theme.InputBackground"]));

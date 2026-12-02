@@ -137,6 +137,21 @@ namespace MDSHO.Tests {
       });
     }
 
+    [Theory]
+    [InlineData(WindowThemeKind.Light, "#FFDFDACB")]
+    [InlineData(WindowThemeKind.Dark, "#FF171717")]
+    public void The_title_bar_and_the_footer_have_one_colour(WindowThemeKind kind, string colour) {
+      WpfAppHost.Run(() => {
+        MessageWindow window = new MessageWindow("T", "H.", "", MessageIcon.Info, MessageButtons.OK, MessageResult.None);
+        window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = kind == WindowThemeKind.Light ? MDSHO.Helpers.WindowThemes.LightUri : MDSHO.Helpers.WindowThemes.DarkUri });
+        Shown(window, () => {
+          Border title = WpfAppHost.VisualDescendants<Border>(Named<DialogTitleBar>(window, "TitleBar")).First(b => b.Background != null);
+          Border footer = Named<Border>(window, "ButtonBar");
+          Assert.Equal((colour, colour), (ColorOf(title.Background).ToString(), ColorOf(footer.Background).ToString()));
+        });
+      });
+    }
+
     [Fact]
     public void Message_and_button_bar_have_the_26_pixel_outer_margin() {
       WpfAppHost.Run(() => {

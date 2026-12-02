@@ -102,7 +102,9 @@ Every message is the one MDSHO dialog, `MessageWindow`, shown with `MdshoMessage
 `AppMessages`). It has MDSHO's title bar with the logo, an Info or Warning icon, the text in one size and colour (the first
 line bold) and OK, OK/Cancel, Yes/No or Yes/No/Cancel. `MessageRules` in Common decides the buttons, the default and the
 answer of Esc and the close button. The default button is the strong one and has the focus. Every Yes/No question has No
-as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are built on it.
+as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). The title bar and
+the button bar have one colour (`Theme.BarBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
+built on it.
 
 The view models use [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (plain .NET, MIT):
 

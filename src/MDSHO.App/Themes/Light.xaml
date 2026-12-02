@@ -12,7 +12,6 @@
     <SolidColorBrush x:Key="Theme.WindowBackground" Color="#FFF4F3ED"/>
     <SolidColorBrush x:Key="Theme.WindowBorder" Color="#FFB9B39F"/>
     <SolidColorBrush x:Key="Theme.BarBackground" Color="#FFDFDACB"/>
-    <SolidColorBrush x:Key="Theme.ButtonBarBackground" Color="#FFDDDDDD"/>
     <SolidColorBrush x:Key="Theme.CardBackground" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="Theme.TitleButtonHover" Color="#1F000000"/>
     <SolidColorBrush x:Key="Theme.TitleButtonPressed" Color="#33000000"/>
