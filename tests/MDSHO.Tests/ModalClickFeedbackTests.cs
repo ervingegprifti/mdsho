@@ -90,6 +90,102 @@ namespace MDSHO.Tests {
       });
     }
 
+    private static void Wait(int milliseconds) {
+      DispatcherFrame frame = new DispatcherFrame();
+      DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milliseconds) };
+      timer.Tick += (s, e) => {
+        timer.Stop();
+        frame.Continue = false;
+      };
+      timer.Start();
+      Dispatcher.PushFrame(frame);
+    }
+
+    private static void WithWindow(Action<Window> body) {
+      WpfAppHost.Run(() => {
+        Window window = new Window { Width = 200, Height = 100, Left = -4000, Top = -4000, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        try {
+          WpfAppHost.Pump();
+          body(window);
+        } finally {
+          window.Close();
+          WpfAppHost.Pump();
+        }
+      });
+    }
+
+    [Fact]
+    public void A_shake_moves_the_window_and_ends_exactly_where_it_started() {
+      WithWindow(window => {
+        double start = window.Left;
+        bool moved = false;
+        window.LocationChanged += (s, e) => moved |= window.Left != start;
+        for (int i = 0; i < 4; i++) {
+          ModalClickFeedback.ShakeWindow(window);
+          Wait(600);
+          Assert.True(moved);
+          Assert.Equal((start, start), (window.Left, (double)window.GetAnimationBaseValue(Window.LeftProperty)));
+          Assert.False(ModalClickFeedback.IsShaking(window));
+        }
+      });
+    }
+
+    [Fact]
+    public void Clicks_while_it_shakes_are_ignored() {
+      WithWindow(window => {
+        double start = window.Left;
+        System.Diagnostics.Stopwatch time = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 5 || ModalClickFeedback.IsShaking(window); i++) {
+          if (i < 5) {
+            ModalClickFeedback.ShakeWindow(window); // five clicks, 60 ms apart
+          }
+          Wait(60);
+          Assert.True(time.ElapsedMilliseconds < 5000, "It never stopped.");
+        }
+        Assert.Equal(start, window.Left);
+        // The next click shakes again.
+        ModalClickFeedback.ShakeWindow(window);
+        Assert.True(ModalClickFeedback.IsShaking(window));
+      });
+    }
+
+    [Fact]
+    public void A_window_closed_while_it_shakes_is_forgotten() {
+      WithWindow(window => {
+        ModalClickFeedback.ShakeWindow(window);
+        window.Close();
+        Assert.False(ModalClickFeedback.IsShaking(window));
+      });
+    }
+
+    [Fact]
+    public void Comment_and_snippet_windows_shake_too() {
+      WpfAppHost.Run(() => {
+        Func<Window, bool?> oldShow = ModalClickFeedback.ShowDialogCore;
+        using (TempDb db = new TempDb())
+        using (FakeAppServices fake = new FakeAppServices()) {
+          TextEditWindow window = TextEditWindow.ForComment(RunCommandWindowTests.NewCommand());
+          Window open = null;
+          ModalClickFeedback.ShowDialogCore = w => {
+            open = ModalClickFeedback.OpenDialog;
+            return false;
+          };
+          window.WindowStartupLocation = WindowStartupLocation.Manual;
+          window.Left = window.Top = -10000;
+          window.ShowActivated = false;
+          window.Loaded += (s, e) => window.Dispatcher.BeginInvoke(new Action(window.Close)); // never left open in a modal loop
+          try {
+            TextEditWindow.ShowTextDialog(window);
+          } finally {
+            ModalClickFeedback.ShowDialogCore = oldShow;
+            window.Close();
+          }
+          Assert.Same(window, open);
+        }
+      });
+    }
+
     [Fact]
     public void A_blocked_click_on_a_panel_shakes_the_real_Settings_window() {
       using (TempDb db = new TempDb())

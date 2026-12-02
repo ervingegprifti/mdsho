@@ -52,7 +52,7 @@ namespace MDSHO {
     }
 
     /// <summary>Shows a Comment window or snippet editor as a dialog. Tests replace it so no modal window blocks them.</summary>
-    public static Func<TextEditWindow, bool?> ShowTextDialog = w => w.ShowDialog();
+    public static Func<TextEditWindow, bool?> ShowTextDialog = w => Helpers.ModalClickFeedback.ShowDialog(w);
 
     /// <summary>True for an Edit snippet window.</summary>
     public bool IsSnippetWindow => this.kind == TextKind.Snippet;

@@ -47,6 +47,7 @@ namespace MDSHO.Helpers {
 
     private static readonly object gate = new object();
     private static readonly List<Window> open = new List<Window>();
+    private static readonly HashSet<Window> shaking = new HashSet<Window>();
     private static readonly HookProc hookProc = OnSentMessage;
     private static IntPtr hook;
 
@@ -140,7 +141,12 @@ namespace MDSHO.Helpers {
       return mouse == WM_LBUTTONDOWN || mouse == WM_RBUTTONDOWN || mouse == WM_MBUTTONDOWN || mouse == WM_XBUTTONDOWN;
     }
 
-    /// <summary>Shakes the dialog briefly, ending at the position it started from.</summary>
+    /// <summary>True while the window shakes.</summary>
+    public static bool IsShaking(Window window) {
+      lock (gate) { return shaking.Contains(window); }
+    }
+
+    /// <summary>Shakes the dialog briefly, ending exactly where it started. Does nothing while it shakes already.</summary>
     public static void ShakeWindow(Window window) {
       if (window == null || !window.IsVisible || window.WindowState != WindowState.Normal ||
           !(window.GetAnimationBaseValue(Window.LeftProperty) is double left) || double.IsNaN(left)) {
@@ -154,6 +160,24 @@ namespace MDSHO.Helpers {
       for (int i = 0; i < offsets.Length; i++) {
         shake.KeyFrames.Add(new LinearDoubleKeyFrame(left + offsets[i], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(45 * (i + 1)))));
       }
+      lock (gate) {
+        if (!shaking.Add(window)) {
+          return;
+        }
+      }
+      void Forget(object sender, EventArgs e) {
+        window.Closed -= Forget;
+        lock (gate) { shaking.Remove(window); }
+      }
+      window.Closed += Forget;
+      shake.Completed += (s, e) => {
+        // The moves wrote the last animated position into Left itself, so it goes back by hand.
+        window.BeginAnimation(Window.LeftProperty, null);
+        if (window.IsVisible) {
+          window.Left = left;
+        }
+        Forget(s, e);
+      };
       window.BeginAnimation(Window.LeftProperty, shake);
     }
   }
