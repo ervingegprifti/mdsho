@@ -229,6 +229,8 @@
                                     <TextBlock Text="{Binding Appearance.Icons.DockRight}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <!--The pin of the title bar, ticked while on (in code), like on the note's menu-->
+                            <MenuItem x:Name="MenuItemHeaderKeepOnTop" Header="Keep on top"/>
                             <MenuItem x:Name="MenuItemHeaderCloneToAllScreens" Header="Clone to all screens" Visibility="{Binding ShowCloneToAllScreens, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Clones}" Style="{StaticResource StyleMenuItemFontIcon}"/>
@@ -372,8 +374,8 @@
                                         <Setter Property="Content" Value="{Binding Appearance.Icons.PinOn}"/>
                                         <Setter Property="ToolTip" Value="Stop keeping on top"/>
                                         <Setter Property="AutomationProperties.Name" Value="Stop keeping on top"/>
-                                        <!--A shade, so the pinned look works on any title bar colour.-->
-                                        <Setter Property="Background" Value="{DynamicResource Theme.TitleButtonPressed}"/>
+                                        <!--A tint of the title text, as on press, so it shows on any title bar colour.-->
+                                        <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.3}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

@@ -398,10 +398,12 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
 ## Keep on top
 
 Each panel and clone has its own pin (`IsTopmost` of its row, see [Database](database.md#mdshowindows)), set as the
-window's Topmost by `PanelView`. MDSHO's dialogs are Topmost or owned by a Topmost window, so they show above a pinned
+window's Topmost by `PanelView`. The pin button, shaded with a tint of the title text colour while on, and **Keep on top**
+in the title menu set it. MDSHO's dialogs are Topmost or owned by a Topmost window, so they show above a pinned
 panel. A note is a normal window: `src/MDSHO.App/Helpers/PinnedPanels.cs` shows a note the user opens above the pinned
 panels until the user leaves it, without changing the note's own pin. Windows moves owned windows on and off the top
-with their owner, so a pinned panel owns no notes.
+with their owner, so a pinned panel owns no notes; a note released this way stays without an owner, like every note opened
+at its saved place.
 
 ## Places per screen setup
 

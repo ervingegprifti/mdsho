@@ -246,6 +246,7 @@ namespace MDSHO {
       this.MenuItemHeaderNewPanel.Click += MenuItemHeaderNewPanel_Click;
 			this.MenuItemHeaderDockLeft.Click += MenuItemHeaderDockLeft_Click;
       this.MenuItemHeaderDockRight.Click += MenuItemHeaderDockRight_Click;
+      this.MenuItemHeaderKeepOnTop.Click += ButtonHeaderPin_Click;
       this.MenuItemHeaderBringPanels.Click += MenuItemHeaderBringPanels_Click;
       this.MenuItemHeaderBringOtherWindows.Click += MenuItemHeaderBringOtherWindows_Click;
 			this.MenuItemHeaderBrowseAppData.Click += MenuItemHeaderBrowseAppData_Click;
@@ -271,10 +272,13 @@ namespace MDSHO {
       this.UpdateHeaderMenuItems();
     }
 
-    /// <summary>Shows or hides the title menu items that depend on the panel: Delete panel is hidden on clones and on the last panel.</summary>
+    /// <summary>Sets the title menu items that depend on the panel: Keep on top is ticked while on; Delete panel is hidden on clones and on the last panel.</summary>
     public void UpdateHeaderMenuItems() {
 			PanelViewModel panel = (PanelViewModel)this.DataContext;
 			if (panel != null) {
+				this.MenuItemHeaderKeepOnTop.IsChecked = panel.IsTopmost;
+				this.MenuItemHeaderKeepOnTop.Icon = panel.IsTopmost ? null // the tick takes its place
+					: new TextBlock { Text = panel.Appearance.Icons.PinOff, Style = (Style)FindResource("StyleMenuItemFontIcon") };
 				if (panel.IsClone) {
 					this.MenuItemHeaderDeletePanel.Visibility = Visibility.Collapsed;
 				} else {
@@ -860,7 +864,7 @@ namespace MDSHO {
 
 
 		#region KEEP ON TOP
-		// Keep on top: each panel and clone has its own pin, remembered in its row.
+		// Keep on top (the pin button and the title menu): each panel and clone has its own pin, remembered in its row.
 		private void ButtonHeaderPin_Click(object sender, RoutedEventArgs e) {
 			try {
 				PanelViewModel panel = (PanelViewModel)this.DataContext;

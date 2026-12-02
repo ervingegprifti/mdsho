@@ -61,7 +61,7 @@ namespace MDSHO.Tests {
     public void The_title_menu_of_a_main_panel_has_this_panel_then_all_panels_then_settings_and_delete_and_exit_last() {
       WithTitleMenu(false, true, (menu, view) => {
         Assert.Equal(new[] {
-          "This panel", "Rename panel", "Change colours...", "Dock left", "Dock right", "Clone to all screens", "-",
+          "This panel", "Rename panel", "Change colours...", "Dock left", "Dock right", "Keep on top", "Clone to all screens", "-",
           "All panels", "New panel", "Bring panels to this screen", "Bring other windows to this screen", "-",
           "Settings...", "MDSHO", "-",
           "Delete panel...", "Restart MDSHO", "Exit MDSHO"
@@ -81,7 +81,7 @@ namespace MDSHO.Tests {
     public void A_clone_has_close_this_clone_where_delete_is_and_no_clone_to_all_screens() {
       WithTitleMenu(true, true, (menu, view) => {
         Assert.Equal(new[] {
-          "This panel", "Rename panel", "Change colours...", "Dock left", "Dock right", "-",
+          "This panel", "Rename panel", "Change colours...", "Dock left", "Dock right", "Keep on top", "-",
           "All panels", "New panel", "Bring panels to this screen", "Bring other windows to this screen", "-",
           "Settings...", "MDSHO", "-",
           "Close this clone", "Restart MDSHO", "Exit MDSHO"

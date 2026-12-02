@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -35,6 +36,19 @@ namespace MDSHO.Tests {
 
     private static bool ReallyTopmost(Window w) { return WindowZOrder.IsTopmost(Handle(w)); }
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindowLongPtrW(IntPtr window, int index);
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWindowLongPtrW(IntPtr window, int index, IntPtr value);
+
+    // When a window of another program closes, Windows may make a test window the active one without giving it the
+    // foreground, and then it ignores that window's Keep on top. A user who pins a window is always in the foreground, so
+    // the test windows are kept from being activated that way (WS_EX_NOACTIVATE).
+    private static void NeverActivate(Window window) {
+      new WindowInteropHelper(window).EnsureHandle();
+      SetWindowLongPtrW(Handle(window), -20, (IntPtr)(GetWindowLongPtrW(Handle(window), -20).ToInt64() | 0x08000000));
+    }
+
     private static Rect In(FrameworkElement e, FrameworkElement root) {
       return e.TransformToAncestor(root).TransformBounds(new Rect(e.RenderSize));
     }
@@ -49,6 +63,7 @@ namespace MDSHO.Tests {
             body(new AppViewModel(), vm => {
               PanelView view = new PanelView(vm) { ShowActivated = false, ShowInTaskbar = false };
               views.Add(view);
+              NeverActivate(view);
               view.Show();
               view.Left = -10000;
               view.Top = -10000;
@@ -101,7 +116,7 @@ namespace MDSHO.Tests {
           Assert.Equal(tip, pin.ToolTip);
           Assert.Equal(tip, AutomationProperties.GetName(pin));
           if (pinned) {
-            Assert.Equal(((SolidColorBrush)view.FindResource("Theme.TitleButtonPressed")).Color, ((SolidColorBrush)pin.Background).Color);
+            Assert.Equal(PinnedShade(panel), ((SolidColorBrush)pin.Background).Color);
           } else {
             Assert.Null(pin.Background);
           }
@@ -115,6 +130,64 @@ namespace MDSHO.Tests {
         AssertPinned(true);
         Click(pin);
         AssertPinned(false);
+      });
+    }
+
+    // The title text colour at 30 %, like a pressed title bar button.
+    private static Color PinnedShade(PanelViewModel panel) {
+      Color text = (Color)ColorConverter.ConvertFromString(panel.Appearance.TitleTextColor);
+      return Color.FromArgb(0x4C, text.R, text.G, text.B);
+    }
+
+    [Theory]
+    [InlineData("#FF000000", "#FFFFFFFF")]
+    [InlineData("#FFFFFFFF", "#FF202020")]
+    [InlineData("#FF008080", "#FFFFFF00")]
+    public void The_pinned_shade_is_a_tint_of_the_title_text_so_it_shows_on_every_title_colour(string background, string text) {
+      WithApp((app, open) => {
+        PanelViewModel panel = app.AddPanel("TEST", 0, 0);
+        PanelView view = open(panel);
+        Click(Pin(view));
+        panel.Appearance.TitleBackgroundColor = background;
+        panel.Appearance.TitleTextColor = text;
+        WpfAppHost.Pump();
+        Assert.Equal(PinnedShade(panel), ((SolidColorBrush)Pin(view).Background).Color);
+      });
+    }
+
+    private static MenuItem MenuPin(PanelView view) {
+      Named<FrameworkElement>(view, "GridHeader").ContextMenu.DataContext = view.DataContext; // what opening it does
+      WpfAppHost.Pump();
+      view.UpdateHeaderMenuItems();
+      return Named<MenuItem>(view, "MenuItemHeaderKeepOnTop");
+    }
+
+    [Fact]
+    public void The_title_menu_pins_and_unpins_with_a_tick_also_on_clones_and_with_the_pin_button_hidden() {
+      WithApp((app, open) => {
+        PanelViewModel panel = app.AddPanel("TEST", 0, 0);
+        foreach (PanelViewModel vm in new[] { panel, Clone(panel) }) {
+          PanelView view = open(vm);
+          vm.Width = 150;
+          WpfAppHost.Pump();
+          Assert.False(Pin(view).IsVisible);
+          MenuItem item = MenuPin(view);
+          Assert.Equal("Keep on top", item.Header);
+          Assert.False(item.IsChecked);
+          Assert.Equal(panel.Appearance.Icons.PinOff, Assert.IsType<TextBlock>(item.Icon).Text);
+          foreach (bool pinned in new[] { true, false }) {
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+            WpfAppHost.Pump();
+            Assert.Equal((pinned, pinned, pinned), (view.Topmost, vm.IsTopmost, ReallyTopmost(view)));
+            Assert.Equal(pinned, vm.IsClone ? DataStore.Clones.Get(vm.ID).IsTopmost : DataStore.Panels.Get(vm.ID).IsTopmost);
+            item = MenuPin(view);
+            Assert.Equal(pinned, item.IsChecked); // the tick, in the icon's place
+            Assert.Equal(pinned, item.Icon == null);
+          }
+          // The button and the menu show the same pin.
+          Click(Pin(view));
+          Assert.True(MenuPin(view).IsChecked);
+        }
       });
     }
 
@@ -336,6 +409,7 @@ namespace MDSHO.Tests {
       w.ShowActivated = false;
       w.WindowStartupLocation = WindowStartupLocation.Manual;
       w.Left = w.Top = -10000;
+      NeverActivate(w);
     }
 
     // Notes open off screen; they can't really become active there, so the test says whether they count as active.
@@ -423,6 +497,51 @@ namespace MDSHO.Tests {
         Assert.False(ReallyTopmost(view));
         Assert.Equal((false, true), (ReallyTopmost(plain), ReallyTopmost(pinnedNote)));
         Assert.True(pinnedNote.Topmost);
+      }));
+    }
+
+    [Fact]
+    public void After_unpinning_a_released_note_is_a_normal_window_and_nothing_the_panel_owns_is_left_on_top() {
+      WithApp((app, open) => WithNotes(() => {
+        PanelViewModel panel = app.AddPanel("TEST", 0, 0);
+        PanelView view = open(panel);
+        TextEditWindow.PlaceNoteWindow = w => PlaceOffScreen(w, view);
+        TextEditWindow note = OpenNote(panel);
+        Window owned = new Window { Owner = view, Width = 100, Height = 100, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        owned.Show();
+        Click(Pin(view));
+        Assert.Null(note.Owner);
+        Assert.Equal((false, true), (ReallyTopmost(note), ReallyTopmost(owned)));
+        Click(Pin(view));
+        WpfAppHost.Pump();
+        Assert.Equal((false, false, false), (ReallyTopmost(view), ReallyTopmost(note), ReallyTopmost(owned)));
+        // Either can come in front of the other.
+        WindowZOrder.PlaceBehind(Handle(note), IntPtr.Zero);
+        AssertAbove(note, view);
+        WindowZOrder.PlaceBehind(Handle(view), IntPtr.Zero);
+        AssertAbove(view, note);
+        Assert.Equal((false, false), (ReallyTopmost(view), ReallyTopmost(note)));
+        // Opened again from its button it stays a normal window, and it outlives its panel's window like every placed note.
+        TextEditWindow.ShowNoteFor(note.Shortcut);
+        Assert.False(ReallyTopmost(note));
+        owned.Close();
+        view.Close();
+        WpfAppHost.Pump();
+        Assert.Contains(note, TextEditWindow.OpenNoteWindows);
+      }));
+    }
+
+    [Fact]
+    public void A_note_left_while_its_panel_is_unpinned_is_not_left_on_top() {
+      WithApp((app, open) => WithNotes(() => {
+        PanelViewModel panel = app.AddPanel("TEST", 0, 0);
+        PanelView view = open(panel);
+        Click(Pin(view));
+        TextEditWindow note = OpenNote(panel);
+        Assert.True(ReallyTopmost(note));
+        Click(Pin(view));
+        PinnedPanels.Left(note); // the note lost the focus to the panel
+        Assert.Equal((false, false), (ReallyTopmost(view), ReallyTopmost(note)));
       }));
     }
 

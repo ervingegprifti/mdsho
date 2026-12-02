@@ -60,8 +60,10 @@ The button is named after the page or link title when the browser gives one, oth
    windows, also after a restart.
 2. Click it again (**Stop keeping on top**) to let other windows cover it.
 
-Each panel and each clone has its own pin, and it stays on that PC. A new panel or clone is not pinned. A very narrow
-panel has no room for the pin: make the panel wider to see it.
+**Keep on top** is also in the title menu (right-click the title, or **More options**), with a tick while it is on. Use it
+there when the panel is too narrow to show the pin.
+
+Each panel and each clone has its own pin, and it stays on that PC. A new panel or clone is not pinned.
 
 ## Add another panel
 
