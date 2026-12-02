@@ -241,11 +241,14 @@ namespace MDSHO.Tests {
           }
           // Windows draws the check mark where the icon goes, so Start with Windows keeps only its check mark.
           Assert.Null(Item("Start with Windows").Image);
+          // Restart has no icon, before and after the theme redraws the others.
+          Assert.Null(Item("Restart MDSHO").Image);
           icons.SolidIcons = !solid;
           App.UpdateTrayIcons(menu, icons);
           foreach (var pair in expected) {
             Assert.Equal(pair.Value(icons), GlyphIcon.GlyphOf(Item(pair.Key).Image));
           }
+          Assert.Null(Item("Restart MDSHO").Image);
         }
       });
     }

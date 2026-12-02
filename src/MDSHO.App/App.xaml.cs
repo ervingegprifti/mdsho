@@ -668,6 +668,7 @@ namespace MDSHO
       menu.Items.Add("Browse app data").Click += (s, e) => BrowseAppData();
       System.Windows.Forms.ToolStripItem aboutMenuItem = menu.Items.Add("About");
       aboutMenuItem.Click += (s, e) => app.ShowAboutWindow();
+      menu.Items.Add("Restart MDSHO").Click += (s, e) => app.RestartMdsho(silent: false);
       menu.Items.Add("Exit MDSHO").Click += (s, e) => app.ExitMdsho(silent: false);
       UpdateTrayIcons(menu, icons());
       menu.Opening += (s, e) => UpdateTrayIcons(menu, icons());
@@ -818,6 +819,20 @@ namespace MDSHO
         ErrorDialog.ShowDialog(ex);
       }
     }
+
+    /// <summary>
+    /// Restart the application.
+    /// </summary>
+    /// <param name="silent">If true then do not disturb the user with the confirmation question.</param>
+    public void RestartMdsho(bool silent) {
+      try {
+        if (silent || AppMessages.ConfirmRestart()) {
+          RestartApplication();
+        }
+      } catch (Exception ex) {
+        ErrorDialog.ShowDialog(ex);
+      }
+    }
     #endregion CONTEXT MENU
 
     #region EXPORT / RESTORE
@@ -935,7 +950,7 @@ namespace MDSHO
     /// <summary>Exits and starts the same program again once this instance has released the single instance mutex (see OnExit).</summary>
     private void RestartApplication() {
       this.restartAfterExit = true;
-      ExitMdsho();
+      ExitMdshoCore(restarting: true);
     }
     #endregion EXPORT / RESTORE
 
@@ -943,10 +958,17 @@ namespace MDSHO
     // Every note is saved on its own; if some can't be saved, asks before exiting (No keeps MDSHO running). Then each
     // step runs on its own, so one that fails never stops MDSHO from exiting.
     private void ExitMdsho() {
+      ExitMdshoCore(restarting: false);
+    }
+
+    private void ExitMdshoCore(bool restarting) {
       IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotesForExit();
       if (unsaved.Count > 0) {
-        string question = TextEditWindow.UnsavedNotesMessage(unsaved) + "\n\nExit anyway? What you typed in them since the last save will be lost.";
-        if (!AppMessages.ConfirmExitOverUnsavedNotes(question)) {
+        string question = TextEditWindow.UnsavedNotesMessage(unsaved) + "\n\n" +
+          (restarting ? "Restart anyway? What you typed in them since the last save will be lost."
+                      : "Exit anyway? What you typed in them since the last save will be lost.");
+        bool proceed = restarting ? AppMessages.ConfirmRestartOverUnsavedNotes(question) : AppMessages.ConfirmExitOverUnsavedNotes(question);
+        if (!proceed) {
           TextEditWindow.IsExiting = false;
           this.restartAfterExit = false;
           return;
@@ -990,9 +1012,9 @@ namespace MDSHO
       return this.ownsSingleInstanceMutex;
     }
 
-    /// <summary>Releases the single instance lock and, after an import, starts MDSHO again.</summary>
+    /// <summary>Releases the single instance lock and, after an import or a Restart, starts MDSHO again.</summary>
     protected override void OnExit(ExitEventArgs e) {
-      Common.AppLog.Information(this.restartAfterExit ? "MDSHO exited and restarts to load the imported data" : "MDSHO exited");
+      Common.AppLog.Information(this.restartAfterExit ? "MDSHO exited and restarts" : "MDSHO exited");
       // Close the log file before a restarted MDSHO opens it, then dispose the host (and the services it owns).
       Common.AppLog.CloseAndFlush();
       Common.IShellLauncher shell = AppServices.Current.Shell;

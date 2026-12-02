@@ -287,7 +287,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                             </MenuItem>
-                            <!--Always shown: Exit MDSHO is always under it-->
+                            <!--Always shown: Restart MDSHO and Exit MDSHO are always under it-->
                             <Separator x:Name="SeparatorHeaderCloseDelete"/>
                             <!--Close this clone on a clone; Delete panel... on a main panel that is not the last one (set in code)-->
                             <MenuItem x:Name="MenuItemHeaderCloseClone" Header="Close this clone" Command="{Binding CloseCloneCommand}" Visibility="{Binding ShowCloseClone, Converter={StaticResource BoolToVisibility}}">
@@ -300,6 +300,7 @@
                                     <TextBlock Text="{Binding Appearance.Icons.Delete}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem x:Name="MenuItemHeaderRestartMdsho" Header="Restart MDSHO"/>
                             <MenuItem x:Name="MenuItemHeaderExitMdsho" Header="Exit MDSHO">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Times}" Style="{StaticResource StyleMenuItemFontIcon}"/>

@@ -18,6 +18,9 @@ namespace MDSHO {
 		/// <summary>Opens the About window with this window's icons; the title menu's About and a double-click on the title icon use it. Tests replace it.</summary>
 		public Action<IconGlyphs> ShowAbout { get; set; } = icons => ((App)Application.Current).ShowAboutWindow(icons);
 
+		/// <summary>Restarts MDSHO from the title menu; tests replace it.</summary>
+		public Action RestartMdsho { get; set; } = () => ((App)Application.Current).RestartMdsho(silent: false);
+
 		/// <summary>Creates the window for a view model (a real window or a clone) and moves it back on screen if its saved position is no longer visible.</summary>
 		public PanelView(PanelViewModel panel) {
       InitializeComponent();
@@ -250,6 +253,7 @@ namespace MDSHO {
 			this.MenuItemHeaderSupport.Click += MenuItemHeaderSupport_Click;
 			this.MenuItemHeaderAbout.Click += MenuItemHeaderAbout_Click;
       this.MenuItemHeaderDeletePanel.Click += MenuItemHeaderDeletePanel_Click;
+      this.MenuItemHeaderRestartMdsho.Click += MenuItemHeaderRestartMdsho_Click;
       this.MenuItemHeaderExitMdsho.Click += MenuItemHeaderExitMdsho_Click;
       // Header Controls
       this.ButtonHeaderMore.Click += (s, e) => OpenMoreMenu();
@@ -365,6 +369,13 @@ namespace MDSHO {
 			} catch (Exception ex) {
 				ErrorDialog.ShowDialog(ex);
 			}
+		}
+		private void MenuItemHeaderRestartMdsho_Click(object sender, RoutedEventArgs e) {
+      try {
+        this.RestartMdsho();
+      } catch (Exception ex) {
+        ErrorDialog.ShowDialog(ex);
+      }
 		}
 		private void MenuItemHeaderExitMdsho_Click(object sender, RoutedEventArgs e) {
       try {

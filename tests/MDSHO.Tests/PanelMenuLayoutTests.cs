@@ -64,7 +64,7 @@ namespace MDSHO.Tests {
           "This panel", "Rename panel", "Change colours...", "Dock left", "Dock right", "Clone to all screens", "-",
           "All panels", "New panel", "Bring panels to this screen", "Bring other windows to this screen", "-",
           "Settings...", "MDSHO", "-",
-          "Delete panel...", "Exit MDSHO"
+          "Delete panel...", "Restart MDSHO", "Exit MDSHO"
         }, Visible(menu));
       });
     }
@@ -73,7 +73,7 @@ namespace MDSHO.Tests {
     public void The_last_panel_has_no_delete_and_no_doubled_separator() {
       WithTitleMenu(false, false, (menu, view) => {
         List<string> items = Visible(menu);
-        Assert.Equal(new[] { "Settings...", "MDSHO", "-", "Exit MDSHO" }, items.Skip(items.IndexOf("Settings...")).ToArray());
+        Assert.Equal(new[] { "Settings...", "MDSHO", "-", "Restart MDSHO", "Exit MDSHO" }, items.Skip(items.IndexOf("Settings...")).ToArray());
       });
     }
 
@@ -84,8 +84,27 @@ namespace MDSHO.Tests {
           "This panel", "Rename panel", "Change colours...", "Dock left", "Dock right", "-",
           "All panels", "New panel", "Bring panels to this screen", "Bring other windows to this screen", "-",
           "Settings...", "MDSHO", "-",
-          "Close this clone", "Exit MDSHO"
+          "Close this clone", "Restart MDSHO", "Exit MDSHO"
         }, Visible(menu));
+      });
+    }
+
+    [Fact]
+    public void Restart_has_no_icon_in_the_title_menu() {
+      WithTitleMenu(false, true, (menu, view) => {
+        MenuItem restart = menu.Items.OfType<MenuItem>().Single(i => i.Name == "MenuItemHeaderRestartMdsho");
+        Assert.Null(restart.Icon);
+      });
+    }
+
+    [Fact]
+    public void Restart_in_the_title_menu_calls_the_restart_action() {
+      WithTitleMenu(false, true, (menu, view) => {
+        int calls = 0;
+        view.RestartMdsho = () => calls++;
+        MenuItem restart = menu.Items.OfType<MenuItem>().Single(i => i.Name == "MenuItemHeaderRestartMdsho");
+        restart.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, restart));
+        Assert.Equal(1, calls);
       });
     }
 
