@@ -749,7 +749,7 @@ namespace MDSHO
       try {
         AboutWindow aboutWindow = this.windows.About();
         aboutWindow.UseIcons(icons ?? FirstWindowIcons(this.DataContext));
-        aboutWindow.ShowDialog();
+        ModalClickFeedback.ShowDialog(aboutWindow);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }
@@ -851,7 +851,7 @@ namespace MDSHO
     }
 
     /// <summary>Shows the Restore window modally. Tests replace it so no modal window blocks them.</summary>
-    public static Func<Window, bool?> ShowRestoreDialog = w => w.ShowDialog();
+    public static Func<Window, bool?> ShowRestoreDialog = w => ModalClickFeedback.ShowDialog(w);
 
     /// <summary>
     /// Restore... (Settings > Backups): the Restore window over <paramref name="owner"/>, listing this PC's backups and,

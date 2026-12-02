@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.11]
+
+### Added
+
+- Modal dialogs now shake briefly when you click an MDSHO window behind them, showing which window must be closed before
+  you can go on. The Windows sound still plays; the shake works with the sound off.
+
 ## [2.2.10]
 
 ### Fixed

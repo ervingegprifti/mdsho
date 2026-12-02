@@ -524,7 +524,7 @@ namespace MDSHO {
 		public static Func<ModifierKeys> KeyboardModifiers = () => Keyboard.Modifiers;
 
 		/// <summary>Shows the Settings or Colours window modally. Tests replace it so no modal window blocks them.</summary>
-		public static Func<Window, bool?> ShowSettingsDialog = w => w.ShowDialog();
+		public static Func<Window, bool?> ShowSettingsDialog = w => ModalClickFeedback.ShowDialog(w);
 
 		/// <summary>The Settings window while it is open, else null (the tray's Settings... brings it to the front).</summary>
 		public static Window OpenSettings { get; private set; }
