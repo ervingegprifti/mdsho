@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.10]
+
+### Fixed
+
+- When another PC deleted a panel while its Settings or Colours window was open, the dialog disappeared but kept its
+  modal loop running, leaving the other panels unclickable until MDSHO was restarted. The dialog now closes before its
+  panel, so the sync removes the panel cleanly.
+
 ## [2.2.9]
 
 ### Added
