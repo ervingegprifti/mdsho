@@ -3,8 +3,10 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using MDSHO.Common;
+using MDSHO.Controls;
 
 namespace MDSHO {
 
@@ -12,11 +14,14 @@ namespace MDSHO {
   /// The one MDSHO dialog for every message (see <see cref="MdshoMessage"/>): the title bar with the MDSHO logo, an Info or
   /// Warning icon, a bold first line, the text and an optional note, then OK, OK/Cancel, Yes/No or Yes/No/Cancel. The
   /// error windows build on it. Which buttons, the default and the answer of Esc or the close button come from
-  /// <see cref="MessageRules"/>. The keys work like a Windows message box: the focus starts on the default button, the
-  /// arrow keys move between the buttons, and Y, N, C or O (alone or with Alt) answers.
+  /// <see cref="MessageRules"/>. The default button is the strong one. The keys work like a Windows message box: the focus
+  /// starts on the default button (a question shows its focus ring at once), the arrow keys move between the buttons, and
+  /// Y, N, C or O (alone or with Alt) answers.
   /// </summary>
   public partial class MessageWindow : Window {
     private readonly MessageButtons buttons;
+    private readonly bool isQuestion;
+    private FocusRing focusRing;
 
     /// <summary>The modifier keys held now. Tests replace it.</summary>
     public static Func<ModifierKeys> KeyboardModifiers = () => Keyboard.Modifiers;
@@ -35,6 +40,7 @@ namespace MDSHO {
     public MessageWindow(string title, string heading, string text, MessageIcon icon, MessageButtons buttons, MessageResult defaultResult, bool solidIcons = true) {
       InitializeComponent();
       this.buttons = buttons;
+      this.isQuestion = MessageRules.ButtonsOf(buttons).Count > 1;
       this.Title = string.IsNullOrWhiteSpace(title) ? "MDSHO" : title;
 #if DEBUG
       this.Title += " DEBUG";
@@ -55,7 +61,7 @@ namespace MDSHO {
       MessageResult chosen = MessageRules.DefaultOf(buttons, defaultResult);
       bool first = true;
       foreach (MessageResult result in MessageRules.ButtonsOf(buttons)) {
-        Button button = NewButton("Button" + result, MessageRules.Label(result), first ? "StyleStrongButton" : "StyleQuietButton");
+        Button button = NewButton("Button" + result, MessageRules.Label(result), result == chosen ? "StyleStrongButton" : "StyleQuietButton");
         button.Margin = new Thickness(first ? 0 : 8, 0, 0, 0);
         button.IsDefault = result == chosen;
         button.IsCancel = result == cancel;
@@ -73,6 +79,22 @@ namespace MDSHO {
         first = false;
       }
       this.PreviewKeyDown += Window_PreviewKeyDown;
+      if (this.isQuestion) {
+        this.Loaded += (s, e) => ShowFocusRing();
+        AddHandler(GotFocusEvent, new RoutedEventHandler((s, e) => ShowFocusRing()));
+      }
+    }
+
+    // The ring around the focused button, also before any key is pressed: it shows what Enter does.
+    private void ShowFocusRing() {
+      if (this.focusRing != null) {
+        AdornerLayer.GetAdornerLayer(this.focusRing.AdornedElement)?.Remove(this.focusRing);
+        this.focusRing = null;
+      }
+      if (FocusManager.GetFocusedElement(this) is Button button && AdornerLayer.GetAdornerLayer(button) is AdornerLayer layer) {
+        this.focusRing = new FocusRing(button);
+        layer.Add(this.focusRing);
+      }
     }
 
     /// <summary>A line below the text, e.g. where the details of an error went (hidden when empty).</summary>
@@ -81,7 +103,7 @@ namespace MDSHO {
       set { SetText(this.TextNote, value); }
     }
 
-    /// <summary>Adds a light button on the left of the button bar that runs <paramref name="onClick"/> and keeps the window open.</summary>
+    /// <summary>Adds a quiet button on the left of the button bar that runs <paramref name="onClick"/> and keeps the window open.</summary>
     public Button AddExtraButton(string name, string content, Action onClick) {
       Button button = NewButton(name, content, "StyleQuietButton");
       button.Margin = new Thickness(0, 0, 8, 0);
@@ -150,6 +172,9 @@ namespace MDSHO {
         MinWidth = 80,
         Style = (Style)FindResource(style),
       };
+      if (this.isQuestion) {
+        button.FocusVisualStyle = null; // the window draws the ring itself
+      }
       RegisterName(name, button);
       return button;
     }

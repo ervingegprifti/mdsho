@@ -101,7 +101,8 @@ connected when the `App` type is first used, makes the view models' prompts (`Di
 Every message is the one MDSHO dialog, `MessageWindow`, shown with `MdshoMessage.Show` (the app's own messages are in
 `AppMessages`). It has MDSHO's title bar with the logo, an Info or Warning icon, the text in one size and colour (the first
 line bold) and OK, OK/Cancel, Yes/No or Yes/No/Cancel. `MessageRules` in Common decides the buttons, the default and the
-answer of Esc and the close button. `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are built on it.
+answer of Esc and the close button. The default button is the strong one and has the focus. Every Yes/No question has No
+as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are built on it.
 
 The view models use [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (plain .NET, MIT):
 
@@ -215,9 +216,8 @@ the old folder only after the commit. A failed import rolls back the database an
 existing data as it was. MDSHO restarts after a successful import.
 
 If the database can't be opened at start (a corrupt file, or an upgrade that failed), MDSHO offers to restore the latest
-automatic backup, start with empty data, or exit. The first two rename the old file to `MDSHO.sqlite3.unreadable-<time>`
-and make a new database. Export files
-from older MDSHO versions still import; missing newer fields get their defaults.
+automatic backup (the default), start with empty data, or exit. Without a backup, exit is the default. The first two
+rename the old file to `MDSHO.sqlite3.unreadable-<time>` and make a new database. Export files from older MDSHO versions still import; missing newer fields get their defaults.
 
 The format version is 3 since 1.16.0: 2 added the note window places, 3 the default colours and settings. MDSHO reads
 formats 1 to 3. A format 1 file has no note window places, so its notes open in default windows; format 1 and 2 files

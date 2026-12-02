@@ -24,7 +24,7 @@
         helpers:WindowThemes.IsThemed="True">
 
     <!--The one MDSHO dialog for every message: MDSHO's title bar with the logo, a 28 px Info or Warning icon, the text in
-        one size and Theme.Text (the first line SemiBold), and the buttons (the first one dark, the others light; extra
+        one size and Theme.Text (the first line SemiBold), and the buttons (the default one strong, the others quiet; extra
         buttons on the left). 26 px outer margins, like every other MDSHO window (AboutWindow.OuterMargin).-->
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
