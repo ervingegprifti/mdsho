@@ -355,6 +355,7 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   reads or writes (the items and shortcut files in each pack it writes); `SyncService` turns that into the percent,
   "84 of 200 items" and the time left for rounds of more than `BigRound` (20) items. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
   hollow while sync is off, filled while connected, fading after a round has run a second, orange on a problem.
+  Its tooltip is built when it opens, so "5 minutes ago" is never old.
   `AppServices.Sync`'s setter moves it to the service the app
   starts after the panels opened.
 

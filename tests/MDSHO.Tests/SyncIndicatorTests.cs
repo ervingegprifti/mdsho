@@ -152,6 +152,32 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void The_tooltip_tells_the_time_of_now_not_of_the_last_change() {
+      SyncSettings.Save(true, folder);
+      bool reachable = true;
+      string during = null;
+      SyncIndicator dot = null;
+      SyncService sync = Service(o => {
+        during = dot.ToolTip;
+        return new SyncResult { FolderReachable = reachable };
+      });
+      dot = Indicator(sync);
+      sync.SyncNow();
+      SyncSettings.LastTime = clock.Now;
+      Assert.Equal("Shortcuts synced just now. Click for Sync settings.", dot.ToolTip);
+      clock.Now = clock.Now.AddMinutes(5);
+      Assert.Equal("Shortcuts synced 5 minutes ago. Click for Sync settings.", dot.ToolTip);
+      reachable = false;
+      sync.SyncNow();
+      Assert.StartsWith("Can't sync. Shortcuts last synced 5 minutes ago. The sync folder can't be reached: ", dot.ToolTip);
+      clock.Now = clock.Now.AddMinutes(5);
+      Assert.StartsWith("Can't sync. Shortcuts last synced 10 minutes ago. ", dot.ToolTip);
+      // Also while it tries again with the problem's words.
+      sync.SyncNow();
+      Assert.StartsWith("Can't sync. Shortcuts last synced 10 minutes ago. The sync folder can't be reached: ", during);
+    }
+
+    [Fact]
     public void Turning_sync_off_makes_it_a_hollow_dot_at_once() {
       SyncSettings.Save(true, folder);
       SyncService sync = Service(o => new SyncResult { FolderReachable = true });

@@ -853,20 +853,21 @@ namespace MDSHO.ViewModels {
     /// The status line beside Sync now (and the panels' sync dot): "Sync is off.", "Syncing...", "Syncing 42%, about 1
     /// minute left.", "Shortcuts synced today at 18:41." or "Can't sync. Shortcuts last synced today at 18:40.".
     /// </summary>
-    public string StatusText {
-      get {
-        switch (State) {
-          case SyncState.Off: return "Sync is off.";
-          case SyncState.Syncing:
-            TimeSpan? left = TimeLeft;
-            return IsBigRound && left != null ? "Syncing " + Percent + "%, " + TimeLeftText(left.Value) + "." : "Syncing...";
-          case SyncState.Unreachable:
-          case SyncState.OtherKind:
-            string last = LastSyncText();
-            return last == null ? "Can't sync." : "Can't sync. Shortcuts last synced " + last + ".";
-          case SyncState.NewerPc: return "Shortcuts synced " + (LastSyncText() ?? "never") + ", but not with " + this.newerPc + ".";
-          default: return "Shortcuts synced " + (LastSyncText() ?? "just now") + ".";
-        }
+    public string StatusText => StatusTextOf(State);
+
+    /// <summary>The status line of a state, with the time as of now (the sync dot keeps a problem's line while sync tries again).</summary>
+    public string StatusTextOf(SyncState state) {
+      switch (state) {
+        case SyncState.Off: return "Sync is off.";
+        case SyncState.Syncing:
+          TimeSpan? left = TimeLeft;
+          return IsBigRound && left != null ? "Syncing " + Percent + "%, " + TimeLeftText(left.Value) + "." : "Syncing...";
+        case SyncState.Unreachable:
+        case SyncState.OtherKind:
+          string last = LastSyncText();
+          return last == null ? "Can't sync." : "Can't sync. Shortcuts last synced " + last + ".";
+        case SyncState.NewerPc: return "Shortcuts synced " + (LastSyncText() ?? "never") + ", but not with " + this.newerPc + ".";
+        default: return "Shortcuts synced " + (LastSyncText() ?? "just now") + ".";
       }
     }
 

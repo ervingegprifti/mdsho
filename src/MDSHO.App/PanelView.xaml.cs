@@ -57,12 +57,17 @@ namespace MDSHO {
 			InitializeSyncDot();
 		}
 
+		private readonly TextBlock syncDotText = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap };
+
 		// The sync dot follows SyncIndicator; a click opens Settings on the Sync page.
 		private void InitializeSyncDot() {
 			SyncIndicator indicator = AppServices.Current.SyncIndicator;
 			System.ComponentModel.PropertyChangedEventHandler changed = (s, e) => ShowSyncDot(indicator);
 			indicator.PropertyChanged += changed;
 			this.Closed += (s, e) => indicator.PropertyChanged -= changed;
+			this.BorderSyncDot.ToolTip = this.syncDotText;
+			// "5 minutes ago" goes on without a change, so the text is built as the tooltip opens.
+			this.BorderSyncDot.ToolTipOpening += (s, e) => this.syncDotText.Text = indicator.ToolTip;
 			// Not a drag of the panel.
 			this.BorderSyncDot.MouseLeftButtonDown += (s, e) => e.Handled = true;
 			this.BorderSyncDot.MouseLeftButtonUp += (s, e) => {
@@ -115,7 +120,7 @@ namespace MDSHO {
 			SyncDot dot = indicator.Dot;
 			bool editing = (this.DataContext as PanelViewModel)?.IsEditingTitle == true;
 			this.BorderSyncDot.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
-			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
+			this.syncDotText.Text = indicator.ToolTip;
 			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty);
 			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.StrokeProperty);
 			if (dot == SyncDot.Off) {
