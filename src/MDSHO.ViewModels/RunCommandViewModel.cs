@@ -43,6 +43,19 @@ namespace MDSHO.ViewModels {
       this.workingFolder = shortcut.ProcessWorkingFolder ?? "";
       this.runAsAdministrator = shortcut.ProcessRunAsAdmin;
       this.GroupValues = shortcut.ParentGroupValues;
+      this.opened = Fields();
+    }
+
+    // What the window showed when it opened.
+    private readonly (string, string, string, string, bool, bool) opened;
+    private (string, string, string, string, bool, bool) Fields() {
+      return (this.name, this.program, this.workingFolder, this.arguments, this.keepWindowOpen, this.runAsAdministrator);
+    }
+    /// <summary>True when something was changed since the window opened.</summary>
+    public bool HasChanges => this.opened != Fields();
+    /// <summary>The program, the arguments and the working folder, for Copy text.</summary>
+    public string AsText {
+      get { return string.Join(Environment.NewLine, System.Linq.Enumerable.Where(new[] { this.program, this.arguments, this.workingFolder }, s => !string.IsNullOrWhiteSpace(s))); }
     }
 
     // Name, Program, WorkingFolder and Arguments stay hand-written: they turn null into "" before storing, which a

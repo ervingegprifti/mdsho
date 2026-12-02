@@ -106,6 +106,12 @@ as its default, so Enter and Esc both mean No, and a question shows its focus ri
 the button bar have one colour (`Theme.BarBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
 built on it.
 
+Windows destroys a window's owned windows before the window itself, and a modal dialog destroyed that way never returns
+from `ShowDialog`. So a panel that closes (a sync can remove it at any time), or a note that does, first closes the dialogs
+it owns, directly or through another dialog, the innermost first (`Helpers/OwnedDialogs`). Prompts then mean No. A comment
+or snippet is saved without asking; when that fails or its button was deleted, and for changes in Run command, a message
+with **Copy text** shows afterwards (`UnsavedText`). A note the panel owns stays open without an owner.
+
 The view models use [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (plain .NET, MIT):
 
 - They derive from `ObservableObject`. Simple properties are generated from fields marked `[ObservableProperty]`,

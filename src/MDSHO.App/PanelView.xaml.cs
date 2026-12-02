@@ -26,6 +26,13 @@ namespace MDSHO {
       InitializeComponent();
 			this.InitializeWindowEvents();
 			this.InitializeControlEvents();
+			this.Closing += (s, e) => {
+				// Its dialogs close first; when one is still asking something, the panel closes after it.
+				if (!e.Cancel && !OwnedDialogs.CloseAll(this)) {
+					e.Cancel = true;
+					this.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(Close));
+				}
+			};
 			// Restore: a window saved on a disconnected monitor must not reopen invisible.
 			try {
 				ScreenInfoProvider.EnsureWindowOnScreen(panel);
@@ -573,20 +580,9 @@ namespace MDSHO {
 			try {
 				Window dialog = create((PanelViewModel)this.DataContext);
 				DialogPlacement.BesideWindow(dialog, this, DialogGap);
-				// Windows destroys a window's owned windows before the owner itself when the owner closes. A modal dialog
-				// destroyed that way never returns from ShowDialog, so the app stays disabled with no visible window.
-				// Close it through WPF first, while its owner is still closing. (A sync can remove the panel while its
-				// Settings or Colours window is open.)
-				System.ComponentModel.CancelEventHandler closeWithOwner = (s, e) => {
-					if (dialog.IsVisible) {
-						dialog.Close();
-					}
-				};
-				this.Closing += closeWithOwner;
 				try {
 					ShowSettingsDialog(dialog);
 				} finally {
-					this.Closing -= closeWithOwner;
 					// Modal: once it returns the window is done with, even when a test's seam left it open.
 					if (OpenSettings == dialog) {
 						OpenSettings = null;

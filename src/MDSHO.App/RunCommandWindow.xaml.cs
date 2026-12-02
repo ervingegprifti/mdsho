@@ -11,7 +11,7 @@ namespace MDSHO {
   /// The Run Command window: edits the name (in the title), program, working folder, arguments and options of one run
   /// command. Nothing is saved until Save; Cancel, the X button and Esc close it without saving.
   /// </summary>
-  public partial class RunCommandWindow : Window {
+  public partial class RunCommandWindow : Window, ICloseWithOwner {
     private readonly RunCommandViewModel viewModel;
     private readonly TitleRename titleRename;
 
@@ -74,6 +74,16 @@ namespace MDSHO {
     /// <summary>Closes the title's edit box; with <paramref name="save"/> a changed, non-blank name is kept until Save.</summary>
     public void EndRenameTitle(bool save) {
       this.titleRename.End(save);
+    }
+
+    /// <summary>The panel is gone: closes without saving and offers to copy what was changed.</summary>
+    public bool CloseWithOwner() {
+      EndRenameTitle(save: true);
+      if (!this.Saved && this.viewModel.HasChanges && !TextEditWindow.IsExiting) {
+        UnsavedText.Tell("Run command", "The changes to '" + this.viewModel.Name + "' were not saved, because the panel was closed.", this.viewModel.AsText, this.viewModel.Icons.SolidIcons);
+      }
+      Close();
+      return true;
     }
 
     /// <summary>True when the user saved; false after Cancel, X or Esc.</summary>
