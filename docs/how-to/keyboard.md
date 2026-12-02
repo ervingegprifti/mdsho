@@ -45,7 +45,7 @@ The right-click menu of a button shows these keys next to Rename, Cut, Copy, Pas
 Alt+F opens the panel's title menu, the same menu as **More options** (•••) in the title bar or a right-click on the
 title. It starts with the items for **This panel**, then **All panels**, then **Settings...** and the **MDSHO** submenu
 (**Rate...**, **Share...**, **Support MDSHO...**, **Browse app data** and **About**), with **Delete panel...** (or
-**Close this clone** on a clone) and **Exit MDSHO** last.
+**Close this clone** on a clone), then **Restart MDSHO** and **Exit MDSHO** last.
 
 ## Rename
 

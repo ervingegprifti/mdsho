@@ -12,6 +12,7 @@ namespace MDSHO {
   public static class AppMessages {
     private const string RestoreCaption = "Restore MDSHO data";
     private const string ExitCaption = "Exit MDSHO";
+    private const string RestartCaption = "Restart MDSHO";
 
     /// <summary>A second MDSHO was started.</summary>
     public static void AlreadyRunning() {
@@ -47,6 +48,16 @@ namespace MDSHO {
     /// <summary>Exit while notes could not be saved: true to exit anyway.</summary>
     public static bool ConfirmExitOverUnsavedNotes(string question) {
       return MdshoMessage.Show(null, ExitCaption, question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
+    }
+
+    /// <summary>Restart MDSHO from the tray or a panel's title menu: true to restart.</summary>
+    public static bool ConfirmRestart() {
+      return MdshoMessage.Show(null, RestartCaption, "Are you sure you want to restart MDSHO?", MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
+    }
+
+    /// <summary>Restart while notes could not be saved: true to restart anyway.</summary>
+    public static bool ConfirmRestartOverUnsavedNotes(string question) {
+      return MdshoMessage.Show(null, RestartCaption, question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
     }
 
     /// <summary>Export data finished.</summary>

@@ -169,6 +169,36 @@ namespace MDSHO.Tests {
       });
     }
 
+    [Theory]
+    [InlineData(MessageResult.Yes, true)]
+    [InlineData(MessageResult.No, false)]
+    public void Restart_asks_yes_no_with_no_as_default(MessageResult answer, bool expected) {
+      WpfAppHost.Run(() => {
+        answers.Enqueue(answer);
+        Assert.Equal(expected, AppMessages.ConfirmRestart());
+        MessageWindow w = Only();
+        Assert.StartsWith("Restart MDSHO", w.Title);
+        Assert.Equal("Are you sure you want to restart MDSHO?", Heading(w));
+        Assert.Equal("Yes,No", Labels(w));
+        Assert.Equal("No", DefaultOf(w));
+        Assert.Equal(Glyphs.Warning, Icon(w));
+      });
+    }
+
+    [Fact]
+    public void Restart_over_unsaved_notes_asks_yes_no_with_no_as_default() {
+      WpfAppHost.Run(() => {
+        answers.Enqueue(MessageResult.Yes);
+        Assert.True(AppMessages.ConfirmRestartOverUnsavedNotes("A note could not be saved.\n\nRestart anyway?"));
+        MessageWindow w = Only();
+        Assert.StartsWith("Restart MDSHO", w.Title);
+        Assert.Equal("A note could not be saved.", Heading(w));
+        Assert.Equal("Restart anyway?", Text(w));
+        Assert.Equal("No", DefaultOf(w));
+        Assert.Equal(Glyphs.Warning, Icon(w));
+      });
+    }
+
     [Fact]
     public void Export_done_is_info_with_ok() {
       WpfAppHost.Run(() => {

@@ -76,7 +76,7 @@ namespace MDSHO.Tests {
         "Bring panels to front", "New panel", "-",
         "Bring panels to this screen", "Bring other windows to this screen", "Screen setups", "-",
         "Settings...", "Start with Windows", "-",
-        "Browse app data", "About", "Exit MDSHO"
+        "Browse app data", "About", "Restart MDSHO", "Exit MDSHO"
       }, TrayLayout());
     }
 
@@ -244,8 +244,8 @@ namespace MDSHO.Tests {
         // Export and Restore live in Settings > Backups now.
         Assert.DoesNotContain("Export data...", items);
         Assert.DoesNotContain("Import data...", items);
-        // At the top level only the MDSHO submenu and Exit MDSHO name the product (no "Rate MDSHO" / "Share MDSHO").
-        Assert.Equal(new[] { "MDSHO", "Exit MDSHO" }, items.Where(text => text.Contains("MDSHO")).ToArray());
+        // At the top level only the MDSHO submenu, Restart and Exit name the product (no "Rate MDSHO" / "Share MDSHO").
+        Assert.Equal(new[] { "MDSHO", "Restart MDSHO", "Exit MDSHO" }, items.Where(text => text.Contains("MDSHO")).ToArray());
       });
     }
 
@@ -307,6 +307,11 @@ namespace MDSHO.Tests {
         Assert.Equal(iconPath, binding.ParentBinding.Path.Path);
         Assert.Equal(Application.Current.FindResource("StyleMenuItemFontIcon"), icon.Style);
       });
+    }
+
+    [Fact]
+    public void Title_menu_restart_has_no_icon() {
+      WithTitleMenu((menu, view) => Assert.Null(Item(menu, "MenuItemHeaderRestartMdsho").Icon));
     }
 
     [Fact]
