@@ -325,7 +325,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Content_starts_one_apply_button_height_from_the_top_and_the_apply_button_is_a_bit_larger() {
+    public void Content_starts_one_apply_button_height_from_the_top_and_the_apply_button_has_the_one_button_size() {
       WithColors((window, w) => {
         FrameworkElement body = Named<FrameworkElement>(window, "PanelBody");
         Button apply = Named<Button>(window, "ButtonApply");
@@ -334,9 +334,9 @@ namespace MDSHO.Tests {
         ScrollViewer scroll = Named<ScrollViewer>(window, "ScrollBody");
         Label heading = WpfAppHost.VisualDescendants<Label>(body).First();
         Assert.Equal(h, heading.TranslatePoint(new Point(0, 0), scroll).Y, 0.5); // half a pixel for layout rounding at 125 % scaling
-        Assert.Equal(new Thickness(22, 5, 22, 5), apply.Padding);
+        Assert.Equal(new Thickness(20, 5, 20, 5), apply.Padding);
         System.Windows.Controls.Border chrome = WpfAppHost.VisualDescendants<System.Windows.Controls.Border>(apply).First();
-        Assert.Equal(new Thickness(22, 5, 22, 5), chrome.Padding);
+        Assert.Equal(new Thickness(20, 5, 20, 5), chrome.Padding);
       });
     }
 

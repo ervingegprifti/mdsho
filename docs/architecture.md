@@ -471,8 +471,14 @@ and its `Tag` bound to that item.
 Every outer margin of the page is 26 px; the list starts at that height too, so its first item lines up with the page
 name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.BarBackground`) is 78 px high on every
 page, its message top left. Each control has a label above it (`StyleFieldLabel`: 14 px under the control before, 4 px
-above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages use
-`StyleSettingsButton` (filled, 26 px high).
+above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages are Quiet.
+
+## Buttons
+
+`App.xaml` has the two looks of every button in MDSHO's windows, 26 px high and at least 80 px wide: `StyleStrongButton`
+for the one Enter presses, `StyleQuietButton` for the others. `StyleTitleBarButton` is the title bar button of every
+window but the panels, whose own (`PanelView.xaml`) show a tint of the title text colour on hover and press. Don't paint
+a button with a local Background: it would lose its hover and press.
 
 ## Database upgrades
 

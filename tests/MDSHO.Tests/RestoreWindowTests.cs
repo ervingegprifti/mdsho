@@ -98,9 +98,9 @@ namespace MDSHO.Tests {
           Assert.Equal("Browse...", browse.Content);
           Assert.Equal("Restore", restore.Content);
           Assert.Equal("Cancel", cancel.Content);
-          Assert.Same(window.FindResource("StyleLightButton"), browse.Style);
-          Assert.Same(window.FindResource("StyleDarkButton"), restore.Style);
-          Assert.Same(window.FindResource("StyleLightButton"), cancel.Style);
+          Assert.Same(window.FindResource("StyleQuietButton"), browse.Style);
+          Assert.Same(window.FindResource("StyleStrongButton"), restore.Style);
+          Assert.Same(window.FindResource("StyleQuietButton"), cancel.Style);
           Assert.True(restore.IsDefault);
           Assert.True(cancel.IsCancel);
           // Browse at the bottom left, Restore then Cancel at the bottom right.

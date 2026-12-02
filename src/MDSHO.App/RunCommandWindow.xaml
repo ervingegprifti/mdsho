@@ -30,45 +30,6 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <Style x:Key="StyleTitleBarButton" TargetType="{x:Type Button}">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource Theme.TextStrong}"/>
-            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="Width" Value="40"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
-            <!--The glyph is drawn in a 16x16 box (StyleTitleBarFontIcon).-->
-            <Setter Property="ContentTemplate">
-                <Setter.Value>
-                    <DataTemplate>
-                        <TextBlock Style="{StaticResource StyleTitleBarFontIcon}" Text="{Binding}"/>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border BorderThickness="0" Background="{TemplateBinding Background}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Theme.BarButtonHover}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Theme.BarButtonPressed}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="StyleSecondaryButton" TargetType="{x:Type Button}" BasedOn="{StaticResource StyleDarkButton}">
-            <Setter Property="Background" Value="{DynamicResource Theme.SecondaryButton}"/>
-        </Style>
         <Style x:Key="StyleFieldLabel" TargetType="{x:Type TextBlock}">
             <Setter Property="Margin" Value="0,8,0,3"/>
             <Setter Property="Foreground" Value="{DynamicResource Theme.TextStrong}"/>
@@ -152,7 +113,7 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <Button x:Name="ButtonBrowseProgram" Grid.Column="1" Margin="6,0,0,0" Padding="10,2" MinWidth="80" Content="Browse..."/>
+                    <Button x:Name="ButtonBrowseProgram" Grid.Column="1" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Browse..."/>
                 </Grid>
 
                 <TextBlock Grid.Row="2" Style="{StaticResource StyleFieldLabel}" Text="Working folder (optional)"/>
@@ -163,7 +124,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="TextWorkingFolder" Grid.Column="0" Padding="2,3" VerticalContentAlignment="Center"
                              Text="{Binding WorkingFolder, UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button x:Name="ButtonBrowseFolder" Grid.Column="1" Margin="6,0,0,0" Padding="10,2" MinWidth="80" Content="Browse..."/>
+                    <Button x:Name="ButtonBrowseFolder" Grid.Column="1" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Browse..."/>
                 </Grid>
 
                 <TextBlock Grid.Row="4" Style="{StaticResource StyleFieldLabel}" Text="Arguments (one command per line)"/>
@@ -214,7 +175,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Content="{Binding Label}" Margin="0,3,6,0" Padding="6,1" FontFamily="Consolas" Focusable="False"
+                                <Button Content="{Binding Label}" Style="{StaticResource StyleQuietButton}" Margin="0,3,6,0" Height="NaN" MinWidth="0" Padding="6,1" FontFamily="Consolas" Focusable="False"
                                         Cursor="Hand" ToolTip="{Binding Token}" Click="GroupValueButton_Click"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -270,7 +231,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button x:Name="ButtonTestRun" Grid.Column="0" Style="{StaticResource StyleSecondaryButton}" Content="&#x25B6; Test run" ToolTip="Runs what is on screen now, without saving"/>
+                <Button x:Name="ButtonTestRun" Grid.Column="0" Style="{StaticResource StyleQuietButton}" Content="&#x25B6; Test run" ToolTip="Runs what is on screen now, without saving"/>
                 <!--"Fix the error to save." or "Fix the error to run." after a refused Save or Test run-->
                 <TextBlock x:Name="TextFooterError" Grid.Column="1" Margin="12,0" VerticalAlignment="Center" TextWrapping="Wrap"
                            Foreground="{DynamicResource Theme.ErrorText}"
@@ -285,8 +246,8 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <Button x:Name="ButtonSave" Grid.Column="2" Style="{StaticResource StyleDarkButton}" Content="Save" IsDefault="True" Margin="0,0,8,0"/>
-                <Button x:Name="ButtonCancel" Grid.Column="3" Style="{StaticResource StyleSecondaryButton}" Content="Cancel" IsCancel="True"/>
+                <Button x:Name="ButtonSave" Grid.Column="2" Style="{StaticResource StyleStrongButton}" Content="Save" IsDefault="True" Margin="0,0,8,0"/>
+                <Button x:Name="ButtonCancel" Grid.Column="3" Style="{StaticResource StyleQuietButton}" Content="Cancel" IsCancel="True"/>
             </Grid>
         </Border>
     </Grid>

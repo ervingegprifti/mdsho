@@ -153,14 +153,14 @@ namespace MDSHO.Tests {
     [InlineData(MessageButtons.OKCancel, "OK,Cancel")]
     [InlineData(MessageButtons.YesNo, "Yes,No")]
     [InlineData(MessageButtons.YesNoCancel, "Yes,No,Cancel")]
-    public void The_first_button_is_dark_and_the_others_light(MessageButtons set, string labels) {
+    public void The_first_button_is_strong_and_the_others_quiet(MessageButtons set, string labels) {
       WpfAppHost.Run(() => {
         MessageWindow window = new MessageWindow("T", "H.", "", MessageIcon.Warning, set, MessageResult.None);
         Shown(window, () => {
           List<Button> buttons = Buttons(window);
           Assert.Equal(labels, string.Join(",", buttons.Select(b => (string)b.Content)));
-          Assert.Same(window.FindResource("StyleDarkButton"), buttons[0].Style);
-          Assert.All(buttons.Skip(1), b => Assert.Same(window.FindResource("StyleLightButton"), b.Style));
+          Assert.Same(window.FindResource("StyleStrongButton"), buttons[0].Style);
+          Assert.All(buttons.Skip(1), b => Assert.Same(window.FindResource("StyleQuietButton"), b.Style));
           Assert.All(buttons, b => Assert.Same(b, window.FindName("Button" + b.Content)));
         });
       });
@@ -240,8 +240,8 @@ namespace MDSHO.Tests {
           Button copy = Named<Button>(window, "ButtonCopyDetails");
           Button logs = Named<Button>(window, "ButtonOpenLogs");
           Button ok = Named<Button>(window, "ButtonOK");
-          Assert.Same(window.FindResource("StyleLightButton"), copy.Style);
-          Assert.Same(window.FindResource("StyleLightButton"), logs.Style);
+          Assert.Same(window.FindResource("StyleQuietButton"), copy.Style);
+          Assert.Same(window.FindResource("StyleQuietButton"), logs.Style);
           double copyX = copy.TranslatePoint(new Point(0, 0), window).X;
           double logsX = logs.TranslatePoint(new Point(0, 0), window).X;
           double okX = ok.TranslatePoint(new Point(0, 0), window).X;

@@ -55,7 +55,7 @@ namespace MDSHO {
       MessageResult chosen = MessageRules.DefaultOf(buttons, defaultResult);
       bool first = true;
       foreach (MessageResult result in MessageRules.ButtonsOf(buttons)) {
-        Button button = NewButton("Button" + result, MessageRules.Label(result), first ? "StyleDarkButton" : "StyleLightButton");
+        Button button = NewButton("Button" + result, MessageRules.Label(result), first ? "StyleStrongButton" : "StyleQuietButton");
         button.Margin = new Thickness(first ? 0 : 8, 0, 0, 0);
         button.IsDefault = result == chosen;
         button.IsCancel = result == cancel;
@@ -83,8 +83,7 @@ namespace MDSHO {
 
     /// <summary>Adds a light button on the left of the button bar that runs <paramref name="onClick"/> and keeps the window open.</summary>
     public Button AddExtraButton(string name, string content, Action onClick) {
-      Button button = NewButton(name, content, "StyleLightButton");
-      button.MinWidth = 0;
+      Button button = NewButton(name, content, "StyleQuietButton");
       button.Margin = new Thickness(0, 0, 8, 0);
       button.Click += (s, e) => onClick?.Invoke();
       this.PanelExtraButtons.Children.Add(button);

@@ -37,7 +37,9 @@
                     <converters:DockedCornerRadiusConverter x:Key="DockedCornerRadius"/>
                     <!-- View model colours are "#AARRGGBB" text. -->
                     <converters:HexToBrushConverter x:Key="HexToBrush"/>
+                    <!--Hover and press: a tint of the title text colour, so it shows on any title bar colour-->
                     <Style x:Key="StyleHeaderButton" TargetType="{x:Type Button}">
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource StyleInnerFocusRing}"/>
                         <Setter Property="Background" Value="{x:Null}"/>
                         <Setter Property="BorderBrush" Value="{x:Null}"/>
                         <Setter Property="Foreground" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}}"/>
@@ -54,10 +56,10 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.2}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.3}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -65,6 +67,7 @@
                         </Setter>
                     </Style>
                     <Style x:Key="StyleHeaderMostRightButton" TargetType="{x:Type Button}">
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource StyleInnerFocusRing}"/>
                         <Setter Property="Background" Value="{x:Null}"/>
                         <Setter Property="BorderBrush" Value="{x:Null}"/>
                         <Setter Property="Foreground" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}}"/>
@@ -81,10 +84,10 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.2}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.3}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>

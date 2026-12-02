@@ -120,7 +120,6 @@ namespace MDSHO.Tests {
       ("Theme.TitleButtonHover", "#1F000000"),
       ("Theme.TitleButtonPressed", "#33000000"),
       ("Theme.BarButtonHover", "#FFCDC7B4"),
-      ("Theme.BarButtonPressed", "#FFBDB6A0"),
       ("Theme.InputBackground", "#FFFFFFFF"),
       ("Theme.InputText", "#FF000000"),
       ("Theme.InputBorder", "#FFB9B39F"),
@@ -137,12 +136,6 @@ namespace MDSHO.Tests {
       ("Theme.ButtonHover", "#FF696969"),
       ("Theme.ButtonPressed", "#FF555555"),
       ("Theme.ButtonText", "#FFFFFFFF"),
-      ("Theme.SecondaryButton", "#FFA09A88"),
-      ("Theme.LightButton", "#FFD3D3D3"),
-      ("Theme.LightButtonText", "#FF000000"),
-      ("Theme.LightButtonHover", "#FF808080"),
-      ("Theme.LightButtonPressed", "#FF696969"),
-      ("Theme.LightButtonActiveText", "#FFFFFFFF"),
       ("Theme.MenuIcon", "#FF424242"),
       ("Theme.MarkPanel", "#FFEEEEEE"),
       ("Theme.MarkBorder", "#FFD3D3D3"),
@@ -179,7 +172,7 @@ namespace MDSHO.Tests {
         Assert.Equal("#FF2C2C2C", Hex(dark["Theme.InputBackground"]));
         Assert.Equal("#FF555555", Hex(dark["Theme.InputBorder"]));
         Assert.Equal("#FF555555", Hex(dark["Theme.WindowBorder"]));
-        Assert.Equal("#FF333333", Hex(dark["Theme.SecondaryButton"]));
+        Assert.Equal("#FF333333", Hex(dark["Theme.QuietButton"]));
         Assert.Equal("#FF2F3D52", Hex(dark["Theme.MenuHighlight"]));
       });
     }

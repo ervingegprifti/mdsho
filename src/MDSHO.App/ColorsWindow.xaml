@@ -370,17 +370,14 @@
                     </Grid.ColumnDefinitions>
                     <!--Back to the default colours (the saved defaults, else MDSHO's own); saved with Apply-->
                     <Button x:Name="ButtonDefaultColours" Grid.Column="0" HorizontalAlignment="Left"
-                        Style="{StaticResource StyleDarkButton}" Background="{DynamicResource Theme.SecondaryButton}"
-                        Padding="22,5"
+                        Style="{StaticResource StyleQuietButton}"
                         Content="Default colours"/>
                     <!--Saves the colours on screen as the defaults of panels, or of notes, at once-->
                     <Button x:Name="ButtonSetAsDefault" Grid.Column="1" HorizontalAlignment="Left" Margin="8,0,0,0"
-                        Style="{StaticResource StyleDarkButton}" Background="{DynamicResource Theme.SecondaryButton}"
-                        Padding="22,5"
+                        Style="{StaticResource StyleQuietButton}"
                         Content="Set as default"/>
                     <Button x:Name="ButtonApply" Grid.Column="3" IsDefault="True"
-                        Style="{StaticResource StyleDarkButton}"
-                        Padding="22,5"
+                        Style="{StaticResource StyleStrongButton}"
                         Content="Apply"/>
                 </Grid>
             </Border>
