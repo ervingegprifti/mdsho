@@ -34,8 +34,8 @@ namespace MDSHO.Data {
     }
   }
 
-  /// <summary>A file in a sync location: its name and when it was last written (UTC).</summary>
-  public sealed record SyncStoreFile(string Name, DateTime ModifiedUtc);
+  /// <summary>A file in a sync location: its name, when it was last written (UTC) and its size in bytes when known.</summary>
+  public sealed record SyncStoreFile(string Name, DateTime ModifiedUtc, long? Size = null);
 
   /// <summary>A sync location can't be reached (network down, signed out, drive missing): the round changes nothing.</summary>
   public class SyncStoreException : IOException {
@@ -172,7 +172,18 @@ namespace MDSHO.Data {
       if (!Directory.Exists(path)) {
         return Array.Empty<SyncStoreFile>();
       }
-      return Directory.GetFiles(path).Select(f => new SyncStoreFile(Path.GetFileName(f), File.GetLastWriteTimeUtc(f))).ToList();
+      return Directory.GetFiles(path).Select(f => new SyncStoreFile(Path.GetFileName(f), File.GetLastWriteTimeUtc(f), SizeOf(f))).ToList();
+    }
+
+    // A file can go away between listing and reading its length; an unknown size is fine here.
+    private static long? SizeOf(string path) {
+      try {
+        return new FileInfo(path).Length;
+      } catch (IOException) {
+        return null;
+      } catch (UnauthorizedAccessException) {
+        return null;
+      }
     }
 
     /// <inheritdoc/>

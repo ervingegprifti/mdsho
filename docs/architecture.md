@@ -201,7 +201,7 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
   1.30.0, get new IDs, and older files' `position` numbers become sort keys in the same order;
 - `shortcuts/`: the shortcut files of the buttons.
 
-**Restore...** (Settings > Backups) opens `RestoreWindow`: a table (When, PC, Where) of `BackupService.RestorePoints()`,
+**Restore...** (Settings > Backups) opens `RestoreWindow`: a table (When, PC, Where, Size) of `BackupService.RestorePoints()`,
 the backups in this PC's backup folder and, when sync is on, every PC's backups in the sync place, newest first.
 **Browse...** picks any `.zip`. `App.RestoreFrom` first checks the whole file (format, versions, counts, size limits),
 asks once, and then **replaces** all current data (`ImportMode.Replace`), after saving an automatic export of the current

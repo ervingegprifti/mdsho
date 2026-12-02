@@ -39,7 +39,7 @@
         </Grid.RowDefinitions>
         <controls:DialogTitleBar x:Name="TitleBar" Grid.Row="0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
 
-        <!--Body: a hint, then the table of backups (When, PC, Where) with a note under it when needed.
+        <!--Body: a hint, then the table of backups (When, PC, Where, Size) with a note under it when needed.
             Every outer margin equals the button height (set in code), like Run command.-->
         <DockPanel x:Name="BodyContent" Grid.Row="1" Margin="26">
             <TextBlock x:Name="TextHint" DockPanel.Dock="Top" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource Theme.TextSecondary}"
@@ -53,10 +53,12 @@
                             <ColumnDefinition Width="3*"/>
                             <ColumnDefinition Width="3*"/>
                             <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="1.6*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="TextHeaderWhen" Grid.Column="0" Text="When" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
                         <TextBlock x:Name="TextHeaderPc" Grid.Column="1" Text="PC" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
                         <TextBlock x:Name="TextHeaderWhere" Grid.Column="2" Text="Where" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
+                        <TextBlock x:Name="TextHeaderSize" Grid.Column="3" Text="Size" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
                     </Grid>
                     <ListBox x:Name="ListRestorePoints" BorderThickness="0" Background="{DynamicResource Theme.WindowBackground}"
                              Foreground="{DynamicResource Theme.Text}" HorizontalContentAlignment="Stretch"
@@ -74,10 +76,12 @@
                                         <ColumnDefinition Width="3*"/>
                                         <ColumnDefinition Width="3*"/>
                                         <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="1.6*"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding WhenText}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Pc}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Where}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

@@ -174,6 +174,15 @@ namespace MDSHO.Data {
       return "another server";
     }
 
+    /// <summary>The "size" of a listed file in bytes (Drive sends it as text, Graph as a number), or null without one.</summary>
+    public static long? Size(JsonElement file) {
+      if (!file.TryGetProperty("size", out JsonElement size)) {
+        return null;
+      }
+      string text = size.ValueKind == JsonValueKind.String ? size.GetString() : size.GetRawText();
+      return long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes : null;
+    }
+
     internal static DateTime Time(JsonElement e, string name) {
       return e.TryGetProperty(name, out JsonElement t) && DateTime.TryParse(t.GetString(), CultureInfo.InvariantCulture,
         DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime d) ? d : DateTime.UtcNow;
@@ -194,7 +203,7 @@ namespace MDSHO.Data {
     private const string Api = "https://www.googleapis.com/drive/v3/files";
     private const string UploadApi = "https://www.googleapis.com/upload/drive/v3/files";
     private const string FolderMime = "application/vnd.google-apps.folder";
-    private const string EntryFields = "id,name,mimeType,modifiedTime,version";
+    private const string EntryFields = "id,name,mimeType,modifiedTime,version,size";
     private const string Fields = "nextPageToken,files(" + EntryFields + ")";
 
     private readonly CloudHttp http;
@@ -214,12 +223,13 @@ namespace MDSHO.Data {
 
     private static string Quote(string s) => s.Replace("\\", "\\\\").Replace("'", "\\'");
 
-    private sealed record Entry(string Id, string Name, bool IsFolder, DateTime Modified, string Version);
+    private sealed record Entry(string Id, string Name, bool IsFolder, DateTime Modified, string Version, long? Size);
 
     private static Entry EntryOf(JsonElement f) {
       return new Entry(f.GetProperty("id").GetString(), f.GetProperty("name").GetString(),
         f.TryGetProperty("mimeType", out JsonElement m) && m.GetString() == FolderMime, CloudHttp.Time(f, "modifiedTime"),
-        f.TryGetProperty("version", out JsonElement v) ? v.ToString() : null);
+        f.TryGetProperty("version", out JsonElement v) ? v.ToString() : null,
+        CloudHttp.Size(f));
     }
 
     // A folder's children by name, files and folders apart; when a name repeats the oldest wins (listed by createdTime),
@@ -536,7 +546,7 @@ namespace MDSHO.Data {
       lock (this.gate) {
         this.listings[id] = new Listing(children);
       }
-      return children.Where(e => !e.IsFolder).Select(e => new SyncStoreFile(e.Name, e.Modified)).ToList();
+      return children.Where(e => !e.IsFolder).Select(e => new SyncStoreFile(e.Name, e.Modified, e.Size)).ToList();
     }
 
     /// <inheritdoc/>
@@ -755,9 +765,10 @@ namespace MDSHO.Data {
     /// <inheritdoc/>
     public IReadOnlyList<SyncStoreFile> List(string device, string folder) {
       string path = device + "/" + folder;
-      List<SyncStoreFile> files = Children(ChildrenUrl(path, "name,file,lastModifiedDateTime"))
+      List<SyncStoreFile> files = Children(ChildrenUrl(path, "name,file,lastModifiedDateTime,size"))
         .Where(e => e.TryGetProperty("file", out _))
-        .Select(e => new SyncStoreFile(e.GetProperty("name").GetString(), CloudHttp.Time(e, "lastModifiedDateTime"))).ToList();
+        .Select(e => new SyncStoreFile(e.GetProperty("name").GetString(), CloudHttp.Time(e, "lastModifiedDateTime"),
+          CloudHttp.Size(e))).ToList();
       lock (this.gate) {
         this.known[path] = new HashSet<string>(files.Select(f => f.Name), StringComparer.OrdinalIgnoreCase);
       }

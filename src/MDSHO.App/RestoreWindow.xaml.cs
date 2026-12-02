@@ -9,7 +9,7 @@ using MDSHO.ViewModels;
 namespace MDSHO {
 
   /// <summary>
-  /// Restore (Settings > Backups > Restore...): a table of the backups that can be restored (When, PC, Where), newest
+  /// Restore (Settings > Backups > Restore...): a table of the backups that can be restored (When, PC, Where, Size), newest
   /// first, from this PC's backup folder and, when sync is on, every PC's backups in the sync place. Restore replaces this
   /// PC's data with the chosen one (it asks once, backs up the current data first, then MDSHO restarts); Browse... picks
   /// any .zip (an export, or a backup kept elsewhere). The list and a backup in the sync place are read off the UI thread.

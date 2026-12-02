@@ -75,10 +75,17 @@ namespace MDSHO.Tests {
       return f;
     }
 
-    private static object Meta(File f) => new Dictionary<string, object> {
-      ["id"] = f.Id, ["name"] = f.Name, ["mimeType"] = f.MimeType, ["modifiedTime"] = f.Modified.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
-      ["version"] = f.Version.ToString(CultureInfo.InvariantCulture)
-    };
+    // Like Drive, the size is text, and a folder has none.
+    private static object Meta(File f) {
+      Dictionary<string, object> meta = new Dictionary<string, object> {
+        ["id"] = f.Id, ["name"] = f.Name, ["mimeType"] = f.MimeType, ["modifiedTime"] = f.Modified.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+        ["version"] = f.Version.ToString(CultureInfo.InvariantCulture)
+      };
+      if (f.MimeType != Folder) {
+        meta["size"] = f.Bytes.LongLength.ToString(CultureInfo.InvariantCulture);
+      }
+      return meta;
+    }
 
     public HttpResponseMessage Handle(FakeRequest r) {
       HttpResponseMessage early = Before?.Invoke(r);
@@ -236,7 +243,7 @@ namespace MDSHO.Tests {
           string prefix = item.Length == 0 ? "" : item + "/";
           children.AddRange(Files.Where(f => f.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && f.Key.IndexOf('/', prefix.Length) < 0)
             .Select(f => (object)new Dictionary<string, object> {
-              ["name"] = f.Key.Substring(prefix.Length), ["file"] = new { },
+              ["name"] = f.Key.Substring(prefix.Length), ["file"] = new { }, ["size"] = f.Value.Bytes.LongLength,
               ["lastModifiedDateTime"] = f.Value.Modified.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
             }));
           if (item.Length > 0 && children.Count == 0) {

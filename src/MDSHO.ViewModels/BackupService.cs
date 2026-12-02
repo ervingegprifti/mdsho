@@ -462,9 +462,9 @@ namespace MDSHO.ViewModels {
           if (!Directory.Exists(folder)) {
             continue;
           }
-          foreach (string file in Directory.GetFiles(folder, "*.zip")) {
-            if (BackupFiles.TryParse(Path.GetFileName(file), out string pcName, out DateTime time)) {
-              points.Add(new RestorePoint(time, pcName, RestorePoint.ThisPc, Path.GetFileName(file), file, null));
+          foreach (FileInfo file in new DirectoryInfo(folder).GetFiles("*.zip")) {
+            if (BackupFiles.TryParse(file.Name, out string pcName, out DateTime time)) {
+              points.Add(new RestorePoint(time, pcName, RestorePoint.ThisPc, file.Name, file.FullName, file.Length, null));
             }
           }
         } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
@@ -506,7 +506,7 @@ namespace MDSHO.ViewModels {
         foreach (SyncStoreFile file in store.List(device, SyncPlaceFolder)) {
           if (BackupFiles.TryParse(file.Name, out string pcName, out DateTime time)) {
             string path = SyncPlaceFolder + "/" + file.Name;
-            points.Add(new RestorePoint(time, pcName, where, file.Name, null, () => store.Read(device, path)));
+            points.Add(new RestorePoint(time, pcName, where, file.Name, null, file.Size, () => store.Read(device, path)));
           }
         }
       }
@@ -644,19 +644,20 @@ namespace MDSHO.ViewModels {
     }
   }
 
-  /// <summary>A backup the Restore window lists: when, which PC made it, and where it is.</summary>
+  /// <summary>A backup the Restore window lists: when, which PC made it, where it is and its size.</summary>
   public sealed class RestorePoint {
     /// <summary>Where for a backup in this PC's backup folder.</summary>
     public const string ThisPc = "This PC";
 
     private readonly Func<byte[]> read;
 
-    internal RestorePoint(DateTime time, string pc, string where, string fileName, string localPath, Func<byte[]> read) {
+    internal RestorePoint(DateTime time, string pc, string where, string fileName, string localPath, long? size, Func<byte[]> read) {
       Time = time;
       Pc = pc;
       Where = where;
       FileName = fileName;
       LocalPath = localPath;
+      Size = size;
       this.read = read;
     }
 
@@ -668,6 +669,27 @@ namespace MDSHO.ViewModels {
     public string Pc { get; }
     /// <summary>"This PC", "Sync folder", "Google Drive" or "OneDrive".</summary>
     public string Where { get; }
+    /// <summary>The zip's size in bytes, or null when not known.</summary>
+    public long? Size { get; }
+    /// <summary>"340 KB", "12.4 MB" or "1.5 GB"; empty when not known.</summary>
+    public string SizeText => TextOfSize(Size);
+
+    /// <summary>A size in bytes as <see cref="SizeText"/> shows it.</summary>
+    public static string TextOfSize(long? bytes) {
+      if (bytes == null) {
+        return "";
+      }
+      // Whole KB, rounded up; from 1 MB one decimal. What would round to 1024 of a unit is 1 of the next.
+      long kb = (bytes.Value + 1023) / 1024;
+      if (kb < 1024) {
+        return kb.ToString(CultureInfo.InvariantCulture) + " KB";
+      }
+      double mb = bytes.Value / (1024.0 * 1024.0);
+      return mb < 1023.95
+        ? mb.ToString("0.0", CultureInfo.InvariantCulture) + " MB"
+        : (mb / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
+    }
+
     /// <summary>The file name.</summary>
     public string FileName { get; }
     /// <summary>The file on this PC, or null for one in the sync place.</summary>
