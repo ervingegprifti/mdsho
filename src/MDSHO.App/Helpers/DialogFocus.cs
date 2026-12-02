@@ -34,7 +34,7 @@ namespace MDSHO.Helpers {
     public static bool? ShowDialog(Window dialog) {
       IntPtr before = Foreground();
       try {
-        return dialog.ShowDialog();
+        return ModalClickFeedback.ShowDialog(dialog);
       } finally {
         GiveBack(before, dialog);
       }

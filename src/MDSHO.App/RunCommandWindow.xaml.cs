@@ -86,7 +86,7 @@ namespace MDSHO {
     /// <param name="isNewCommand">True when the command was just created (cmd.exe and "keep window open" are preset).</param>
     public static void ShowFor(ShortcutViewModel shortcut, bool isNewCommand) {
       try {
-        Create(shortcut, isNewCommand, FindOwner(shortcut)).ShowDialog();
+        ModalClickFeedback.ShowDialog(Create(shortcut, isNewCommand, FindOwner(shortcut)));
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
       }
@@ -188,7 +188,7 @@ namespace MDSHO {
     }
 
     private void ShowExamples() {
-      CreateExamples().ShowDialog();
+      ModalClickFeedback.ShowDialog(CreateExamples());
     }
 
     private void BrowseProgram() {

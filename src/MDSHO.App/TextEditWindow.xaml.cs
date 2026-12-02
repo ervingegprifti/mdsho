@@ -1137,7 +1137,7 @@ namespace MDSHO {
     }
 
     /// <summary>Shows the Note colours window modally. Tests replace it so no modal window blocks them.</summary>
-    public static Func<Window, bool?> ShowChangeColoursDialog = w => w.ShowDialog();
+    public static Func<Window, bool?> ShowChangeColoursDialog = w => ModalClickFeedback.ShowDialog(w);
 
     /// <summary>The gap between a note and its Note colours window (DIPs).</summary>
     public const double NoteColoursGap = 20;
