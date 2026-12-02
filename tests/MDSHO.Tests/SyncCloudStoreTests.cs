@@ -18,6 +18,15 @@ namespace MDSHO.Tests {
   /// network errors and 429/503 (Retry-After).
   /// </summary>
   public class SyncCloudStoreTests : IDisposable {
+    [Fact]
+    public void Both_clouds_list_the_size_of_each_file() {
+      foreach (ISyncStore store in new ISyncStore[] { new GoogleDriveStore(Http(new FakeGoogleDrive().Http())), new OneDriveStore(Http(new FakeOneDrive().Http())) }) {
+        store.Write("pc", "backups/a.zip", new byte[1234]);
+        store.Write("pc", "backups/b.zip", new byte[0]);
+        Assert.Equal(new long?[] { 1234, 0 }, store.List("pc", "backups").OrderBy(f => f.Name).Select(f => f.Size).ToArray());
+      }
+    }
+
     private readonly SyncPcs pcs = new SyncPcs();
     private readonly SyncPc a;
     private readonly SyncPc b;

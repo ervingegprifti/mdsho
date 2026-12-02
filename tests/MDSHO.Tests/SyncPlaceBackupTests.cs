@@ -246,6 +246,36 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void Restore_points_know_the_size_of_the_backup_here_in_a_folder_and_in_the_cloud() {
+      SyncOnWithFolder();
+      string here = Zip(backups.Folder, "MDSHO-backup-HOMEPC-2026-11-10-080000.zip");
+      string there = Zip(Path.Combine(syncFolder, "dev2", "backups"), "MDSHO-backup-WORKPC-2026-11-14-070000.zip");
+      List<RestorePoint> points = backups.RestorePoints().Points;
+      Assert.Equal(new long?[] { new FileInfo(there).Length, new FileInfo(here).Length }, points.Select(p => p.Size).ToArray());
+      FakeCloudStore cloud = SyncOnWithCloud(SyncKinds.GoogleDrive);
+      cloud.Put("dev2/backups/MDSHO-backup-LAPTOP-2026-11-15-070000.zip", new byte[3000]);
+      RestorePoint inCloud = backups.RestorePoints().Points.Single(p => p.Pc == "LAPTOP");
+      Assert.Equal(3000, inCloud.Size);
+      Assert.Equal("3 KB", inCloud.SizeText);
+    }
+
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData(0L, "0 KB")]
+    [InlineData(1L, "1 KB")]
+    [InlineData(1024L, "1 KB")]
+    [InlineData(1025L, "2 KB")]
+    [InlineData(348160L, "340 KB")]
+    [InlineData(1048575L, "1.0 MB")]
+    [InlineData(1048576L, "1.0 MB")]
+    [InlineData(13002342L, "12.4 MB")]
+    [InlineData(1073741823L, "1.0 GB")]
+    [InlineData(1610612736L, "1.5 GB")]
+    public void The_size_reads_in_KB_MB_or_GB(long? bytes, string expected) {
+      Assert.Equal(expected, RestorePoint.TextOfSize(bytes));
+    }
+
+    [Fact]
     public void No_backup_folder_means_no_restore_points() {
       RestorePointList list = backups.RestorePoints();
       Assert.Empty(list.Points);

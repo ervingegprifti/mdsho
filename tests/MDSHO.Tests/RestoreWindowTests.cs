@@ -14,7 +14,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// The Restore window (a table of backups: When, PC, Where; Browse..., Restore and Cancel) and the tray's Settings...,
+  /// The Restore window (a table of backups: When, PC, Where, Size; Browse..., Restore and Cancel) and the tray's Settings...,
   /// which opens Settings for the panel used last, or brings an open Settings to the front.
   /// </summary>
   public class RestoreWindowTests {
@@ -84,14 +84,14 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Has_the_dialog_look_the_three_columns_and_the_buttons() {
+    public void Has_the_dialog_look_the_four_columns_and_the_buttons() {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WithWindow(Backups(db), window => {
           Assert.StartsWith("Restore", window.Title);
           Assert.True(WindowThemes.GetIsThemed(window));
           Assert.NotNull(Named<DialogTitleBar>(window, "TitleBar"));
-          Assert.Equal(new[] { "When", "PC", "Where" }, new[] { "TextHeaderWhen", "TextHeaderPc", "TextHeaderWhere" }.Select(n => Named<TextBlock>(window, n).Text));
+          Assert.Equal(new[] { "When", "PC", "Where", "Size" }, new[] { "TextHeaderWhen", "TextHeaderPc", "TextHeaderWhere", "TextHeaderSize" }.Select(n => Named<TextBlock>(window, n).Text));
           Button browse = Named<Button>(window, "ButtonBrowse");
           Button restore = Named<Button>(window, "ButtonRestore");
           Button cancel = Named<Button>(window, "ButtonCancel");
@@ -124,6 +124,15 @@ namespace MDSHO.Tests {
           List<RestorePoint> rows = list.Items.Cast<RestorePoint>().ToList();
           Assert.Equal(new[] { "WORKPC", "HOMEPC" }, rows.Select(r => r.Pc));
           Assert.Equal(new[] { "This PC", "This PC" }, rows.Select(r => r.Where));
+          // Each row shows its size, under the Size header and not cut off.
+          TextBlock header = Named<TextBlock>(window, "TextHeaderSize");
+          foreach (RestorePoint row in rows) {
+            Assert.Equal(new FileInfo(row.LocalPath).Length, row.Size);
+            TextBlock cell = WpfAppHost.VisualDescendants<TextBlock>(list).Single(t => t.Text == row.SizeText && t.DataContext == row);
+            // A row's own edge moves it a pixel or two from the header.
+            Assert.InRange(cell.TranslatePoint(new Point(0, 0), window).X - header.TranslatePoint(new Point(0, 0), window).X, -3, 3);
+            Assert.True(cell.ActualWidth > 0);
+          }
           Assert.Equal(Visibility.Collapsed, Named<TextBlock>(window, "TextNote").Visibility);
           Button restore = Named<Button>(window, "ButtonRestore");
           Assert.False(restore.IsEnabled);

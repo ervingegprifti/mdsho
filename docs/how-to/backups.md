@@ -57,8 +57,8 @@ still saved on this PC, and the reason shows in red on the Backups page.
 
 1. Open **Settings** (**More options** (•••) in a panel's title bar › **Settings...**, or **Settings...** in the menu of the MDSHO icon in the taskbar's
    notification area) and choose **Backups**.
-2. Click **Restore...**. The list shows every backup MDSHO finds: when it was made, which PC made it, and where it is
-   (**This PC**, or the sync place when this PC syncs: the backups of all your PCs kept there).
+2. Click **Restore...**. The list shows every backup MDSHO finds: when it was made, which PC made it, where it is
+   (**This PC**, or the sync place when this PC syncs: the backups of all your PCs kept there), and its size.
 3. Pick one and click **Restore**. Or click **Browse...** to pick another `.zip` file, such as an export or a backup
    kept elsewhere.
 4. MDSHO says when the file was made, which PC it is from, and how many panels, clones and buttons it has. Choose

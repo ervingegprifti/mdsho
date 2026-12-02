@@ -106,7 +106,7 @@ namespace MDSHO.Tests {
       string prefix = Key(device, folder) + "/";
       lock (this.gate) {
         return this.files.Where(f => f.Key.StartsWith(prefix, StringComparison.Ordinal) && f.Key.IndexOf('/', prefix.Length) < 0)
-          .Select(f => new SyncStoreFile(f.Key.Substring(prefix.Length), f.Value.Modified)).ToList();
+          .Select(f => new SyncStoreFile(f.Key.Substring(prefix.Length), f.Value.Modified, f.Value.Bytes.LongLength)).ToList();
       }
     }
 
