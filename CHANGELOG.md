@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.19]
+
+### Added
+
+- A **Show paragraph marks** button (¶) in the Note window's title bar, also in its title menu. It shows
+  · for spaces, → for tabs, ¶ where you pressed Enter and ↵ where a long line wraps, in the title bar colour. Each
+  note keeps its own setting; it is off at first.
+
+### Changed
+
+- The **Midnight** colours have a lighter title bar, so the marks show. Notes that use Midnight get it too.
+
 ## [2.2.18]
 
 ### Changed
