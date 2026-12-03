@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.17]
+
+### Added
+
+- A **Wrap text** button in the title bar of the **Run command** window wraps **Arguments** and **Will run as**.
+  Each run command keeps its own setting; it is off at first.
+
+### Changed
+
+- **Will run as** no longer wraps by default; long lines scroll sideways like **Arguments**.
+
 ## [2.2.16]
 
 ### Added
