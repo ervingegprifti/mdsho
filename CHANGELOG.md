@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.18]
+
+### Changed
+
+- Dialog buttons look like Claude's: the main button is black in Light and off-white in Dark; the others are
+  plain with a thin border.
+- Tooltips are near-black with white text and rounded corners, in both themes; long ones wrap.
+- The footer of every dialog has the window's own colour.
+
 ## [2.2.17]
 
 ### Added
