@@ -122,7 +122,7 @@
                         <StackPanel MaxWidth="420">
                             <TextBlock TextWrapping="Wrap" Visibility="{Binding ShowToolTipTarget, Converter={StaticResource BoolToVisibility}}"><Run Text="{Binding ToolTipLabel, Mode=OneWay}" Foreground="{DynamicResource Theme.ToolTipSecondaryText}"/><Run Text=" "/><Run Text="{Binding ToolTipValue, Mode=OneWay}" Style="{StaticResource StyleToolTipValue}"/></TextBlock>
                             <!--A run command's group-value syntax error, in red below the command line-->
-                            <TextBlock Text="{Binding RunCommandError}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{StaticResource ErrorBrush}"
+                            <TextBlock Text="{Binding RunCommandError}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource Theme.ToolTipErrorText}"
                                        Visibility="{Binding HasRunCommandError, Converter={StaticResource BoolToVisibility}}"/>
                             <TextBlock Text="{Binding ToolTipHint}" Style="{StaticResource StyleToolTipPart}" Foreground="{DynamicResource Theme.ToolTipSecondaryText}"/>
                             <ItemsControl ItemsSource="{Binding ToolTipLines}" Focusable="False">

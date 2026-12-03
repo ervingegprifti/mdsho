@@ -204,7 +204,7 @@ namespace MDSHO.Tests {
         WithSettings(window => {
           Click(window, "ButtonBackupFolderChange");
           Click(window, "ButtonBackUpNow");
-          Assert.Equal(new[] { "MDSHO-backup-HOMEPC-2026-11-15-091204.zip" }, Directory.GetFiles(chosen).Select(Path.GetFileName).ToArray());
+          Assert.Equal(new[] { "MDSHO-backup-HOMEPC-manual-2026-11-15-091204.zip" }, Directory.GetFiles(chosen).Select(Path.GetFileName).ToArray());
           Assert.Equal("Last backup: today 09:12", Named<TextBlock>(window, "TextLastBackup").Text);
           Assert.False(Named<TextBlock>(window, "TextFooterMessage").IsVisible);
           Assert.True(window.IsVisible);

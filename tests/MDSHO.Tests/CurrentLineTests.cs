@@ -135,7 +135,7 @@ namespace MDSHO.Tests {
     [InlineData("note")]
     [InlineData("comment")]
     [InlineData("snippet")]
-    public void Highlight_current_line_follows_wrap_text_in_the_menu_ticked_by_default(string kind) {
+    public void Highlight_current_line_follows_wrap_text_or_a_note_s_paragraph_marks_in_the_menu_ticked_by_default(string kind) {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
@@ -143,7 +143,8 @@ namespace MDSHO.Tests {
           MenuItem[] items = menu.Items.OfType<MenuItem>().ToArray();
           MenuItem line = Item(menu, "CurrentLine");
           Assert.Equal("Highlight current line", line.Header);
-          Assert.Equal(System.Array.IndexOf(items, Item(menu, "Wrap")) + 1, System.Array.IndexOf(items, line));
+          // Show paragraph marks is only in a note's menu, between the two.
+          Assert.Equal(System.Array.IndexOf(items, Item(menu, kind == "note" ? "Marks" : "Wrap")) + 1, System.Array.IndexOf(items, line));
           Assert.True(line.IsChecked);
         });
       });

@@ -5,7 +5,8 @@
     The Light window theme: the colours MDSHO's own windows always had (Settings, Colours, Run command, Examples, About,
     the error windows and their title bar). Dark.xaml has the same keys. Windows use them through DynamicResource, and
     Helpers/WindowThemes swaps this dictionary for Dark.xaml at runtime. Panels and notes never use them: they have their
-    own colours. Menus and the standard controls keep the Windows look here, so this dictionary has no styles.
+    own colours. Menus and the standard controls keep the Windows look here, so this dictionary has no styles. Round 8
+    gave the buttons and the tooltips a new look, like Claude's (the styles are in App.xaml).
     -->
 
     <!-- Window frame and bars -->
@@ -29,8 +30,13 @@
     <!-- The sync dot in the panels: orange on a problem (otherwise it takes the title text's colour) -->
     <SolidColorBrush x:Key="Theme.SyncProblemDot" Color="#FFE0561B"/>
     <SolidColorBrush x:Key="Theme.Link" Color="{x:Static SystemColors.HotTrackColor}"/>
-    <!-- Tooltips keep the Windows look in both themes -->
-    <SolidColorBrush x:Key="Theme.ToolTipSecondaryText" Color="#FF666666"/>
+    <!-- Tooltips (the ToolTip style in App.xaml): like Claude's, near-black with white text in both themes -->
+    <SolidColorBrush x:Key="Theme.ToolTipBackground" Color="#FF141413"/>
+    <SolidColorBrush x:Key="Theme.ToolTipText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Theme.ToolTipBorder" Color="#FF141413"/>
+    <SolidColorBrush x:Key="Theme.ToolTipSecondaryText" Color="#FFA8A6A0"/>
+    <SolidColorBrush x:Key="Theme.ToolTipSeparator" Color="#FF3A3A38"/>
+    <SolidColorBrush x:Key="Theme.ToolTipErrorText" Color="#FFFF8A80"/>
 
     <!-- Inputs and lists -->
     <SolidColorBrush x:Key="Theme.InputBackground" Color="#FFFFFFFF"/>
@@ -46,14 +52,16 @@
     <SolidColorBrush x:Key="Theme.PaletteBorder" Color="#FFC9C3B1"/>
 
     <!-- MDSHO's buttons (StyleStrongButton, StyleQuietButton) -->
-    <SolidColorBrush x:Key="Theme.Button" Color="#FF808080"/>
-    <SolidColorBrush x:Key="Theme.ButtonHover" Color="#FF696969"/>
-    <SolidColorBrush x:Key="Theme.ButtonPressed" Color="#FF555555"/>
+    <SolidColorBrush x:Key="Theme.Button" Color="#FF141413"/>
+    <SolidColorBrush x:Key="Theme.ButtonHover" Color="#FF3D3C38"/>
+    <SolidColorBrush x:Key="Theme.ButtonPressed" Color="#FF000000"/>
     <SolidColorBrush x:Key="Theme.ButtonText" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="Theme.QuietButton" Color="#FFCDC7B4"/>
-    <SolidColorBrush x:Key="Theme.QuietButtonHover" Color="#FFBDB6A0"/>
-    <SolidColorBrush x:Key="Theme.QuietButtonPressed" Color="#FFAAA38C"/>
-    <SolidColorBrush x:Key="Theme.QuietButtonText" Color="#FF000000"/>
+    <SolidColorBrush x:Key="Theme.ButtonBorder" Color="#00000000"/>
+    <SolidColorBrush x:Key="Theme.QuietButton" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonHover" Color="#FFEAE8DF"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonPressed" Color="#FFDCD9CE"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonText" Color="#FF141413"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonBorder" Color="#FFC4BFB0"/>
 
     <!-- Menus: the icons and the Mark row of the right-click menus. In Light the menus keep the Windows look; the other menu keys are the Windows colours. -->
     <SolidColorBrush x:Key="Theme.MenuIcon" Color="#FF424242"/>

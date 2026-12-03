@@ -20,7 +20,8 @@ namespace MDSHO.Tests {
   /// clones and in both window themes.
   /// </summary>
   public class ShortcutToolTipViewTests {
-    private static readonly Color Grey = Color.FromRgb(0x66, 0x66, 0x66);
+    // The grey of the theme shown (round 8: a light grey on the near-black tooltip).
+    private static Color Grey => ((SolidColorBrush)Application.Current.FindResource("Theme.ToolTipSecondaryText")).Color;
 
     private sealed class Fixture {
       public AppViewModel App;
@@ -188,6 +189,8 @@ namespace MDSHO.Tests {
           Assert.Equal(4, parts.Count);
           Assert.Equal("{Runs:} cmd.exe /K ping {=1}", parts[0]);
           Assert.Equal(cmd.RunCommandError, parts[1]);
+          TextBlock error = ((StackPanel)tip.Content).Children.OfType<TextBlock>().First(t => t.Text == cmd.RunCommandError);
+          Assert.Equal(((SolidColorBrush)Application.Current.FindResource("Theme.ToolTipErrorText")).Color, ((SolidColorBrush)error.Foreground).Color);
           Assert.Equal("---", parts[2]);
           Assert.Equal("{Comment:} Asks first.", parts[3]);
           TextBlock runs = ((StackPanel)tip.Content).Children.OfType<TextBlock>().First(t => t.Inlines.OfType<Run>().Any(r => r.Text == "Runs:"));

@@ -19,8 +19,10 @@ This page helps you write one command and reuse it for many servers, users or fo
 6. Click **Save**.
 
 To change it later, right-click the button and choose **Edit run command...**. Click **Examples** in the window's title
-bar for ready-made commands. **Copy command text** copies the command line as its tooltip shows it, and **Set name the
-same as value** names the button after it.
+bar for ready-made commands. Long lines run past the edge of the **Arguments** and **Will run as** boxes, with a
+scroll bar; click **Wrap text** in the title bar (left of **Examples**) to wrap both, and again to stop. Each command
+remembers it at once, also when you then click **Cancel**. **Copy command text** copies the command line as its
+tooltip shows it, and **Set name the same as value** names the button after it.
 
 ## Put values in a group's name
 

@@ -131,16 +131,11 @@ namespace MDSHO.Tests {
       ("Theme.Accent", "#FF1F6FC5"),
       ("Theme.SwatchBorder", "#FF8C8778"),
       ("Theme.PaletteBorder", "#FFC9C3B1"),
-      ("Theme.Button", "#FF808080"),
-      ("Theme.ButtonHover", "#FF696969"),
-      ("Theme.ButtonPressed", "#FF555555"),
-      ("Theme.ButtonText", "#FFFFFFFF"),
       ("Theme.MenuIcon", "#FF424242"),
       ("Theme.MarkPanel", "#FFEEEEEE"),
       ("Theme.MarkBorder", "#FFD3D3D3"),
       ("Theme.ErrorText", "#FFC42B1C"),
       ("Theme.HintErrorText", "#FFFF0000"),
-      ("Theme.ToolTipSecondaryText", "#FF666666"),
     };
 
     [Fact]
@@ -171,7 +166,7 @@ namespace MDSHO.Tests {
         Assert.Equal("#FF2C2C2C", Hex(dark["Theme.InputBackground"]));
         Assert.Equal("#FF555555", Hex(dark["Theme.InputBorder"]));
         Assert.Equal("#FF555555", Hex(dark["Theme.WindowBorder"]));
-        Assert.Equal("#FF333333", Hex(dark["Theme.QuietButton"]));
+        Assert.Equal("#FF2B2B2B", Hex(dark["Theme.QuietButton"]));
         Assert.Equal("#FF2F3D52", Hex(dark["Theme.MenuHighlight"]));
       });
     }
@@ -181,12 +176,11 @@ namespace MDSHO.Tests {
       InApp(() => {
         Dictionary<object, object> dark = Entries(WindowThemes.DarkUri);
         Color window = ColorOf(dark["Theme.WindowBackground"]);
-        Color bar = ColorOf(dark["Theme.BarBackground"]);
         Color input = ColorOf(dark["Theme.InputBackground"]);
         foreach (string text in new[] { "Theme.Text", "Theme.TextStrong", "Theme.TextSecondary", "Theme.TextMuted", "Theme.TextDim", "Theme.ErrorText", "Theme.HintErrorText", "Theme.Link" }) {
           Assert.True(Contrast(ColorOf(dark[text]), window) >= 4.5, text + " is hard to read on the window background");
         }
-        Assert.True(Contrast(ColorOf(dark["Theme.ErrorText"]), bar) >= 4.5, "The footer error is hard to read");
+        // The footer has the window's colour (round 8), so the footer error is covered above.
         Assert.True(Contrast(ColorOf(dark["Theme.InputText"]), input) >= 4.5, "Input text is hard to read");
         Assert.True(Contrast(ColorOf(dark["Theme.InputBorderFocus"]), input) >= 3, "The focus border is hard to see");
         Assert.True(Contrast(ColorOf(dark["Theme.ButtonText"]), ColorOf(dark["Theme.Button"])) >= 4.5, "Button text is hard to read");
@@ -276,7 +270,7 @@ namespace MDSHO.Tests {
             Assert.Equal("#FFB9B39F", Hex(settings.BorderBrush));
             Assert.Equal("#FFDFDACB", Hex(titleBar.Background));
             Assert.Equal("#FF333333", Hex(title.Foreground));
-            Assert.Equal("#FFDFDACB", Hex(footer.Background));
+            Assert.Equal("#FFF4F3ED", Hex(footer.Background)); // the footer has the window colour (round 8)
 
             WindowThemes.Apply(WindowThemeKind.Dark);
             WpfAppHost.Pump();
@@ -284,7 +278,7 @@ namespace MDSHO.Tests {
             Assert.Equal("#FF555555", Hex(settings.BorderBrush));
             Assert.Equal("#FF171717", Hex(titleBar.Background));
             Assert.Equal("#FFECECEC", Hex(title.Foreground));
-            Assert.Equal("#FF171717", Hex(footer.Background));
+            Assert.Equal("#FF202020", Hex(footer.Background));
             // Text with no colour of its own (labels, check boxes) is light too.
             Label category = WpfAppHost.VisualDescendants<Label>(settings).First();
             Assert.Equal("#FFECECEC", Hex(category.Foreground));
@@ -355,7 +349,7 @@ namespace MDSHO.Tests {
         ErrorWindow window = ShowOffScreen(new ErrorWindow(new InvalidOperationException("Test error")));
         try {
           Assert.Equal("#FF202020", Hex(window.Background));
-          Assert.Equal("#FF171717", Hex(Named<Border>(window, "ButtonBar").Background));
+          Assert.Equal("#FF202020", Hex(Named<Border>(window, "ButtonBar").Background));
           Assert.Single(window.Resources.MergedDictionaries, d => d.Source == WindowThemes.DarkControlsUri);
         } finally {
           window.Close();
@@ -473,9 +467,8 @@ namespace MDSHO.Tests {
       return (v.StartsWith("#") && v.Length >= 4 && v.Skip(1).All(Uri.IsHexDigit)) || NamedColours.Contains(v);
     }
 
-    // The real colours of the Colours window's palette (the saturation square, the hue rainbow and its knob), and the
-    // tooltips' error colour (tooltips keep the Windows look).
-    private static readonly string[] AllowedNames = { "SquareSaturationValue", "GridHue", "StylePaletteSlider", "ErrorBrush" };
+    // The real colours of the Colours window's palette (the saturation square, the hue rainbow and its knob).
+    private static readonly string[] AllowedNames = { "SquareSaturationValue", "GridHue", "StylePaletteSlider" };
 
     private static bool Allowed(XElement element) {
       return element.AncestorsAndSelf().Any(e =>

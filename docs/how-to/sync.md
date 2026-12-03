@@ -45,7 +45,7 @@ to see what it does.
 Choosing another **Sync through** while syncing asks first, then moves this PC there.
 
 MDSHO makes a backup of this PC first, in your backup folder (`MDSHO-backup-<PC>-before-sync-....zip`), and says so
-once at the bottom of the window. **Restore...** on the Backups page puts it back.
+once at the bottom of the window. It counts toward the backups to keep, like the others. **Restore...** on the Backups page puts it back.
 
 Then this PC's panels go to the folder and the other PCs' panels come in. Nothing is matched by name: if you made the
 same panel on two PCs, it shows twice. Delete the double once; the delete syncs.

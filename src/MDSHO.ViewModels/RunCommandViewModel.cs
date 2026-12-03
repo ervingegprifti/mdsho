@@ -9,7 +9,8 @@ namespace MDSHO.ViewModels {
 
   /// <summary>
   /// The Run Command window: edits the name, program, working folder, arguments (one command per line), "keep window
-  /// open" and "run as administrator" of one run command. Nothing is written to the command until <see cref="Save"/>.
+  /// open" and "run as administrator" of one run command. Nothing is written to the command until <see cref="Save"/>,
+  /// except Wrap text, which is saved at once.
   /// </summary>
   public partial class RunCommandViewModel : ObservableObject {
     private readonly ShortcutViewModel shortcut;
@@ -44,6 +45,17 @@ namespace MDSHO.ViewModels {
       this.runAsAdministrator = shortcut.ProcessRunAsAdmin;
       this.GroupValues = shortcut.ParentGroupValues;
       this.opened = Fields();
+    }
+
+    /// <summary>True when the arguments and Will run as wrap (the command's own setting, off at first).</summary>
+    public bool WrapText => this.shortcut.ProcessWrapText;
+    /// <summary>
+    /// Turns Wrap text on or off. Saved at once with the command, like the note's, so it stays also when the window is
+    /// cancelled; not a change that Save writes.
+    /// </summary>
+    public void ToggleWrapText() {
+      this.shortcut.ProcessWrapText = !this.shortcut.ProcessWrapText;
+      OnPropertyChanged(nameof(this.WrapText));
     }
 
     // What the window showed when it opened.

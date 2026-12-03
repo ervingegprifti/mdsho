@@ -73,7 +73,8 @@ namespace MDSHO.Tests {
             Assert.NotNull(error);
             Assert.Equal("This command uses group values, but its group has none.", error.Text);
             System.Windows.Media.Color red = Assert.IsType<System.Windows.Media.SolidColorBrush>(error.Foreground).Color;
-            Assert.True(red.R >= 150 && red.G <= 80 && red.B <= 80, "The error is red.");
+            // A light red that reads on the near-black tooltip (round 8).
+            Assert.True(red.R >= 200 && red.R - red.G >= 100 && red.R - red.B >= 100, "The error is red.");
           } finally {
             view.Close();
             WpfAppHost.Pump();

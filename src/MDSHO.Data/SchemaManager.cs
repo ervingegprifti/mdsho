@@ -70,6 +70,7 @@ namespace MDSHO.Data {
           ProcessArguments TEXT NOT NULL,
           ProcessRunAsAdmin INTEGER NOT NULL DEFAULT 0,
           ProcessWorkingFolder TEXT NOT NULL DEFAULT '',
+          ProcessWrapText INTEGER NOT NULL DEFAULT 0,
           IsNote INTEGER NOT NULL DEFAULT 0,
           NoteText TEXT NOT NULL DEFAULT '',
           NoteBorderColor TEXT NOT NULL DEFAULT '',
@@ -92,6 +93,7 @@ namespace MDSHO.Data {
           CommentWholeWords INTEGER NOT NULL DEFAULT 0,
           CommentMatchCase INTEGER NOT NULL DEFAULT 0,
           CommentWrapText INTEGER NOT NULL DEFAULT 0,
+          NoteShowMarks INTEGER NOT NULL DEFAULT 0,
           SyncId TEXT NOT NULL DEFAULT '',
           SortKey TEXT NOT NULL DEFAULT '',
           ChangedAt INTEGER NOT NULL DEFAULT 0,
@@ -508,6 +510,17 @@ namespace MDSHO.Data {
             Execute(conn, "ALTER TABLE " + table + " ADD COLUMN IsTopmost INTEGER NOT NULL DEFAULT 0;");
           }
         }
+      }),
+      new DbMigration(31, "Run commands keep Wrap text: Shortcuts.ProcessWrapText (off)", conn => {
+        if (!ColumnExists(conn, "Shortcuts", "ProcessWrapText")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN ProcessWrapText INTEGER NOT NULL DEFAULT 0;");
+        }
+      }),
+      new DbMigration(32, "Notes keep Show paragraph marks: Shortcuts.NoteShowMarks (off); Midnight's new title bar", conn => {
+        if (!ColumnExists(conn, "Shortcuts", "NoteShowMarks")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN NoteShowMarks INTEGER NOT NULL DEFAULT 0;");
+        }
+        UpdateMidnightTitle(conn);
       })
     };
 
@@ -555,6 +568,28 @@ namespace MDSHO.Data {
             }
           }
         }
+      }
+    }
+
+    /// <summary>Midnight's title bar until 2.2.19.</summary>
+    internal const string OldMidnightTitle = "#FF1B2A41";
+    /// <summary>Midnight's title bar from 2.2.19: it stands out from its body enough for paragraph marks.</summary>
+    internal const string NewMidnightTitle = "#FF4A5B78";
+
+    /// <summary>
+    /// Version 32: notes and saved default colours with all five colours of the Midnight preset get its new title bar
+    /// (any letter case). A colour that differs anywhere is the user's own and stays. The change record is left as it
+    /// is: every PC makes the same change when it upgrades, and a newer record would let the whole row win over edits
+    /// another PC made but this one has not merged yet.
+    /// </summary>
+    private static void UpdateMidnightTitle(SqliteConnection conn) {
+      Execute(conn, "UPDATE Shortcuts SET NoteTitleBackgroundColor = '" + NewMidnightTitle + "' "
+        + "WHERE upper(NoteTitleBackgroundColor) = '" + OldMidnightTitle + "' AND upper(NoteBorderColor) = '#FF3A4A63' "
+        + "AND upper(NoteTitleTextColor) = '#FFE8EEF5' AND upper(NoteBackgroundColor) = '#FF26344A' AND upper(NoteTextColor) = '#FFDCE6F0';");
+      if (TableExists(conn, "DefaultColors")) {
+        Execute(conn, "UPDATE DefaultColors SET TitleBackgroundColor = '" + NewMidnightTitle + "' "
+          + "WHERE upper(TitleBackgroundColor) = '" + OldMidnightTitle + "' AND upper(BorderColor) = '#FF3A4A63' "
+          + "AND upper(TitleTextColor) = '#FFE8EEF5' AND upper(BackgroundColor) = '#FF26344A' AND upper(TextColor) = '#FFDCE6F0';");
       }
     }
 
@@ -665,6 +700,16 @@ namespace MDSHO.Data {
         MDSHO.Common.AppLog.Information("Database migration {Version} applied: {Name}", migration.Version, migration.Name);
       }
       MDSHO.Common.AppLog.Information("Database version {DatabaseVersion}", pending[pending.Count - 1].Version);
+    }
+
+    /// <summary>The version of the database file, or null when there is none yet (a new install). Never creates or
+    /// changes the file.</summary>
+    internal static int? FileVersion() {
+      string databaseFilePath = MDSHO.Common.Paths.GetAppDataLocalDatabaseFilePath();
+      if (!File.Exists(databaseFilePath) || new FileInfo(databaseFilePath).Length == 0) {
+        return null;
+      }
+      return ReadUserVersion();
     }
 
     /// <summary>The version of the database when it exists and is older than this MDSHO (an upgrade is due), else null.

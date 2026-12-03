@@ -9,11 +9,11 @@ namespace MDSHO.Data {
   internal sealed class ShortcutRepository : RepositoryBase, IShortcutRepository {
     /// <summary>Column list for SELECTs: the database column ParentMDSHOWindowID is exposed as the property ParentWindowID.</summary>
     internal const string SelectColumns = @"ID, ParentShortcutID, ParentMDSHOWindowID AS ParentWindowID, Name, Target, Ext, Guid, IsGroup, IsGroupExpanded,
-      Comment, IsMarked, MarkColor, IsProcessCommand, ProcessFileName, ProcessArguments, ProcessRunAsAdmin, ProcessWorkingFolder, IsNote, NoteText,
+      Comment, IsMarked, MarkColor, IsProcessCommand, ProcessFileName, ProcessArguments, ProcessRunAsAdmin, ProcessWorkingFolder, ProcessWrapText, IsNote, NoteText,
       NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
       CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
       TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-      SyncId, SortKey, ChangedAt, ChangedBy";
+      NoteShowMarks, SyncId, SortKey, ChangedAt, ChangedBy";
 
     /// <summary>The order of siblings: by sort key, then SyncId.</summary>
     internal const string Order = "SortKey ASC, SyncId ASC";
@@ -21,17 +21,18 @@ namespace MDSHO.Data {
     private const string InsertSql = @"
       INSERT INTO Shortcuts (
         ID, ParentShortcutID, ParentMDSHOWindowID, Name, Target, Ext, Guid, IsGroup, IsGroupExpanded, Comment, IsMarked,
-        MarkColor, IsProcessCommand, ProcessFileName, ProcessArguments, ProcessRunAsAdmin, ProcessWorkingFolder, IsNote, NoteText,
+        MarkColor, IsProcessCommand, ProcessFileName, ProcessArguments, ProcessRunAsAdmin, ProcessWorkingFolder, ProcessWrapText, IsNote, NoteText,
         NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
         CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
         TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-        SyncId, SortKey, ChangedAt, ChangedBy)
+        NoteShowMarks, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @ParentShortcutID, @ParentWindowID, @Name, @Target, @Ext, @Guid, @IsGroup, @IsGroupExpanded, @Comment, @IsMarked,
-        @MarkColor, @IsProcessCommand, @ProcessFileName, @ProcessArguments, @ProcessRunAsAdmin, COALESCE(@ProcessWorkingFolder, ''), @IsNote, COALESCE(@NoteText, ''),
+        @MarkColor, @IsProcessCommand, @ProcessFileName, @ProcessArguments, @ProcessRunAsAdmin, COALESCE(@ProcessWorkingFolder, ''), @ProcessWrapText, @IsNote, COALESCE(@NoteText, ''),
         COALESCE(@NoteBorderColor, ''), COALESCE(@NoteTitleBackgroundColor, ''), COALESCE(@NoteTitleTextColor, ''), COALESCE(@NoteBackgroundColor, ''), COALESCE(@NoteTextColor, ''), @IsSnippet, COALESCE(@SnippetText, ''), COALESCE(@TextFont, 'Courier New'),
         COALESCE(@CommentFont, 'Courier New'), @CommentFontSize, @TextFontSize, COALESCE(@NoteHighlights, ''),
         @TextCurrentLine, @TextWholeWords, @TextMatchCase, @TextWrapText, @CommentCurrentLine, @CommentWholeWords, @CommentMatchCase, @CommentWrapText,
+        @NoteShowMarks,
         @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
 
     private const string UpdateSql = @"
@@ -41,11 +42,12 @@ namespace MDSHO.Data {
         MarkColor = @MarkColor, SortKey = CASE WHEN COALESCE(@SortKey, '') = '' THEN SortKey ELSE @SortKey END, IsProcessCommand = @IsProcessCommand, ProcessFileName = @ProcessFileName,
         ProcessArguments = @ProcessArguments, ProcessRunAsAdmin = @ProcessRunAsAdmin, IsNote = @IsNote, NoteText = COALESCE(@NoteText, ''),
         NoteBorderColor = COALESCE(@NoteBorderColor, ''), NoteTitleBackgroundColor = COALESCE(@NoteTitleBackgroundColor, ''), NoteTitleTextColor = COALESCE(@NoteTitleTextColor, ''), NoteBackgroundColor = COALESCE(@NoteBackgroundColor, ''), NoteTextColor = COALESCE(@NoteTextColor, ''),
-        ProcessWorkingFolder = COALESCE(@ProcessWorkingFolder, ''), IsSnippet = @IsSnippet, SnippetText = COALESCE(@SnippetText, ''),
+        ProcessWorkingFolder = COALESCE(@ProcessWorkingFolder, ''), ProcessWrapText = @ProcessWrapText, IsSnippet = @IsSnippet, SnippetText = COALESCE(@SnippetText, ''),
         TextFont = COALESCE(@TextFont, 'Courier New'), CommentFont = COALESCE(@CommentFont, 'Courier New'), CommentFontSize = @CommentFontSize,
         TextFontSize = @TextFontSize, NoteHighlights = COALESCE(@NoteHighlights, ''),
         TextCurrentLine = @TextCurrentLine, TextWholeWords = @TextWholeWords, TextMatchCase = @TextMatchCase, TextWrapText = @TextWrapText,
-        CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText
+        CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText,
+        NoteShowMarks = @NoteShowMarks
       WHERE ID = @ID";
 
     #region QUERIES
@@ -106,6 +108,7 @@ namespace MDSHO.Data {
           template.IsGroup, template.IsGroupExpanded, template.Comment, template.IsMarked, template.MarkColor,
           template.IsProcessCommand, template.ProcessFileName, template.ProcessArguments,
           template.ProcessRunAsAdmin, template.ProcessWorkingFolder, template.IsNote, template.NoteText);
+        copy.ProcessWrapText = template.ProcessWrapText;
         copy.NoteBorderColor = template.NoteBorderColor;
         copy.NoteTitleBackgroundColor = template.NoteTitleBackgroundColor;
         copy.NoteTitleTextColor = template.NoteTitleTextColor;
@@ -126,6 +129,7 @@ namespace MDSHO.Data {
         copy.CommentWholeWords = template.CommentWholeWords;
         copy.CommentMatchCase = template.CommentMatchCase;
         copy.CommentWrapText = template.CommentWrapText;
+        copy.NoteShowMarks = template.NoteShowMarks;
         return Get(Add(copy));
       });
     }
@@ -226,9 +230,11 @@ namespace MDSHO.Data {
 
     public void UpdateViewOptions(long id, bool comment, TextViewOptions options) {
       string prefix = comment ? "Comment" : "Text";
+      // Paragraph marks are kept only for a note's text; a comment has none.
+      string marks = comment ? "" : ", NoteShowMarks = @showMarks";
       Run("UPDATE Shortcuts SET " + prefix + "CurrentLine = @currentLine, " + prefix + "WholeWords = @wholeWords, "
-        + prefix + "MatchCase = @matchCase, " + prefix + "WrapText = @wrapText WHERE ID = @id;",
-        new { id, currentLine = options.CurrentLine, wholeWords = options.WholeWords, matchCase = options.MatchCase, wrapText = options.WrapText });
+        + prefix + "MatchCase = @matchCase, " + prefix + "WrapText = @wrapText" + marks + " WHERE ID = @id;",
+        new { id, currentLine = options.CurrentLine, wholeWords = options.WholeWords, matchCase = options.MatchCase, wrapText = options.WrapText, showMarks = options.ShowMarks });
     }
 
     public void UpdatePositions(IEnumerable<long> orderedShortcutIDs) {
@@ -261,6 +267,9 @@ namespace MDSHO.Data {
     }
     public void UpdateProcessWorkingFolder(long id, string processWorkingFolder) {
       Run("UPDATE Shortcuts SET ProcessWorkingFolder = @processWorkingFolder WHERE ID = @id;", new { id, processWorkingFolder = processWorkingFolder ?? "" });
+    }
+    public void UpdateProcessWrapText(long id, bool processWrapText) {
+      Run("UPDATE Shortcuts SET ProcessWrapText = @processWrapText WHERE ID = @id;", new { id, processWrapText });
     }
     #endregion UPDATE / DELETE
   }

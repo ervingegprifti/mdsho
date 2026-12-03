@@ -36,7 +36,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!--Title bar: icon and the button's name, then for a note text size, font, wrap text and pin (keep on top), for a
+        <!--Title bar: icon and the button's name, then for a note text size, font, paragraph marks, wrap text and pin (keep on top), for a
             snippet or a comment text size, font and wrap text, then More options and close. Every kind saves itself while you type and when it closes, so there is no OK.
             The pin is a thumbtack pointing left, or down while the note is on top. More options (and a right-click) opens the title menu, which has every
             command of the title bar and the ones used less often: Text history, Change colours and the Highlights options.-->
@@ -44,6 +44,7 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
@@ -76,13 +77,17 @@
                 <!--The font button opens the font menu.-->
                 <Button x:Name="ButtonFont" Grid.Column="2" Style="{StaticResource StyleTitleBarButton}"
                         ToolTip="Font" AutomationProperties.Name="Font" Visibility="Collapsed"/>
-                <Button x:Name="ButtonWrap" Grid.Column="3" Style="{StaticResource StyleTitleBarButton}" ToolTip="Wrap text" AutomationProperties.Name="Wrap text"/>
-                <Button x:Name="ButtonPin" Grid.Column="4" Style="{StaticResource StyleTitleBarButton}"
+                <!--Show paragraph marks, a note's only (shown in UseNoteTitleBar): the pilcrow character (the icon font has none), in Segoe UI
+                    like the More button's dots; its tooltip and on look are set in code (SetShowMarks).-->
+                <Button x:Name="ButtonMarks" Grid.Column="3" Style="{StaticResource StyleTitleBarButton}" Content="&#xB6;" ContentTemplate="{x:Null}"
+                        FontFamily="Segoe UI" FontSize="20" FontWeight="SemiBold" ToolTip="Show paragraph marks" AutomationProperties.Name="Show paragraph marks" Visibility="Collapsed"/>
+                <Button x:Name="ButtonWrap" Grid.Column="4" Style="{StaticResource StyleTitleBarButton}" ToolTip="Wrap text" AutomationProperties.Name="Wrap text"/>
+                <Button x:Name="ButtonPin" Grid.Column="5" Style="{StaticResource StyleTitleBarButton}"
                         ToolTip="Keep on top" AutomationProperties.Name="Keep on top" Visibility="Collapsed"/>
                 <!--More options opens the title menu (Alt+F too). Its icon and font come from IconGlyphs.More (see ShowIcons).-->
-                <Button x:Name="ButtonMore" Grid.Column="5" Style="{StaticResource StyleTitleBarButton}"
+                <Button x:Name="ButtonMore" Grid.Column="6" Style="{StaticResource StyleTitleBarButton}"
                         ToolTip="More options" AutomationProperties.Name="More options"/>
-                <Button x:Name="ButtonClose" Grid.Column="6" Style="{StaticResource StyleTitleBarButton}" ToolTip="Close" AutomationProperties.Name="Close"/>
+                <Button x:Name="ButtonClose" Grid.Column="7" Style="{StaticResource StyleTitleBarButton}" ToolTip="Close" AutomationProperties.Name="Close"/>
             </Grid>
         </Border>
 
@@ -104,6 +109,8 @@
             <!--The current line: a faint shade on the caret's row, edge to edge, under the highlights (see TextHighlighter).-->
             <Canvas x:Name="LineLayer" IsHitTestVisible="False" ClipToBounds="True"/>
             <Canvas x:Name="HighlightLayer" IsHitTestVisible="False" ClipToBounds="True"/>
+            <!--A note's paragraph marks (a dot for a space, an arrow for a tab, a pilcrow at a line end, a return arrow at a wrapped row) in the title bar's colour, over the text (see TextMarkDrawer).-->
+            <Canvas x:Name="MarkLayer" IsHitTestVisible="False" ClipToBounds="True"/>
         </Grid>
     </Grid>
 </Window>

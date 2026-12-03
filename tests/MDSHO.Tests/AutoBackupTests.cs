@@ -100,18 +100,18 @@ namespace MDSHO.Tests {
     [Fact]
     public void File_names_have_the_PC_name_made_safe_and_the_local_time() {
       DateTime t = new DateTime(2026, 11, 15, 9, 12, 4);
-      Assert.Equal("MDSHO-backup-HOMEPC-2026-11-15-091204.zip", BackupFiles.RegularName("HOMEPC", t));
-      Assert.Equal("MDSHO-backup-HOMEPC-before-1.12.0-2026-11-15-091204.zip", BackupFiles.UpgradeName("HOMEPC", "1.12.0", t));
+      Assert.Equal("MDSHO-backup-HOMEPC-daily-2026-11-15-091204.zip", BackupFiles.Name("HOMEPC", BackupReason.Daily, t));
+      Assert.Equal("MDSHO-backup-HOMEPC-dbupdate-1.11.0-1.12.0-2026-11-15-091204.zip", BackupFiles.Name("HOMEPC", BackupReason.AppAndDbUpdate, t, "1.11.0", "1.12.0"));
       Assert.Equal("HOME_PC_1", BackupFiles.SafePcName("HOME PC/1"));
       Assert.Equal("A_B_C", BackupFiles.SafePcName("A:B*C"));
       Assert.Equal("PC", BackupFiles.SafePcName(""));
       Assert.Equal("PC", BackupFiles.SafePcName(null));
-      Assert.True(BackupFiles.IsRegularOf("HOMEPC", "MDSHO-backup-HOMEPC-2026-11-15-091204.zip"));
-      Assert.True(BackupFiles.IsRegularOf("HOMEPC", "mdsho-backup-homepc-2026-11-15-091204.ZIP"));
-      Assert.False(BackupFiles.IsRegularOf("HOME", "MDSHO-backup-HOME-PC-2026-11-15-091204.zip"));
-      Assert.False(BackupFiles.IsRegularOf("HOMEPC", "MDSHO-backup-HOMEPC-before-1.12.0-2026-11-15-091204.zip"));
-      Assert.False(BackupFiles.IsRegularOf("HOMEPC", "MDSHO-backup-HOMEPC-2026-11-15-091204.zip.tmp"));
-      Assert.False(BackupFiles.IsRegularOf("HOMEPC", "MDSHO-backup-HOMEPC-2026-11-15-0912.zip"));
+      Assert.True(BackupFiles.IsOf("HOMEPC", "MDSHO-backup-HOMEPC-2026-11-15-091204.zip"));
+      Assert.True(BackupFiles.IsOf("HOMEPC", "mdsho-backup-homepc-2026-11-15-091204.ZIP"));
+      Assert.False(BackupFiles.IsOf("HOME", "MDSHO-backup-HOME-PC-2026-11-15-091204.zip"));
+      Assert.True(BackupFiles.IsOf("HOMEPC", "MDSHO-backup-HOMEPC-before-1.12.0-2026-11-15-091204.zip"));
+      Assert.False(BackupFiles.IsOf("HOMEPC", "MDSHO-backup-HOMEPC-2026-11-15-091204.zip.tmp"));
+      Assert.False(BackupFiles.IsOf("HOMEPC", "MDSHO-backup-HOMEPC-2026-11-15-0912.zip"));
     }
     #endregion FILE NAMES
 
@@ -176,7 +176,7 @@ namespace MDSHO.Tests {
       BackupService s = Service();
       Assert.True(s.RunIfDue());
       string[] files = Files(DefaultFolder);
-      Assert.Equal(new[] { "MDSHO-backup-HOMEPC-2026-11-15-091204.zip" }, files);
+      Assert.Equal(new[] { "MDSHO-backup-HOMEPC-daily-2026-11-15-091204.zip" }, files);
       string zip = Path.Combine(DefaultFolder, files[0]);
       Assert.Equal("HOMEPC", DataImporter.Inspect(zip).PcName);
       Assert.Equal(clock.Now, s.LastBackup);
@@ -277,7 +277,7 @@ namespace MDSHO.Tests {
       clock.Now = clock.Now.AddMinutes(5);
       Assert.True(s.RunOnExit());
       Assert.Equal(2, Files(DefaultFolder).Length);
-      Assert.Contains("MDSHO-backup-HOMEPC-2026-11-15-091704.zip", Files(DefaultFolder));
+      Assert.Contains("MDSHO-backup-HOMEPC-exit-2026-11-15-091704.zip", Files(DefaultFolder));
       Assert.Equal(clock.Now, s.LastBackup);
       Assert.Equal("Last backup: today 09:17", s.LastBackupText);
     }
@@ -361,7 +361,7 @@ namespace MDSHO.Tests {
 
     #region KEEPING
     [Fact]
-    public void Only_the_last_N_regular_backups_of_this_PC_are_kept() {
+    public void Only_the_last_N_backups_of_this_PC_are_kept() {
       Directory.CreateDirectory(DefaultFolder);
       List<string> mine = new List<string>();
       for (int i = 1; i <= 12; i++) {
@@ -371,7 +371,6 @@ namespace MDSHO.Tests {
       }
       string[] others = {
         "MDSHO-backup-WORKPC-2026-01-01-080000.zip",
-        "MDSHO-backup-HOMEPC-before-1.11.0-2026-01-01-080000.zip",
         "MDSHO-backup-HOMEPC-2026-01-01-080000.zip.tmp",
         "MDSHO-backup-HOME-2026-01-01-080000.zip",
         "notes.txt"
@@ -385,9 +384,9 @@ namespace MDSHO.Tests {
       foreach (string name in others) {
         Assert.Contains(name, left);
       }
-      List<string> regular = left.Where(n => BackupFiles.IsRegularOf("HOMEPC", n)).ToList();
+      List<string> regular = left.Where(n => BackupFiles.IsOf("HOMEPC", n)).ToList();
       Assert.Equal(10, regular.Count);
-      Assert.Contains("MDSHO-backup-HOMEPC-2026-11-15-091204.zip", regular);
+      Assert.Contains("MDSHO-backup-HOMEPC-manual-2026-11-15-091204.zip", regular);
       // The three oldest went.
       Assert.DoesNotContain(mine[0], left);
       Assert.DoesNotContain(mine[1], left);
@@ -512,7 +511,7 @@ namespace MDSHO.Tests {
       BackupService s = Service();
       Directory.CreateDirectory(DefaultFolder);
       // A read-only file where the backup goes: moving the new file there is denied, like a ransomware shield does.
-      string target = Path.Combine(DefaultFolder, "MDSHO-backup-HOMEPC-2026-11-15-091204.zip");
+      string target = Path.Combine(DefaultFolder, "MDSHO-backup-HOMEPC-daily-2026-11-15-091204.zip");
       File.WriteAllText(target, "x");
       File.SetAttributes(target, FileAttributes.ReadOnly);
       try {
@@ -554,7 +553,7 @@ namespace MDSHO.Tests {
         Assert.True(s.BackUpNow());
         Assert.Null(s.LastErrorText);
         Assert.Equal(clock.Now, s.LastBackup);
-        Assert.True(File.Exists(Path.Combine(DefaultFolder, "MDSHO-backup-HOMEPC-2026-11-15-091204.zip")));
+        Assert.True(File.Exists(Path.Combine(DefaultFolder, "MDSHO-backup-HOMEPC-manual-2026-11-15-091204.zip")));
         Assert.True(File.Exists(oldest));
       } finally {
         File.SetAttributes(oldest, FileAttributes.Normal);
@@ -592,8 +591,8 @@ namespace MDSHO.Tests {
     public void Before_an_upgrade_the_old_data_is_backed_up_even_when_backups_are_off() {
       Service().Save(false, DefaultFolder, 3);
       MakeOlderDatabase();
-      string path = Service().BackUpBeforeUpgrade();
-      Assert.Equal(Path.Combine(DefaultFolder, "MDSHO-backup-HOMEPC-before-1.12.0-2026-11-15-091204.zip"), path);
+      string path = Service().BackUpOnVersionChange();
+      Assert.Equal(Path.Combine(DefaultFolder, "MDSHO-backup-HOMEPC-dbupdate-to-1.12.0-2026-11-15-091204.zip"), path);
       Assert.True(File.Exists(path));
       JsonNode manifest = Manifest(path);
       Assert.Equal(9, (int)manifest["schemaVersion"]);
@@ -609,9 +608,9 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void An_upgrade_backup_is_never_deleted_by_keeping() {
+    public void An_upgrade_backup_counts_toward_the_backups_to_keep() {
       MakeOlderDatabase();
-      Service().BackUpBeforeUpgrade();
+      Service().BackUpOnVersionChange();
       DataStore.Upgrade();
       BackupService s = Service();
       s.Save(true, DefaultFolder, 3);
@@ -619,20 +618,21 @@ namespace MDSHO.Tests {
         clock.Now = clock.Now.AddMinutes(1);
         s.BackUpNow();
       }
-      Assert.Contains("MDSHO-backup-HOMEPC-before-1.12.0-2026-11-15-091204.zip", Files(DefaultFolder));
-      Assert.Equal(4, Files(DefaultFolder).Length);
+      Assert.DoesNotContain("MDSHO-backup-HOMEPC-dbupdate-to-1.12.0-2026-11-15-091204.zip", Files(DefaultFolder));
+      Assert.Equal(3, Files(DefaultFolder).Length);
     }
 
     [Fact]
-    public void No_upgrade_backup_when_the_database_is_up_to_date() {
-      Assert.Null(Service().BackUpBeforeUpgrade());
+    public void No_upgrade_backup_when_the_database_and_the_app_are_up_to_date() {
+      Service().RememberAppVersion();
+      Assert.Null(Service().BackUpOnVersionChange());
       Assert.Empty(Files(DefaultFolder));
     }
 
     [Fact]
     public void No_upgrade_backup_and_no_database_on_a_new_install() {
       using (TempDb fresh = new TempDb(false)) {
-        Assert.Null(Service().BackUpBeforeUpgrade());
+        Assert.Null(Service().BackUpOnVersionChange());
         Assert.False(File.Exists(fresh.DbPath));
       }
     }
@@ -644,7 +644,7 @@ namespace MDSHO.Tests {
       File.WriteAllText(blocker, "x");
       Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
       db.Exec("INSERT INTO AppSettings (Key, Value) VALUES ('" + BackupService.FolderKey + "', '" + Path.Combine(blocker, "sub").Replace("'", "''") + "')");
-      Assert.Null(Service().BackUpBeforeUpgrade());
+      Assert.Null(Service().BackUpOnVersionChange());
     }
 
     [Fact]

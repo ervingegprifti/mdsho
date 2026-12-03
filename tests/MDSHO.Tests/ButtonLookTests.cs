@@ -64,7 +64,15 @@ namespace MDSHO.Tests {
         Assert.Equal("Theme." + theme, KeyOf(SetterOf(style, Control.BackgroundProperty)));
         Assert.Equal("Theme." + theme + "Text", KeyOf(SetterOf(style, Control.ForegroundProperty)));
         ControlTemplate template = (ControlTemplate)SetterOf(style, Control.TemplateProperty);
-        Assert.Equal(new CornerRadius(3), ((Border)template.LoadContent()).CornerRadius);
+        Border fill = (Border)template.LoadContent();
+        Assert.Equal(new CornerRadius(3), fill.CornerRadius);
+        Assert.Equal(new Thickness(0), fill.BorderThickness);
+        // The 1 px outline is drawn over the fill (Theme.ButtonBorder / Theme.QuietButtonBorder), so a see-through outline
+        // leaves the fill whole.
+        Assert.Equal("Theme." + theme + "Border", KeyOf(SetterOf(style, Control.BorderBrushProperty)));
+        Border outline = Assert.IsType<Border>(fill.Child);
+        Assert.Equal((new CornerRadius(3), new Thickness(1)), (outline.CornerRadius, outline.BorderThickness));
+        Assert.IsType<ContentPresenter>(outline.Child);
         Assert.Equal("Theme." + theme + "Hover", KeyOf(TriggerValue(template, UIElement.IsMouseOverProperty, Control.BackgroundProperty)));
         Assert.Equal("Theme." + theme + "Pressed", KeyOf(TriggerValue(template, ButtonBase.IsPressedProperty, Control.BackgroundProperty)));
         // The text keeps its colour: only the background changes.
@@ -75,15 +83,38 @@ namespace MDSHO.Tests {
       });
     }
 
+    // Round 8: like Claude's buttons. Light: a near-black main button, a bit lighter on hover, black when pressed. Dark: a
+    // near-white one, a bit darker on hover, white when pressed. The quiet ones are white or dark grey with a thin outline.
     [Theory]
-    [InlineData(WindowThemeKind.Light, "#FFCDC7B4", "#FFBDB6A0", "#FFAAA38C", "#FF000000")]
-    [InlineData(WindowThemeKind.Dark, "#FF333333", "#FF4A4A4A", "#FF5A5A5A", "#FFECECEC")]
-    public void The_quiet_colours(WindowThemeKind kind, string normal, string hover, string pressed, string text) {
+    [InlineData(WindowThemeKind.Light, "Button", "#FF141413", "#FF3D3C38", "#FF000000", "#FFFFFFFF", "#00000000")]
+    [InlineData(WindowThemeKind.Dark, "Button", "#FFF5F4EF", "#FFDAD9D3", "#FFFFFFFF", "#FF141413", "#00000000")]
+    [InlineData(WindowThemeKind.Light, "QuietButton", "#FFFFFFFF", "#FFEAE8DF", "#FFDCD9CE", "#FF141413", "#FFC4BFB0")]
+    [InlineData(WindowThemeKind.Dark, "QuietButton", "#FF2B2B2B", "#FF383838", "#FF444444", "#FFECECEC", "#FF505050")]
+    public void The_button_colours(WindowThemeKind kind, string key, string normal, string hover, string pressed, string text, string border) {
       WpfAppHost.Run(() => {
         ResourceDictionary theme = new ResourceDictionary { Source = kind == WindowThemeKind.Light ? WindowThemes.LightUri : WindowThemes.DarkUri };
-        Assert.Equal(new[] { normal, hover, pressed, text },
-          new[] { "", "Hover", "Pressed", "Text" }.Select(s => ((SolidColorBrush)theme["Theme.QuietButton" + s])?.Color.ToString()));
+        Assert.Equal(new[] { normal, hover, pressed, text, border },
+          new[] { "", "Hover", "Pressed", "Text", "Border" }.Select(s => ((SolidColorBrush)theme["Theme." + key + s])?.Color.ToString()));
       });
+    }
+
+    // Round 8: a dialog's footer has the window's own colour (no line above it); the title bars keep the bar colour.
+    [Theory]
+    [InlineData("MessageWindow.xaml", "ButtonBar")]
+    [InlineData("ColorsWindow.xaml", "Footer")]
+    [InlineData("RunCommandWindow.xaml", "Footer")]
+    [InlineData("RunCommandExamplesWindow.xaml", "Footer")]
+    [InlineData("RestoreWindow.xaml", "Footer")]
+    [InlineData("ReviewWindow.xaml", "Footer")]
+    [InlineData("SettingsWindow.xaml", "Footer")]
+    public void A_footer_has_the_window_colour_and_no_line(string file, string name) {
+      string tag = Regex.Match(Xaml(file), "<Border x:Name=\"" + name + "\"[^>]*>").Value;
+      Assert.Contains("Background=\"{DynamicResource Theme.WindowBackground}\"", tag);
+      Assert.DoesNotContain("BorderThickness", tag);
+      foreach (string titleBar in new[] { "RunCommandWindow.xaml", "RunCommandExamplesWindow.xaml" }) {
+        Assert.Contains("Background=\"{DynamicResource Theme.BarBackground}\"", Regex.Match(Xaml(titleBar), "<Border x:Name=\"TitleBar\"[^>]*>").Value);
+      }
+      Assert.Contains("Theme.BarBackground", Xaml(Path.Combine("Controls", "DialogTitleBar.xaml")));
     }
 
     [Fact]

@@ -432,7 +432,7 @@ namespace MDSHO.Tests {
           Color bar = (Color)ColorConverter.ConvertFromString("#DFDACB");
           Color body = (Color)ColorConverter.ConvertFromString("#F4F3ED");
           Assert.Equal(bar, BackgroundOf(window, "TitleBar"));
-          Assert.Equal(bar, BackgroundOf(window, "Footer"));
+          Assert.Equal(body, BackgroundOf(window, "Footer")); // the footer has the window colour (round 8)
           Assert.Equal(body, BackgroundOf(window, "Body"));
         });
       });
@@ -458,7 +458,8 @@ namespace MDSHO.Tests {
           Assert.False(Named<CheckBox>(window, "CheckRunAsAdmin").IsChecked);
           TextBox preview = Named<TextBox>(window, "TextPreview");
           Assert.True(preview.IsReadOnly);
-          Assert.Equal(TextWrapping.Wrap, preview.TextWrapping);
+          // Wrap text starts off: Will run as stays on one line and scrolls sideways.
+          Assert.Equal(TextWrapping.NoWrap, preview.TextWrapping);
           Assert.Equal("cmd.exe /K ping SRV01", preview.Text);
           Assert.True(Named<Button>(window, "ButtonSave").IsDefault);
           Assert.True(Named<Button>(window, "ButtonCancel").IsCancel);
@@ -515,6 +516,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void Preview_grows_to_about_four_lines_then_scrolls() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
+        // Growing needs Wrap text on (off, the preview is one line that scrolls sideways).
+        f.Command.ProcessWrapText = true;
         RunCommandWindow window = new RunCommandWindow(new RunCommandViewModel(f.Command, false));
         Shown(window, () => {
           TextBox preview = Named<TextBox>(window, "TextPreview");
@@ -525,6 +528,23 @@ namespace MDSHO.Tests {
           Assert.True(preview.ActualHeight > one * 2, "The preview grows for longer text.");
           Assert.True(preview.ActualHeight < one * 6, $"The preview stops growing at about 4 lines (one line {one:0}, now {preview.ActualHeight:0}).");
           Assert.Equal(ScrollBarVisibility.Auto, preview.VerticalScrollBarVisibility);
+        });
+      });
+    }
+
+    [Fact]
+    public void With_wrap_off_the_preview_stays_one_line_and_scrolls_sideways() {
+      WithCommand("cmd.exe", "/K ping {=1}", f => {
+        RunCommandWindow window = new RunCommandWindow(new RunCommandViewModel(f.Command, false));
+        Shown(window, () => {
+          TextBox preview = Named<TextBox>(window, "TextPreview");
+          double one = preview.ActualHeight;
+          Named<TextBox>(window, "TextArguments").Text = string.Join("\r\n", Enumerable.Repeat("ping a-very-long-computer-name-for-wrapping", 30));
+          WpfAppHost.Pump();
+          window.UpdateLayout();
+          // One line plus the sideways scroll bar, never two lines.
+          Assert.True(preview.ActualHeight < one * 2, $"One line stays one line (was {one:0}, now {preview.ActualHeight:0}).");
+          Assert.Equal(ScrollBarVisibility.Auto, preview.HorizontalScrollBarVisibility);
         });
       });
     }

@@ -85,7 +85,7 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_note_window_has_wrap_text_just_right_of_the_font_button() {
+    public void The_note_window_has_paragraph_marks_then_wrap_text_right_of_the_font_button() {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
         TextEditWindow window = TextEditWindow.ForNote(note);
@@ -98,7 +98,10 @@ namespace MDSHO.Tests {
           // Note colours moved to the More options menu (Change colours...).
           Assert.Null(window.FindName("ButtonColors"));
           Rect rFont = BoundsIn(Named<Button>(window, "ButtonFont"), bar), rWrap = BoundsIn(wrap, bar), rPin = BoundsIn(Named<Button>(window, "ButtonPin"), bar);
-          Assert.Equal(rFont.Right, rWrap.Left, 1);
+          Rect rMarks = BoundsIn(Named<Button>(window, "ButtonMarks"), bar);
+          // Show paragraph marks sits between the font and wrap text (round 8).
+          Assert.Equal(rFont.Right, rMarks.Left, 1);
+          Assert.Equal(rMarks.Right, rWrap.Left, 1);
           // The pin follows at once: Text history moved to the title menu.
           Assert.Equal(rWrap.Right, rPin.Left, 1);
           AssertWraps(window, false);

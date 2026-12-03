@@ -220,6 +220,9 @@ namespace MDSHO.ViewModels {
     /// <summary>True when the run command always starts as administrator; saved at once.</summary>
     [ObservableProperty]
     private bool processRunAsAdmin;
+    /// <summary>True when the Run command window wraps the arguments and Will run as; saved at once.</summary>
+    [ObservableProperty]
+    private bool processWrapText;
     private string processWorkingFolder = "";
     private ObservableCollection<ShortcutViewModel> shortcuts = new ObservableCollection<ShortcutViewModel>();
     private bool suppressParentSave;
@@ -700,7 +703,7 @@ namespace MDSHO.ViewModels {
     #endregion PROPERTIES
 
     /// <summary>Creates the view model of a shortcut from its stored values.</summary>
-    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null) {
+    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null) {
       this.AppViewModel = appViewModel;
       this.ParentShortcut = parentShortcut;
       this.id = id;
@@ -719,6 +722,7 @@ namespace MDSHO.ViewModels {
       this.processArguments = processArguments;
       this.processRunAsAdmin = processRunAsAdmin;
       this.processWorkingFolder = processWorkingFolder ?? "";
+      this.processWrapText = processWrapText;
       this.isNote = isNote;
       this.noteText = noteText ?? "";
       this.isSnippet = isSnippet;
@@ -803,6 +807,8 @@ namespace MDSHO.ViewModels {
         DataStore.Shortcuts.UpdateProcessRunAsAdmin(this.ID, this.ProcessRunAsAdmin);
       } else if (e.PropertyName == nameof(this.ProcessWorkingFolder)) {
         DataStore.Shortcuts.UpdateProcessWorkingFolder(this.ID, this.ProcessWorkingFolder);
+      } else if (e.PropertyName == nameof(this.ProcessWrapText)) {
+        DataStore.Shortcuts.UpdateProcessWrapText(this.ID, this.ProcessWrapText);
       } else if (e.PropertyName == nameof(this.IsMarked)) {
         DataStore.Shortcuts.UpdateIsMarked(this.ID, this.IsMarked);
       } else if (e.PropertyName == nameof(this.MarkColor)) {
@@ -1352,4 +1358,4 @@ namespace MDSHO.ViewModels {
     #endregion METHODS
   }
 
-}
+}

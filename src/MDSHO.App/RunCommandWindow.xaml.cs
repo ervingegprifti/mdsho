@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
@@ -46,6 +47,11 @@ namespace MDSHO {
       icons.PropertyChanged += iconsChanged;
       this.Closed += (s, e) => icons.PropertyChanged -= iconsChanged;
 
+      SetWrapText(viewModel.WrapText);
+      viewModel.PropertyChanged += (s, e) => {
+        if (e.PropertyName == nameof(RunCommandViewModel.WrapText)) { SetWrapText(this.viewModel.WrapText); }
+      };
+      this.ButtonWrap.Click += (s, e) => this.viewModel.ToggleWrapText();
       this.ButtonExamples.Click += (s, e) => ShowExamples();
       this.ButtonClose.Click += (s, e) => Close();
       this.ButtonBrowseProgram.Click += (s, e) => BrowseProgram();
@@ -61,6 +67,25 @@ namespace MDSHO {
         this.BodyContent.Margin = margin;
         this.FooterContent.Margin = margin;
       };
+    }
+
+    /// <summary>
+    /// Wraps the arguments and Will run as at the box's edge (no sideways scrolling then), or not, with the Note window's
+    /// look: the button shaded while on, its tooltip saying what a click does.
+    /// </summary>
+    private void SetWrapText(bool wrap) {
+      foreach (TextBox box in new[] { this.TextArguments, this.TextPreview }) {
+        box.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        box.HorizontalScrollBarVisibility = wrap ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+      }
+      string tip = wrap ? "Stop wrapping text" : "Wrap text";
+      this.ButtonWrap.ToolTip = tip;
+      System.Windows.Automation.AutomationProperties.SetName(this.ButtonWrap, tip);
+      if (wrap) {
+        this.ButtonWrap.SetResourceReference(BackgroundProperty, "Theme.TitleButtonPressed");
+      } else {
+        this.ButtonWrap.ClearValue(BackgroundProperty);
+      }
     }
 
     /// <summary>True while the command's title is being renamed.</summary>

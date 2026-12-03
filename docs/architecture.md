@@ -102,8 +102,8 @@ Every message is the one MDSHO dialog, `MessageWindow`, shown with `MdshoMessage
 `AppMessages`). It has MDSHO's title bar with the logo, an Info or Warning icon, the text in one size and colour (the first
 line bold) and OK, OK/Cancel, Yes/No or Yes/No/Cancel. `MessageRules` in Common decides the buttons, the default and the
 answer of Esc and the close button. The default button is the strong one and has the focus. Every Yes/No question has No
-as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). The title bar and
-the button bar have one colour (`Theme.BarBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
+as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). The title bar has
+the bar colour (`Theme.BarBackground`); the button bar has the window's own colour (`Theme.WindowBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
 built on it.
 
 Windows destroys a window's owned windows before the window itself, and a modal dialog destroyed that way never returns
@@ -210,7 +210,7 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
   1.30.0, get new IDs, and older files' `position` numbers become sort keys in the same order;
 - `shortcuts/`: the shortcut files of the buttons.
 
-**Restore...** (Settings > Backups) opens `RestoreWindow`: a table (When, PC, Where, Size) of `BackupService.RestorePoints()`,
+**Restore...** (Settings > Backups) opens `RestoreWindow`: a table (When, Who, Where, Reason, Size) of `BackupService.RestorePoints()`,
 the backups in this PC's backup folder and, when sync is on, every PC's backups in the sync place, newest first.
 **Browse...** picks any `.zip`. `App.RestoreFrom` first checks the whole file (format, versions, counts, size limits),
 asks once, and then **replaces** all current data (`ImportMode.Replace`), after saving an automatic export of the current
@@ -254,11 +254,33 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
 - On exit (Exit, and Windows sign-out or shutdown through `SessionEnding`), after open notes are saved, `App` calls
   `RunOnExit()`: a backup when backups are on and the hash changed, whatever the last one's age. It runs on the way out,
   shares the lock, and a failure is only logged and saved for Settings.
-- Files are `MDSHO-backup-<PC>-yyyy-MM-dd-HHmmss.zip`. After each one, the oldest of this PC's regular backups past the
-  keep count are deleted; other PCs' files and upgrade backups are never touched, so several PCs can share a folder.
-- Before a database upgrade, `App` calls `BackUpBeforeUpgrade()`, whatever the on/off setting:
-  `MDSHO-backup-<PC>-before-<version>-yyyy-MM-dd-HHmmss.zip`, read from the old tables as they are, with the old
-  database version in the manifest. A failure is logged and MDSHO starts anyway.
+- Files are `MDSHO-backup-<PC>-<tag>-yyyy-MM-dd-HHmmss.zip`. The tag says why, so a cloud copy shows it without a
+  download; `BackupFiles` makes and reads the names, and the Restore window's Reason column shows the text:
+
+  | Tag | Reason | Made by |
+  | --- | --- | --- |
+  | `daily` | Daily | `RunIfDue()` |
+  | `exit` | On exit | `RunOnExit()` |
+  | `manual` | Manual | `BackUpNow()` (Settings > Back up now) |
+  | `update-2.2.16-2.2.17`, `update-to-2.2.17` | App update 2.2.16 → 2.2.17, App update to 2.2.17 | `BackUpOnVersionChange()` |
+  | `dbupdate-2.2.16-2.2.17`, `dbupdate-to-2.2.17` | App and DB update 2.2.16 → 2.2.17, App and DB update to 2.2.17 | `BackUpOnVersionChange()` |
+  | `before-sync` | Before sync | `BackUpForSync()` |
+  | `before-2.2.15` (names from before 2.2.16) | App and DB update to 2.2.15 | the old upgrade backup |
+  | none (names from before 2.2.16) | — | |
+
+  The PC is the shortest part before a known tag, so PC names with dashes still read right. MDSHO 2.2.15 and older
+  read the new names too: they list them with the tag as part of the PC (`HOMEPC-daily`; `before-sync` reads as
+  before) and never delete them, as they only delete names without a tag.
+- After each backup, the oldest of this PC's backups past the keep count are deleted, of every reason and old names
+  alike, oldest first by the time in the name. Other PCs' files and other files (before-import backups, exports) are
+  never touched, so several PCs can share a folder.
+- At start, before the database upgrade, `App` calls `BackUpOnVersionChange()`, whatever the on/off setting. It makes a
+  backup at the first start of a new app version: `dbupdate` when the database will be upgraded (read from the old
+  tables as they are, with the old database version in the manifest), else `update`. After a start that worked, `App`
+  calls `RememberAppVersion()`, which saves the version in `LastAppVersion` (Local); the next version change reads the
+  old version from it, and the name says `to` when it isn't known (the first start of 2.2.16, say). A new install
+  without data makes none, nor a database from a newer MDSHO (startup stops there). A failure is logged and MDSHO
+  starts anyway.
 - A failure shows no popup: it is logged and saved (`BackupLastError`) for the red line in Settings > Backups. A denied
   write says the antivirus or Windows blocked MDSHO. A denied delete of an old backup is only logged.
 - A saved folder that is an old default (`MDSHO backups` in the profile or Documents folder, from 1.12.0 and 1.12.1)
@@ -266,7 +288,8 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
 - The settings are in `AppSettings` (see [Database](database.md)). Restore's Browse... dialog opens in the backup folder.
 - **Keep my backups in the sync place** (`BackupKeepInSyncPlace`, Local, off by default): while sync is on, every backup
   (daily, on exit, Back up now, before sync) is also written through the sync store (`SyncService.CurrentStore()`) to
-  `<device id>/backups/<name>` in the sync place, and this PC's regular backups there are kept to the same count. The
+  `<device id>/backups/<name>` in the sync place, and this PC's backups there, of every reason, are kept to the same
+  count. The
   copy runs in the background (at exit, within the 5-second limit); the place must answer within 5 seconds and the copy
   finish within 2 minutes, or it is given up. A failure keeps the local backup and is saved as `BackupLastSyncError`
   ("saved on this PC, but not in OneDrive: ..."). Sync ignores the `backups` folder (it reads only `index.json`,
@@ -347,7 +370,7 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   A round that can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min),
   on `RetryTimer`, apart from the change wait; a save meanwhile waits for that retry. The exit round and
   the folder check when turning on give up after `WaitLimit` (5 s), so a hanging folder never blocks closing. Turning on makes a
-  backup first (`BackupService.BackUpForSync`, never deleted). The app hands a round's result to
+  backup first (`BackupService.BackUpForSync`, kept like the other backups). The app hands a round's result to
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted
   at `SyncOptions.NewPanelPlace` (the app passes `SyncService.CentreOf` the primary screen, like New panel), each next
   one in the round 30 px right and down; without it, at 100, 100.
@@ -467,7 +490,7 @@ at once. The parts:
 - `src/MDSHO.App/Helpers/WindowThemes.cs`: puts Light or Dark in the app's resources, follows the setting, and adds
   `Themes/DarkControls.xaml` (dark text boxes, combo boxes, check boxes, radio buttons, buttons and lists) only to the
   windows marked `WindowThemes.IsThemed="True"`, and only in Dark. It also gives the WinForms tray menu
-  `DarkTrayMenuRenderer` and light icons in Dark, and the Windows look in Light. Tooltips keep the Windows look.
+  `DarkTrayMenuRenderer` and light icons in Dark, and the Windows look in Light. Tooltips have their own look in both themes (see Buttons).
 - `WindowThemeAppTests` fails if a themed window gets a hard-coded colour.
 
 ## Settings window
@@ -480,7 +503,7 @@ footer for the page shown (`SetMessage`, `ShowFooter`). The page used last is sa
 To add a page, add a `ListBoxItem` to the list and a panel in `PanelBody` with `Style="{StaticResource StyleSettingsPage}"`
 and its `Tag` bound to that item.
 Every outer margin of the page is 26 px; the list starts at that height too, so its first item lines up with the page
-name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.BarBackground`) is 78 px high on every
+name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.WindowBackground`) is 78 px high on every
 page, its message top left. Each control has a label above it (`StyleFieldLabel`: 14 px under the control before, 4 px
 above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages are Quiet.
 
@@ -490,6 +513,17 @@ above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Butto
 for the one Enter presses, `StyleQuietButton` for the others. `StyleTitleBarButton` is the title bar button of every
 window but the panels, whose own (`PanelView.xaml`) show a tint of the title text colour on hover and press. Don't paint
 a button with a local Background: it would lose its hover and press.
+
+The look is like Claude's buttons. In Light the strong button is near-black with white text, a bit lighter on hover and
+black when pressed; in Dark it is near-white with dark text, a bit darker on hover and white when pressed. Quiet buttons
+are white (Light) or dark grey (Dark) with a thin outline (`Theme.ButtonBorder`, `Theme.QuietButtonBorder`, drawn over
+the fill). A disabled button is pale (40%); the focus ring is `StyleFocusRing`. The footers of the dialogs have the
+window's own colour, with no line above them; the title bars keep `Theme.BarBackground`.
+
+Every tooltip gets the implicit `ToolTip` style in `App.xaml`: near-black with white text in both themes
+(`Theme.ToolTip*`; Dark adds a thin border), 6 px corners, padding 8,5, a soft shadow, and plain text that wraps at
+440 px. The box sits 6 px inside its popup for the shadow, and the offsets move the popup back by the same amount. The
+tray icon's tooltip is drawn by Windows and keeps its look.
 
 ## Database upgrades
 

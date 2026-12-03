@@ -54,7 +54,7 @@
             </ScrollViewer>
         </Grid>
 
-        <Border x:Name="ButtonBar" Grid.Row="2" Background="{DynamicResource Theme.BarBackground}" Padding="26">
+        <Border x:Name="ButtonBar" Grid.Row="2" Background="{DynamicResource Theme.WindowBackground}" Padding="26">
             <DockPanel LastChildFill="False">
                 <StackPanel x:Name="PanelExtraButtons" DockPanel.Dock="Left" Orientation="Horizontal"/>
                 <StackPanel x:Name="PanelButtons" DockPanel.Dock="Right" Orientation="Horizontal"/>

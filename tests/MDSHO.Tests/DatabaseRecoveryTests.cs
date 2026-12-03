@@ -116,9 +116,9 @@ namespace MDSHO.Tests {
     public void The_latest_backup_is_the_newest_of_this_PC_and_null_when_there_is_none() {
       Assert.Null(Backups().LatestBackup());
       Directory.CreateDirectory(BackupFolder);
-      string older = Path.Combine(BackupFolder, BackupFiles.RegularName("HOMEPC", new DateTime(2026, 11, 1, 9, 0, 0)));
-      string newer = Path.Combine(BackupFolder, BackupFiles.UpgradeName("HOMEPC", "1.17.2", new DateTime(2026, 11, 2, 9, 0, 0)));
-      string otherPc = Path.Combine(BackupFolder, BackupFiles.RegularName("WORKPC", new DateTime(2026, 11, 3, 9, 0, 0)));
+      string older = Path.Combine(BackupFolder, BackupFiles.Name("HOMEPC", BackupReason.Daily, new DateTime(2026, 11, 1, 9, 0, 0)));
+      string newer = Path.Combine(BackupFolder, BackupFiles.Name("HOMEPC", BackupReason.AppAndDbUpdate, new DateTime(2026, 11, 2, 9, 0, 0), "1.17.1", "1.17.2"));
+      string otherPc = Path.Combine(BackupFolder, BackupFiles.Name("WORKPC", BackupReason.Daily, new DateTime(2026, 11, 3, 9, 0, 0)));
       foreach (string f in new[] { older, newer, otherPc }) { File.WriteAllText(f, "zip"); }
       File.SetLastWriteTimeUtc(older, new DateTime(2026, 11, 1));
       File.SetLastWriteTimeUtc(newer, new DateTime(2026, 11, 2));

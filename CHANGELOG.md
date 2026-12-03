@@ -6,6 +6,50 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.19]
+
+### Added
+
+- A **Show paragraph marks** button (¶) in the Note window's title bar, also in its title menu. It shows
+  · for spaces, → for tabs, ¶ where you pressed Enter and ↵ where a long line wraps, in the title bar colour. Each
+  note keeps its own setting; it is off at first.
+
+### Changed
+
+- The **Midnight** colours have a lighter title bar, so the marks show. Notes that use Midnight get it too.
+
+## [2.2.18]
+
+### Changed
+
+- Dialog buttons look like Claude's: the main button is black in Light and off-white in Dark; the others are
+  plain with a thin border.
+- Tooltips are near-black with white text and rounded corners, in both themes; long ones wrap.
+- The footer of every dialog has the window's own colour.
+
+## [2.2.17]
+
+### Added
+
+- A **Wrap text** button in the title bar of the **Run command** window wraps **Arguments** and **Will run as**.
+  Each run command keeps its own setting; it is off at first.
+
+### Changed
+
+- **Will run as** no longer wraps by default; long lines scroll sideways like **Arguments**.
+
+## [2.2.16]
+
+### Added
+
+- The **Restore** list has a **Reason** column: Daily, On exit, Manual, App update, App and DB update, or Before sync.
+- A backup is made at the first start of every new version, not only when the database changes.
+
+### Changed
+
+- In the **Restore** list, **PC** is now **Who**, and the window is bigger so every column shows in full.
+- Every backup of this PC counts toward **Backups to keep**, whatever its reason.
+
 ## [2.2.15]
 
 ### Added

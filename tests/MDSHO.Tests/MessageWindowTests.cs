@@ -138,16 +138,17 @@ namespace MDSHO.Tests {
     }
 
     [Theory]
-    [InlineData(WindowThemeKind.Light, "#FFDFDACB")]
-    [InlineData(WindowThemeKind.Dark, "#FF171717")]
-    public void The_title_bar_and_the_footer_have_one_colour(WindowThemeKind kind, string colour) {
+    // Round 8: the footer has the window's colour; the title bar keeps the bar colour.
+    [InlineData(WindowThemeKind.Light, "#FFDFDACB", "#FFF4F3ED")]
+    [InlineData(WindowThemeKind.Dark, "#FF171717", "#FF202020")]
+    public void The_footer_has_the_window_colour_and_the_title_bar_the_bar_colour(WindowThemeKind kind, string colour, string windowColour) {
       WpfAppHost.Run(() => {
         MessageWindow window = new MessageWindow("T", "H.", "", MessageIcon.Info, MessageButtons.OK, MessageResult.None);
         window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = kind == WindowThemeKind.Light ? MDSHO.Helpers.WindowThemes.LightUri : MDSHO.Helpers.WindowThemes.DarkUri });
         Shown(window, () => {
           Border title = WpfAppHost.VisualDescendants<Border>(Named<DialogTitleBar>(window, "TitleBar")).First(b => b.Background != null);
           Border footer = Named<Border>(window, "ButtonBar");
-          Assert.Equal((colour, colour), (ColorOf(title.Background).ToString(), ColorOf(footer.Background).ToString()));
+          Assert.Equal((colour, windowColour), (ColorOf(title.Background).ToString(), ColorOf(footer.Background).ToString()));
         });
       });
     }

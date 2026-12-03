@@ -271,16 +271,18 @@ namespace MDSHO.Helpers {
       return brush;
     }
 
-    // The characters of the lines on screen: [first, end).
-    private (int First, int End) VisibleRange() {
-      int firstLine = this.box.GetFirstVisibleLineIndex();
-      int lastLine = this.box.GetLastVisibleLineIndex();
+    private (int First, int End) VisibleRange() => VisibleRange(this.box);
+
+    /// <summary>The characters of the lines on screen of a text box: [first, end).</summary>
+    internal static (int First, int End) VisibleRange(TextBox box) {
+      int firstLine = box.GetFirstVisibleLineIndex();
+      int lastLine = box.GetLastVisibleLineIndex();
       if (firstLine < 0) {
         return (0, 0);
       }
-      int first = this.box.GetCharacterIndexFromLineIndex(firstLine);
-      int end = lastLine >= firstLine ? this.box.GetCharacterIndexFromLineIndex(lastLine) + this.box.GetLineLength(lastLine) : this.box.Text.Length;
-      return (Math.Max(0, first), Math.Min(this.box.Text.Length, end));
+      int first = box.GetCharacterIndexFromLineIndex(firstLine);
+      int end = lastLine >= firstLine ? box.GetCharacterIndexFromLineIndex(lastLine) + box.GetLineLength(lastLine) : box.Text.Length;
+      return (Math.Max(0, first), Math.Min(box.Text.Length, end));
     }
 
     // One rectangle per line of the match that is on screen ([first, end) are the characters on screen), in text box
@@ -314,9 +316,11 @@ namespace MDSHO.Helpers {
       }
     }
 
-    // The part of the text box that shows text (inside the padding, not over the scroll bars), in the target's coordinates.
-    private Rect Viewport(Canvas target) {
-      ScrollContentPresenter presenter = Descendant<ScrollContentPresenter>(this.box);
+    private Rect Viewport(Canvas target) => Viewport(this.box, target);
+
+    /// <summary>The part of a text box that shows text (inside the padding, not over the scroll bars), in the target's coordinates.</summary>
+    internal static Rect Viewport(TextBox box, Canvas target) {
+      ScrollContentPresenter presenter = Descendant<ScrollContentPresenter>(box);
       if (presenter == null || presenter.ActualWidth <= 0) {
         return new Rect(target.RenderSize);
       }

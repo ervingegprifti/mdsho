@@ -29,8 +29,13 @@
     <!-- The sync dot in the panels: orange on a problem (otherwise it takes the title text's colour) -->
     <SolidColorBrush x:Key="Theme.SyncProblemDot" Color="#FFFF8A4C"/>
     <SolidColorBrush x:Key="Theme.Link" Color="#FF6CB6FF"/>
-    <!-- Tooltips keep the Windows look in both themes, so this stays the light colour -->
-    <SolidColorBrush x:Key="Theme.ToolTipSecondaryText" Color="#FF666666"/>
+    <!-- Tooltips (the ToolTip style in App.xaml): near-black with white text as in Light, with a thin border on dark windows -->
+    <SolidColorBrush x:Key="Theme.ToolTipBackground" Color="#FF141413"/>
+    <SolidColorBrush x:Key="Theme.ToolTipText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Theme.ToolTipBorder" Color="#FF3A3A3A"/>
+    <SolidColorBrush x:Key="Theme.ToolTipSecondaryText" Color="#FFA8A6A0"/>
+    <SolidColorBrush x:Key="Theme.ToolTipSeparator" Color="#FF3A3A3A"/>
+    <SolidColorBrush x:Key="Theme.ToolTipErrorText" Color="#FFFF8A80"/>
 
     <!-- Inputs and lists -->
     <SolidColorBrush x:Key="Theme.InputBackground" Color="#FF2C2C2C"/>
@@ -46,14 +51,16 @@
     <SolidColorBrush x:Key="Theme.PaletteBorder" Color="#FF555555"/>
 
     <!-- MDSHO's buttons (StyleStrongButton, StyleQuietButton) -->
-    <SolidColorBrush x:Key="Theme.Button" Color="#FF505050"/>
-    <SolidColorBrush x:Key="Theme.ButtonHover" Color="#FF5E5E5E"/>
-    <SolidColorBrush x:Key="Theme.ButtonPressed" Color="#FF6A6A6A"/>
-    <SolidColorBrush x:Key="Theme.ButtonText" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="Theme.QuietButton" Color="#FF333333"/>
-    <SolidColorBrush x:Key="Theme.QuietButtonHover" Color="#FF4A4A4A"/>
-    <SolidColorBrush x:Key="Theme.QuietButtonPressed" Color="#FF5A5A5A"/>
+    <SolidColorBrush x:Key="Theme.Button" Color="#FFF5F4EF"/>
+    <SolidColorBrush x:Key="Theme.ButtonHover" Color="#FFDAD9D3"/>
+    <SolidColorBrush x:Key="Theme.ButtonPressed" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Theme.ButtonText" Color="#FF141413"/>
+    <SolidColorBrush x:Key="Theme.ButtonBorder" Color="#00000000"/>
+    <SolidColorBrush x:Key="Theme.QuietButton" Color="#FF2B2B2B"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonHover" Color="#FF383838"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonPressed" Color="#FF444444"/>
     <SolidColorBrush x:Key="Theme.QuietButtonText" Color="#FFECECEC"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonBorder" Color="#FF505050"/>
 
     <!-- Menus: the right-click menus (styled below) and the tray menu (Helpers/DarkTrayMenuRenderer) -->
     <SolidColorBrush x:Key="Theme.MenuIcon" Color="#FFCCCCCC"/>

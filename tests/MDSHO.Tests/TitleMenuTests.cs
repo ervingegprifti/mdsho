@@ -11,7 +11,7 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// The title bar's right-click menu of the Note, Comment and snippet windows, in groups: Text history; Font, Text size,
-  /// Change colours; Wrap text, Highlight current line, Keep on top; the Highlights options; Close. Only those that apply.
+  /// Change colours; Wrap text, Show paragraph marks (a note), Highlight current line, Keep on top; the Highlights options; Close. Only those that apply.
   /// The Text history button is gone.
   /// </summary>
   public class TitleMenuTests {
@@ -40,7 +40,7 @@ namespace MDSHO.Tests {
           Assert.Equal(new[] {
             "Text history", "-",
             "Font", "Text size", "Change colours...", "-",
-            "Wrap text", "Highlight current line", "Keep on top", "-",
+            "Wrap text", "Show paragraph marks", "Highlight current line", "Keep on top", "-",
             "#Highlights", "Whole words only", "Matching case only", "Clear all", "-",
             "Close"
           }, Headers(window.BuildTitleMenu()));
@@ -156,7 +156,7 @@ namespace MDSHO.Tests {
         LiveHighlightTests.Shown(window, () => {
           ContextMenu menu = window.BuildTitleMenu();
           var tags = new System.Collections.Generic.Dictionary<string, string> {
-            ["ButtonSize"] = "Size", ["ButtonFont"] = "Font", ["ButtonWrap"] = "Wrap", ["ButtonPin"] = "Pin", ["ButtonClose"] = "Close"
+            ["ButtonSize"] = "Size", ["ButtonFont"] = "Font", ["ButtonMarks"] = "Marks", ["ButtonWrap"] = "Wrap", ["ButtonPin"] = "Pin", ["ButtonClose"] = "Close"
           };
           Grid buttons = (Grid)LiveHighlightTests.Named<Button>(window, "ButtonClose").Parent;
           foreach (Button button in buttons.Children.OfType<Button>().Where(b => b.Visibility == Visibility.Visible && b.Name != "ButtonMore")) {
