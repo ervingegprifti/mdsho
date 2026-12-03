@@ -88,6 +88,8 @@ or on for this note, comment or snippet, click **More options** (⋯) and choose
 
 Click **Wrap text** to fit long lines to the window's width.
 
+**Tab** types a tab, also in snippet and comment windows; **Ctrl+Tab** moves to the next control.
+
 ## See spaces, tabs and line ends
 
 Click **Show paragraph marks** (¶, left of **Wrap text**) to see the characters you can't otherwise see: `·` for each
