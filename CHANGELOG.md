@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.16]
+
+### Added
+
+- The **Restore** list has a **Reason** column: Daily, On exit, Manual, App update, App and DB update, or Before sync.
+- A backup is made at the first start of every new version, not only when the database changes.
+
+### Changed
+
+- In the **Restore** list, **PC** is now **Who**, and the window is bigger so every column shows in full.
+- Every backup of this PC counts toward **Backups to keep**, whatever its reason.
+
 ## [2.2.15]
 
 ### Added
