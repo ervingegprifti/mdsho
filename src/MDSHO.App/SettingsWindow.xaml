@@ -68,11 +68,6 @@
                 <Setter Property="Margin" Value="0,0,0,4"/>
             </Style>
             <!--The buttons on the pages: filled, 26 px high.-->
-            <Style x:Key="StyleSettingsButton" TargetType="{x:Type Button}" BasedOn="{StaticResource StyleDarkButton}">
-                <Setter Property="Height" Value="26"/>
-                <Setter Property="Padding" Value="14,0"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-            </Style>
             <!--A page on the right. Hidden pages keep their space, so the window fits the tallest page and never changes height.
                 Tag is the page's item in the list.-->
             <Style x:Key="StyleSettingsPage" TargetType="{x:Type FrameworkElement}">
@@ -224,12 +219,12 @@
                                         Style="{StaticResource StyleShortcutBox}"
                                         AutomationProperties.Name="Bring all panels to front shortcut"
                                         ToolTip="Click, then press the new shortcut"/>
-                                <Button x:Name="ButtonShortcutDefault" Grid.Column="1" Margin="6,0,0,0" Width="96"
-                                        Style="{StaticResource StyleSettingsButton}"
+                                <Button x:Name="ButtonShortcutDefault" Grid.Column="1" Margin="6,0,0,0" Width="96" Padding="8,5"
+                                        Style="{StaticResource StyleQuietButton}"
                                         ToolTip="Ctrl + Shift + Alt + M"
                                         Content="Default"/>
-                                <Button x:Name="ButtonShortcutOff" Grid.Column="2" Margin="6,0,0,0" Width="96"
-                                        Style="{StaticResource StyleSettingsButton}"
+                                <Button x:Name="ButtonShortcutOff" Grid.Column="2" Margin="6,0,0,0" Width="96" Padding="8,5"
+                                        Style="{StaticResource StyleQuietButton}"
                                         ToolTip="No shortcut"
                                         Content="Off"/>
                             </Grid>
@@ -273,12 +268,12 @@
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="TextBackupFolder" Grid.Column="0" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,0" Height="26"
                                      AutomationProperties.Name="Backup folder"/>
-                            <Button x:Name="ButtonBackupFolderChange" Grid.Column="1" Margin="6,0,0,0" Width="32" Padding="0"
-                                    Style="{StaticResource StyleSettingsButton}"
+                            <Button x:Name="ButtonBackupFolderChange" Grid.Column="1" Margin="6,0,0,0" Width="32" MinWidth="0" Padding="0"
+                                    Style="{StaticResource StyleQuietButton}"
                                     ToolTip="Change folder" AutomationProperties.Name="Change folder"
                                     Content="..."/>
                             <Button x:Name="ButtonBackupFolderOpen" Grid.Column="2" Margin="6,0,0,0"
-                                    Style="{StaticResource StyleSettingsButton}"
+                                    Style="{StaticResource StyleQuietButton}"
                                     ToolTip="Open the folder in Explorer"
                                     Content="Open"/>
                         </Grid>
@@ -289,9 +284,9 @@
                                   AutomationProperties.Name="Backups to keep"/>
                         <!--Back up now, Restore... and Export..., a little under the list, with no label.-->
                         <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button x:Name="ButtonBackUpNow" Width="96" Style="{StaticResource StyleSettingsButton}" Content="Back up now"/>
-                            <Button x:Name="ButtonRestore" Width="96" Margin="6,0,0,0" Style="{StaticResource StyleSettingsButton}" Content="Restore..."/>
-                            <Button x:Name="ButtonExport" Width="96" Margin="6,0,0,0" Style="{StaticResource StyleSettingsButton}" Content="Export..."/>
+                            <Button x:Name="ButtonBackUpNow" Width="96" Padding="8,5" Style="{StaticResource StyleQuietButton}" Content="Back up now"/>
+                            <Button x:Name="ButtonRestore" Width="96" Padding="8,5" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Restore..."/>
+                            <Button x:Name="ButtonExport" Width="96" Padding="8,5" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Export..."/>
                         </StackPanel>
                         <TextBlock x:Name="TextLastBackup" Margin="0,10,0,0"/>
                     </StackPanel>
@@ -343,12 +338,12 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="TextSyncFolder" Grid.Column="0" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,0" Height="26"
                                              AutomationProperties.Name="Sync folder"/>
-                                    <Button x:Name="ButtonSyncFolderChange" Grid.Column="1" Margin="6,0,0,0" Width="32" Padding="0"
-                                            Style="{StaticResource StyleSettingsButton}"
+                                    <Button x:Name="ButtonSyncFolderChange" Grid.Column="1" Margin="6,0,0,0" Width="32" MinWidth="0" Padding="0"
+                                            Style="{StaticResource StyleQuietButton}"
                                             ToolTip="Change folder" AutomationProperties.Name="Change sync folder"
                                             Content="..."/>
                                     <Button x:Name="ButtonSyncFolderOpen" Grid.Column="2" Margin="6,0,0,0"
-                                            Style="{StaticResource StyleSettingsButton}"
+                                            Style="{StaticResource StyleQuietButton}"
                                             ToolTip="Open the folder in Explorer" AutomationProperties.Name="Open sync folder"
                                             Content="Open"/>
                                 </Grid>
@@ -360,7 +355,7 @@
                                     <TextBox x:Name="TextSyncAccount" Grid.Column="0" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,0" Height="26"
                                              AutomationProperties.Name="Sync account"/>
                                     <!--Connect... when not connected, Disconnect when connected.-->
-                                    <Button x:Name="ButtonSyncConnect" Grid.Column="1" Margin="6,0,0,0" Width="96" Style="{StaticResource StyleSettingsButton}"
+                                    <Button x:Name="ButtonSyncConnect" Grid.Column="1" Margin="6,0,0,0" Width="96" Padding="8,5" Style="{StaticResource StyleQuietButton}"
                                             Content="Connect..."/>
                                 </Grid>
                             </Grid>
@@ -413,7 +408,7 @@
 
                             <!--Last: Sync now with the short status right after it. Long messages go in the footer.-->
                             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                <Button x:Name="ButtonSyncNow" Style="{StaticResource StyleSettingsButton}" Content="Sync now"/>
+                                <Button x:Name="ButtonSyncNow" Style="{StaticResource StyleQuietButton}" Content="Sync now"/>
                                 <TextBlock x:Name="TextSyncStatus" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                             <!--A big sync: a thin bar the page width, the file count under it. Hidden keeps its space, so the

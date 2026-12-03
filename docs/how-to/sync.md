@@ -24,7 +24,7 @@ says so and reads and changes nothing there.
 - Panels, groups, buttons, notes, comments and snippets, with their text and colours.
 - Their order, moves between panels and groups, and deletes.
 
-Window places, the default colours and all of each PC's settings (window theme, keyboard shortcut, screen setups,
+Window places and pins (**Keep on top**), the default colours and all of each PC's settings (window theme, keyboard shortcut, screen setups,
 backups, text history) stay on that PC.
 
 ## Turn it on
@@ -78,6 +78,9 @@ from the other PC waits until your typing is saved, then the rules above decide.
 
 If a PC deleted a group while another PC added a button to it, the button goes to the top of its panel. If a PC
 deleted a panel while another PC added a button to it, the panel comes back.
+
+When a panel goes away while one of its windows is open on this PC (Settings, Run command, a comment), that window closes
+too. If something you typed there can't be saved, MDSHO tells you and **Copy text** keeps it.
 
 ## The status line
 

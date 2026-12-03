@@ -298,5 +298,68 @@ namespace MDSHO.Tests {
       Assert.False(p.IsInFront);
       Assert.Empty(w.Calls);
     }
+
+    // ---- Pinned panels (Keep on top) ----
+
+    // Panel 9 is pinned: always on top, above the editor (100).
+    private static FakeWindows WithPinned(params long[] zOrder) {
+      FakeWindows w = new FakeWindows { ZOrder = zOrder.ToList(), ForegroundHandle = 100 };
+      w.PanelHandles.UnionWith(new long[] { 1, 2, 9 });
+      w.Topmost.Add(9);
+      return w;
+    }
+
+    [Fact]
+    public void A_pinned_panel_is_never_put_behind_another_window() {
+      FakeWindows w = WithPinned(9, 100, 1, 200, 2);
+      PanelsToFront p = new PanelsToFront(w);
+      p.Toggle();
+      Assert.Equal(new[] { "raise 9,1,2" }, w.Calls);
+      w.Calls.Clear();
+      p.Toggle();
+      Assert.Equal(new[] { "place 1 behind 100", "place 2 behind 200", "activate 100" }, w.Calls);
+    }
+
+    [Fact]
+    public void Panels_in_front_without_a_press_go_behind_but_a_pinned_one_stays() {
+      FakeWindows w = WithPinned(9, 1, 100, 2);
+      w.ZOrder = new List<long> { 9, 1, 2, 100 };
+      w.ForegroundHandle = 1;
+      PanelsToFront p = new PanelsToFront(w);
+      p.Toggle();
+      Assert.Equal(new[] { "place 1 behind 100", "place 2 behind 1", "activate 100" }, w.Calls);
+    }
+
+    [Fact]
+    public void A_focused_pinned_panel_does_not_stop_covered_panels_from_coming_up() {
+      FakeWindows w = WithPinned(9, 100, 1, 2);
+      w.ForegroundHandle = 9;
+      PanelsToFront p = new PanelsToFront(w);
+      p.Toggle();
+      Assert.Equal(new[] { "raise 9,1,2" }, w.Calls);
+    }
+
+    [Fact]
+    public void With_only_pinned_panels_a_press_focuses_them_and_the_next_gives_the_focus_back() {
+      FakeWindows w = new FakeWindows { ZOrder = new List<long> { 9, 100 }, ForegroundHandle = 100 };
+      w.PanelHandles.Add(9);
+      w.Topmost.Add(9);
+      PanelsToFront p = new PanelsToFront(w);
+      p.Toggle();
+      p.Toggle();
+      Assert.Equal(new[] { "raise 9", "activate 100" }, w.Calls);
+    }
+
+    [Fact]
+    public void A_panel_pinned_while_in_front_stays_when_the_others_go_back() {
+      FakeWindows w = WithPinned(100, 1, 200, 2);
+      w.Topmost.Clear();
+      PanelsToFront p = new PanelsToFront(w);
+      p.Toggle();
+      w.Topmost.Add(1);
+      w.Calls.Clear();
+      p.Toggle();
+      Assert.Equal(new[] { "place 2 behind 200", "activate 100" }, w.Calls);
+    }
   }
 }

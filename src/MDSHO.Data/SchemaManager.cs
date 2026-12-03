@@ -35,6 +35,7 @@ namespace MDSHO.Data {
           TitleBackgroundColor TEXT NOT NULL,
           TitleTextColor TEXT NOT NULL,
           Notes TEXT NOT NULL,
+          IsTopmost INTEGER NOT NULL DEFAULT 0,
           SyncId TEXT NOT NULL DEFAULT '',
           SortKey TEXT NOT NULL DEFAULT '',
           ChangedAt INTEGER NOT NULL DEFAULT 0,
@@ -48,6 +49,7 @@ namespace MDSHO.Data {
           Top INTEGER NOT NULL,
           Width INTEGER NOT NULL,
           Height INTEGER NOT NULL,
+          IsTopmost INTEGER NOT NULL DEFAULT 0,
           FOREIGN KEY(ParentMDSHOWindowID) REFERENCES MDSHOWindows(ID) ON DELETE CASCADE);
 
         CREATE TABLE Shortcuts (
@@ -497,6 +499,13 @@ namespace MDSHO.Data {
             Execute(conn, "INSERT INTO AppSettings (Key, Value) SELECT '" + key + "', CASE WHEN " + column + " = 0 THEN 'Off' ELSE 'On' END "
               + "FROM MDSHOWindows ORDER BY SortKey, SyncId LIMIT 1 ON CONFLICT(Key) DO NOTHING;");
             Execute(conn, "ALTER TABLE MDSHOWindows DROP COLUMN " + column + ";");
+          }
+        }
+      }),
+      new DbMigration(30, "Panels and clones can stay on top: MDSHOWindows.IsTopmost and MDSHOWindowClones.IsTopmost", conn => {
+        foreach (string table in new[] { "MDSHOWindows", "MDSHOWindowClones" }) {
+          if (!ColumnExists(conn, table, "IsTopmost")) {
+            Execute(conn, "ALTER TABLE " + table + " ADD COLUMN IsTopmost INTEGER NOT NULL DEFAULT 0;");
           }
         }
       })

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MDSHO.Common {
 
@@ -55,8 +56,10 @@ namespace MDSHO.Common {
       if (panels.Count == 0) {
         return;
       }
-      if (AlreadyInFront(panels)) {
-        SendBehindAppWindows(panels);
+      // Pinned panels (Keep on top) stay where they are: only the others are in front or covered, and go back.
+      List<IntPtr> normal = panels.Where(p => !windows.IsTopmost(p)).ToList();
+      if (normal.Count > 0 && AlreadyInFront(normal)) {
+        SendBehindAppWindows(normal);
       } else {
         BringToFront(panels);
       }
@@ -139,7 +142,7 @@ namespace MDSHO.Common {
       // Don't give the focus back to an MDSHO window later.
       previousForeground = foreground != IntPtr.Zero && !windows.IsAppWindow(foreground) ? foreground : IntPtr.Zero;
       places = new List<(IntPtr, IntPtr)>();
-      foreach (IntPtr panel in panels) {
+      foreach (IntPtr panel in panels.Where(p => !windows.IsTopmost(p))) {
         places.Add((panel, windows.WindowAbove(panel)));
       }
       windows.Raise(panels);
@@ -152,7 +155,8 @@ namespace MDSHO.Common {
       AppDeactivated();
       // Top panel first, so a panel can go back behind the one that was above it.
       foreach ((IntPtr panel, IntPtr above) in back) {
-        if (windows.IsAlive(panel)) {
+        // Pinned meanwhile: it stays.
+        if (windows.IsAlive(panel) && !windows.IsTopmost(panel)) {
           windows.PlaceBehind(panel, InsertAfter(above));
         }
       }

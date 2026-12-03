@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using MDSHO.Common;
 using MDSHO.Controls;
@@ -15,7 +16,7 @@ namespace MDSHO.Tests {
   /// <summary>
   /// The one MDSHO dialog for every message: the rounded frame, MDSHO's title bar with the logo, a 28 px Info or Warning
   /// icon, one font size and Theme.Text for all the text (the first line may be SemiBold), and OK, OK/Cancel, Yes/No or
-  /// Yes/No/Cancel with the first button dark and the others light. Windows are shown off screen.
+  /// Yes/No/Cancel with the default button strong and the others quiet. Windows are shown off screen.
   /// </summary>
   public class MessageWindowTests {
 
@@ -136,6 +137,21 @@ namespace MDSHO.Tests {
       });
     }
 
+    [Theory]
+    [InlineData(WindowThemeKind.Light, "#FFDFDACB")]
+    [InlineData(WindowThemeKind.Dark, "#FF171717")]
+    public void The_title_bar_and_the_footer_have_one_colour(WindowThemeKind kind, string colour) {
+      WpfAppHost.Run(() => {
+        MessageWindow window = new MessageWindow("T", "H.", "", MessageIcon.Info, MessageButtons.OK, MessageResult.None);
+        window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = kind == WindowThemeKind.Light ? MDSHO.Helpers.WindowThemes.LightUri : MDSHO.Helpers.WindowThemes.DarkUri });
+        Shown(window, () => {
+          Border title = WpfAppHost.VisualDescendants<Border>(Named<DialogTitleBar>(window, "TitleBar")).First(b => b.Background != null);
+          Border footer = Named<Border>(window, "ButtonBar");
+          Assert.Equal((colour, colour), (ColorOf(title.Background).ToString(), ColorOf(footer.Background).ToString()));
+        });
+      });
+    }
+
     [Fact]
     public void Message_and_button_bar_have_the_26_pixel_outer_margin() {
       WpfAppHost.Run(() => {
@@ -149,19 +165,58 @@ namespace MDSHO.Tests {
     }
 
     [Theory]
-    [InlineData(MessageButtons.OK, "OK")]
-    [InlineData(MessageButtons.OKCancel, "OK,Cancel")]
-    [InlineData(MessageButtons.YesNo, "Yes,No")]
-    [InlineData(MessageButtons.YesNoCancel, "Yes,No,Cancel")]
-    public void The_first_button_is_dark_and_the_others_light(MessageButtons set, string labels) {
+    [InlineData(MessageButtons.OK, MessageResult.None, "OK", "OK")]
+    [InlineData(MessageButtons.OKCancel, MessageResult.Cancel, "OK,Cancel", "Cancel")]
+    [InlineData(MessageButtons.YesNo, MessageResult.No, "Yes,No", "No")]
+    [InlineData(MessageButtons.NoYes, MessageResult.No, "No,Yes", "No")]
+    [InlineData(MessageButtons.YesNoCancel, MessageResult.Yes, "Yes,No,Cancel", "Yes")]
+    public void The_default_button_is_strong_and_the_others_quiet(MessageButtons set, MessageResult asked, string labels, string strong) {
       WpfAppHost.Run(() => {
-        MessageWindow window = new MessageWindow("T", "H.", "", MessageIcon.Warning, set, MessageResult.None);
+        MessageWindow window = new MessageWindow("T", "H.", "", MessageIcon.Warning, set, asked);
         Shown(window, () => {
           List<Button> buttons = Buttons(window);
           Assert.Equal(labels, string.Join(",", buttons.Select(b => (string)b.Content)));
-          Assert.Same(window.FindResource("StyleDarkButton"), buttons[0].Style);
-          Assert.All(buttons.Skip(1), b => Assert.Same(window.FindResource("StyleLightButton"), b.Style));
+          Assert.All(buttons, b => Assert.Same(window.FindResource((string)b.Content == strong ? "StyleStrongButton" : "StyleQuietButton"), b.Style));
           Assert.All(buttons, b => Assert.Same(b, window.FindName("Button" + b.Content)));
+          Assert.Equal(strong, (string)buttons.Single(b => b.IsDefault).Content);
+        });
+      });
+    }
+
+    // The buttons of the window that have a focus ring around them now.
+    private static List<Button> Ringed(MessageWindow window) {
+      System.Windows.Documents.AdornerLayer layer = System.Windows.Documents.AdornerLayer.GetAdornerLayer(Named<FrameworkElement>(window, "PanelButtons"));
+      return WpfAppHost.VisualDescendants<Button>(window).Where(b => layer.GetAdorners(b)?.OfType<FocusRing>().Any() == true).ToList();
+    }
+
+    [Fact]
+    public void A_question_shows_the_focus_ring_of_the_default_button_at_once_and_it_follows_the_focus() {
+      WpfAppHost.Run(() => {
+        MessageWindow window = new MessageWindow("T", "Q?", "", MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No);
+        Shown(window, () => {
+          Button no = Named<Button>(window, "ButtonNo");
+          Assert.Same(no, Assert.Single(Ringed(window)));
+          FocusRing ring = System.Windows.Documents.AdornerLayer.GetAdornerLayer(no).GetAdorners(no).OfType<FocusRing>().Single();
+          Assert.False(ring.IsHitTestVisible);
+          Border border = WpfAppHost.VisualDescendants<Border>(ring).First();
+          Assert.Equal(ColorOf(window.FindResource("Theme.FocusBorder")), ColorOf(border.BorderBrush));
+          Assert.Equal((no.ActualWidth + 6, no.ActualHeight + 6), (border.ActualWidth, border.ActualHeight));
+          // Windows' own ring (shown after a key) isn't drawn as well.
+          Assert.All(Buttons(window), b => Assert.Null(b.FocusVisualStyle));
+          FocusManager.SetFocusedElement(window, Named<Button>(window, "ButtonYes"));
+          WpfAppHost.Pump();
+          Assert.Same(Named<Button>(window, "ButtonYes"), Assert.Single(Ringed(window)));
+        });
+      });
+    }
+
+    [Fact]
+    public void A_message_without_a_choice_shows_the_ring_only_after_a_key_like_any_window() {
+      WpfAppHost.Run(() => {
+        MessageWindow window = new MessageWindow("T", "Done.", "", MessageIcon.Info, MessageButtons.OK, MessageResult.None);
+        Shown(window, () => {
+          Assert.Empty(Ringed(window));
+          Assert.Same(window.FindResource("StyleFocusRing"), Named<Button>(window, "ButtonOK").FocusVisualStyle);
         });
       });
     }
@@ -240,8 +295,8 @@ namespace MDSHO.Tests {
           Button copy = Named<Button>(window, "ButtonCopyDetails");
           Button logs = Named<Button>(window, "ButtonOpenLogs");
           Button ok = Named<Button>(window, "ButtonOK");
-          Assert.Same(window.FindResource("StyleLightButton"), copy.Style);
-          Assert.Same(window.FindResource("StyleLightButton"), logs.Style);
+          Assert.Same(window.FindResource("StyleQuietButton"), copy.Style);
+          Assert.Same(window.FindResource("StyleQuietButton"), logs.Style);
           double copyX = copy.TranslatePoint(new Point(0, 0), window).X;
           double logsX = logs.TranslatePoint(new Point(0, 0), window).X;
           double okX = ok.TranslatePoint(new Point(0, 0), window).X;

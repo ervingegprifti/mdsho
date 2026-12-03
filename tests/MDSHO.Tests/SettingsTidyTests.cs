@@ -83,11 +83,10 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_page_buttons_share_one_filled_style_26_px_high_in_the_button_colour() {
+    public void The_page_buttons_are_all_quiet_and_26_px_high() {
       using (new Setup()) {
         WithSettings(window => {
-          Style style = Assert.IsType<Style>(window.FindResource("StyleSettingsButton"));
-          Assert.Same(window.FindResource("StyleDarkButton"), style.BasedOn);
+          Style style = Assert.IsType<Style>(window.FindResource("StyleQuietButton"));
           foreach (WindowThemeKind kind in new[] { WindowThemeKind.Light, WindowThemeKind.Dark }) {
             WindowThemes.Apply(kind);
             WpfAppHost.Pump();
@@ -95,7 +94,7 @@ namespace MDSHO.Tests {
               Button button = Named<Button>(window, name);
               Assert.Same(style, button.Style);
               Assert.Equal(DependencyProperty.UnsetValue, button.ReadLocalValue(Control.BackgroundProperty));
-              Assert.Equal(Hex(WindowThemes.ActiveDictionary["Theme.Button"]), Hex(button.Background));
+              Assert.Equal(Hex(WindowThemes.ActiveDictionary["Theme.QuietButton"]), Hex(button.Background));
               Assert.Equal(26, button.Height);
             }
           }
@@ -116,8 +115,8 @@ namespace MDSHO.Tests {
           button.IsEnabled = false;
           WpfAppHost.Pump();
           Assert.InRange(button.Opacity, 0.2, 0.5);
-          // Every dark button, also those outside Settings.
-          Button other = new Button { Style = (Style)window.FindResource("StyleDarkButton"), IsEnabled = false };
+          // Every button, also those outside Settings.
+          Button other = new Button { Style = (Style)window.FindResource("StyleStrongButton"), IsEnabled = false };
           Assert.InRange(other.Opacity, 0.2, 0.5);
           Assert.NotEqual(System.Windows.Input.Cursors.Hand, button.Cursor);
           button.IsEnabled = true;

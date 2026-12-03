@@ -24,14 +24,15 @@ namespace MDSHO {
       MdshoMessage.Show(null, caption, message, MessageIcon.Warning);
     }
 
-    /// <summary>Yes / No / Cancel with a backup, OK / Cancel without one (the question says what each button does).</summary>
+    /// <summary>Yes / No / Cancel with a backup (Enter restores it), OK / Cancel without one (Enter exits, so nothing starts empty by
+    /// mistake). The question says what each button does.</summary>
     public static DatabaseRecoveryChoice AskDatabaseRecovery(string question, bool hasBackup) {
       if (hasBackup) {
         MessageResult answer = MdshoMessage.Show(null, DatabaseStartup.RecoveryCaption, question, MessageIcon.Warning, MessageButtons.YesNoCancel, MessageResult.Yes);
         return answer == MessageResult.Yes ? DatabaseRecoveryChoice.RestoreBackup
           : answer == MessageResult.No ? DatabaseRecoveryChoice.StartEmpty : DatabaseRecoveryChoice.Exit;
       }
-      MessageResult ok = MdshoMessage.Show(null, DatabaseStartup.RecoveryCaption, question, MessageIcon.Warning, MessageButtons.OKCancel, MessageResult.OK);
+      MessageResult ok = MdshoMessage.Show(null, DatabaseStartup.RecoveryCaption, question, MessageIcon.Warning, MessageButtons.OKCancel, MessageResult.Cancel);
       return ok == MessageResult.OK ? DatabaseRecoveryChoice.StartEmpty : DatabaseRecoveryChoice.Exit;
     }
 

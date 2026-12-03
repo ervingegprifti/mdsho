@@ -110,7 +110,6 @@ namespace MDSHO.Tests {
       ("Theme.WindowBackground", "#FFF4F3ED"),
       ("Theme.WindowBorder", "#FFB9B39F"),
       ("Theme.BarBackground", "#FFDFDACB"),
-      ("Theme.ButtonBarBackground", "#FFDDDDDD"),
       ("Theme.Text", "#FF000000"),
       ("Theme.TextStrong", "#FF333333"),
       ("Theme.TextSecondary", "#FF5A5648"),
@@ -120,7 +119,6 @@ namespace MDSHO.Tests {
       ("Theme.TitleButtonHover", "#1F000000"),
       ("Theme.TitleButtonPressed", "#33000000"),
       ("Theme.BarButtonHover", "#FFCDC7B4"),
-      ("Theme.BarButtonPressed", "#FFBDB6A0"),
       ("Theme.InputBackground", "#FFFFFFFF"),
       ("Theme.InputText", "#FF000000"),
       ("Theme.InputBorder", "#FFB9B39F"),
@@ -137,12 +135,6 @@ namespace MDSHO.Tests {
       ("Theme.ButtonHover", "#FF696969"),
       ("Theme.ButtonPressed", "#FF555555"),
       ("Theme.ButtonText", "#FFFFFFFF"),
-      ("Theme.SecondaryButton", "#FFA09A88"),
-      ("Theme.LightButton", "#FFD3D3D3"),
-      ("Theme.LightButtonText", "#FF000000"),
-      ("Theme.LightButtonHover", "#FF808080"),
-      ("Theme.LightButtonPressed", "#FF696969"),
-      ("Theme.LightButtonActiveText", "#FFFFFFFF"),
       ("Theme.MenuIcon", "#FF424242"),
       ("Theme.MarkPanel", "#FFEEEEEE"),
       ("Theme.MarkBorder", "#FFD3D3D3"),
@@ -173,13 +165,13 @@ namespace MDSHO.Tests {
         Dictionary<object, object> dark = Entries(WindowThemes.DarkUri);
         Assert.Equal("#FF202020", Hex(dark["Theme.WindowBackground"]));
         Assert.Equal("#FF171717", Hex(dark["Theme.BarBackground"]));
-        Assert.Equal("#FF171717", Hex(dark["Theme.ButtonBarBackground"]));
+        Assert.False(dark.ContainsKey("Theme.ButtonBarBackground")); // one colour for the title bar and the footer
         Assert.Equal("#FFECECEC", Hex(dark["Theme.Text"]));
         Assert.Equal("#FFA8A8A8", Hex(dark["Theme.TextSecondary"]));
         Assert.Equal("#FF2C2C2C", Hex(dark["Theme.InputBackground"]));
         Assert.Equal("#FF555555", Hex(dark["Theme.InputBorder"]));
         Assert.Equal("#FF555555", Hex(dark["Theme.WindowBorder"]));
-        Assert.Equal("#FF333333", Hex(dark["Theme.SecondaryButton"]));
+        Assert.Equal("#FF333333", Hex(dark["Theme.QuietButton"]));
         Assert.Equal("#FF2F3D52", Hex(dark["Theme.MenuHighlight"]));
       });
     }

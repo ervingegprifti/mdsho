@@ -15,6 +15,8 @@ This page helps you reach your panels and buttons without the mouse.
 2. Pick a button with the arrow keys and press Enter to open it. The panels go back behind your windows.
 3. To send them back without opening anything, press **Ctrl+Shift+Alt+M** again, or Esc.
 
+A panel with **Keep on top** on stays where it is.
+
 You can also choose **Bring panels to front**, the first item in the menu of the MDSHO icon in the taskbar's
 notification area.
 

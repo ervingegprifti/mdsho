@@ -26,6 +26,13 @@ namespace MDSHO {
       InitializeComponent();
 			this.InitializeWindowEvents();
 			this.InitializeControlEvents();
+			this.Closing += (s, e) => {
+				// Its dialogs close first; when one is still asking something, the panel closes after it.
+				if (!e.Cancel && !OwnedDialogs.CloseAll(this)) {
+					e.Cancel = true;
+					this.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(Close));
+				}
+			};
 			// Restore: a window saved on a disconnected monitor must not reopen invisible.
 			try {
 				ScreenInfoProvider.EnsureWindowOnScreen(panel);
@@ -35,6 +42,7 @@ namespace MDSHO {
 			this.DataContext = panel;
 			// Drops on the shortcut tree go through the App's drop handler, which uses this window's view model.
 			GongSolutions.Wpf.DragDrop.DragDrop.SetDropHandler(this.TreeViewShortcuts, new ShortcutDropHandler(panel));
+			SetPinned(panel.IsTopmost);
 			// A window restored at a docked position starts with square corners.
 			RefreshDocked();
 			// The More options dots follow the icon set (bold with solid icons).
@@ -49,12 +57,17 @@ namespace MDSHO {
 			InitializeSyncDot();
 		}
 
+		private readonly TextBlock syncDotText = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap };
+
 		// The sync dot follows SyncIndicator; a click opens Settings on the Sync page.
 		private void InitializeSyncDot() {
 			SyncIndicator indicator = AppServices.Current.SyncIndicator;
 			System.ComponentModel.PropertyChangedEventHandler changed = (s, e) => ShowSyncDot(indicator);
 			indicator.PropertyChanged += changed;
 			this.Closed += (s, e) => indicator.PropertyChanged -= changed;
+			this.BorderSyncDot.ToolTip = this.syncDotText;
+			// "5 minutes ago" goes on without a change, so the text is built as the tooltip opens.
+			this.BorderSyncDot.ToolTipOpening += (s, e) => this.syncDotText.Text = indicator.ToolTip;
 			// Not a drag of the panel.
 			this.BorderSyncDot.MouseLeftButtonDown += (s, e) => e.Handled = true;
 			this.BorderSyncDot.MouseLeftButtonUp += (s, e) => {
@@ -107,7 +120,7 @@ namespace MDSHO {
 			SyncDot dot = indicator.Dot;
 			bool editing = (this.DataContext as PanelViewModel)?.IsEditingTitle == true;
 			this.BorderSyncDot.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
-			this.BorderSyncDot.ToolTip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap, Text = indicator.ToolTip };
+			this.syncDotText.Text = indicator.ToolTip;
 			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.FillProperty);
 			System.Windows.Data.BindingOperations.ClearBinding(this.EllipseSyncDot, System.Windows.Shapes.Shape.StrokeProperty);
 			if (dot == SyncDot.Off) {
@@ -245,6 +258,7 @@ namespace MDSHO {
       this.MenuItemHeaderNewPanel.Click += MenuItemHeaderNewPanel_Click;
 			this.MenuItemHeaderDockLeft.Click += MenuItemHeaderDockLeft_Click;
       this.MenuItemHeaderDockRight.Click += MenuItemHeaderDockRight_Click;
+      this.MenuItemHeaderKeepOnTop.Click += ButtonHeaderPin_Click;
       this.MenuItemHeaderBringPanels.Click += MenuItemHeaderBringPanels_Click;
       this.MenuItemHeaderBringOtherWindows.Click += MenuItemHeaderBringOtherWindows_Click;
 			this.MenuItemHeaderBrowseAppData.Click += MenuItemHeaderBrowseAppData_Click;
@@ -256,6 +270,8 @@ namespace MDSHO {
       this.MenuItemHeaderRestartMdsho.Click += MenuItemHeaderRestartMdsho_Click;
       this.MenuItemHeaderExitMdsho.Click += MenuItemHeaderExitMdsho_Click;
       // Header Controls
+      this.ButtonHeaderPin.Click += ButtonHeaderPin_Click;
+      this.BorderHeaderRoundedCorners.SizeChanged += (s, e) => ShowPinIfItFits();
       this.ButtonHeaderMore.Click += (s, e) => OpenMoreMenu();
       this.ButtonHeaderDockLeft.Click += ButtonHeaderDockLeft_Click;
       this.ButtonHeaderDockRight.Click += ButtonHeaderDockRight_Click;
@@ -268,10 +284,13 @@ namespace MDSHO {
       this.UpdateHeaderMenuItems();
     }
 
-    /// <summary>Shows or hides the title menu items that depend on the panel: Delete panel is hidden on clones and on the last panel.</summary>
+    /// <summary>Sets the title menu items that depend on the panel: Keep on top is ticked while on; Delete panel is hidden on clones and on the last panel.</summary>
     public void UpdateHeaderMenuItems() {
 			PanelViewModel panel = (PanelViewModel)this.DataContext;
 			if (panel != null) {
+				this.MenuItemHeaderKeepOnTop.IsChecked = panel.IsTopmost;
+				this.MenuItemHeaderKeepOnTop.Icon = panel.IsTopmost ? null // the tick takes its place
+					: new TextBlock { Text = panel.Appearance.Icons.PinOff, Style = (Style)FindResource("StyleMenuItemFontIcon") };
 				if (panel.IsClone) {
 					this.MenuItemHeaderDeletePanel.Visibility = Visibility.Collapsed;
 				} else {
@@ -300,7 +319,7 @@ namespace MDSHO {
 		private void ContentControlHeader_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
 			if (e.OriginalSource == this.TextBlockHeaderIcon) {
 				OpenAbout();
-			} else {
+			} else if (!IsOnPin(e.OriginalSource as DependencyObject)) {
 				CenterWindowToItsOwnScreen();
 			}
 		}
@@ -566,20 +585,9 @@ namespace MDSHO {
 			try {
 				Window dialog = create((PanelViewModel)this.DataContext);
 				DialogPlacement.BesideWindow(dialog, this, DialogGap);
-				// Windows destroys a window's owned windows before the owner itself when the owner closes. A modal dialog
-				// destroyed that way never returns from ShowDialog, so the app stays disabled with no visible window.
-				// Close it through WPF first, while its owner is still closing. (A sync can remove the panel while its
-				// Settings or Colours window is open.)
-				System.ComponentModel.CancelEventHandler closeWithOwner = (s, e) => {
-					if (dialog.IsVisible) {
-						dialog.Close();
-					}
-				};
-				this.Closing += closeWithOwner;
 				try {
 					ShowSettingsDialog(dialog);
 				} finally {
-					this.Closing -= closeWithOwner;
 					// Modal: once it returns the window is done with, even when a test's seam left it open.
 					if (OpenSettings == dialog) {
 						OpenSettings = null;
@@ -854,6 +862,45 @@ namespace MDSHO {
 			}
 		}
 		#endregion RUN SHORTCUT
+
+
+		#region KEEP ON TOP
+		// Keep on top (the pin button and the title menu): each panel and clone has its own pin, remembered in its row.
+		private void ButtonHeaderPin_Click(object sender, RoutedEventArgs e) {
+			try {
+				PanelViewModel panel = (PanelViewModel)this.DataContext;
+				panel.SetTopmost(!panel.IsTopmost);
+				SetPinned(panel.IsTopmost);
+			} catch (Exception ex) {
+				ErrorDialog.ShowDialog(ex);
+			}
+		}
+		/// <summary>Puts the panel on top of other apps, or back among them. Its open notes keep their own pins.</summary>
+		private void SetPinned(bool pinned) {
+			if (pinned) {
+				PinnedPanels.ReleaseNotes(this);
+			}
+			this.Topmost = pinned;
+		}
+		// The pin goes first when the title bar has no room for every button.
+		private void ShowPinIfItFits() {
+			double needed = this.TextBlockHeaderIcon.ActualWidth + 2; // 2: the border
+			foreach (Button button in new[] { this.ButtonHeaderPin, this.ButtonHeaderDockLeft, this.ButtonHeaderDockRight, this.ButtonHeaderMore, this.ButtonHeaderCloseClone }) {
+				if (button == this.ButtonHeaderPin || button.Visibility == Visibility.Visible) {
+					needed += button.Width;
+				}
+			}
+			this.ButtonHeaderPin.Visibility = this.BorderHeaderRoundedCorners.ActualWidth >= needed ? Visibility.Visible : Visibility.Collapsed;
+		}
+		private bool IsOnPin(DependencyObject d) {
+			for (; d != null; d = GetParent(d)) {
+				if (d == this.ButtonHeaderPin) {
+					return true;
+				}
+			}
+			return false;
+		}
+		#endregion KEEP ON TOP
 
 
 		#region DOCK WINDOW

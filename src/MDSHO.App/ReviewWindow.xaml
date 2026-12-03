@@ -61,8 +61,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button x:Name="ButtonLater" Grid.Column="1" Style="{StaticResource StyleDarkButton}" Content="Later" IsCancel="True" Margin="0,0,8,0"/>
-                <Button x:Name="ButtonRate" Grid.Column="2" Style="{StaticResource StyleDarkButton}" Content="Rate MDSHO" IsDefault="True"/>
+                <Button x:Name="ButtonLater" Grid.Column="1" Style="{StaticResource StyleQuietButton}" Content="Later" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="ButtonRate" Grid.Column="2" Style="{StaticResource StyleStrongButton}" Content="Rate MDSHO" IsDefault="True"/>
             </Grid>
         </Border>
     </Grid>

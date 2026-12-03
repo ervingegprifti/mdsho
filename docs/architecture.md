@@ -101,7 +101,16 @@ connected when the `App` type is first used, makes the view models' prompts (`Di
 Every message is the one MDSHO dialog, `MessageWindow`, shown with `MdshoMessage.Show` (the app's own messages are in
 `AppMessages`). It has MDSHO's title bar with the logo, an Info or Warning icon, the text in one size and colour (the first
 line bold) and OK, OK/Cancel, Yes/No or Yes/No/Cancel. `MessageRules` in Common decides the buttons, the default and the
-answer of Esc and the close button. `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are built on it.
+answer of Esc and the close button. The default button is the strong one and has the focus. Every Yes/No question has No
+as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). The title bar and
+the button bar have one colour (`Theme.BarBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
+built on it.
+
+Windows destroys a window's owned windows before the window itself, and a modal dialog destroyed that way never returns
+from `ShowDialog`. So a panel that closes (a sync can remove it at any time), or a note that does, first closes the dialogs
+it owns, directly or through another dialog, the innermost first (`Helpers/OwnedDialogs`). Prompts then mean No. A comment
+or snippet is saved without asking; when that fails or its button was deleted, and for changes in Run command, a message
+with **Copy text** shows afterwards (`UnsavedText`). A note the panel owns stays open without an owner.
 
 The view models use [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (plain .NET, MIT):
 
@@ -191,7 +200,7 @@ full exception text on the clipboard, and **Open logs folder** opens the logs fo
 
 - `manifest.json`: the format name (`MDSHO-export`) and version, the MDSHO version and database version that wrote it,
   the date, and the counts of panels (`windows`), clones, shortcuts, note windows and files;
-- `data.json`: all panels (`windows`), clones and shortcuts; the note window places (where each note window was, its size,
+- `data.json`: all panels (`windows`), clones and shortcuts (panels and clones with their pin); the note window places (where each note window was, its size,
   state, whether it was open, pinned or wrapped, and its text size), each linked to its note by the note's ID; the
   default colours (`defaultColors`: `Window` for panels and `Note`, `null` when never set); and three settings (`settings`:
   `WindowTheme`, `BringToFrontShortcut` and `RememberScreenSetupPlaces`, `null` when never set). Settings tied to the PC
@@ -215,9 +224,8 @@ the old folder only after the commit. A failed import rolls back the database an
 existing data as it was. MDSHO restarts after a successful import.
 
 If the database can't be opened at start (a corrupt file, or an upgrade that failed), MDSHO offers to restore the latest
-automatic backup, start with empty data, or exit. The first two rename the old file to `MDSHO.sqlite3.unreadable-<time>`
-and make a new database. Export files
-from older MDSHO versions still import; missing newer fields get their defaults.
+automatic backup (the default), start with empty data, or exit. Without a backup, exit is the default. The first two
+rename the old file to `MDSHO.sqlite3.unreadable-<time>` and make a new database. Export files from older MDSHO versions still import; missing newer fields get their defaults.
 
 The format version is 3 since 1.16.0: 2 added the note window places, 3 the default colours and settings. MDSHO reads
 formats 1 to 3. A format 1 file has no note window places, so its notes open in default windows; format 1 and 2 files
@@ -347,6 +355,7 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   reads or writes (the items and shortcut files in each pack it writes); `SyncService` turns that into the percent,
   "84 of 200 items" and the time left for rounds of more than `BigRound` (20) items. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
   hollow while sync is off, filled while connected, fading after a round has run a second, orange on a problem.
+  Its tooltip is built when it opens, so "5 minutes ago" is never old.
   `AppServices.Sync`'s setter moves it to the service the app
   starts after the panels opened.
 
@@ -379,7 +388,9 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
   window right above it, so sending back puts each panel where it was in the z-order and gives the focus back. When the
   panels are already in front without it (a panel has the focus, or no other app's window is above any panel; MDSHO and
   always-on-top windows don't count), the press sends each panel behind the nearest other app's window below it and
-  focuses the one under the top panel. Switching to another app ends it without moving anything.
+  focuses the one under the top panel. Switching to another app ends it without moving anything. Pinned panels (Keep
+  on top) stay on top: they don't count as covered or in front and are never sent back. With only pinned panels, the
+  press just focuses them and the next one gives the focus back.
 - `src/MDSHO.ViewModels/BringToFrontShortcut.cs`: the saved shortcut (the `AppSettings` table, see
   [Database](database.md#appsettings); exported, and set by an import that replaces the data). It registers the shortcut
   at startup; when another app holds the keys it stays unregistered without a message, and the Settings window shows it
@@ -388,7 +399,18 @@ the other windows; pressing it again, Esc in a panel or opening a button sends t
   `ShortcutRecorder.cs` is the Settings box (record, Default, Off); each takes effect at once.
 - `src/MDSHO.Infrastructure/GlobalHotkeyService.cs` (`RegisterHotKey` with `MOD_NOREPEAT` on a message-only window,
   released at exit) and `WindowZOrder.cs` (z-order and foreground window calls) are the thin Win32 part;
-  `src/MDSHO.App/Helpers/WpfPanelWindows.cs` raises the panels (Topmost on and off) and focuses the first one's buttons.
+  `src/MDSHO.App/Helpers/WpfPanelWindows.cs` raises the panels (Topmost on and off; a
+  pinned one only to the top of the windows on top) and focuses the first one's buttons.
+
+## Keep on top
+
+Each panel and clone has its own pin (`IsTopmost` of its row, see [Database](database.md#mdshowindows)), set as the
+window's Topmost by `PanelView`. The pin button, shaded with a tint of the title text colour while on, and **Keep on top**
+in the title menu set it. MDSHO's dialogs are Topmost or owned by a Topmost window, so they show above a pinned
+panel. A note is a normal window: `src/MDSHO.App/Helpers/PinnedPanels.cs` shows a note the user opens above the pinned
+panels until the user leaves it, without changing the note's own pin. Windows moves owned windows on and off the top
+with their owner, so a pinned panel owns no notes; a note released this way stays without an owner, like every note opened
+at its saved place.
 
 ## Places per screen setup
 
@@ -460,8 +482,14 @@ and its `Tag` bound to that item.
 Every outer margin of the page is 26 px; the list starts at that height too, so its first item lines up with the page
 name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.BarBackground`) is 78 px high on every
 page, its message top left. Each control has a label above it (`StyleFieldLabel`: 14 px under the control before, 4 px
-above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages use
-`StyleSettingsButton` (filled, 26 px high).
+above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages are Quiet.
+
+## Buttons
+
+`App.xaml` has the two looks of every button in MDSHO's windows, 26 px high and at least 80 px wide: `StyleStrongButton`
+for the one Enter presses, `StyleQuietButton` for the others. `StyleTitleBarButton` is the title bar button of every
+window but the panels, whose own (`PanelView.xaml`) show a tint of the title text colour on hover and press. Don't paint
+a button with a local Background: it would lose its hover and press.
 
 ## Database upgrades
 

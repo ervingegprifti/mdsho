@@ -47,7 +47,9 @@ namespace MDSHO.Tests {
     }
 
     private static string DefaultOf(MessageWindow w) {
-      return (string)((Panel)w.FindName("PanelButtons")).Children.OfType<Button>().Single(b => b.IsDefault).Content;
+      Button strong = ((Panel)w.FindName("PanelButtons")).Children.OfType<Button>().Single(b => b.Style == w.FindResource("StyleStrongButton"));
+      Assert.True(strong.IsDefault); // the strong button is the one Enter presses
+      return (string)strong.Content;
     }
 
     private static string Heading(MessageWindow w) { return ((TextBlock)w.FindName("TextHeading")).Text; }
@@ -117,13 +119,13 @@ namespace MDSHO.Tests {
     [Theory]
     [InlineData(MessageResult.OK, DatabaseRecoveryChoice.StartEmpty)]
     [InlineData(MessageResult.Cancel, DatabaseRecoveryChoice.Exit)]
-    public void Database_recovery_without_a_backup_asks_ok_cancel_with_ok_as_default(MessageResult answer, DatabaseRecoveryChoice expected) {
+    public void Database_recovery_without_a_backup_asks_ok_cancel_with_cancel_as_default(MessageResult answer, DatabaseRecoveryChoice expected) {
       WpfAppHost.Run(() => {
         answers.Enqueue(answer);
         Assert.Equal(expected, AppMessages.AskDatabaseRecovery("Start empty?", false));
         MessageWindow w = Only();
         Assert.Equal("OK,Cancel", Labels(w));
-        Assert.Equal("OK", DefaultOf(w));
+        Assert.Equal("Cancel", DefaultOf(w));
         Assert.Equal(Glyphs.Warning, Icon(w));
       });
     }

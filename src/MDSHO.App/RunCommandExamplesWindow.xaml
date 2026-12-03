@@ -30,42 +30,6 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <Style x:Key="StyleTitleBarButton" TargetType="{x:Type Button}">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource Theme.TextStrong}"/>
-            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="Width" Value="40"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
-            <!--The glyph is drawn in a 16x16 box (StyleTitleBarFontIcon).-->
-            <Setter Property="ContentTemplate">
-                <Setter.Value>
-                    <DataTemplate>
-                        <TextBlock Style="{StaticResource StyleTitleBarFontIcon}" Text="{Binding}"/>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border BorderThickness="0" Background="{TemplateBinding Background}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Theme.BarButtonHover}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Theme.BarButtonPressed}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <!--An example group: a header with "+" (collapsed) or "−" (expanded) and the group's name, then its examples.
             The header is a toggle button, so a click, Enter or Space opens and closes the group.-->
         <Style x:Key="StyleExampleGroup" TargetType="{x:Type Expander}">
@@ -176,7 +140,7 @@
         <!--Footer: Use only; every outer margin equals the button height (set in code from the real button)-->
         <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.BarBackground}">
             <Grid x:Name="FooterContent" Margin="26">
-                <Button x:Name="ButtonUse" HorizontalAlignment="Right" Style="{StaticResource StyleDarkButton}" Content="Use" IsDefault="True" IsEnabled="False"/>
+                <Button x:Name="ButtonUse" HorizontalAlignment="Right" Style="{StaticResource StyleStrongButton}" Content="Use" IsDefault="True" IsEnabled="False"/>
             </Grid>
         </Border>
     </Grid>

@@ -46,7 +46,7 @@ namespace MDSHO.Common {
   /// </summary>
   public static class MessageRules {
 
-    /// <summary>The buttons of the set, in order (the first one is the dark one).</summary>
+    /// <summary>The buttons of the set, in order.</summary>
     public static IReadOnlyList<MessageResult> ButtonsOf(MessageButtons buttons) {
       switch (buttons) {
         case MessageButtons.OKCancel: return new[] { MessageResult.OK, MessageResult.Cancel };

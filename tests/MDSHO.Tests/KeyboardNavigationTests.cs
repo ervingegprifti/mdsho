@@ -190,8 +190,8 @@ namespace MDSHO.Tests {
         MessageWindow window = ShowOffScreen(new MessageWindow("T", "Q?", "", MessageIcon.Info, MessageButtons.YesNo, MessageResult.No));
         try {
           Style ring = Assert.IsType<Style>(window.FindResource("StyleFocusRing"));
-          Assert.Same(ring, FocusVisualOf((Style)window.FindResource("StyleDarkButton")));
-          Assert.Same(ring, FocusVisualOf((Style)window.FindResource("StyleLightButton")));
+          Assert.Same(ring, FocusVisualOf((Style)window.FindResource("StyleStrongButton")));
+          Assert.Same(ring, FocusVisualOf((Style)window.FindResource("StyleQuietButton")));
           ControlTemplate template = Assert.IsType<ControlTemplate>(ring.Setters.OfType<Setter>().Single(s => s.Property == Control.TemplateProperty).Value);
           Control host = new Control { Template = template };
           host.ApplyTemplate();

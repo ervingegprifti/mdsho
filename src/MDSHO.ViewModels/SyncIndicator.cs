@@ -31,6 +31,8 @@ namespace MDSHO.ViewModels {
     private readonly Action<Action> toUi;
     private SyncDot dot = SyncDot.Off;
     private string toolTip = "";
+    private SyncState problem;
+    private string problemHint;
 
     /// <param name="sync">The sync service.</param>
     /// <param name="timer">Waits <see cref="Delay"/> (on the UI thread).</param>
@@ -71,34 +73,52 @@ namespace MDSHO.ViewModels {
 
     /// <summary>
     /// "Sync is off. Click for Sync settings.", the synced or problem words with "Click for Sync settings.", or
-    /// "Syncing..." with the progress.
+    /// "Syncing..." with the progress. Built when read, as its times go on without a change of the sync.
     /// </summary>
     public string ToolTip {
-      get { return this.toolTip; }
-      private set {
-        if (this.toolTip != value) {
-          this.toolTip = value;
-          PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ToolTip)));
+      get {
+        SyncState state = this.sync.State;
+        if (state == SyncState.Syncing) {
+          // A problem stays, with its words, while sync tries again.
+          return Dot == SyncDot.Problem ? ProblemText() : SyncingText();
         }
+        return this.sync.IsProblem ? ProblemText() : this.sync.StatusText + " Click for Sync settings.";
+      }
+    }
+
+    private string ProblemText() {
+      if (this.sync.IsProblem) {
+        this.problem = this.sync.State;
+        this.problemHint = this.sync.StatusHint;
+      }
+      return this.sync.StatusTextOf(this.problem) + " " + this.problemHint + " Click for Sync settings.";
+    }
+
+    // Tells when the words changed.
+    private void TellToolTip() {
+      string now = ToolTip;
+      if (this.toolTip != now) {
+        this.toolTip = now;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ToolTip)));
       }
     }
 
     private void Update() {
       if (!this.sync.IsOn) {
         StopWaiting();
-        ToolTip = this.sync.StatusText + " Click for Sync settings.";
+        TellToolTip();
         Dot = SyncDot.Off;
         return;
       }
       if (this.sync.IsProblem) {
         StopWaiting();
-        ToolTip = this.sync.StatusText + " " + this.sync.StatusHint + " Click for Sync settings.";
+        TellToolTip();
         Dot = SyncDot.Problem;
         return;
       }
       if (this.sync.State != SyncState.Syncing) {
         StopWaiting();
-        ToolTip = this.sync.StatusText + " Click for Sync settings.";
+        TellToolTip();
         Dot = SyncDot.Connected;
         return;
       }
@@ -110,13 +130,13 @@ namespace MDSHO.ViewModels {
       if (Dot != SyncDot.Syncing) {
         Dot = SyncDot.Connected;
       }
-      ToolTip = SyncingText();
+      TellToolTip();
       if (Dot != SyncDot.Syncing && !this.waiting) {
         this.waiting = true;
         this.timer.Start(Delay, () => {
           this.waiting = false;
           if (this.sync.IsOn && this.sync.State == SyncState.Syncing) {
-            ToolTip = SyncingText();
+            TellToolTip();
             Dot = SyncDot.Syncing;
           }
         });

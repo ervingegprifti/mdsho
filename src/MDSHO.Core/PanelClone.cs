@@ -25,6 +25,8 @@ namespace MDSHO.Core {
     public long Width { get; set; }
     /// <summary>Panel height.</summary>
     public long Height { get; set; }
+    /// <summary>True when the clone stays on top of other apps on this PC (the pin in its title bar).</summary>
+    public bool IsTopmost { get; set; }
     /// <summary>The shortcuts shown by the clone: the same list as the panel's root shortcuts.</summary>
     public List<Shortcut> Shortcuts { get; set; } = new List<Shortcut>();
     #endregion PROPERTIES

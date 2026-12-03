@@ -42,13 +42,13 @@ namespace MDSHO.Tests {
     }
 
     // A panel with sync on (unless asked off) through a test folder; the round says if the folder is there.
-    private static void WithPanel(Func<SyncOptions, SyncResult> round, Action<SyncService, ScreenSetupTests.FakeTimer, PanelView> body, bool on = true) {
+    private static void WithPanel(Func<SyncOptions, SyncResult> round, Action<SyncService, ScreenSetupTests.FakeTimer, PanelView> body, bool on = true, FakeClock clock = null) {
       using (TempDb db = new TempDb())
       using (FakeAppServices services = new FakeAppServices()) {
         string folder = System.IO.Path.Combine(db.Folder, "Sync");
         Directory.CreateDirectory(folder);
         SyncSettings.Save(on, folder);
-        SyncService sync = new SyncService(new FakeClock(), "2.0.0", new ScreenSetupTests.FakeTimer(), a => a(), null, null, null, null, round);
+        SyncService sync = new SyncService(clock ?? new FakeClock(), "2.0.0", new ScreenSetupTests.FakeTimer(), a => a(), null, null, null, null, round);
         ScreenSetupTests.FakeTimer dotTimer = new ScreenSetupTests.FakeTimer();
         services.Services.Sync = sync;
         services.Services.SyncIndicator = new SyncIndicator(sync, dotTimer, a => a());
@@ -86,6 +86,21 @@ namespace MDSHO.Tests {
         Assert.Equal(Cursors.Hand, border.Cursor);
         AssertClickOpensSyncSettings(border);
       });
+    }
+
+    [Fact]
+    public void The_tooltip_is_built_when_it_opens() {
+      FakeClock clock = new FakeClock();
+      WithPanel(o => new SyncResult { FolderReachable = true }, (sync, timer, view) => {
+        sync.SyncNow();
+        WpfAppHost.Pump();
+        FrameworkElement border = Named<FrameworkElement>(view, "BorderSyncDot");
+        SyncSettings.LastTime = clock.Now;
+        clock.Now = clock.Now.AddMinutes(5);
+        border.RaiseEvent((ToolTipEventArgs)Activator.CreateInstance(typeof(ToolTipEventArgs),
+          System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { true }, null));
+        Assert.Equal("Shortcuts synced 5 minutes ago. Click for Sync settings.", Assert.IsType<TextBlock>(border.ToolTip).Text);
+      }, clock: clock);
     }
 
     [Fact]

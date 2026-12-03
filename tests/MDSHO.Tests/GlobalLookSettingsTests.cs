@@ -37,10 +37,9 @@ namespace MDSHO.Tests {
     // ---- Database ----
 
     [Fact]
-    public void Version_29_is_the_database_version() {
-      Assert.Equal(29, AppConstants.DatabaseVersion);
+    public void Version_29_is_a_database_step() {
+      Assert.True(AppConstants.DatabaseVersion >= 29);
       Assert.Single(SchemaManager.Migrations, m => m.Version == 29);
-      Assert.Equal(29, db.Scalar("PRAGMA user_version"));
     }
 
     [Fact]
@@ -60,7 +59,7 @@ namespace MDSHO.Tests {
       db.Exec("UPDATE MDSHOWindows SET SortKey = 'a5', SolidIcons = 1, SingleClickToOpen = 0, ShowVersionInTitle = 1 WHERE ID = " + first + ";"
         + "UPDATE MDSHOWindows SET SortKey = 'a1', SolidIcons = 0, SingleClickToOpen = 1, ShowVersionInTitle = 0 WHERE ID = " + second + ";");
       DataStore.Upgrade();
-      Assert.Equal(29, db.Scalar("PRAGMA user_version"));
+      Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Assert.Single(Directory.GetFiles(db.Folder, "test.sqlite3.bak-v28-*"));
       foreach (string column in OldColumns) {
         Assert.Equal(0, Columns(column));

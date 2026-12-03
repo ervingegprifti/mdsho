@@ -70,8 +70,8 @@ namespace MDSHO.Tests {
             Assert.Equal("Rate MDSHO", rate.Content);
             Assert.True(rate.IsDefault);
             Assert.True(later.IsCancel);
-            Assert.Same(window.FindResource("StyleDarkButton"), later.Style);
-            Assert.Same(window.FindResource("StyleDarkButton"), rate.Style);
+            Assert.Same(window.FindResource("StyleQuietButton"), later.Style);
+            Assert.Same(window.FindResource("StyleStrongButton"), rate.Style);
             Assert.True(later.TranslatePoint(new Point(0, 0), window).X < rate.TranslatePoint(new Point(0, 0), window).X);
             // Right-aligned: Rate MDSHO ends at the footer's right margin.
             Grid footerContent = Named<Grid>(window, "FooterContent");

@@ -99,9 +99,9 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button x:Name="ButtonBrowse" Grid.Column="0" Style="{StaticResource StyleLightButton}" Content="Browse..."/>
-                <Button x:Name="ButtonRestore" Grid.Column="2" Style="{StaticResource StyleDarkButton}" Content="Restore" IsDefault="True" IsEnabled="False" Margin="0,0,8,0"/>
-                <Button x:Name="ButtonCancel" Grid.Column="3" Style="{StaticResource StyleLightButton}" Content="Cancel" IsCancel="True"/>
+                <Button x:Name="ButtonBrowse" Grid.Column="0" Style="{StaticResource StyleQuietButton}" Content="Browse..."/>
+                <Button x:Name="ButtonRestore" Grid.Column="2" Style="{StaticResource StyleStrongButton}" Content="Restore" IsDefault="True" IsEnabled="False" Margin="0,0,8,0"/>
+                <Button x:Name="ButtonCancel" Grid.Column="3" Style="{StaticResource StyleQuietButton}" Content="Cancel" IsCancel="True"/>
             </Grid>
         </Border>
     </Grid>

@@ -86,12 +86,26 @@
                         </Setter>
                     </Style>
 
-                    <Style x:Key="StyleDarkButton" TargetType="{x:Type Button}">
+                    <!-- The same ring inside the button, for the panels' title bar buttons, which touch each other and the edge. -->
+                    <Style x:Key="StyleInnerFocusRing">
+                        <Setter Property="Control.Template">
+                            <Setter.Value>
+                                <ControlTemplate>
+                                    <Border Margin="0" BorderThickness="2" SnapsToDevicePixels="True"
+                                            BorderBrush="{DynamicResource Theme.FocusBorder}"/>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+
+                    <!--Strong: the button Enter presses, one in a window-->
+                    <Style x:Key="StyleStrongButton" TargetType="{x:Type Button}">
                         <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusRing}"/>
                         <Setter Property="Background" Value="{DynamicResource Theme.Button}"/>
                         <Setter Property="Foreground" Value="{DynamicResource Theme.ButtonText}"/>
                         <Setter Property="Cursor" Value="Hand"/>
-                        <!--Dark buttons are 20,5 inside; one can set its own Padding (Settings: Apply is 22,5).-->
+                        <Setter Property="Height" Value="26"/>
+                        <Setter Property="MinWidth" Value="80"/>
                         <Setter Property="Padding" Value="20,5"/>
                         <Setter Property="Template">
                             <Setter.Value>
@@ -106,11 +120,9 @@
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource Theme.ButtonHover}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource Theme.ButtonText}"/>
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource Theme.ButtonPressed}"/>
-                                            <Setter Property="Foreground" Value="{DynamicResource Theme.ButtonText}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -125,29 +137,80 @@
                         </Style.Triggers>
                     </Style>
 
-                    <Style x:Key="StyleLightButton" TargetType="{x:Type Button}">
+                    <!--Quiet: every other button-->
+                    <Style x:Key="StyleQuietButton" TargetType="{x:Type Button}">
                         <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusRing}"/>
-                        <Setter Property="Background" Value="{DynamicResource Theme.LightButton}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource Theme.LightButtonText}"/>
+                        <Setter Property="Background" Value="{DynamicResource Theme.QuietButton}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource Theme.QuietButtonText}"/>
                         <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Height" Value="26"/>
+                        <Setter Property="MinWidth" Value="80"/>
+                        <Setter Property="Padding" Value="20,5"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
                                     <Border
-                                        CornerRadius="5"
-                                        Padding="20,8"
+                                        CornerRadius="3"
+                                        Padding="{TemplateBinding Padding}"
                                         BorderThickness="0"
                                         Background="{TemplateBinding Background}">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource Theme.LightButtonHover}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource Theme.LightButtonActiveText}"/>
+                                            <Setter Property="Background" Value="{DynamicResource Theme.QuietButtonHover}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource Theme.LightButtonPressed}"/>
-                                            <Setter Property="Foreground" Value="{DynamicResource Theme.LightButtonActiveText}"/>
+                                            <Setter Property="Background" Value="{DynamicResource Theme.QuietButtonPressed}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <!--A disabled button is pale, so it doesn't look clickable.-->
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+
+                    <!--The title bar buttons of every window but the panels. A note has its own shades (TextEditWindow).-->
+                    <Style x:Key="StyleTitleBarButton" TargetType="{x:Type Button}">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Foreground" Value="{DynamicResource Theme.TextStrong}"/>
+                        <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+                        <Setter Property="FontSize" Value="16"/>
+                        <Setter Property="Width" Value="40"/>
+                        <Setter Property="Height" Value="32"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+                        <!--The glyph is drawn in a 16x16 box (StyleTitleBarFontIcon).-->
+                        <Setter Property="ContentTemplate">
+                            <Setter.Value>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource StyleTitleBarFontIcon}" Text="{Binding}"/>
+                                </DataTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border BorderThickness="0" Background="{TemplateBinding Background}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Theme.TitleButtonHover}" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Theme.TitleButtonPressed}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.4" />
+                                            <Setter Property="Cursor" Value="Arrow" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>

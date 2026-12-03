@@ -12,12 +12,10 @@
     <SolidColorBrush x:Key="Theme.WindowBackground" Color="#FFF4F3ED"/>
     <SolidColorBrush x:Key="Theme.WindowBorder" Color="#FFB9B39F"/>
     <SolidColorBrush x:Key="Theme.BarBackground" Color="#FFDFDACB"/>
-    <SolidColorBrush x:Key="Theme.ButtonBarBackground" Color="#FFDDDDDD"/>
     <SolidColorBrush x:Key="Theme.CardBackground" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="Theme.TitleButtonHover" Color="#1F000000"/>
     <SolidColorBrush x:Key="Theme.TitleButtonPressed" Color="#33000000"/>
     <SolidColorBrush x:Key="Theme.BarButtonHover" Color="#FFCDC7B4"/>
-    <SolidColorBrush x:Key="Theme.BarButtonPressed" Color="#FFBDB6A0"/>
 
     <!-- Text -->
     <SolidColorBrush x:Key="Theme.Text" Color="#FF000000"/>
@@ -47,17 +45,15 @@
     <SolidColorBrush x:Key="Theme.SwatchBorder" Color="#FF8C8778"/>
     <SolidColorBrush x:Key="Theme.PaletteBorder" Color="#FFC9C3B1"/>
 
-    <!-- MDSHO's buttons (StyleDarkButton, StyleLightButton) -->
+    <!-- MDSHO's buttons (StyleStrongButton, StyleQuietButton) -->
     <SolidColorBrush x:Key="Theme.Button" Color="#FF808080"/>
     <SolidColorBrush x:Key="Theme.ButtonHover" Color="#FF696969"/>
     <SolidColorBrush x:Key="Theme.ButtonPressed" Color="#FF555555"/>
     <SolidColorBrush x:Key="Theme.ButtonText" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="Theme.SecondaryButton" Color="#FFA09A88"/>
-    <SolidColorBrush x:Key="Theme.LightButton" Color="#FFD3D3D3"/>
-    <SolidColorBrush x:Key="Theme.LightButtonText" Color="#FF000000"/>
-    <SolidColorBrush x:Key="Theme.LightButtonHover" Color="#FF808080"/>
-    <SolidColorBrush x:Key="Theme.LightButtonPressed" Color="#FF696969"/>
-    <SolidColorBrush x:Key="Theme.LightButtonActiveText" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Theme.QuietButton" Color="#FFCDC7B4"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonHover" Color="#FFBDB6A0"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonPressed" Color="#FFAAA38C"/>
+    <SolidColorBrush x:Key="Theme.QuietButtonText" Color="#FF000000"/>
 
     <!-- Menus: the icons and the Mark row of the right-click menus. In Light the menus keep the Windows look; the other menu keys are the Windows colours. -->
     <SolidColorBrush x:Key="Theme.MenuIcon" Color="#FF424242"/>

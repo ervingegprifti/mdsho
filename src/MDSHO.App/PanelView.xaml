@@ -37,7 +37,9 @@
                     <converters:DockedCornerRadiusConverter x:Key="DockedCornerRadius"/>
                     <!-- View model colours are "#AARRGGBB" text. -->
                     <converters:HexToBrushConverter x:Key="HexToBrush"/>
+                    <!--Hover and press: a tint of the title text colour, so it shows on any title bar colour-->
                     <Style x:Key="StyleHeaderButton" TargetType="{x:Type Button}">
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource StyleInnerFocusRing}"/>
                         <Setter Property="Background" Value="{x:Null}"/>
                         <Setter Property="BorderBrush" Value="{x:Null}"/>
                         <Setter Property="Foreground" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}}"/>
@@ -54,10 +56,10 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.2}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.3}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -65,6 +67,7 @@
                         </Setter>
                     </Style>
                     <Style x:Key="StyleHeaderMostRightButton" TargetType="{x:Type Button}">
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource StyleInnerFocusRing}"/>
                         <Setter Property="Background" Value="{x:Null}"/>
                         <Setter Property="BorderBrush" Value="{x:Null}"/>
                         <Setter Property="Foreground" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}}"/>
@@ -81,10 +84,10 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.2}" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter Property="Background" Value="{Binding Appearance.TitleBackgroundColor, Converter={StaticResource HexToBrush}}" />
+                                            <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.3}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -226,6 +229,8 @@
                                     <TextBlock Text="{Binding Appearance.Icons.DockRight}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <!--The pin of the title bar, ticked while on (in code), like on the note's menu-->
+                            <MenuItem x:Name="MenuItemHeaderKeepOnTop" Header="Keep on top"/>
                             <MenuItem x:Name="MenuItemHeaderCloneToAllScreens" Header="Clone to all screens" Visibility="{Binding ShowCloneToAllScreens, Converter={StaticResource BoolToVisibility}}">
                                 <MenuItem.Icon>
                                     <TextBlock Text="{Binding Appearance.Icons.Clones}" Style="{StaticResource StyleMenuItemFontIcon}"/>
@@ -322,6 +327,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <!--Header Icon: a double-click opens About (Transparent so its whole box takes the click)-->
@@ -355,23 +361,43 @@
                         <Ellipse x:Name="EllipseSyncDot" Width="7" Height="7" VerticalAlignment="Center"/>
                     </Border>
                     <!--Header Buttons-->
-                    <Button x:Name="ButtonHeaderDockLeft" Grid.Row="0" Grid.Column="2"
+                    <!--Keep on top: a thumbtack pointing left, or down and shaded while pinned, as on the note title bar. Hidden
+                        while the panel is too narrow for it (set in code).-->
+                    <Button x:Name="ButtonHeaderPin" Grid.Row="0" Grid.Column="2">
+                        <Button.Style>
+                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource StyleHeaderButton}">
+                                <Setter Property="Content" Value="{Binding Appearance.Icons.PinOff}"/>
+                                <Setter Property="ToolTip" Value="Keep on top"/>
+                                <Setter Property="AutomationProperties.Name" Value="Keep on top"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsTopmost}" Value="True">
+                                        <Setter Property="Content" Value="{Binding Appearance.Icons.PinOn}"/>
+                                        <Setter Property="ToolTip" Value="Stop keeping on top"/>
+                                        <Setter Property="AutomationProperties.Name" Value="Stop keeping on top"/>
+                                        <!--A tint of the title text, as on press, so it shows on any title bar colour.-->
+                                        <Setter Property="Background" Value="{Binding Appearance.TitleTextColor, Converter={StaticResource HexToBrush}, ConverterParameter=0.3}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button x:Name="ButtonHeaderDockLeft" Grid.Row="0" Grid.Column="3"
                         Content="{Binding Appearance.Icons.DockLeft}"
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="Dock window left"
                         AutomationProperties.Name="Dock window left" />
-                    <Button x:Name="ButtonHeaderDockRight" Grid.Row="0" Grid.Column="3"
+                    <Button x:Name="ButtonHeaderDockRight" Grid.Row="0" Grid.Column="4"
                         Content="{Binding Appearance.Icons.DockRight}"
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="Dock window right"
                         AutomationProperties.Name="Dock window right" />
                     <!--More options opens the title menu (Alt+F too). Its text and font are set in ShowMoreIcon. Last on a main
                         panel (rounded corner, set in code), before Close this clone on a clone.-->
-                    <Button x:Name="ButtonHeaderMore" Grid.Row="0" Grid.Column="4"
+                    <Button x:Name="ButtonHeaderMore" Grid.Row="0" Grid.Column="5"
                         Style="{StaticResource StyleHeaderButton}"
                         ToolTip="More options"
                         AutomationProperties.Name="More options" />
-                    <Button x:Name="ButtonHeaderCloseClone" Grid.Row="0" Grid.Column="5"
+                    <Button x:Name="ButtonHeaderCloseClone" Grid.Row="0" Grid.Column="6"
                         Content="{Binding Appearance.Icons.Times}"
                         Style="{StaticResource StyleHeaderMostRightButton}"
                         Command="{Binding CloseCloneCommand}"

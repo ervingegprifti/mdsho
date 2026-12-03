@@ -30,8 +30,13 @@ namespace MDSHO.Helpers {
         if (view.WindowState == WindowState.Minimized) {
           view.WindowState = WindowState.Normal;
         }
-        view.Topmost = true;
-        view.Topmost = false;
+        if (view.Topmost) {
+          // A pinned panel stays pinned: it goes to the top of the always-on-top windows.
+          WindowZOrder.PlaceBehind(Handle(view), IntPtr.Zero);
+        } else {
+          view.Topmost = true;
+          view.Topmost = false;
+        }
       }
       if (views.Count > 0) {
         // Windows lets us take the focus because the hotkey was just pressed.

@@ -20,7 +20,7 @@ namespace MDSHO {
   /// after each change and when its window closes, so it has no Save button. A text of only spaces and new lines is saved
   /// as empty.
   /// </summary>
-  public partial class TextEditWindow : Window {
+  public partial class TextEditWindow : Window, Helpers.ICloseWithOwner {
     /// <summary>What the window edits.</summary>
     public enum TextKind {
       /// <summary>The comment of a button or group (shown in its tooltip).</summary>
@@ -52,7 +52,7 @@ namespace MDSHO {
     }
 
     /// <summary>Shows a Comment window or snippet editor as a dialog. Tests replace it so no modal window blocks them.</summary>
-    public static Func<TextEditWindow, bool?> ShowTextDialog = w => w.ShowDialog();
+    public static Func<TextEditWindow, bool?> ShowTextDialog = w => Helpers.ModalClickFeedback.ShowDialog(w);
 
     /// <summary>True for an Edit snippet window.</summary>
     public bool IsSnippetWindow => this.kind == TextKind.Snippet;
@@ -695,6 +695,10 @@ namespace MDSHO {
       Window owner = RunCommandWindow.FindOwner(window.shortcut);
       if (owner != null) {
         DialogPlacement.CenterOnScreenOf(window, owner);
+        if (owner is PanelView && owner.Topmost) {
+          // Windows would keep the note on top with its pinned panel.
+          window.Owner = null;
+        }
       } else {
         window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
       }
@@ -743,6 +747,7 @@ namespace MDSHO {
             open.WindowState = WindowState.Normal;
           }
           open.Activate();
+          PinnedPanels.ShowAbove(open);
           return;
         }
         TextEditWindow window = ForNote(shortcut);
@@ -761,6 +766,7 @@ namespace MDSHO {
         window.Closed += (s, e) => openNoteWindows.Remove(window);
         window.TrackNotePlace();
         window.Show();
+        PinnedPanels.ShowAbove(window);
         window.SaveNotePlace();
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
@@ -920,7 +926,7 @@ namespace MDSHO {
       foreach (TextEditWindow window in openNoteWindows.ToList()) {
         if (IsSelfOrInside(window.shortcut, deleted)) {
           window.discarded = true;
-          window.Close();
+          window.CloseWithOwner();
         }
       }
     }
@@ -1114,7 +1120,12 @@ namespace MDSHO {
         this.noteSaveTimer.Stop();
         this.noteSaveTimer.Start();
       };
-      this.Closing += (s, e) => SaveBeforeClosing(e);
+      this.Closing += (s, e) => {
+        SaveBeforeClosing(e);
+        if (!e.Cancel && !Helpers.OwnedDialogs.CloseAll(this)) {
+          e.Cancel = true;
+        }
+      };
       if (this.kind != TextKind.Note) {
         openTextWindows.Add(this);
         this.Closed += (s, e) => openTextWindows.Remove(this);
@@ -1824,17 +1835,68 @@ namespace MDSHO {
       if (forgetting || this.discarded) {
         return;
       }
+      bool typed = this.Saved || HasUnsavedTyping;
       Exception error = SaveText();
+      if (this.closingWithOwner) {
+        TellUnsaved(error, typed);
+        return;
+      }
       if (error == null || IsExiting) {
         return;
       }
       string question = "This " + KindWord + " could not be saved: " + error.Message + "\n\nClose it anyway? What you typed since the last save will be lost.";
       bool close;
-      using (Dialogs.UseIcons(this.icons.SolidIcons)) {
-        close = Dialogs.Confirm(question, char.ToUpperInvariant(KindWord[0]) + KindWord.Substring(1) + " not saved");
+      this.asking = true;
+      try {
+        using (Dialogs.UseIcons(this.icons.SolidIcons)) {
+          close = Dialogs.Confirm(question, char.ToUpperInvariant(KindWord[0]) + KindWord.Substring(1) + " not saved");
+        }
+      } finally {
+        this.asking = false;
       }
-      if (!close) {
+      if (this.closingWithOwner && !this.discarded) {
+        TellUnsaved(error, typed);
+      } else if (!close && !this.discarded) {
         e.Cancel = true;
+      }
+    }
+
+    // True while SaveBeforeClosing asks whether to lose the typing.
+    private bool asking;
+    // True when the panel closes under this window: it saves and closes without asking.
+    private bool closingWithOwner;
+
+    /// <summary>The panel (or the note) is gone: saves and closes without asking; typing that can't be saved is offered to copy.</summary>
+    public bool CloseWithOwner() {
+      this.closingWithOwner = true;
+      if (this.asking) {
+        // Closing already: the question goes away (No) and the window closes when it returns.
+        Helpers.OwnedDialogs.CloseAll(this);
+        return false;
+      }
+      Close();
+      return true;
+    }
+
+    // The save failed, or it wrote to a button that was deleted: the typing is not lost without a word.
+    private void TellUnsaved(Exception error, bool typed) {
+      string text = TextToSave();
+      if (IsExiting || !typed || text == "") {
+        return;
+      }
+      string reason = error != null ? ": " + error.Message : IsButtonGone() ? ", because the button was deleted." : null;
+      if (reason != null) {
+        string name = string.IsNullOrWhiteSpace(this.shortcut.Name) ? "(no name)" : this.shortcut.Name;
+        UnsavedText.Tell(char.ToUpperInvariant(KindWord[0]) + KindWord.Substring(1), "The " + KindWord + " of '" + name + "' could not be saved" + reason, text, this.icons.SolidIcons);
+      }
+    }
+
+    private bool IsButtonGone() {
+      try {
+        return this.shortcut.ID != 0 && DataStore.Shortcuts.Get(this.shortcut.ID) == null;
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "Could not check whether a button still exists");
+        return false;
       }
     }
 
