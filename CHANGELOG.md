@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.15]
+
+### Added
+
+- A **Keep on top** pin in the title bar of every panel and clone, left of the dock buttons, also in the title menu under
+  **This panel**. Each panel and clone keeps its own setting over a restart, on this PC only (it is never synced). Notes
+  you open still show above pinned panels.
+
+### Changed
+
+- Buttons have one strong look for the button Enter presses and one quiet look for every other one, in every window and
+  in both themes. The panel title bar buttons show a tint of the title text colour on hover and press.
+- In every question the default button is the strong one and shows its focus ring at once. Yes/No questions default to
+  **No**.
+- The footer of the messages has the title bar's colour in the Light theme too.
+- Comment and snippet windows shake too when you click behind them, and a shaking dialog always ends where it started.
+- The sync dot's tooltip tells the times as of the moment it opens.
+
+### Fixed
+
+- When a panel closes (for example because another PC deleted it), every dialog over it closes first, so MDSHO no longer
+  stays unclickable. Questions count as **No**, comments and snippets are saved, and typing that can't be saved is offered
+  with **Copy text**.
+- Adding or removing a note highlight no longer drops highlights in a colour that only a newer MDSHO knows.
+
 ## [2.2.14]
 
 ### Added
