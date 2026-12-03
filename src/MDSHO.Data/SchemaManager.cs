@@ -667,6 +667,16 @@ namespace MDSHO.Data {
       MDSHO.Common.AppLog.Information("Database version {DatabaseVersion}", pending[pending.Count - 1].Version);
     }
 
+    /// <summary>The version of the database file, or null when there is none yet (a new install). Never creates or
+    /// changes the file.</summary>
+    internal static int? FileVersion() {
+      string databaseFilePath = MDSHO.Common.Paths.GetAppDataLocalDatabaseFilePath();
+      if (!File.Exists(databaseFilePath) || new FileInfo(databaseFilePath).Length == 0) {
+        return null;
+      }
+      return ReadUserVersion();
+    }
+
     /// <summary>The version of the database when it exists and is older than this MDSHO (an upgrade is due), else null.
     /// Never creates or changes the file.</summary>
     internal static int? VersionBeforeUpgrade() {

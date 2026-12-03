@@ -8,9 +8,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Restore"
-        Width="520"
-        Height="400"
-        MinWidth="420"
+        Width="820"
+        Height="440"
+        MinWidth="820"
         MinHeight="300"
         Icon="/Resources/logo.ico"
         ResizeMode="CanResize"
@@ -39,7 +39,7 @@
         </Grid.RowDefinitions>
         <controls:DialogTitleBar x:Name="TitleBar" Grid.Row="0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
 
-        <!--Body: a hint, then the table of backups (When, PC, Where, Size) with a note under it when needed.
+        <!--Body: a hint, then the table of backups (When, Who, Where, Reason, Size) with a note under it when needed.
             Every outer margin equals the button height (set in code), like Run command.-->
         <DockPanel x:Name="BodyContent" Grid.Row="1" Margin="26">
             <TextBlock x:Name="TextHint" DockPanel.Dock="Top" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource Theme.TextSecondary}"
@@ -49,16 +49,20 @@
             <Border x:Name="BorderTable" BorderThickness="1" BorderBrush="{DynamicResource Theme.TextBoxBorder}">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Background="{DynamicResource Theme.BarBackground}" Height="26">
+                        <!--Fixed widths, so the longest reason ("App and DB update 2.2.16 → 2.2.17") and a 15-letter PC name read whole and a
+                            scroll bar takes room only from Size; the row template uses the same widths. 820 wide fits 1366x768 at 150%.-->
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3*"/>
-                            <ColumnDefinition Width="3*"/>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="1.6*"/>
+                            <ColumnDefinition Width="135"/>
+                            <ColumnDefinition Width="140"/>
+                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="265"/>
+                            <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="TextHeaderWhen" Grid.Column="0" Text="When" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
-                        <TextBlock x:Name="TextHeaderPc" Grid.Column="1" Text="PC" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
+                        <TextBlock x:Name="TextHeaderWho" Grid.Column="1" Text="Who" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
                         <TextBlock x:Name="TextHeaderWhere" Grid.Column="2" Text="Where" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
-                        <TextBlock x:Name="TextHeaderSize" Grid.Column="3" Text="Size" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
+                        <TextBlock x:Name="TextHeaderReason" Grid.Column="3" Text="Reason" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
+                        <TextBlock x:Name="TextHeaderSize" Grid.Column="4" Text="Size" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
                     </Grid>
                     <ListBox x:Name="ListRestorePoints" BorderThickness="0" Background="{DynamicResource Theme.WindowBackground}"
                              Foreground="{DynamicResource Theme.Text}" HorizontalContentAlignment="Stretch"
@@ -73,15 +77,17 @@
                             <DataTemplate DataType="{x:Type viewmodels:RestorePoint}">
                                 <Grid Height="26">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="3*"/>
-                                        <ColumnDefinition Width="3*"/>
-                                        <ColumnDefinition Width="2*"/>
-                                        <ColumnDefinition Width="1.6*"/>
+                                        <ColumnDefinition Width="135"/>
+                                        <ColumnDefinition Width="140"/>
+                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="265"/>
+                                        <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding WhenText}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Pc}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Where}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Reason}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding SizeText}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

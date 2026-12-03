@@ -73,6 +73,12 @@ namespace MDSHO.Data {
       return Current.BeginTransaction();
     }
 
+    /// <summary>The version of the database file, or null when there is none yet (a new install). Never creates or
+    /// changes the file.</summary>
+    public static int? DatabaseFileVersion() {
+      return SchemaManager.FileVersion();
+    }
+
     /// <summary>The version of the database file when an upgrade is due (it is older than this MDSHO), else null (no
     /// database yet, or up to date). Never creates or changes the file.</summary>
     public static int? VersionBeforeUpgrade() {

@@ -181,6 +181,7 @@ namespace MDSHO.Data {
       new SyncSetting("BackupLastError", SyncScope.Local, "the backups of this PC"),
       new SyncSetting("BackupKeepInSyncPlace", SyncScope.Local, "each PC picks where its backups go"),
       new SyncSetting("BackupLastSyncError", SyncScope.Local, "the backups of this PC"),
+      new SyncSetting("LastAppVersion", SyncScope.Local, "the MDSHO version installed on this PC"),
       new SyncSetting("ReviewFirstStart", SyncScope.Local, "the review prompt counts days on this PC"),
       new SyncSetting("ReviewDaysUsed", SyncScope.Local, "the review prompt counts days on this PC"),
       new SyncSetting("ReviewLastDay", SyncScope.Local, "the review prompt counts days on this PC"),

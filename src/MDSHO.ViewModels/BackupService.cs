@@ -14,8 +14,9 @@ namespace MDSHO.ViewModels {
   /// <summary>
   /// Automatic backups: the same zip as Export data, written to a local folder (%USERPROFILE%\mdsho-backups unless the user
   /// picks another, such as a OneDrive or Google Drive folder). Checked at start and every hour: a backup is written when
-  /// backups are on, the last one is 24 hours old or more, and the data changed. Keeps the last N regular backups of this
-  /// PC. Settings are in AppSettings, on this PC only. A failure is logged and saved for Settings, never shown in a popup.
+  /// backups are on, the last one is 24 hours old or more, and the data changed. Also at exit, Back up now, each app version
+  /// change and joining sync; the file name says why. Keeps the last N backups of this PC, whatever the reason. Settings
+  /// are in AppSettings, on this PC only. A failure is logged and saved for Settings, never shown in a popup.
   /// With "keep my backups in the sync place" on and sync on, each backup is also copied, in the background, to this PC's
   /// area of the sync place (a folder, Google Drive or OneDrive) under backups/, keeping the same number there.
   /// </summary>
@@ -24,12 +25,14 @@ namespace MDSHO.ViewModels {
     public const string OnKey = "BackupOn";
     /// <summary>AppSettings key: the folder. No row or "" means the default folder in the user's profile folder.</summary>
     public const string FolderKey = "BackupFolder";
-    /// <summary>AppSettings key: how many regular backups of this PC to keep (one of <see cref="KeepChoices"/>).</summary>
+    /// <summary>AppSettings key: how many backups of this PC to keep, of every reason (one of <see cref="KeepChoices"/>).</summary>
     public const string KeepKey = "BackupKeep";
     /// <summary>AppSettings key: when the last regular backup was written (UTC, round-trip format).</summary>
     public const string LastTimeKey = "BackupLastTime";
     /// <summary>AppSettings key: the data hash of the last regular backup.</summary>
     public const string LastHashKey = "BackupLastHash";
+    /// <summary>AppSettings key: the MDSHO version that ran last on this PC (Major.Minor.Build), for the update backup.</summary>
+    public const string LastAppVersionKey = "LastAppVersion";
     /// <summary>AppSettings key: the reason the last backup failed; "" after a success.</summary>
     public const string LastErrorKey = "BackupLastError";
 
@@ -64,7 +67,7 @@ namespace MDSHO.ViewModels {
     /// <param name="machineName">The PC name (Environment.MachineName in the app).</param>
     /// <param name="profileFolder">The user's profile folder (%USERPROFILE%). Not Documents: ransomware shields and
     /// Controlled folder access block writes there.</param>
-    /// <param name="appVersion">This MDSHO's version, for the name of the backup before a database upgrade.</param>
+    /// <param name="appVersion">This MDSHO's version, for the backup at an app version change.</param>
     /// <param name="timer">Calls back after the hour.</param>
     /// <param name="runInBackground">Runs the check (Task.Run in the app).</param>
     /// <param name="documentsFolder">The user's Documents folder, only to recognise the old default folder there.</param>
@@ -105,7 +108,7 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    /// <summary>How many regular backups of this PC are kept.</summary>
+    /// <summary>How many backups of this PC are kept, of every reason.</summary>
     public int Keep => ValidKeep(int.TryParse(Read(KeepKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out int keep) ? keep : DefaultKeep);
 
     /// <summary>When the last regular backup was written, or null.</summary>
@@ -192,7 +195,7 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>
-    /// The newest backup (regular or before an upgrade) of this PC in the backup folder, else the newest of any PC, else
+    /// The newest backup (of any reason) of this PC in the backup folder, else the newest of any PC, else
     /// null. Used when the database can't be opened: then the saved folder can't be read either and the default is used.
     /// </summary>
     public string LatestBackup() {
@@ -261,7 +264,7 @@ namespace MDSHO.ViewModels {
           }
           folder = Folder;
           int keep = Keep;
-          string path = Write(folder, keep, hash);
+          string path = Write(folder, keep, hash, dailyOnly ? BackupReason.Daily : BackupReason.OnExit);
           if (dailyOnly) {
             CopyToSyncPlace(path, keep);
           } else {
@@ -283,7 +286,7 @@ namespace MDSHO.ViewModels {
         folder ??= Folder;
         try {
           int count = ValidKeep(keep ?? Keep);
-          CopyToSyncPlace(Write(folder, count, DataExporter.DataHash()), count);
+          CopyToSyncPlace(Write(folder, count, DataExporter.DataHash(), BackupReason.Manual), count);
           return true;
         } catch (Exception ex) {
           Failed(ex, folder);
@@ -292,25 +295,55 @@ namespace MDSHO.ViewModels {
       }
     }
 
+    /// <summary>The MDSHO version that ran last on this PC, or null when not known (not yet saved, or not readable).</summary>
+    public string LastAppVersion {
+      get {
+        string version = Read(LastAppVersionKey);
+        return string.IsNullOrEmpty(version) ? null : version;
+      }
+    }
+
+    /// <summary>After the database is up to date at start: saves this version as the last one run.</summary>
+    public void RememberAppVersion() {
+      try {
+        if (LastAppVersion != this.appVersion) {
+          DataStore.AppSettings.Set(LastAppVersionKey, this.appVersion);
+        }
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "The app version could not be saved");
+      }
+    }
+
     /// <summary>
-    /// Before a database upgrade: backs up the old data, whatever the on/off setting. Returns the file, or null when no
-    /// upgrade is due or the backup failed (logged; MDSHO starts anyway). These files are never deleted by MDSHO.
+    /// At start, before the database upgrade: at the first start of a new app version, backs up the data, whatever the
+    /// on/off setting. "App and DB update" when the database will be upgraded (the old data, as it is), else "App update".
+    /// The old version comes from <see cref="LastAppVersion"/>; the name says "to" when it is not known. A new install
+    /// without data makes none, nor a database from a newer MDSHO (startup stops there, so each try would make one and
+    /// push an older backup out). Counts toward the backups to keep. Returns the file, or null when none is due or the
+    /// backup failed (logged; MDSHO starts anyway).
     /// </summary>
-    public string BackUpBeforeUpgrade() {
+    public string BackUpOnVersionChange() {
       lock (this.writing) {
         try {
-          int? from = DataStore.VersionBeforeUpgrade();
-          if (from == null) {
+          int? database = DataStore.DatabaseFileVersion();
+          if (database == null || database > AppConstants.DatabaseVersion) {
             return null;
           }
+          bool upgrade = database < AppConstants.DatabaseVersion;
+          string last = LastAppVersion;
+          if (!upgrade && last == this.appVersion) {
+            return null;
+          }
+          BackupReason reason = upgrade ? BackupReason.AppAndDbUpdate : BackupReason.AppUpdate;
           string folder = Folder;
           EnsureFolder(folder);
-          string path = Path.Combine(folder, BackupFiles.UpgradeName(this.pc, this.appVersion, this.clock.GetLocalNow().DateTime));
-          DataExporter.Export(path, new ExportOptions { PcName = this.machineName, BeforeUpgrade = true });
-          AppLog.Information("Backup before the database upgrade from version {Version} written to {Path}", from.Value, path);
+          string path = Path.Combine(folder, BackupFiles.Name(this.pc, reason, this.clock.GetLocalNow().DateTime, last, this.appVersion));
+          DataExporter.Export(path, new ExportOptions { PcName = this.machineName, BeforeUpgrade = upgrade });
+          AppLog.Information("Backup at the app update from {From} to {To} written to {Path}", last ?? "an unknown version", this.appVersion, path);
+          DeleteOld(folder, Keep);
           return path;
         } catch (Exception ex) {
-          AppLog.Error(ex, "The backup before the database upgrade failed; MDSHO starts anyway");
+          AppLog.Error(ex, "The backup at the app update failed; MDSHO starts anyway");
           return null;
         }
       }
@@ -318,17 +351,18 @@ namespace MDSHO.ViewModels {
 
     /// <summary>
     /// Before this PC joins sync: backs up its data to the backup folder, whatever the on/off setting, as
-    /// MDSHO-backup-PC-before-sync-....zip, which MDSHO never deletes. Returns the file, or null after a failure (saved
-    /// for Settings and logged).
+    /// MDSHO-backup-PC-before-sync-....zip, which counts toward the backups to keep. Returns the file, or null after a
+    /// failure (saved for Settings and logged).
     /// </summary>
     public string BackUpForSync() {
       lock (this.writing) {
         string folder = Folder;
         try {
           EnsureFolder(folder);
-          string path = Path.Combine(folder, BackupFiles.SyncName(this.pc, this.clock.GetLocalNow().DateTime));
+          string path = Path.Combine(folder, BackupFiles.Name(this.pc, BackupReason.BeforeSync, this.clock.GetLocalNow().DateTime));
           DataExporter.Export(path, new ExportOptions { PcName = this.machineName });
           AppLog.Information("Backup before joining sync written to {Path}", path);
+          DeleteOld(folder, Keep);
           return path;
         } catch (Exception ex) {
           Failed(ex, folder);
@@ -337,10 +371,10 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    // Writes a regular backup and returns its file.
-    private string Write(string folder, int keep, string hash) {
+    // Writes a daily, exit or manual backup and returns its file.
+    private string Write(string folder, int keep, string hash, BackupReason reason) {
       EnsureFolder(folder);
-      string path = Path.Combine(folder, BackupFiles.RegularName(this.pc, this.clock.GetLocalNow().DateTime));
+      string path = Path.Combine(folder, BackupFiles.Name(this.pc, reason, this.clock.GetLocalNow().DateTime));
       DataExporter.Export(path, new ExportOptions { PcName = this.machineName });
       DataStore.AppSettings.Set(LastTimeKey, this.clock.GetUtcNow().ToString("o", CultureInfo.InvariantCulture));
       DataStore.AppSettings.Set(LastHashKey, hash);
@@ -351,11 +385,11 @@ namespace MDSHO.ViewModels {
       return path;
     }
 
-    // Deletes the oldest regular backups of this PC past the keep count. Other files are never touched. A delete that
-    // fails (an antivirus blocking it, say) is only logged: the new backup is written, so it isn't a failed backup.
+    // Deletes the oldest backups of this PC past the keep count, of every reason and old names alike, oldest first by the
+    // time in the name. Other PCs' backups and other files are never touched. A delete that fails (an antivirus blocking
+    // it, say) is only logged: the new backup is written, so it isn't a failed backup.
     private void DeleteOld(string folder, int keep) {
-      string[] mine = Directory.GetFiles(folder).Select(Path.GetFileName).Where(n => BackupFiles.IsRegularOf(this.pc, n))
-        .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+      string[] mine = BackupFiles.OfOldestFirst(this.pc, Directory.GetFiles(folder).Select(Path.GetFileName));
       foreach (string name in mine.Take(Math.Max(0, mine.Length - keep))) {
         try {
           File.Delete(Path.Combine(folder, name));
@@ -434,10 +468,9 @@ namespace MDSHO.ViewModels {
       return task.Result;
     }
 
-    // Deletes the oldest regular backups of this PC in the sync place past the keep count; a failed delete is only logged.
+    // The same in this PC's backups folder in the sync place; a failed delete is only logged.
     private void DeleteOldInSyncPlace(ISyncStore store, string device, int keep) {
-      string[] mine = store.List(device, SyncPlaceFolder).Select(f => f.Name).Where(n => BackupFiles.IsRegularOf(this.pc, n))
-        .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+      string[] mine = BackupFiles.OfOldestFirst(this.pc, store.List(device, SyncPlaceFolder).Select(f => f.Name));
       foreach (string name in mine.Take(Math.Max(0, mine.Length - keep))) {
         try {
           store.Delete(device, SyncPlaceFolder + "/" + name);
@@ -463,8 +496,8 @@ namespace MDSHO.ViewModels {
             continue;
           }
           foreach (FileInfo file in new DirectoryInfo(folder).GetFiles("*.zip")) {
-            if (BackupFiles.TryParse(file.Name, out string pcName, out DateTime time)) {
-              points.Add(new RestorePoint(time, pcName, RestorePoint.ThisPc, file.Name, file.FullName, file.Length, null));
+            if (BackupFiles.TryParse(file.Name, out BackupFileName name)) {
+              points.Add(new RestorePoint(name, RestorePoint.ThisPc, file.Name, file.FullName, file.Length, null));
             }
           }
         } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
@@ -504,9 +537,9 @@ namespace MDSHO.ViewModels {
       List<RestorePoint> points = new List<RestorePoint>();
       foreach (string device in store.Devices()) {
         foreach (SyncStoreFile file in store.List(device, SyncPlaceFolder)) {
-          if (BackupFiles.TryParse(file.Name, out string pcName, out DateTime time)) {
+          if (BackupFiles.TryParse(file.Name, out BackupFileName name)) {
             string path = SyncPlaceFolder + "/" + file.Name;
-            points.Add(new RestorePoint(time, pcName, where, file.Name, null, file.Size, () => store.Read(device, path)));
+            points.Add(new RestorePoint(name, where, file.Name, null, file.Size, () => store.Read(device, path)));
           }
         }
       }
@@ -598,62 +631,164 @@ namespace MDSHO.ViewModels {
     }
   }
 
-  /// <summary>Backup file names: MDSHO-backup-PC-yyyy-MM-dd-HHmmss.zip and MDSHO-backup-PC-before-1.12.0-yyyy-MM-dd-HHmmss.zip.</summary>
+  /// <summary>Why a backup was made. Its file name says it; old plain names (before 2.2.16) are <see cref="Unknown"/>.</summary>
+  public enum BackupReason {
+    /// <summary>An old plain name: the reason can't be known.</summary>
+    Unknown,
+    /// <summary>The once-a-day backup.</summary>
+    Daily,
+    /// <summary>When MDSHO exits or Windows signs out.</summary>
+    OnExit,
+    /// <summary>Settings > Back up now.</summary>
+    Manual,
+    /// <summary>The first start of a new app version that keeps the database as it is.</summary>
+    AppUpdate,
+    /// <summary>The first start of a new app version that also upgrades the database (the old data); also old before-1.12.0 names.</summary>
+    AppAndDbUpdate,
+    /// <summary>When this PC joins sync.</summary>
+    BeforeSync,
+  }
+
+  /// <summary>What a backup file name says: the PC, the local time, the reason and, for an update, the versions.</summary>
+  public sealed class BackupFileName {
+    internal BackupFileName(string pc, DateTime time, BackupReason reason, string fromVersion, string toVersion) {
+      Pc = pc;
+      Time = time;
+      Reason = reason;
+      FromVersion = fromVersion;
+      ToVersion = toVersion;
+    }
+
+    /// <summary>The PC as in the name.</summary>
+    public string Pc { get; }
+    /// <summary>The local time in the name.</summary>
+    public DateTime Time { get; }
+    /// <summary>Why it was made.</summary>
+    public BackupReason Reason { get; }
+    /// <summary>The version before an update, or null (not an update, or not known).</summary>
+    public string FromVersion { get; }
+    /// <summary>The version after an update, or null.</summary>
+    public string ToVersion { get; }
+    /// <summary>The reason as the Restore window shows it.</summary>
+    public string ReasonText => BackupFiles.ReasonText(Reason, FromVersion, ToVersion);
+  }
+
+  /// <summary>
+  /// Backup file names: MDSHO-backup-PC-tag-yyyy-MM-dd-HHmmss.zip, where the tag says why: daily, exit, manual,
+  /// update-2.2.16-2.2.17 (update-to-2.2.17 when the old version is not known), dbupdate-... the same way, before-sync.
+  /// Names from before 2.2.16 still parse: no tag (a daily, exit or manual backup: reason not known) and before-1.12.0
+  /// (always made before a database upgrade to that version: App and DB update to 1.12.0).
+  /// </summary>
   public static class BackupFiles {
     private const string Stamp = "yyyy-MM-dd-HHmmss";
+    private const string Version = @"\d+(?:\.\d+){1,3}";
 
     /// <summary>The PC name with only letters, digits, - and _ (others become _); "PC" when empty.</summary>
     public static string SafePcName(string name) {
       return FileNames.SafePcName(name);
     }
 
-    /// <summary>The name of a regular backup.</summary>
-    public static string RegularName(string pc, DateTime local) {
-      return "MDSHO-backup-" + pc + "-" + local.ToString(Stamp, CultureInfo.InvariantCulture) + ".zip";
+    /// <summary>The name of a backup made for <paramref name="reason"/>. An update gives its versions; from may be null.</summary>
+    public static string Name(string pc, BackupReason reason, DateTime local, string from = null, string to = null) {
+      return "MDSHO-backup-" + pc + "-" + Tag(reason, from, to) + local.ToString(Stamp, CultureInfo.InvariantCulture) + ".zip";
     }
 
-    /// <summary>The name of the backup before a database upgrade to <paramref name="version"/>.</summary>
-    public static string UpgradeName(string pc, string version, DateTime local) {
-      return "MDSHO-backup-" + pc + "-before-" + version + "-" + local.ToString(Stamp, CultureInfo.InvariantCulture) + ".zip";
+    // The tag with its dash; none for Unknown (the old plain name).
+    private static string Tag(BackupReason reason, string from, string to) {
+      switch (reason) {
+        case BackupReason.Daily: return "daily-";
+        case BackupReason.OnExit: return "exit-";
+        case BackupReason.Manual: return "manual-";
+        case BackupReason.BeforeSync: return "before-sync-";
+        case BackupReason.AppUpdate: return "update-" + Versions(from, to);
+        case BackupReason.AppAndDbUpdate: return "dbupdate-" + Versions(from, to);
+        default: return "";
+      }
     }
 
-    /// <summary>The name of the backup made before this PC joins sync.</summary>
-    public static string SyncName(string pc, DateTime local) {
-      return "MDSHO-backup-" + pc + "-before-sync-" + local.ToString(Stamp, CultureInfo.InvariantCulture) + ".zip";
+    private static string Versions(string from, string to) {
+      return (string.IsNullOrEmpty(from) ? "to" : from) + "-" + to + "-";
     }
 
-    private static readonly Regex AnyBackup = new Regex(@"^MDSHO-backup-(?<pc>.+?)-(?:before-.+?-)?(?<time>\d{4}-\d{2}-\d{2}-\d{6})\.zip$",
+    /// <summary>"Daily", "On exit", "Manual", "App update 2.2.16 → 2.2.17", "App and DB update to 2.2.16", "Before sync" or "—".</summary>
+    public static string ReasonText(BackupReason reason, string from, string to) {
+      switch (reason) {
+        case BackupReason.Daily: return "Daily";
+        case BackupReason.OnExit: return "On exit";
+        case BackupReason.Manual: return "Manual";
+        case BackupReason.BeforeSync: return "Before sync";
+        case BackupReason.AppUpdate: return "App update " + VersionsText(from, to);
+        case BackupReason.AppAndDbUpdate: return "App and DB update " + VersionsText(from, to);
+        default: return "—";
+      }
+    }
+
+    private static string VersionsText(string from, string to) {
+      return string.IsNullOrEmpty(from) ? "to " + to : from + " → " + to;
+    }
+
+    // The PC is the shortest that leaves a known tag (or none) before the time, so a PC name may have dashes.
+    private static readonly Regex AnyBackup = new Regex(
+      @"^MDSHO-backup-(?<pc>.+?)-(?:" +
+        @"(?<tag>daily|exit|manual|before-sync)-" +
+        @"|(?<tag>update|dbupdate)-(?:to|(?<from>" + Version + @"))-(?<to>" + Version + @")-" +
+        @"|before-(?<oldto>.+?)-" +
+      @")?(?<time>\d{4}-\d{2}-\d{2}-\d{6})\.zip$",
       RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>Any MDSHO backup name (regular, before an upgrade, before sync): the PC in it and its local time.</summary>
-    public static bool TryParse(string fileName, out string pc, out DateTime local) {
-      pc = null;
-      local = default;
+    /// <summary>Any MDSHO backup name, new or old: what it says.</summary>
+    public static bool TryParse(string fileName, out BackupFileName name) {
+      name = null;
       Match match = AnyBackup.Match(fileName ?? "");
-      if (!match.Success || !DateTime.TryParseExact(match.Groups["time"].Value, Stamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out local)) {
+      if (!match.Success || !DateTime.TryParseExact(match.Groups["time"].Value, Stamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime local)) {
         return false;
       }
-      pc = match.Groups["pc"].Value;
+      BackupReason reason = match.Groups["tag"].Value.ToLowerInvariant() switch {
+        "daily" => BackupReason.Daily,
+        "exit" => BackupReason.OnExit,
+        "manual" => BackupReason.Manual,
+        "before-sync" => BackupReason.BeforeSync,
+        "update" => BackupReason.AppUpdate,
+        "dbupdate" => BackupReason.AppAndDbUpdate,
+        _ => match.Groups["oldto"].Success ? BackupReason.AppAndDbUpdate : BackupReason.Unknown,
+      };
+      Group from = match.Groups["from"];
+      Group to = match.Groups["oldto"].Success ? match.Groups["oldto"] : match.Groups["to"];
+      name = new BackupFileName(match.Groups["pc"].Value, local, reason, from.Success ? from.Value : null, to.Success ? to.Value : null);
       return true;
     }
 
-    /// <summary>True only for a regular backup of this PC with exactly that pattern.</summary>
-    public static bool IsRegularOf(string pc, string fileName) {
-      return Regex.IsMatch(fileName ?? "", "^MDSHO-backup-" + Regex.Escape(pc) + @"-\d{4}-\d{2}-\d{2}-\d{6}\.zip$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    /// <summary>Any MDSHO backup name (every reason, and old names): the PC in it and its local time.</summary>
+    public static bool TryParse(string fileName, out string pc, out DateTime local) {
+      bool ok = TryParse(fileName, out BackupFileName name);
+      pc = name?.Pc;
+      local = name?.Time ?? default;
+      return ok;
+    }
+
+    /// <summary>True for any backup of this PC: every reason and old names, but not another PC's or other files.</summary>
+    public static bool IsOf(string pc, string fileName) {
+      return TryParse(fileName, out BackupFileName name) && string.Equals(name.Pc, pc, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>This PC's backups among the names, oldest first (by the time in the name), to keep to a count.</summary>
+    internal static string[] OfOldestFirst(string pc, IEnumerable<string> fileNames) {
+      return fileNames.Select(n => TryParse(n, out BackupFileName name) && string.Equals(name.Pc, pc, StringComparison.OrdinalIgnoreCase) ? (n, name.Time) : (null, default))
+        .Where(x => x.Item1 != null).OrderBy(x => x.Item2).ThenBy(x => x.Item1, StringComparer.OrdinalIgnoreCase).Select(x => x.Item1).ToArray();
     }
   }
 
-  /// <summary>A backup the Restore window lists: when, which PC made it, where it is and its size.</summary>
+  /// <summary>A backup the Restore window lists: when, which PC made it (Who), where it is, why it was made and its size.</summary>
   public sealed class RestorePoint {
     /// <summary>Where for a backup in this PC's backup folder.</summary>
     public const string ThisPc = "This PC";
 
     private readonly Func<byte[]> read;
 
-    internal RestorePoint(DateTime time, string pc, string where, string fileName, string localPath, long? size, Func<byte[]> read) {
-      Time = time;
-      Pc = pc;
+    internal RestorePoint(BackupFileName name, string where, string fileName, string localPath, long? size, Func<byte[]> read) {
+      Time = name.Time;
+      Pc = name.Pc;
+      Reason = name.ReasonText;
       Where = where;
       FileName = fileName;
       LocalPath = localPath;
@@ -669,6 +804,8 @@ namespace MDSHO.ViewModels {
     public string Pc { get; }
     /// <summary>"This PC", "Sync folder", "Google Drive" or "OneDrive".</summary>
     public string Where { get; }
+    /// <summary>Why it was made: "Daily", "On exit", "App update 2.2.16 → 2.2.17" and so on; "—" for an old plain name.</summary>
+    public string Reason { get; }
     /// <summary>The zip's size in bytes, or null when not known.</summary>
     public long? Size { get; }
     /// <summary>"340 KB", "12.4 MB" or "1.5 GB"; empty when not known.</summary>

@@ -223,10 +223,10 @@ namespace MDSHO
     /// </summary>
     private bool DatabaseUpdate() {
       try {
-        return DatabaseStartup.TryUpgrade(
+        bool started = DatabaseStartup.TryUpgrade(
           () => {
-            // A new MDSHO that raises the database version first backs up the old data (never stops startup).
-            AppServices.Current.Backups.BackUpBeforeUpgrade();
+            // The first start of a new MDSHO version backs up the data first, before any database upgrade (never stops startup).
+            AppServices.Current.Backups.BackUpOnVersionChange();
             this.host.Services.GetRequiredService<Core.IDataStore>().Upgrade();
             // Stored paths of dropped .lnk/.url files still pointing into the old shortcuts folder.
             Data.DataNamesUpgrade.FixShortcutTargetsInAppDataFolder();
@@ -234,6 +234,11 @@ namespace MDSHO
           AppMessages.StartupWarning,
           AppMessages.AskDatabaseRecovery,
           () => AppServices.Current.Backups.LatestBackup());
+        if (started) {
+          // So the next start knows the version it updates from.
+          AppServices.Current.Backups.RememberAppVersion();
+        }
+        return started;
       } catch (Exception ex) {
         // Without a working database nothing else can run.
         ErrorDialog.ShowDialog(ex);

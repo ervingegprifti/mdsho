@@ -14,7 +14,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// The Restore window (a table of backups: When, PC, Where, Size; Browse..., Restore and Cancel) and the tray's Settings...,
+  /// The Restore window (a table of backups: When, Who, Where, Reason, Size; Browse..., Restore and Cancel) and the tray's Settings...,
   /// which opens Settings for the panel used last, or brings an open Settings to the front.
   /// </summary>
   public class RestoreWindowTests {
@@ -84,14 +84,15 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Has_the_dialog_look_the_four_columns_and_the_buttons() {
+    public void Has_the_dialog_look_the_five_columns_and_the_buttons() {
       using (TempDb db = new TempDb())
       using (FakeAppServices fake = new FakeAppServices()) {
         WithWindow(Backups(db), window => {
           Assert.StartsWith("Restore", window.Title);
           Assert.True(WindowThemes.GetIsThemed(window));
           Assert.NotNull(Named<DialogTitleBar>(window, "TitleBar"));
-          Assert.Equal(new[] { "When", "PC", "Where", "Size" }, new[] { "TextHeaderWhen", "TextHeaderPc", "TextHeaderWhere", "TextHeaderSize" }.Select(n => Named<TextBlock>(window, n).Text));
+          Assert.Equal(new[] { "When", "Who", "Where", "Reason", "Size" },
+            new[] { "TextHeaderWhen", "TextHeaderWho", "TextHeaderWhere", "TextHeaderReason", "TextHeaderSize" }.Select(n => Named<TextBlock>(window, n).Text));
           Button browse = Named<Button>(window, "ButtonBrowse");
           Button restore = Named<Button>(window, "ButtonRestore");
           Button cancel = Named<Button>(window, "ButtonCancel");
@@ -144,6 +145,109 @@ namespace MDSHO.Tests {
           Assert.Equal(new[] { Path.Combine(backups.Folder, "MDSHO-backup-HOMEPC-2026-11-10-080000.zip") }, seams.Restored);
         });
       }
+    }
+
+    [Fact]
+    public void Each_row_shows_who_and_why_under_its_header_and_the_longest_reason_is_not_cut() {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        string[] names = {
+          "MDSHO-backup-HOMEPC-daily-2026-11-10-080000.zip",
+          "MDSHO-backup-HOMEPC-exit-2026-11-10-090000.zip",
+          "MDSHO-backup-HOMEPC-manual-2026-11-10-100000.zip",
+          "MDSHO-backup-HOMEPC-update-2.2.16-2.2.17-2026-11-10-110000.zip",
+          "MDSHO-backup-HOMEPC-dbupdate-12.22.16-12.22.17-2026-11-10-120000.zip",
+          "MDSHO-backup-HOMEPC-before-sync-2026-11-10-130000.zip",
+          "MDSHO-backup-HOMEPC-2026-11-10-070000.zip",
+          // A long PC name: Windows allows 15 characters, and new PCs get DESKTOP- and 7 more.
+          "MDSHO-backup-DESKTOP-MWQ8H4K-daily-2026-11-09-070000.zip",
+        };
+        WithWindow(Backups(db, names), window => {
+          ListBox list = Named<ListBox>(window, "ListRestorePoints");
+          List<RestorePoint> rows = list.Items.Cast<RestorePoint>().ToList();
+          Assert.Equal(new[] { "Before sync", "App and DB update 12.22.16 → 12.22.17", "App update 2.2.16 → 2.2.17", "Manual", "On exit", "Daily", "—", "Daily" },
+            rows.Select(r => r.Reason));
+          TextBlock who = Named<TextBlock>(window, "TextHeaderWho");
+          TextBlock reason = Named<TextBlock>(window, "TextHeaderReason");
+          foreach (RestorePoint row in rows) {
+            TextBlock pcCell = WpfAppHost.VisualDescendants<TextBlock>(list).Single(t => t.Text == row.Pc && t.DataContext == row);
+            TextBlock reasonCell = WpfAppHost.VisualDescendants<TextBlock>(list).Single(t => t.Text == row.Reason && t.DataContext == row);
+            Assert.InRange(pcCell.TranslatePoint(new Point(0, 0), window).X - who.TranslatePoint(new Point(0, 0), window).X, -3, 3);
+            Assert.InRange(reasonCell.TranslatePoint(new Point(0, 0), window).X - reason.TranslatePoint(new Point(0, 0), window).X, -3, 3);
+            // The whole reason and PC name fit their cells, so nothing is cut off with "...".
+            AssertFits(reasonCell);
+            AssertFits(pcCell);
+          }
+          // At 150% a 1366x768 screen is 910x512; leave room for the taskbar (48 at 100%), so it fits at 100%, 125% and 150%.
+          Assert.InRange(window.ActualWidth, 0, 1366 / 1.5);
+          Assert.InRange(window.ActualHeight, 0, (768 - 48 * 1.5) / 1.5);
+          Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
+        });
+      }
+    }
+
+    // Pictures of the window in Light and Dark with one row of each reason; only when MDSHO_SCREENSHOT_DIR names a folder.
+    [Fact]
+    public void Render_pictures_when_asked() {
+      string folder = Environment.GetEnvironmentVariable("MDSHO_SCREENSHOT_DIR");
+      if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) { return; }
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        BackupService backups = Backups(db,
+          "MDSHO-backup-HOMEPC-before-sync-2026-11-15-091204.zip",
+          "MDSHO-backup-HOMEPC-dbupdate-2.2.16-2.2.17-2026-11-14-080512.zip",
+          "MDSHO-backup-HOMEPC-update-2.2.15-2.2.16-2026-11-12-074400.zip",
+          "MDSHO-backup-HOMEPC-manual-2026-11-11-183015.zip",
+          "MDSHO-backup-HOMEPC-exit-2026-11-10-221000.zip",
+          "MDSHO-backup-HOMEPC-daily-2026-11-10-090000.zip",
+          "MDSHO-backup-HOMEPC-2026-11-01-090000.zip",
+          "MDSHO-backup-DESKTOP-MWQ8H4K-daily-2026-10-31-090000.zip");
+        foreach (WindowThemeKind kind in new[] { WindowThemeKind.Light, WindowThemeKind.Dark }) {
+          WpfAppHost.Run(() => {
+            object oldFont = Application.Current.Resources["IconFont"];
+            Application.Current.Resources["IconFont"] = new System.Windows.Media.FontFamily(new Uri("pack://application:,,,/MDSHO;component/"), "./Assets/Fonts/#MDSHOFont");
+            WindowThemes.Apply(kind);
+            try {
+              RestoreWindow window = new RestoreWindow(backups) {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false
+              };
+              window.Show();
+              try {
+                WpfAppHost.Pump();
+                WaitFor(window.Loading);
+                Named<ListBox>(window, "ListRestorePoints").SelectedIndex = 1;
+                WpfAppHost.Pump();
+                SavePicture(window, Path.Combine(folder, "restore-window-" + kind + ".png"));
+              } finally {
+                window.Close();
+              }
+            } finally {
+              WindowThemes.Apply(WindowThemeKind.Light);
+              Application.Current.Resources["IconFont"] = oldFont;
+              WpfAppHost.Pump();
+            }
+          });
+        }
+      }
+    }
+
+    private static void SavePicture(Window window, string path) {
+      FrameworkElement root = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(window, 0);
+      root.UpdateLayout();
+      System.Windows.Media.Imaging.RenderTargetBitmap bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+        (int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+      bitmap.Render(root);
+      System.Windows.Media.Imaging.PngBitmapEncoder encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+      encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+      using (FileStream fs = File.Create(path)) { encoder.Save(fs); }
+    }
+
+    // The text needs no more width than its cell has.
+    private static void AssertFits(TextBlock cell) {
+      System.Windows.Media.FormattedText text = new System.Windows.Media.FormattedText(cell.Text, System.Globalization.CultureInfo.CurrentCulture,
+        FlowDirection.LeftToRight, new System.Windows.Media.Typeface(cell.FontFamily, cell.FontStyle, cell.FontWeight, cell.FontStretch),
+        cell.FontSize, System.Windows.Media.Brushes.Black, System.Windows.Media.VisualTreeHelper.GetDpi(cell).PixelsPerDip);
+      Assert.True(text.WidthIncludingTrailingWhitespace <= cell.ActualWidth + 0.5, cell.Text + ": " + text.WidthIncludingTrailingWhitespace + " > " + cell.ActualWidth);
     }
 
     [Fact]

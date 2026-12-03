@@ -143,12 +143,15 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_sync_place_keeps_the_same_number_of_regular_backups_and_never_deletes_others() {
+    public void The_sync_place_keeps_the_same_number_of_this_PCs_backups_and_never_deletes_others() {
       SyncOnWithFolder();
       backups.KeepInSyncPlace = true;
       backups.Save(true, backups.Folder, 3);
       Directory.CreateDirectory(MySyncBackups);
-      string other = Path.Combine(MySyncBackups, "MDSHO-backup-HOMEPC-before-sync-2026-01-01-000000.zip");
+      // This PC's old backup before sync counts (and goes, as the oldest); another PC's file and other files stay.
+      string beforeSync = Path.Combine(MySyncBackups, "MDSHO-backup-HOMEPC-before-sync-2026-01-01-000000.zip");
+      string other = Path.Combine(MySyncBackups, "MDSHO-backup-WORKPC-daily-2026-01-01-000000.zip");
+      File.WriteAllText(beforeSync, "x");
       string notes = Path.Combine(MySyncBackups, "notes.txt");
       File.WriteAllText(other, "x");
       File.WriteAllText(notes, "x");
@@ -157,9 +160,11 @@ namespace MDSHO.Tests {
         ChangeData();
         Assert.True(backups.RunIfDue());
       }
-      string[] regular = Files(MySyncBackups).Where(n => BackupFiles.IsRegularOf("HOMEPC", n)).ToArray();
+      string[] regular = Files(MySyncBackups).Where(n => BackupFiles.IsOf("HOMEPC", n)).ToArray();
       Assert.Equal(3, regular.Length);
-      Assert.Equal(Files(backups.Folder).Where(n => BackupFiles.IsRegularOf("HOMEPC", n)).ToArray(), regular);
+      Assert.All(regular, n => Assert.Contains("-daily-", n));
+      Assert.Equal(Files(backups.Folder).Where(n => BackupFiles.IsOf("HOMEPC", n)).ToArray(), regular);
+      Assert.False(File.Exists(beforeSync));
       Assert.True(File.Exists(other));
       Assert.True(File.Exists(notes));
     }

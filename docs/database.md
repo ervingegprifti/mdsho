@@ -201,12 +201,13 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `SettingsPage` | The Settings page used last, which Settings opens on: `Appearance`, `General`, `Keyboard`, `Screens`, `Backups` (from 1.12.3) or `Sync` (from 2.0.0); `Keyboard` and `Screens` are part of `General` from 2.2.5. Without a row, or with any other value: `General` (`Appearance` before 2.2.5). Added in 1.11.0; the database version stays 17. |
 | `BackupOn` | **Back up my shortcuts once a day** (Settings > Backups): `On` or `Off`. Without a row: on. Added in 1.12.3; the database version stays 17. |
 | `BackupFolder` | The backup folder (Settings > Backups). Without a row, empty, or an old default (`MDSHO backups` in the profile or Documents folder): `%USERPROFILE%\mdsho-backups` (`mdsho-backups-debug` in the Debug build). Added in 1.12.3; the database version stays 17. |
-| `BackupKeep` | How many regular backups of this PC to keep: `3`, `5`, `10`, `20` or `30`. Without a row, or with any other value: `10`. Added in 1.12.3; the database version stays 17. |
+| `BackupKeep` | How many backups of this PC to keep (from 2.2.16 of every reason; before, only the daily and exit ones): `3`, `5`, `10`, `20` or `30`. Without a row, or with any other value: `10`. Added in 1.12.3; the database version stays 17. |
 | `BackupLastTime` | When the last regular backup was written (UTC, round-trip format). Added in 1.12.3; the database version stays 17. |
 | `BackupLastHash` | A SHA-256 of the data in the last regular backup, to tell when the data changed. Added in 1.12.3; the database version stays 17. |
 | `BackupLastError` | Why the last backup failed, shown in red in Settings; empty after a success. Added in 1.12.3; the database version stays 17. |
 | `BackupKeepInSyncPlace` | **Keep my backups here too** (Settings > Sync): `On` also writes each backup to this PC's `backups` folder in the sync place while sync is on. Without a row, or with any other value: off. Added with the Restore window; no new database version. |
 | `BackupLastSyncError` | Where and why the last copy to the sync place failed (for example `OneDrive: it can't be reached`), shown in red in Settings when the local backup worked; empty after a copy that worked. Added with the Restore window; no new database version. |
+| `LastAppVersion` | The MDSHO version that ran last on this PC (`2.2.16`), saved after each start; the backup at the next version change names it. Without a row: not known. Added in 2.2.16; the database version stays 30. |
 | `ReviewFirstStart` | The local date (`yyyy-MM-dd`) of the first start this PC recorded, for the review prompt. Added in 1.13.0; the database version stays 17. |
 | `ReviewDaysUsed` | On how many different local days MDSHO ran, for the review prompt. Added in 1.13.0; the database version stays 17. |
 | `ReviewLastDay` | The last local day counted in `ReviewDaysUsed` (`yyyy-MM-dd`). Added in 1.13.0; the database version stays 17. |

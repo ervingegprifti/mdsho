@@ -13,12 +13,15 @@ This page helps you find your backups, keep a copy in the cloud, restore a backu
 
 MDSHO backs up your panels, buttons and notes on its own, to `C:\Users\<you>\mdsho-backups`. It makes a backup:
 
-- once a day, when something changed;
-- when you exit MDSHO after a change;
-- always before a database upgrade.
+- once a day, when something changed (`daily` in the file name);
+- when you exit MDSHO after a change (`exit`);
+- when you click **Back up now** (`manual`);
+- at the first start of a new MDSHO version (`update`, or `dbupdate` when the version also upgrades the database);
+- when this PC joins sync (`before-sync`).
 
-It keeps the latest 10 backups of each PC and deletes older ones. Backups made before a database upgrade are never
-deleted. Each file name has the PC's name and the date, for example `MDSHO-backup-<PC>-2026-11-15-091200.zip`.
+It keeps the latest 10 backups of each PC, whatever the reason, and deletes older ones. Each file name has the PC's
+name, the reason and the date, for example `MDSHO-backup-<PC>-daily-2026-11-15-091200.zip`, so you can tell them
+apart in OneDrive or Google Drive too.
 
 To see them, click **More options** (•••) in a panel's title bar and choose **Settings...**, choose **Backups** and click **Open** next to the folder.
 
@@ -26,7 +29,8 @@ To see them, click **More options** (•••) in a panel's title bar and choos
 
 1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **Backups**.
 2. Tick or clear **Back up my shortcuts once a day**. It backs up only on days when something changed.
-3. Under **Backups to keep**, choose how many of this PC's latest backups to keep: 3, 5, 10, 20 or 30.
+3. Under **Backups to keep**, choose how many of this PC's latest backups to keep: 3, 5, 10, 20 or 30. All of
+   this PC's backups count, whatever the reason.
 
 Each change is saved at once. **Last backup** shows when the last one was made. If a backup failed, the reason shows in
 red at the bottom of the window.
@@ -57,8 +61,10 @@ still saved on this PC, and the reason shows in red on the Backups page.
 
 1. Open **Settings** (**More options** (•••) in a panel's title bar › **Settings...**, or **Settings...** in the menu of the MDSHO icon in the taskbar's
    notification area) and choose **Backups**.
-2. Click **Restore...**. The list shows every backup MDSHO finds: when it was made, which PC made it, where it is
-   (**This PC**, or the sync place when this PC syncs: the backups of all your PCs kept there), and its size.
+2. Click **Restore...**. The list shows every backup MDSHO finds: when it was made, which PC made it (**Who**),
+   where it is (**This PC**, or the sync place when this PC syncs: the backups of all your PCs kept there), why it was
+   made (**Reason**: Daily, On exit, Manual, App update, App and DB update or Before sync; — for older daily, exit
+   and manual backups), and its size.
 3. Pick one and click **Restore**. Or click **Browse...** to pick another `.zip` file, such as an export or a backup
    kept elsewhere.
 4. MDSHO says when the file was made, which PC it is from, and how many panels, clones and buttons it has. Choose
