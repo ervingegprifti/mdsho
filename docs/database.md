@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 30** (from 2.2.15). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 31** (from 2.2.17). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -84,6 +84,7 @@ belongs directly to a panel (`ParentMDSHOWindowID` set, `ParentShortcutID` NULL)
 | `ProcessArguments` | TEXT | NOT NULL | | Arguments of a run command, exactly as typed (one command per line; `{=1}` to `{=9}` and `{=name}` are replaced by group values). |
 | `ProcessRunAsAdmin` | INTEGER | NOT NULL | `0` | `1` = the run command starts as administrator (after the Windows prompt). Added in version 4. |
 | `ProcessWorkingFolder` | TEXT | NOT NULL | `''` | Folder the run command starts in; empty = none. Added in version 4. |
+| `ProcessWrapText` | INTEGER | NOT NULL | `0` | `1` = the Run command window wraps the command's arguments and Will run as (the wrap text button in its title bar); `0` = neither wraps. Added in version 31. |
 | `IsNote` | INTEGER | NOT NULL | `0` | `1` = a note button (its text is `NoteText`; no shortcut file). Added in version 7. |
 | `NoteText` | TEXT | NOT NULL | `''` | The text of a note button; empty for other buttons. Added in version 7. |
 | `NoteBorderColor` | TEXT | NOT NULL | `''` | Border colour of the note's window (`#AARRGGBB`); empty = MDSHO's own default colour. Added in version 10. |
@@ -361,6 +362,7 @@ that worked.
 | 26 | 1.27.0 | More options settings per button: `Shortcuts.TextCurrentLine`, `TextWholeWords`, `TextMatchCase`, `TextWrapText`, `CommentCurrentLine`, `CommentWholeWords`, `CommentMatchCase` and `CommentWrapText` (`INTEGER NOT NULL`, current line `DEFAULT 1`, the rest `DEFAULT 0`). The step turns current line off on every button when the app setting `HighlightCurrentLine` (1.26.2) was `Off`, then deletes that setting; it copies each panel's `MDSHOWindows.CommentWrapText` to its buttons' comment wrap and its snippets' text wrap, then drops that column. Exports and backups carry the new columns (still export format 3); older exports import the same way as the step. |
 | 29 | 2.2.5 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
 | 30 | 2.2.15 | `MDSHOWindows.IsTopmost` and `MDSHOWindowClones.IsTopmost` (`INTEGER NOT NULL DEFAULT 0`): whether a panel or a clone stays on top of other apps, each on its own and on this PC only (never synced). Exports and backups carry them (still export format 3); older exports import unpinned. |
+| 31 | 2.2.17 | `Shortcuts.ProcessWrapText` (`INTEGER NOT NULL DEFAULT 0`): whether the Run command window wraps the command's arguments and Will run as. Synced like the other run command columns; exports and backups carry it (still export format 3); older exports import with wrap off. |
 
 ### Backup before an upgrade
 

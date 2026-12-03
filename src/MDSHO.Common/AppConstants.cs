@@ -26,7 +26,7 @@
     /// <summary>
     /// We use this to identify the current database schema version.
     /// </summary>
-    public const int DatabaseVersion = 30;
+    public const int DatabaseVersion = 31;
 
     // Database file name.
     /// <summary>File name of the database of the Release build.</summary>

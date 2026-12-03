@@ -83,6 +83,8 @@ namespace MDSHO.Core {
     void UpdateProcessRunAsAdmin(long id, bool processRunAsAdmin);
     /// <summary>Saves the working folder of a command shortcut (empty = none).</summary>
     void UpdateProcessWorkingFolder(long id, string processWorkingFolder);
+    /// <summary>Saves whether the Run command window wraps the command's arguments and Will run as.</summary>
+    void UpdateProcessWrapText(long id, bool processWrapText);
   }
 
 }

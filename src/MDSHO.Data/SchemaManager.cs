@@ -70,6 +70,7 @@ namespace MDSHO.Data {
           ProcessArguments TEXT NOT NULL,
           ProcessRunAsAdmin INTEGER NOT NULL DEFAULT 0,
           ProcessWorkingFolder TEXT NOT NULL DEFAULT '',
+          ProcessWrapText INTEGER NOT NULL DEFAULT 0,
           IsNote INTEGER NOT NULL DEFAULT 0,
           NoteText TEXT NOT NULL DEFAULT '',
           NoteBorderColor TEXT NOT NULL DEFAULT '',
@@ -507,6 +508,11 @@ namespace MDSHO.Data {
           if (!ColumnExists(conn, table, "IsTopmost")) {
             Execute(conn, "ALTER TABLE " + table + " ADD COLUMN IsTopmost INTEGER NOT NULL DEFAULT 0;");
           }
+        }
+      }),
+      new DbMigration(31, "Run commands keep Wrap text: Shortcuts.ProcessWrapText (off)", conn => {
+        if (!ColumnExists(conn, "Shortcuts", "ProcessWrapText")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN ProcessWrapText INTEGER NOT NULL DEFAULT 0;");
         }
       })
     };

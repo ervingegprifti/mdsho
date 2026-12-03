@@ -52,6 +52,8 @@ namespace MDSHO.Core {
     public long ProcessRunAsAdmin { get; set; }
     /// <summary>Folder the run command starts in; empty = none (also empty when an older export file has no value).</summary>
     public string ProcessWorkingFolder { get; set; } = "";
+    /// <summary>1 when the Run command window wraps the arguments and Will run as, otherwise 0 (also 0 when an older export file has no value).</summary>
+    public long ProcessWrapText { get; set; }
     /// <summary>1 when the button is a note (its text is <see cref="NoteText"/>), otherwise 0 (also 0 when an older export file has no value).</summary>
     public long IsNote { get; set; }
     /// <summary>The text of a note button; empty for other buttons (also empty when an older export file has no value).</summary>

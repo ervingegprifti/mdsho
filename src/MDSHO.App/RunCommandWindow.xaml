@@ -46,11 +46,12 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!--Title bar: the command's name, examples (wizard), close. Double-clicking the title bar maximises and restores the window-->
+        <!--Title bar: the command's name, wrap text, examples (wizard), close. Double-clicking the title bar maximises and restores the window-->
         <Border x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource Theme.BarBackground}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
@@ -69,8 +70,11 @@
                                  Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Command name"/>
                     </StackPanel>
                 </Grid>
-                <Button x:Name="ButtonExamples" Grid.Column="1" Style="{StaticResource StyleTitleBarButton}" Content="{Binding Icons.Wizard}" ToolTip="Examples" AutomationProperties.Name="Examples"/>
-                <Button x:Name="ButtonClose" Grid.Column="2" Style="{StaticResource StyleTitleBarButton}" Content="{Binding Icons.Times}" ToolTip="Close" AutomationProperties.Name="Close"/>
+                <!--Wrap text, like the Note window's: wraps the arguments and Will run as. Saved at once with the command (also
+                    when the window is cancelled); its tooltip and on look are set in code (SetWrapText).-->
+                <Button x:Name="ButtonWrap" Grid.Column="1" Style="{StaticResource StyleTitleBarButton}" Content="{Binding Icons.WrapText}" ToolTip="Wrap text" AutomationProperties.Name="Wrap text"/>
+                <Button x:Name="ButtonExamples" Grid.Column="2" Style="{StaticResource StyleTitleBarButton}" Content="{Binding Icons.Wizard}" ToolTip="Examples" AutomationProperties.Name="Examples"/>
+                <Button x:Name="ButtonClose" Grid.Column="3" Style="{StaticResource StyleTitleBarButton}" Content="{Binding Icons.Times}" ToolTip="Close" AutomationProperties.Name="Close"/>
             </Grid>
         </Border>
 
@@ -127,6 +131,7 @@
                     <Button x:Name="ButtonBrowseFolder" Grid.Column="1" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Browse..."/>
                 </Grid>
 
+                <!--The arguments and Will run as wrap only while Wrap text is on (see SetWrapText); off, each has a sideways scroll bar.-->
                 <TextBlock Grid.Row="4" Style="{StaticResource StyleFieldLabel}" Text="Arguments (one command per line)"/>
                 <TextBox x:Name="TextArguments" Grid.Row="5"
                          AcceptsReturn="True"
@@ -208,7 +213,7 @@
                 <TextBlock Grid.Row="10" Style="{StaticResource StyleFieldLabel}" Margin="0,12,0,3" Text="Will run as"/>
                 <TextBox x:Name="TextPreview" Grid.Row="11"
                          IsReadOnly="True"
-                         TextWrapping="Wrap"
+                         TextWrapping="NoWrap"
                          MinLines="1"
                          MaxLines="4"
                          FontFamily="Consolas"
@@ -216,7 +221,7 @@
                          Padding="2"
                          Background="{DynamicResource Theme.ReadOnlyBackground}"
                          VerticalScrollBarVisibility="Auto"
-                         HorizontalScrollBarVisibility="Disabled"
+                         HorizontalScrollBarVisibility="Auto"
                          Text="{Binding Preview, Mode=OneWay}"/>
             </Grid>
         </Grid>
