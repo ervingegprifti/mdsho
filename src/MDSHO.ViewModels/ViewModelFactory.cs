@@ -112,7 +112,7 @@ namespace MDSHO.ViewModels {
         commentFontSize: shortcutRecord.CommentFontSize,
         textFontSize: shortcutRecord.TextFontSize,
         noteHighlights: shortcutRecord.NoteHighlights,
-        textViewOptions: new TextViewOptions(shortcutRecord.TextCurrentLine == 1, shortcutRecord.TextWholeWords == 1, shortcutRecord.TextMatchCase == 1, shortcutRecord.TextWrapText == 1),
+        textViewOptions: new TextViewOptions(shortcutRecord.TextCurrentLine == 1, shortcutRecord.TextWholeWords == 1, shortcutRecord.TextMatchCase == 1, shortcutRecord.TextWrapText == 1, shortcutRecord.NoteShowMarks == 1),
         commentViewOptions: new TextViewOptions(shortcutRecord.CommentCurrentLine == 1, shortcutRecord.CommentWholeWords == 1, shortcutRecord.CommentMatchCase == 1, shortcutRecord.CommentWrapText == 1));
       foreach (Shortcut childRecord in shortcutRecord.Shortcuts) {
         ShortcutViewModel child = ShortcutToViewModel(appViewModel: appViewModel, parentShortcut: shortcut, shortcutRecord: childRecord);
@@ -262,6 +262,7 @@ namespace MDSHO.ViewModels {
       template.CommentWholeWords = shortcut.CommentViewOptions.WholeWords ? 1 : 0;
       template.CommentMatchCase = shortcut.CommentViewOptions.MatchCase ? 1 : 0;
       template.CommentWrapText = shortcut.CommentViewOptions.WrapText ? 1 : 0;
+      template.NoteShowMarks = shortcut.TextViewOptions.ShowMarks ? 1 : 0;
       // A copied button starts with no text history.
       Shortcut savedRecord = DataStore.Shortcuts.Append(template);
       // Copy the physical file after the insert, so a failed insert (rollback) never leaves an orphan file behind.

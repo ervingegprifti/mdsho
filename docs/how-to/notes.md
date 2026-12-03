@@ -59,10 +59,10 @@ To take all the colours off at once, click **More options** (⋯) and choose **C
 
 Click **More options** (⋯, just left of the close button) for the note's menu. It has every command of the title bar
 and the ones you need less often, in groups: **Text history**; **Font**, **Text size**, **Change colours...**;
-**Wrap text**, **Highlight current line**, **Keep on top**; under **Highlights**, **Whole words only**,
+**Wrap text**, **Show paragraph marks**, **Highlight current line**, **Keep on top**; under **Highlights**, **Whole words only**,
 **Matching case only** and **Clear all**; and **Close**. A right-click on the title bar or Alt+F opens the same menu. The items you turn on and off have a tick while
 on, and each note keeps its own choices.
-Comments and snippets have the same menu without **Change colours...**, **Keep on top** and **Clear all**.
+Comments and snippets have the same menu without **Change colours...**, **Show paragraph marks**, **Keep on top** and **Clear all**.
 A comment keeps its choices apart from its note or snippet.
 
 ## Choose what lights up
@@ -87,6 +87,14 @@ or on for this note, comment or snippet, click **More options** (⋯) and choose
 2. Click it again (**Stop keeping on top**) to let other windows cover it.
 
 Click **Wrap text** to fit long lines to the window's width.
+
+## See spaces, tabs and line ends
+
+Click **Show paragraph marks** (¶, left of **Wrap text**) to see the characters you can't otherwise see: `·` for each
+space, `→` for a tab, `¶` where you pressed Enter, and, while **Wrap text** is on, `↵` where a long line wraps to the
+next row. The marks have the colour of the note's title bar and are only shown: copying and saving the text don't
+change. Click it again (**Hide paragraph marks**) to hide them. It is also in **More options** (⋯), under **Wrap text**.
+Each note keeps its own choice. Only the Note window has paragraph marks: snippet and comment windows don't.
 
 ## Change the text size
 

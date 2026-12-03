@@ -13,7 +13,7 @@ namespace MDSHO.Data {
       NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
       CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
       TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-      SyncId, SortKey, ChangedAt, ChangedBy";
+      NoteShowMarks, SyncId, SortKey, ChangedAt, ChangedBy";
 
     /// <summary>The order of siblings: by sort key, then SyncId.</summary>
     internal const string Order = "SortKey ASC, SyncId ASC";
@@ -25,13 +25,14 @@ namespace MDSHO.Data {
         NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
         CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
         TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-        SyncId, SortKey, ChangedAt, ChangedBy)
+        NoteShowMarks, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @ParentShortcutID, @ParentWindowID, @Name, @Target, @Ext, @Guid, @IsGroup, @IsGroupExpanded, @Comment, @IsMarked,
         @MarkColor, @IsProcessCommand, @ProcessFileName, @ProcessArguments, @ProcessRunAsAdmin, COALESCE(@ProcessWorkingFolder, ''), @ProcessWrapText, @IsNote, COALESCE(@NoteText, ''),
         COALESCE(@NoteBorderColor, ''), COALESCE(@NoteTitleBackgroundColor, ''), COALESCE(@NoteTitleTextColor, ''), COALESCE(@NoteBackgroundColor, ''), COALESCE(@NoteTextColor, ''), @IsSnippet, COALESCE(@SnippetText, ''), COALESCE(@TextFont, 'Courier New'),
         COALESCE(@CommentFont, 'Courier New'), @CommentFontSize, @TextFontSize, COALESCE(@NoteHighlights, ''),
         @TextCurrentLine, @TextWholeWords, @TextMatchCase, @TextWrapText, @CommentCurrentLine, @CommentWholeWords, @CommentMatchCase, @CommentWrapText,
+        @NoteShowMarks,
         @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
 
     private const string UpdateSql = @"
@@ -45,7 +46,8 @@ namespace MDSHO.Data {
         TextFont = COALESCE(@TextFont, 'Courier New'), CommentFont = COALESCE(@CommentFont, 'Courier New'), CommentFontSize = @CommentFontSize,
         TextFontSize = @TextFontSize, NoteHighlights = COALESCE(@NoteHighlights, ''),
         TextCurrentLine = @TextCurrentLine, TextWholeWords = @TextWholeWords, TextMatchCase = @TextMatchCase, TextWrapText = @TextWrapText,
-        CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText
+        CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText,
+        NoteShowMarks = @NoteShowMarks
       WHERE ID = @ID";
 
     #region QUERIES
@@ -127,6 +129,7 @@ namespace MDSHO.Data {
         copy.CommentWholeWords = template.CommentWholeWords;
         copy.CommentMatchCase = template.CommentMatchCase;
         copy.CommentWrapText = template.CommentWrapText;
+        copy.NoteShowMarks = template.NoteShowMarks;
         return Get(Add(copy));
       });
     }
@@ -227,9 +230,11 @@ namespace MDSHO.Data {
 
     public void UpdateViewOptions(long id, bool comment, TextViewOptions options) {
       string prefix = comment ? "Comment" : "Text";
+      // Paragraph marks are kept only for a note's text; a comment has none.
+      string marks = comment ? "" : ", NoteShowMarks = @showMarks";
       Run("UPDATE Shortcuts SET " + prefix + "CurrentLine = @currentLine, " + prefix + "WholeWords = @wholeWords, "
-        + prefix + "MatchCase = @matchCase, " + prefix + "WrapText = @wrapText WHERE ID = @id;",
-        new { id, currentLine = options.CurrentLine, wholeWords = options.WholeWords, matchCase = options.MatchCase, wrapText = options.WrapText });
+        + prefix + "MatchCase = @matchCase, " + prefix + "WrapText = @wrapText" + marks + " WHERE ID = @id;",
+        new { id, currentLine = options.CurrentLine, wholeWords = options.WholeWords, matchCase = options.MatchCase, wrapText = options.WrapText, showMarks = options.ShowMarks });
     }
 
     public void UpdatePositions(IEnumerable<long> orderedShortcutIDs) {

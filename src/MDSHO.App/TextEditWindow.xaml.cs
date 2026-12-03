@@ -148,6 +148,8 @@ namespace MDSHO {
       // A comment and a snippet keep their wrap with their button; a note with its window place.
       SetWrapText(kind != TextKind.Note && ViewOptions.WrapText);
       this.ButtonWrap.Click += (s, e) => ToggleWrapText();
+      // A note's paragraph marks are kept with its button, like Highlight current line (UseHighlights shows the saved choice).
+      this.ButtonMarks.Click += (s, e) => ToggleShowMarks();
       // Ctrl + mouse wheel sizes the text; a note remembers the size with its window, a comment and a snippet with their button.
       SetTextSize(kind == TextKind.Comment ? NoteWindowPlace.FontSizeOrDefault(shortcut.CommentFontSize)
         : kind == TextKind.Snippet ? NoteWindowPlace.FontSizeOrDefault(shortcut.TextFontSize) : NoteWindowPlace.DefaultFontSize);
@@ -261,7 +263,7 @@ namespace MDSHO {
 
     /// <summary>
     /// The title menu (More options), only the items that apply, in groups: Text history (the history list); Font (the font
-    /// list), Text size (the sizes), Change colours... (a note); Wrap text, Highlight current line, Keep on top (a note); a grey
+    /// list), Text size (the sizes), Change colours... (a note); Wrap text, Show paragraph marks (a note), Highlight current line, Keep on top (a note); a grey
     /// Highlights title over Whole words only, Matching case only and Clear all (a note; greyed out without highlights); Close.
     /// The on/off items have a tick while on. Every group keeps at least one item, so no separators are doubled.
     /// </summary>
@@ -286,6 +288,9 @@ namespace MDSHO {
       menu.Items.Add(new System.Windows.Controls.Separator());
       // The on/off view options.
       menu.Items.Add(TitleToggle("Wrap text", "Wrap", this.icons.WrapText, this.IsWrapText, ToggleWrapText));
+      if (note) {
+        menu.Items.Add(MarksToggle());
+      }
       menu.Items.Add(TitleToggle("Highlight current line", "CurrentLine", "", this.highlighter.CurrentLine, ToggleCurrentLine));
       if (note) {
         menu.Items.Add(TitleToggle("Keep on top", "Pin", this.Topmost ? this.icons.PinOn : this.icons.PinOff, this.Topmost, TogglePinned));
@@ -332,6 +337,18 @@ namespace MDSHO {
       return item;
     }
 
+    // Show paragraph marks: the ¶ of the title bar button as its icon (in Segoe UI, since the icon font has none), a tick while on.
+    private System.Windows.Controls.MenuItem MarksToggle() {
+      System.Windows.Controls.MenuItem item = TitleToggle("Show paragraph marks", "Marks", Common.ParagraphMarks.LineEnd, this.IsShowMarks, ToggleShowMarks);
+      if (item.Icon is System.Windows.Controls.TextBlock icon) {
+        icon.FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        icon.FontWeight = FontWeights.SemiBold;
+        icon.FontSize = 15;
+        icon.TextAlignment = TextAlignment.Center;
+      }
+      return item;
+    }
+
     // Moves the items of a menu built for a title bar button into a submenu of the title menu.
     private static void MoveItems(System.Windows.Controls.ContextMenu from, System.Windows.Controls.MenuItem into, string skipTag) {
       List<object> items = from.Items.Cast<object>().ToList();
@@ -361,7 +378,7 @@ namespace MDSHO {
 
     // What this window shows now (a note's wrap is kept with its window place, so the saved one stays).
     private TextViewOptions ShownViewOptions => new TextViewOptions(this.highlighter.CurrentLine, this.highlighter.Options.WholeWords,
-      this.highlighter.Options.MatchCase, this.kind == TextKind.Note ? ViewOptions.WrapText : this.IsWrapText);
+      this.highlighter.Options.MatchCase, this.kind == TextKind.Note ? ViewOptions.WrapText : this.IsWrapText, this.IsShowMarks);
 
     private void ToggleCurrentLine() => SaveViewOptions(ShownViewOptions with { CurrentLine = !this.highlighter.CurrentLine });
 
@@ -383,6 +400,7 @@ namespace MDSHO {
     private void ShowViewOptions(TextViewOptions options) {
       this.highlighter.CurrentLine = options.CurrentLine;
       this.highlighter.Options = new MatchOptions(options.WholeWords, options.MatchCase);
+      SetShowMarks(this.kind == TextKind.Note && options.ShowMarks);
       if (this.kind != TextKind.Note && this.IsWrapText != options.WrapText) {
         SetWrapText(options.WrapText);
       }
@@ -403,6 +421,9 @@ namespace MDSHO {
         SaveViewOptions(ShownViewOptions with { WrapText = !this.IsWrapText });
       }
     }
+
+    // Show paragraph marks (a note's button and title menu), saved with the button at once.
+    private void ToggleShowMarks() => SaveViewOptions(ShownViewOptions with { ShowMarks = !this.IsShowMarks });
 
     private void ShowTitle() {
       this.Title = this.shortcut.Name;
@@ -547,6 +568,10 @@ namespace MDSHO {
     // While text is selected, every other place with the same text is highlighted and the title bar shows the count.
     private void UseHighlights() {
       this.highlighter = new TextHighlighter(this.TextComment, this.HighlightLayer, this.LineLayer);
+      // Only a note's window has paragraph marks.
+      if (this.kind == TextKind.Note) {
+        this.marks = new TextMarkDrawer(this.TextComment, this.MarkLayer, this.TitleBar);
+      }
       // Highlight current line and the match options are saved with the button (the comment apart from the text).
       ShowViewOptions(ViewOptions);
       string optionsName = this.kind == TextKind.Comment ? nameof(ShortcutViewModel.CommentViewOptions) : nameof(ShortcutViewModel.TextViewOptions);
@@ -1056,6 +1081,7 @@ namespace MDSHO {
     /// </summary>
     private void UseNoteTitleBar() {
       this.ButtonPin.Visibility = Visibility.Visible;
+      this.ButtonMarks.Visibility = Visibility.Visible;
       this.ButtonClose.ToolTip = "Close (Esc)";
       SetPinned(false);
       UseNoteColours();
@@ -1092,7 +1118,7 @@ namespace MDSHO {
       this.TitleBar.SetBinding(System.Windows.Controls.Border.BackgroundProperty, Bind(nameof(NoteColors.TitleBackgroundColor)));
       this.TextTitle.SetBinding(System.Windows.Controls.TextBlock.ForegroundProperty, Bind(nameof(NoteColors.TitleTextColor)));
       this.TextTitleIcon.SetBinding(System.Windows.Controls.TextBlock.ForegroundProperty, Bind(nameof(NoteColors.TitleTextColor)));
-      foreach (System.Windows.Controls.Button button in new[] { this.ButtonSize, this.ButtonFont, this.ButtonWrap, this.ButtonPin, this.ButtonMore, this.ButtonClose }) {
+      foreach (System.Windows.Controls.Button button in new[] { this.ButtonSize, this.ButtonFont, this.ButtonMarks, this.ButtonWrap, this.ButtonPin, this.ButtonMore, this.ButtonClose }) {
         button.SetBinding(ForegroundProperty, Bind(nameof(NoteColors.TitleTextColor)));
       }
       SetBinding(BackgroundProperty, Bind(nameof(NoteColors.BackgroundColor)));
@@ -1643,6 +1669,36 @@ namespace MDSHO {
         return;
       }
       ApplyFont();
+    }
+
+    private TextMarkDrawer marks;
+
+    /// <summary>True while the window shows paragraph marks (only a note's window has them).</summary>
+    public bool IsShowMarks => this.marks?.Show ?? false;
+
+    /// <summary>The paragraph marks drawn now (only the lines on screen; none while off).</summary>
+    public IReadOnlyList<ParagraphMark> ParagraphMarks => this.marks?.Drawn ?? Array.Empty<ParagraphMark>();
+
+    /// <summary>The colour of the paragraph marks: the title bar's.</summary>
+    public System.Windows.Media.Color ParagraphMarkColor => this.marks?.Color ?? default;
+
+    /// <summary>How many character places the last drawing of the marks measured.</summary>
+    public int ParagraphMarkLookups => this.marks?.Lookups ?? 0;
+
+    /// <summary>Shows the paragraph marks (· space, → tab, ¶ line end, ↵ wrapped row), or not; the button is shaded while on.</summary>
+    private void SetShowMarks(bool show) {
+      if (this.marks == null) {
+        return;
+      }
+      this.marks.Show = show;
+      string tip = show ? "Hide paragraph marks" : "Show paragraph marks";
+      this.ButtonMarks.ToolTip = tip;
+      System.Windows.Automation.AutomationProperties.SetName(this.ButtonMarks, tip);
+      if (show) {
+        this.ButtonMarks.SetResourceReference(BackgroundProperty, "Theme.TitleButtonPressed");
+      } else {
+        this.ButtonMarks.ClearValue(BackgroundProperty);
+      }
     }
 
     /// <summary>True while the text wraps at the window's edge.</summary>

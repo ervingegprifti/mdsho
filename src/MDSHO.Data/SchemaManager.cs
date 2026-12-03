@@ -93,6 +93,7 @@ namespace MDSHO.Data {
           CommentWholeWords INTEGER NOT NULL DEFAULT 0,
           CommentMatchCase INTEGER NOT NULL DEFAULT 0,
           CommentWrapText INTEGER NOT NULL DEFAULT 0,
+          NoteShowMarks INTEGER NOT NULL DEFAULT 0,
           SyncId TEXT NOT NULL DEFAULT '',
           SortKey TEXT NOT NULL DEFAULT '',
           ChangedAt INTEGER NOT NULL DEFAULT 0,
@@ -513,6 +514,11 @@ namespace MDSHO.Data {
       new DbMigration(31, "Run commands keep Wrap text: Shortcuts.ProcessWrapText (off)", conn => {
         if (!ColumnExists(conn, "Shortcuts", "ProcessWrapText")) {
           Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN ProcessWrapText INTEGER NOT NULL DEFAULT 0;");
+        }
+      }),
+      new DbMigration(32, "Notes keep Show paragraph marks: Shortcuts.NoteShowMarks (off)", conn => {
+        if (!ColumnExists(conn, "Shortcuts", "NoteShowMarks")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN NoteShowMarks INTEGER NOT NULL DEFAULT 0;");
         }
       })
     };

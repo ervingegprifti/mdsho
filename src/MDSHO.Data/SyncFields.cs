@@ -103,6 +103,7 @@ namespace MDSHO.Data {
       S("Shortcuts", "CommentWholeWords"),
       S("Shortcuts", "CommentMatchCase"),
       S("Shortcuts", "CommentWrapText"),
+      S("Shortcuts", "NoteShowMarks"),
       S("Shortcuts", "SyncId", "names the button on every PC"),
       S("Shortcuts", "SortKey", "order among the siblings"),
       S("Shortcuts", "ChangedAt", "change record"),

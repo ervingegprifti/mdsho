@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 31** (from 2.2.17). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 32** (from 2.2.19). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -107,6 +107,7 @@ belongs directly to a panel (`ParentMDSHOWindowID` set, `ParentShortcutID` NULL)
 | `CommentWholeWords` | INTEGER | NOT NULL | `0` | Like `TextWholeWords`, for the comment. Added in version 26. |
 | `CommentMatchCase` | INTEGER | NOT NULL | `0` | Like `TextMatchCase`, for the comment. Added in version 26. |
 | `CommentWrapText` | INTEGER | NOT NULL | `0` | `1` = the comment's text wraps. Added in version 26. |
+| `NoteShowMarks` | INTEGER | NOT NULL | `0` | `1` = the note's window shows paragraph marks (**Show paragraph marks**: `·` for a space, `→` for a tab, `¶` at the end of a typed line, `↵` where Wrap text breaks a line), drawn in the title bar's colour over the text, never in it. Only the Note window has paragraph marks: snippets and comments have none, so their rows keep `0`. Added in version 32. |
 | `SyncId` | TEXT | NOT NULL | `''` | The fixed ID that names the button on every PC, a GUID such as `3f2b8c1e-...`. Made when the row is added and never changed; a copy gets a new one, a move keeps it. Unique among the buttons with a SyncId. Added in version 27. |
 | `SortKey` | TEXT | NOT NULL | `''` | Order among buttons with the same parent; it replaces `Position` (an integer from 0) of version 26 and older. A text key (digits `0-9`, `A-Z`, `a-z`) compared byte by byte, then by `SyncId` when two keys are equal. A new or moved button gets a key between its neighbours, so the others keep theirs (see [Sort keys](#sort-keys)). Added in version 27. |
 | `ChangedAt` | INTEGER | NOT NULL | `0` | When a synced column of the button last changed, or of its note window's `FontSize` or `IsWrapText`: UTC milliseconds since 1970. A local column (see [Synced and local](#synced-and-local)) doesn't count, and saving the same value again doesn't either. Kept by database triggers. Added in version 27. |
@@ -363,6 +364,7 @@ that worked.
 | 29 | 2.2.5 | Icons, Single click to open and Show version in title are settings of the whole app on this PC, no longer of each panel. The step copies the first panel's (by `SortKey`, then `SyncId`) `SolidIcons`, `SingleClickToOpen` and `ShowVersionInTitle` into the app settings of the same names (`On` or `Off`; none without panels, so the defaults apply), then drops the three `MDSHOWindows` columns (`ALTER TABLE ... DROP COLUMN`). The settings are local: never exported or synced. Exports and backups no longer carry the three panel fields (still export format 3); older exports still import and their values are ignored. Sync items of panels still carry them with fixed values (solid, double click, version shown) so MDSHO 2.1 and older can add a panel made here; MDSHO 2.2 ignores them. |
 | 30 | 2.2.15 | `MDSHOWindows.IsTopmost` and `MDSHOWindowClones.IsTopmost` (`INTEGER NOT NULL DEFAULT 0`): whether a panel or a clone stays on top of other apps, each on its own and on this PC only (never synced). Exports and backups carry them (still export format 3); older exports import unpinned. |
 | 31 | 2.2.17 | `Shortcuts.ProcessWrapText` (`INTEGER NOT NULL DEFAULT 0`): whether the Run command window wraps the command's arguments and Will run as. Synced like the other run command columns; exports and backups carry it (still export format 3); older exports import with wrap off. |
+| 32 | 2.2.19 | `Shortcuts.NoteShowMarks` (`INTEGER NOT NULL DEFAULT 0`): whether the note's window shows paragraph marks (a Note window feature only; snippet and comment windows have none). Synced like the other More options settings; copies keep it; exports and backups carry it (still export format 3); older exports import with marks off. |
 
 ### Backup before an upgrade
 
