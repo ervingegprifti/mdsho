@@ -138,7 +138,7 @@
         </Grid>
 
         <!--Footer: Use only; every outer margin equals the button height (set in code from the real button)-->
-        <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.BarBackground}">
+        <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.WindowBackground}">
             <Grid x:Name="FooterContent" Margin="26">
                 <Button x:Name="ButtonUse" HorizontalAlignment="Right" Style="{StaticResource StyleStrongButton}" Content="Use" IsDefault="True" IsEnabled="False"/>
             </Grid>

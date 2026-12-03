@@ -102,8 +102,8 @@ Every message is the one MDSHO dialog, `MessageWindow`, shown with `MdshoMessage
 `AppMessages`). It has MDSHO's title bar with the logo, an Info or Warning icon, the text in one size and colour (the first
 line bold) and OK, OK/Cancel, Yes/No or Yes/No/Cancel. `MessageRules` in Common decides the buttons, the default and the
 answer of Esc and the close button. The default button is the strong one and has the focus. Every Yes/No question has No
-as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). The title bar and
-the button bar have one colour (`Theme.BarBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
+as its default, so Enter and Esc both mean No, and a question shows its focus ring at once (`FocusRing`). The title bar has
+the bar colour (`Theme.BarBackground`); the button bar has the window's own colour (`Theme.WindowBackground`). `ErrorWindow`, `CommandErrorWindow` and `PasteMessageWindow` are
 built on it.
 
 Windows destroys a window's owned windows before the window itself, and a modal dialog destroyed that way never returns
@@ -490,7 +490,7 @@ at once. The parts:
 - `src/MDSHO.App/Helpers/WindowThemes.cs`: puts Light or Dark in the app's resources, follows the setting, and adds
   `Themes/DarkControls.xaml` (dark text boxes, combo boxes, check boxes, radio buttons, buttons and lists) only to the
   windows marked `WindowThemes.IsThemed="True"`, and only in Dark. It also gives the WinForms tray menu
-  `DarkTrayMenuRenderer` and light icons in Dark, and the Windows look in Light. Tooltips keep the Windows look.
+  `DarkTrayMenuRenderer` and light icons in Dark, and the Windows look in Light. Tooltips have their own look in both themes (see Buttons).
 - `WindowThemeAppTests` fails if a themed window gets a hard-coded colour.
 
 ## Settings window
@@ -503,7 +503,7 @@ footer for the page shown (`SetMessage`, `ShowFooter`). The page used last is sa
 To add a page, add a `ListBoxItem` to the list and a panel in `PanelBody` with `Style="{StaticResource StyleSettingsPage}"`
 and its `Tag` bound to that item.
 Every outer margin of the page is 26 px; the list starts at that height too, so its first item lines up with the page
-name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.BarBackground`) is 78 px high on every
+name (`StyleSettingsCategory`, 15 px semibold). The footer (`Footer`, on `Theme.WindowBackground`) is 78 px high on every
 page, its message top left. Each control has a label above it (`StyleFieldLabel`: 14 px under the control before, 4 px
 above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Buttons on the pages are Quiet.
 
@@ -513,6 +513,17 @@ above its own) with an (i) (`StyleInfo`) whose tooltip is the description. Butto
 for the one Enter presses, `StyleQuietButton` for the others. `StyleTitleBarButton` is the title bar button of every
 window but the panels, whose own (`PanelView.xaml`) show a tint of the title text colour on hover and press. Don't paint
 a button with a local Background: it would lose its hover and press.
+
+The look is like Claude's buttons. In Light the strong button is near-black with white text, a bit lighter on hover and
+black when pressed; in Dark it is near-white with dark text, a bit darker on hover and white when pressed. Quiet buttons
+are white (Light) or dark grey (Dark) with a thin outline (`Theme.ButtonBorder`, `Theme.QuietButtonBorder`, drawn over
+the fill). A disabled button is pale (40%); the focus ring is `StyleFocusRing`. The footers of the dialogs have the
+window's own colour, with no line above them; the title bars keep `Theme.BarBackground`.
+
+Every tooltip gets the implicit `ToolTip` style in `App.xaml`: near-black with white text in both themes
+(`Theme.ToolTip*`; Dark adds a thin border), 6 px corners, padding 8,5, a soft shadow, and plain text that wraps at
+440 px. The box sits 6 px inside its popup for the shadow, and the offsets move the popup back by the same amount. The
+tray icon's tooltip is drawn by Windows and keeps its look.
 
 ## Database upgrades
 

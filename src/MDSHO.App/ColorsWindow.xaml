@@ -360,7 +360,7 @@
             </ScrollViewer>
 
             <!--Every outer margin of the content and of the Apply bar equals the Apply button height (set in code from the real button)-->
-            <Border x:Name="Footer" Grid.Row="1" Background="{DynamicResource Theme.BarBackground}">
+            <Border x:Name="Footer" Grid.Row="1" Background="{DynamicResource Theme.WindowBackground}">
                 <Grid x:Name="FooterContent" Margin="26">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>

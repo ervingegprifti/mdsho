@@ -97,7 +97,7 @@
         </DockPanel>
 
         <!--Footer: Browse... on the left, Restore and Cancel on the right-->
-        <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.BarBackground}">
+        <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.WindowBackground}">
             <Grid x:Name="FooterContent" Margin="26">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>

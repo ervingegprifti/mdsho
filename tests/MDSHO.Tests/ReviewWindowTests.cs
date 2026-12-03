@@ -93,7 +93,7 @@ namespace MDSHO.Tests {
           ReviewWindow window = ShowOffScreen(new ReviewWindow(NewPrompt(fake.Services.StoreActions)));
           try {
             Border footer = Named<Border>(window, "Footer");
-            Assert.Same(window.FindResource("Theme.BarBackground"), footer.Background);
+            Assert.Same(window.FindResource("Theme.WindowBackground"), footer.Background);
             double h = Named<Button>(window, "ButtonRate").ActualHeight;
             Assert.True(h > 10);
             Assert.Equal(new Thickness(h), Named<Grid>(window, "FooterContent").Margin);

@@ -19,8 +19,53 @@
                     <!-- View model Show... flags: true = Visible, false = Collapsed. -->
                     <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
                     <FontFamily x:Key="IconFont">pack://application:,,,/Assets/Fonts/#MDSHOFont</FontFamily>
-                    <!-- Syntax errors in tooltips, which keep the Windows look (themed windows use Theme.ErrorText) -->
-                    <SolidColorBrush x:Key="ErrorBrush" Color="#FFC42B1C"/>
+                    <!-- Every tooltip, like Claude's: a near-black box with white text in both themes (Theme.ToolTip* brushes;
+                         Dark adds a thin border), 6 px corners and a soft shadow. Plain text wraps at 440 px. The box sits
+                         6 px inside the popup so the shadow shows; the offsets move the popup back, so it opens where it did.
+                         The tray icon's tooltip is drawn by Windows. -->
+                    <Style TargetType="{x:Type ToolTip}">
+                        <Style.Resources>
+                            <!-- The line between a panel button's target and its comment -->
+                            <Style TargetType="Separator">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Separator">
+                                            <Border Height="1" Background="{DynamicResource Theme.ToolTipSeparator}"/>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Style.Resources>
+                        <Setter Property="Background" Value="{DynamicResource Theme.ToolTipBackground}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource Theme.ToolTipText}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Theme.ToolTipBorder}"/>
+                        <Setter Property="FontFamily" Value="Segoe UI"/>
+                        <Setter Property="FontSize" Value="12"/>
+                        <Setter Property="FontWeight" Value="Normal"/>
+                        <Setter Property="Padding" Value="8,5"/>
+                        <Setter Property="HasDropShadow" Value="False"/>
+                        <Setter Property="HorizontalOffset" Value="-6"/>
+                        <Setter Property="VerticalOffset" Value="-6"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type ToolTip}">
+                                    <Border Margin="6" MaxWidth="440" CornerRadius="6" BorderThickness="1" Padding="{TemplateBinding Padding}"
+                                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270" Opacity="0.3"/>
+                                        </Border.Effect>
+                                        <ContentPresenter>
+                                            <ContentPresenter.Resources>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                                </Style>
+                                            </ContentPresenter.Resources>
+                                        </ContentPresenter>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
 
                     <Style x:Key="StyleMenuItemFontIcon" TargetType="{x:Type TextBlock}">
                         <Setter Property="Width" Value="16"/>
@@ -102,6 +147,7 @@
                     <Style x:Key="StyleStrongButton" TargetType="{x:Type Button}">
                         <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusRing}"/>
                         <Setter Property="Background" Value="{DynamicResource Theme.Button}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Theme.ButtonBorder}"/>
                         <Setter Property="Foreground" Value="{DynamicResource Theme.ButtonText}"/>
                         <Setter Property="Cursor" Value="Hand"/>
                         <Setter Property="Height" Value="26"/>
@@ -110,12 +156,11 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border
-                                        CornerRadius="3"
-                                        Padding="{TemplateBinding Padding}"
-                                        BorderThickness="0"
-                                        Background="{TemplateBinding Background}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <!--The fill, then a 1 px outline over it (see-through when the theme has none), so the fill stays whole.-->
+                                    <Border CornerRadius="3" Background="{TemplateBinding Background}">
+                                        <Border CornerRadius="3" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
@@ -141,6 +186,7 @@
                     <Style x:Key="StyleQuietButton" TargetType="{x:Type Button}">
                         <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusRing}"/>
                         <Setter Property="Background" Value="{DynamicResource Theme.QuietButton}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Theme.QuietButtonBorder}"/>
                         <Setter Property="Foreground" Value="{DynamicResource Theme.QuietButtonText}"/>
                         <Setter Property="Cursor" Value="Hand"/>
                         <Setter Property="Height" Value="26"/>
@@ -149,12 +195,11 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border
-                                        CornerRadius="3"
-                                        Padding="{TemplateBinding Padding}"
-                                        BorderThickness="0"
-                                        Background="{TemplateBinding Background}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <!--The fill, then a 1 px outline over it (see-through when the theme has none), so the fill stays whole.-->
+                                    <Border CornerRadius="3" Background="{TemplateBinding Background}">
+                                        <Border CornerRadius="3" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">

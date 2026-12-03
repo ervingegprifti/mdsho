@@ -335,7 +335,8 @@ namespace MDSHO.Tests {
         Label heading = WpfAppHost.VisualDescendants<Label>(body).First();
         Assert.Equal(h, heading.TranslatePoint(new Point(0, 0), scroll).Y, 0.5); // half a pixel for layout rounding at 125 % scaling
         Assert.Equal(new Thickness(20, 5, 20, 5), apply.Padding);
-        System.Windows.Controls.Border chrome = WpfAppHost.VisualDescendants<System.Windows.Controls.Border>(apply).First();
+        // The fill, then the outline (round 8), which holds the padding.
+        System.Windows.Controls.Border chrome = WpfAppHost.VisualDescendants<System.Windows.Controls.Border>(apply).Skip(1).First();
         Assert.Equal(new Thickness(20, 5, 20, 5), chrome.Padding);
       });
     }

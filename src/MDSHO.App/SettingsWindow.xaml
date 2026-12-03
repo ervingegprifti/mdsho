@@ -424,7 +424,7 @@
 
             <!--The footer keeps its height on every page: the long message of the page shown (red for a problem), top left.
                 There is no Apply: every change acts at once.-->
-            <Border x:Name="Footer" Grid.Row="1" Background="{DynamicResource Theme.BarBackground}" Height="78">
+            <Border x:Name="Footer" Grid.Row="1" Background="{DynamicResource Theme.WindowBackground}" Height="78">
                 <Grid x:Name="FooterContent" Margin="26,14,26,0">
                     <TextBlock x:Name="TextFooterMessage" TextWrapping="Wrap" VerticalAlignment="Top" MaxHeight="48" TextTrimming="CharacterEllipsis"
                                Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>

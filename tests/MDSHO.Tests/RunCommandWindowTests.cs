@@ -432,7 +432,7 @@ namespace MDSHO.Tests {
           Color bar = (Color)ColorConverter.ConvertFromString("#DFDACB");
           Color body = (Color)ColorConverter.ConvertFromString("#F4F3ED");
           Assert.Equal(bar, BackgroundOf(window, "TitleBar"));
-          Assert.Equal(bar, BackgroundOf(window, "Footer"));
+          Assert.Equal(body, BackgroundOf(window, "Footer")); // the footer has the window colour (round 8)
           Assert.Equal(body, BackgroundOf(window, "Body"));
         });
       });

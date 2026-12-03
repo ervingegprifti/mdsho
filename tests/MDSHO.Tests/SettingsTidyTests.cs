@@ -159,15 +159,15 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_footer_is_a_bar_like_Run_commands_with_the_message_top_left_and_no_Apply() {
-      // The same markup: a Footer border on Theme.BarBackground holding FooterContent, and no line above it.
+      // The same markup: a Footer border on Theme.WindowBackground holding FooterContent, and no line above it.
       string root = ThirdPartyNoticesTests.RepoRoot();
       string settingsXaml = File.ReadAllText(Path.Combine(root, "src", "MDSHO.App", "SettingsWindow.xaml"));
       string runXaml = File.ReadAllText(Path.Combine(root, "src", "MDSHO.App", "RunCommandWindow.xaml"));
       System.Text.RegularExpressions.Regex footerTag = new System.Text.RegularExpressions.Regex("<Border x:Name=\"Footer\"[^>]*>");
       string settingsFooter = footerTag.Match(settingsXaml).Value;
       string runFooter = footerTag.Match(runXaml).Value;
-      Assert.Contains("Background=\"{DynamicResource Theme.BarBackground}\"", runFooter);
-      Assert.Contains("Background=\"{DynamicResource Theme.BarBackground}\"", settingsFooter);
+      Assert.Contains("Background=\"{DynamicResource Theme.WindowBackground}\"", runFooter);
+      Assert.Contains("Background=\"{DynamicResource Theme.WindowBackground}\"", settingsFooter);
       Assert.DoesNotContain("BorderThickness", settingsFooter);
       using (Setup s = new Setup()) {
         WithSettings(window => {
@@ -175,7 +175,7 @@ namespace MDSHO.Tests {
             WindowThemes.Apply(kind);
             WpfAppHost.Pump();
             Border footer = Named<Border>(window, "Footer");
-            Assert.Equal(Hex(WindowThemes.ActiveDictionary["Theme.BarBackground"]), Hex(footer.Background));
+            Assert.Equal(Hex(WindowThemes.ActiveDictionary["Theme.WindowBackground"]), Hex(footer.Background));
             Assert.Equal(new Thickness(0), footer.BorderThickness);
           }
           Assert.Null(window.FindName("ButtonApply"));

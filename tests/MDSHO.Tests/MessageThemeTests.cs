@@ -42,7 +42,7 @@ namespace MDSHO.Tests {
           Assert.Equal(text, ColorOf(((TextBlock)window.FindName("TextMessage")).Foreground));
           Assert.Equal(text, ColorOf(((TextBlock)window.FindName("TextIcon")).Foreground));
           Assert.Equal(ThemeColor("Theme.WindowBackground"), ColorOf(window.Background));
-          Assert.Equal(ThemeColor("Theme.BarBackground"), ColorOf(((Border)window.FindName("ButtonBar")).Background));
+          Assert.Equal(ThemeColor("Theme.WindowBackground"), ColorOf(((Border)window.FindName("ButtonBar")).Background));
           Assert.NotEqual(Colors.Black, text);
         });
       });
