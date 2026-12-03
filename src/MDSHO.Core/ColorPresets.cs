@@ -40,7 +40,8 @@ namespace MDSHO.Core {
     public static IReadOnlyList<ColorPreset> All { get; } = new[] {
       Preset("Winter", "Frost", "#FFA9C4D9", "#FF3E6F96", "#FFFFFFFF", "#FFEEF4F9", "#FF1F3A52"),
       Preset("Winter", "Snowfall", "#FF55544F", "#FF55544F", "#FFFFFFFF", "#FFFFFEF5", "#FF000000"),
-      Preset("Winter", "Midnight", "#FF3A4A63", "#FF1B2A41", "#FFE8EEF5", "#FF26344A", "#FFDCE6F0"),
+      // Midnight's title bar was #FF1B2A41 until 2.2.19, too close to its body for paragraph marks (database step 32).
+      Preset("Winter", "Midnight", "#FF3A4A63", "#FF4A5B78", "#FFE8EEF5", "#FF26344A", "#FFDCE6F0"),
       Preset("Spring", "Blossom", "#FFE8B4C3", "#FFB8496E", "#FFFFFFFF", "#FFFFF4F7", "#FF5A2A3A"),
       Preset("Spring", "Fresh leaf", "#FFA8D5A2", "#FF3F8A31", "#FFFFFFFF", "#FFF3FAEF", "#FF2C4A24"),
       Preset("Spring", "Lilac", "#FFC9B8E3", "#FF7452A6", "#FFFFFFFF", "#FFF7F3FC", "#FF3E2D57"),
