@@ -35,6 +35,18 @@ namespace MDSHO.Tests {
       lastTime = time + 20;
     }
 
+    /// <summary>Clicks the right button once at a point of <paramref name="target"/>.</summary>
+    public static void Right(FrameworkElement target, Point at) {
+      PresentationSource source = PresentationSource.FromVisual(target);
+      (int x, int y) = ToDevice(target, source, at);
+      int time = Math.Max(Environment.TickCount, lastTime + 10 * DoubleClickTime);
+      Report(source, "Activate, AbsoluteMove", x, y, time);
+      Report(source, "Button2Press", x, y, time + 10);
+      Report(source, "Button2Release", x, y, time + 30);
+      WpfAppHost.Pump();
+      lastTime = time + 30;
+    }
+
     private static int lastTime;
 
     /// <summary>
