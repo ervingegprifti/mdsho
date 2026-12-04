@@ -97,7 +97,7 @@
         <Grid x:Name="Body" Grid.Row="1" Background="#FFF4F3ED">
             <TextBox x:Name="TextComment"
                      AcceptsReturn="True"
-                     AcceptsTab="False"
+                     AcceptsTab="True"
                      TextWrapping="NoWrap"
                      BorderThickness="0"
                      Padding="20"
