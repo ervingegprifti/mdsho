@@ -476,19 +476,53 @@ namespace MDSHO.Editors {
       CommandManager.AddPreviewCanExecuteHandler(this.area, (s, e) => {
         if (e.Command == ApplicationCommands.Paste) {
           IDataObject data = ClipboardData();
-          e.CanExecute = PlainText(data) != null || HasPicture(data);
+          e.CanExecute = PlainText(data) != null || HasPicture(data) || HasNoteText(data);
           e.Handled = true;
         }
       });
+      // A drag gives what a copy gives; a drop of a note's text keeps its images.
+      DataObject.AddCopyingHandler(this.area, (s, e) => {
+        if (e.IsDragDrop && e.DataObject is DataObject data) {
+          NoteClipboard.Fill(data, this.box.SelectedText, this.images.Lookup);
+        }
+      });
+      // AvalonEdit's drag also gives HTML of the text as it is, tokens and all.
+      DataObject.AddSettingDataHandler(this.area, (s, e) => {
+        if (e.Format == DataFormats.Html && NoteImageText.HasImage(this.box.SelectedText)) {
+          e.CancelCommand();
+        }
+      });
+      DataObject.AddPastingHandler(this.area, (s, e) => {
+        string text = NoteClipboard.Read(e.DataObject, KeepImage);
+        if (text != null) {
+          e.DataObject = new DataObject(DataFormats.UnicodeText, text);
+        }
+      });
+    }
+
+    private void KeepImage(byte[] png, int width, int height) {
+      MDSHO.Data.DataStore.NoteImages.Add(png, width, height);
+      this.images.ForgetMissing();
+    }
+
+    private static bool HasNoteText(IDataObject data) {
+      try {
+        return data != null && data.GetDataPresent(NoteClipboard.Format);
+      } catch (ExternalException) {
+        return false;
+      }
     }
 
     private bool CopySelection() {
       if (this.box.SelectionLength == 0) {
         return false;
       }
-      DataObject data = new DataObject();
-      data.SetData(DataFormats.UnicodeText, this.box.SelectedText);
-      data.SetData(DataFormats.Text, this.box.SelectedText);
+      DataObject data = NoteClipboard.Make(this.box.SelectedText, this.images.Lookup);
+      if (data == null) {
+        data = new DataObject();
+        data.SetData(DataFormats.UnicodeText, this.box.SelectedText);
+        data.SetData(DataFormats.Text, this.box.SelectedText);
+      }
       try {
         this.ClipboardTarget(data);
         return true;
@@ -501,6 +535,13 @@ namespace MDSHO.Editors {
     // Plain text wins over a picture; text from other apps can't bring images in.
     private void Paste() {
       IDataObject data = ClipboardData();
+      string copied = NoteClipboard.Read(data, KeepImage);
+      if (copied != null) {
+        if (copied.Length > 0) {
+          Insert(copied);
+        }
+        return;
+      }
       string pasted = PlainText(data);
       if (pasted != null) {
         pasted = NoteImageText.Clean(pasted);
