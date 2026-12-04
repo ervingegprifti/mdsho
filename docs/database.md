@@ -153,7 +153,8 @@ backups carry them (still export format 3), linked to their button. Added in ver
 The images pasted in notes, one row per picture. A note's text holds each image as `U+FFFC` followed by 32
 characters from `U+E000` to `U+E0FF`, one per byte of the PNG's SHA-256, so the image travels with the text through
 cut, paste, undo, the text history, copies and sync. The same picture pasted twice, or in two notes, is kept once. The
-order of the images is the order in the text, so the table has no order of its own. Added in version 33.
+order of the images is the order in the text, so the table has no order of its own. Exports and backups carry the images
+(export format 4). Added in version 33.
 
 | Column | Type | Null | Default | Meaning |
 |---|---|---|---|---|

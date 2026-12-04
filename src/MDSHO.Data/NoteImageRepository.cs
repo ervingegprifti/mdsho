@@ -8,10 +8,10 @@ namespace MDSHO.Data {
   internal sealed class NoteImageRepository : RepositoryBase, INoteImageRepository {
     private const string Columns = "Hash, Png, Width, Height, AddedAt";
 
-    public string Add(byte[] png, int width, int height) {
+    public string Add(byte[] png, int width, int height, long addedAt = 0) {
       string hash = NoteImageText.HashOf(png);
       Run("INSERT INTO NoteImages (Hash, Png, Width, Height, AddedAt) VALUES (@hash, @png, @width, @height, @addedAt) ON CONFLICT(Hash) DO NOTHING",
-        new { hash, png, width, height, addedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+        new { hash, png, width, height, addedAt = addedAt > 0 ? addedAt : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
       return hash;
     }
 
@@ -25,6 +25,10 @@ namespace MDSHO.Data {
 
     public List<NoteImage> GetAll() {
       return Many<NoteImage>("SELECT " + Columns + " FROM NoteImages ORDER BY Hash");
+    }
+
+    public List<NoteImage> GetInfo() {
+      return Many<NoteImage>("SELECT Hash, Width, Height, AddedAt FROM NoteImages ORDER BY Hash");
     }
 
     public List<string> Hashes() {

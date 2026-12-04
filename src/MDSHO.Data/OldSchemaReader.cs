@@ -99,6 +99,11 @@ namespace MDSHO.Data {
       return rows;
     }
 
+    /// <summary>The images pasted in notes, without their bytes; none before database version 33.</summary>
+    public static List<NoteImage> NoteImages() {
+      return TableExists("NoteImages") ? Many<NoteImage>("SELECT Hash, Width, Height, AddedAt FROM NoteImages ORDER BY Hash") : new List<NoteImage>();
+    }
+
     private static bool ColumnExists(string table, string column) {
       return One<long>("SELECT count(*) FROM pragma_table_info(@table) WHERE name = @column COLLATE NOCASE", new { table, column }) > 0;
     }

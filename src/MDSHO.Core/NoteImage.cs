@@ -27,13 +27,15 @@ namespace MDSHO.Core {
 
   /// <summary>The NoteImages table. Images are shared by every note and history copy whose text names them.</summary>
   public interface INoteImageRepository {
-    /// <summary>Keeps the PNG (once, by its hash) and returns its hash.</summary>
-    string Add(byte[] png, int width, int height);
+    /// <summary>Keeps the PNG (once, by its hash) and returns its hash. An <paramref name="addedAt"/> of 0 is now.</summary>
+    string Add(byte[] png, int width, int height, long addedAt = 0);
     /// <summary>The image, or null when it is not kept.</summary>
     NoteImage Get(string hash);
     bool Exists(string hash);
     /// <summary>Every image, by hash.</summary>
     List<NoteImage> GetAll();
+    /// <summary>Every image without its bytes, by hash.</summary>
+    List<NoteImage> GetInfo();
     /// <summary>Every hash, in order.</summary>
     List<string> Hashes();
     void Delete(string hash);

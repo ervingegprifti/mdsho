@@ -125,11 +125,11 @@ namespace MDSHO.Tests {
     // ---- Export ----
 
     [Fact]
-    public void Export_format_is_3() {
+    public void Export_format_is_4() {
       ExportManifest m = DataExporter.Export(Zip());
-      Assert.Equal(3, ExportManifest.CurrentFormatVersion);
-      Assert.Equal(3, m.FormatVersion);
-      Assert.Equal(3, (int)ReadEntry(Zip(), "manifest.json")["formatVersion"]);
+      Assert.Equal(4, ExportManifest.CurrentFormatVersion);
+      Assert.Equal(4, m.FormatVersion);
+      Assert.Equal(4, (int)ReadEntry(Zip(), "manifest.json")["formatVersion"]);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ namespace MDSHO.Data {
     /// <summary>The first database version that keeps current line and wrap with each button.</summary>
     internal const int PerButtonViewOptionsFromVersion = 26;
     /// <summary>The largest accepted total uncompressed size of the file's entries (and of any single entry).</summary>
-    public static long MaxTotalBytes { get; set; } = 200L * 1024 * 1024;
+    public static long MaxTotalBytes { get; set; } = 1024L * 1024 * 1024;
 
     /// <summary>How many before-import backups are kept (the newest ones).</summary>
     public static int KeepImportBackups { get; set; } = 5;
@@ -87,6 +87,12 @@ namespace MDSHO.Data {
               DataStore.ScreenSetups.DeleteAllPlaces();
             }
             WriteData(package.Data, mode, guidMap);
+            // The same image is the same everywhere: Add as new keeps this PC's and adds the others.
+            foreach (ImageEntry image in package.Data.Images) {
+              if (package.ImageBytes.TryGetValue(image.Hash, out byte[] png)) {
+                DataStore.NoteImages.Add(png, image.Width, image.Height, image.AddedAt);
+              }
+            }
             // Settings and default colours only replace; Add as new merges into this PC, which keeps its own.
             if (mode == ImportMode.Replace) {
               PortableSettings.Apply(package.Data.Settings, package.Data.DefaultColors);
@@ -164,6 +170,9 @@ namespace MDSHO.Data {
       }
       foreach (Shortcut s in DataStore.Shortcuts.GetAll()) {
         DataStore.Shortcuts.Delete(s.ID); // orphans, if any (a no-op when already deleted)
+      }
+      foreach (string hash in DataStore.NoteImages.Hashes()) {
+        DataStore.NoteImages.Delete(hash);
       }
     }
 
@@ -359,6 +368,8 @@ namespace MDSHO.Data {
       private ZipArchive zip;
       public ExportManifest Manifest { get; private set; }
       public DataFile Data { get; private set; }
+      /// <summary>The bytes of each image the file has, by hash, checked against it.</summary>
+      public Dictionary<string, byte[]> ImageBytes { get; } = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
       public void Dispose() {
         if (zip != null) { zip.Dispose(); zip = null; }
@@ -397,10 +408,31 @@ namespace MDSHO.Data {
         Manifest = ReadManifest();
         Data = ReadData();
         Validate();
+        ReadImages();
+        Manifest.Counts.Images = ImageBytes.Count;
         Manifest.Counts.Windows = Data.Windows.Count;
         Manifest.Counts.Clones = Data.Clones.Count;
         Manifest.Counts.Shortcuts = Data.Shortcuts.Count;
         Manifest.Counts.NoteWindows = Data.NoteWindows.Count;
+      }
+
+      // An image missing from the zip stays missing; one whose bytes don't match its hash stops the import.
+      private void ReadImages() {
+        foreach (ImageEntry image in Data.Images) {
+          ZipArchiveEntry entry = zip.GetEntry(PortabilityJson.ImagesPrefix + image.Hash + ".png");
+          if (entry == null) {
+            continue;
+          }
+          using (Stream from = entry.Open())
+          using (MemoryStream to = new MemoryStream()) {
+            CopyBounded(from, to, MaxTotalBytes);
+            byte[] png = to.ToArray();
+            if (NoteImageText.HashOf(png) != image.Hash) {
+              throw new DataPortabilityException("An image in the file is damaged, so nothing was imported.");
+            }
+            ImageBytes[image.Hash] = png;
+          }
+        }
       }
 
       private static DataPortabilityException TooLarge() {
@@ -479,6 +511,8 @@ namespace MDSHO.Data {
         }
         // Format 1 files have no note window places: the notes get default windows.
         d.NoteWindows = d.NoteWindows ?? new List<NoteWindowPlace>();
+        // Files before format 4 have no images.
+        d.Images = d.Images ?? new List<ImageEntry>();
         // Files from before database version 24 have no History rows: their shortcuts' earlier copies become rows.
         d.History = d.History ?? d.Shortcuts.Where(s => s != null).SelectMany(PortabilityJson.LegacyHistoryOf).ToList();
         // Data from database version 25 or older kept current line and comment wrap app-wide and per panel.
@@ -532,6 +566,13 @@ namespace MDSHO.Data {
           }
           if (!SafeExt.IsMatch(s.Ext)) {
             throw new DataPortabilityException("Shortcut " + s.ID + " has the file type \"" + s.Ext + "\". MDSHO imports only .lnk and .url files, so this file was not imported.");
+          }
+        }
+        HashSet<string> images = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ImageEntry image in Data.Images) {
+          if (image == null || !NoteImageText.IsHash(image.Hash) || image.Hash != image.Hash.ToLowerInvariant() || image.Width < 0 || image.Height < 0
+              || !images.Add(image.Hash)) {
+            throw new DataPortabilityException("data.json is not valid: an image has a bad or repeated hash or size.");
           }
         }
         foreach (HistoryEntry h in Data.History) {

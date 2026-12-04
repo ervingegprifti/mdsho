@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -97,6 +98,17 @@ namespace MDSHO.Data {
               manifest.MissingFiles.Add(name);
             }
           }
+          // PNG is compressed already.
+          foreach (ImageEntry image in data.Images) {
+            byte[] png = DataStore.NoteImages.Get(image.Hash)?.Png;
+            if (png != null) {
+              ZipArchiveEntry entry = zip.CreateEntry(PortabilityJson.ImagesPrefix + image.Hash + ".png", CompressionLevel.NoCompression);
+              using (Stream stream = entry.Open()) {
+                stream.Write(png);
+              }
+              manifest.Counts.Images++;
+            }
+          }
           WriteJson(zip, PortabilityJson.ManifestEntry, manifest);
           ZipArchiveEntry dataEntry = zip.CreateEntry(PortabilityJson.DataEntry, CompressionLevel.Optimal);
           using (Stream stream = dataEntry.Open()) {
@@ -124,6 +136,7 @@ namespace MDSHO.Data {
           data.Settings = OldSchemaReader.Settings();
           data.History = OldSchemaReader.History();
           data.DeletedItems = OldSchemaReader.DeletedItems();
+          data.Images = Entries(OldSchemaReader.NoteImages());
         } else {
           data.Windows = DataStore.Panels.GetAll();
           data.Clones = DataStore.Clones.GetAll();
@@ -133,10 +146,15 @@ namespace MDSHO.Data {
           data.Settings = PortableSettings.Read();
           data.History = DataStore.History.GetAll();
           data.DeletedItems = DataStore.DeletedItems.GetAll();
+          data.Images = Entries(DataStore.NoteImages.GetInfo());
         }
         tx.Commit();
       }
       return data;
+    }
+
+    private static List<ImageEntry> Entries(List<NoteImage> images) {
+      return images.Select(i => new ImageEntry { Hash = i.Hash, Width = i.Width, Height = i.Height, AddedAt = i.AddedAt }).ToList();
     }
 
     // The shortcut file names, each once, in the order of the shortcuts.

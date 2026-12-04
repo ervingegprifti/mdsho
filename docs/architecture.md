@@ -227,9 +227,13 @@ If the database can't be opened at start (a corrupt file, or an upgrade that fai
 automatic backup (the default), start with empty data, or exit. Without a backup, exit is the default. The first two
 rename the old file to `MDSHO.sqlite3.unreadable-<time>` and make a new database. Export files from older MDSHO versions still import; missing newer fields get their defaults.
 
-The format version is 3 since 1.16.0: 2 added the note window places, 3 the default colours and settings. MDSHO reads
-formats 1 to 3. A format 1 file has no note window places, so its notes open in default windows; format 1 and 2 files
-have no colours or settings, so the ones on this PC stay as they are.
+The format version is 4 since 2.2.23: 2 added the note window places, 3 the default colours and settings, 4 the images
+pasted in notes. MDSHO reads formats 1 to 4. A format 1 file has no note window places, so its notes open in default
+windows; format 1 and 2 files have no colours or settings, so the ones on this PC stay as they are.
+
+Format 4 lists each image in `data.json` (`images`: hash, width, height and time added) and stores its PNG as
+`images/<hash>.png`, uncompressed. Replace puts back exactly the file's images; Add as new adds the ones this PC lacks.
+An image whose bytes don't match its hash stops the import. An import may be up to 1 GB unpacked.
 
 Only **replace** applies the default colours and settings: a value in the file is saved, a `null` removes this PC's
 value (its default applies), and a missing one is kept. Replace also deletes the places remembered for each screen
