@@ -48,6 +48,8 @@ namespace MDSHO.Core {
     List<NoteImage> GetAll();
     /// <summary>Every image without its bytes, by hash.</summary>
     List<NoteImage> GetInfo();
+    /// <summary>Deletes each image that no note's text and no text history shows; returns how many.</summary>
+    int DeleteUnused();
     /// <summary>Every hash, in order.</summary>
     List<string> Hashes();
     void Delete(string hash);

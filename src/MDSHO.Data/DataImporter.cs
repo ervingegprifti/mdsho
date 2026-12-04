@@ -93,6 +93,7 @@ namespace MDSHO.Data {
                 DataStore.NoteImages.Add(png, image.Width, image.Height, image.AddedAt);
               }
             }
+            DataStore.NoteImages.DeleteUnused();
             // Settings and default colours only replace; Add as new merges into this PC, which keeps its own.
             if (mode == ImportMode.Replace) {
               PortableSettings.Apply(package.Data.Settings, package.Data.DefaultColors);

@@ -83,7 +83,7 @@ namespace MDSHO.Tests {
       string a = NoteWith(PngA);
       DataExporter.Export(Zip());
       DataStore.NoteImages.Delete(a);
-      string b = DataStore.NoteImages.Add(PngB, 1, 1);
+      string b = NoteWith(PngB);
       DataImporter.Import(Zip(), ImportMode.AddAsNew);
       Assert.Equal(new[] { a, b }.OrderBy(h => h, StringComparer.Ordinal), DataStore.NoteImages.Hashes());
       // Twice adds nothing more.

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using MDSHO.Core;
 
 namespace MDSHO.Data {
@@ -38,6 +39,20 @@ namespace MDSHO.Data {
     public long Bytes(IEnumerable<string> hashes) {
       List<string> list = new List<string>(hashes ?? Array.Empty<string>());
       return list.Count == 0 ? 0 : One<long>("SELECT coalesce(sum(length(Png)), 0) FROM NoteImages WHERE Hash IN @list", new { list });
+    }
+
+    public int DeleteUnused() {
+      return InTransaction(() => {
+        HashSet<string> used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string text in Many<string>("SELECT NoteText FROM Shortcuts WHERE instr(NoteText, char(65532)) > 0 UNION ALL SELECT Text FROM History WHERE instr(Text, char(65532)) > 0")) {
+          used.UnionWith(NoteImageText.Hashes(text));
+        }
+        List<string> unused = Hashes().Where(h => !used.Contains(h)).ToList();
+        foreach (string hash in unused) {
+          Delete(hash);
+        }
+        return unused.Count;
+      });
     }
 
     public void Delete(string hash) {

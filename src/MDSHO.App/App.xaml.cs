@@ -97,6 +97,7 @@ namespace MDSHO
           return;
         }
 
+        DeleteUnusedNoteImages();
         ConnectEditors();
         // snippets paste into the window the user was in before MDSHO.
         AppServices.Current.ForegroundWindows.Start();
@@ -463,6 +464,18 @@ namespace MDSHO
     }
 
     /// <summary>At startup: deletes shortcut files left behind when they were in use at delete time.</summary>
+    /// <summary>At start-up, before any window: deletes the images no note or text history shows.</summary>
+    public static void DeleteUnusedNoteImages() {
+      try {
+        int deleted = Data.DataStore.NoteImages.DeleteUnused();
+        if (deleted > 0) {
+          Common.AppLog.Information("Deleted {Count} images no note shows", deleted);
+        }
+      } catch (Exception ex) {
+        Common.AppLog.Error(ex, "Unused note images could not be deleted");
+      }
+    }
+
     private static void DeleteUnusedShortcutFiles() {
       try {
         ShortcutFileService.DeleteUnusedFiles();
