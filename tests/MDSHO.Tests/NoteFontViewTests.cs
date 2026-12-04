@@ -376,7 +376,7 @@ namespace MDSHO.Tests {
         Click(FontItems(window.BuildFontMenu()).Single(i => (string)i.Header == "Consolas"));
         INoteEditor text = Text(window);
         text.Text = "line one\r\nline two";
-        Assert.IsType<TextBox>(text.Element);
+        Assert.IsAssignableFrom<ICSharpCode.AvalonEdit.TextEditor>(text.Element);
         Assert.True(window.SaveNoteNow());
         Assert.Equal("line one\r\nline two", DataStore.Shortcuts.Get(f.Note.ID).NoteText);
       });
