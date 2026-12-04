@@ -77,6 +77,8 @@ namespace MDSHO.Helpers {
     private void Draw() {
       this.drawQueued = false;
       this.Lookups = 0;
+      // The ¶ after the longest line must be able to scroll into view.
+      this.editor.RoomAfterText = this.show ? 1 + Format(ParagraphMarks.LineEnd, Brushes.Black).WidthIncludingTrailingWhitespace : 0;
       if (!this.show || !this.editor.Element.IsLoaded) {
         Publish(Array.Empty<ParagraphMark>(), null);
         return;
@@ -88,14 +90,12 @@ namespace MDSHO.Helpers {
       }
       string text = this.editor.Text;
       Point offset = this.editor.Element.TranslatePoint(new Point(0, 0), this.layer);
-      double pixelsPerDip = VisualTreeHelper.GetDpi(this.editor.Element).PixelsPerDip;
-      Typeface typeface = this.editor.Typeface;
       SolidColorBrush brush = new SolidColorBrush(this.Color);
       brush.Freeze();
       Dictionary<string, FormattedText> glyphs = new Dictionary<string, FormattedText>();
       FormattedText Glyph(string mark) {
         if (!glyphs.TryGetValue(mark, out FormattedText t)) {
-          t = glyphs[mark] = new FormattedText(mark, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, this.editor.FontSize, brush, pixelsPerDip);
+          t = glyphs[mark] = Format(mark, brush);
         }
         return t;
       }
@@ -142,6 +142,10 @@ namespace MDSHO.Helpers {
       this.layer.Clip = new RectangleGeometry(this.editor.TextAreaIn(this.layer));
       Publish(drawn.Select(d => d.Mark).ToList(), drawn);
     }
+
+    // A mark in the text's own font and size.
+    private FormattedText Format(string mark, Brush brush) => new FormattedText(mark, CultureInfo.CurrentUICulture,
+      FlowDirection.LeftToRight, this.editor.Typeface, this.editor.FontSize, brush, VisualTreeHelper.GetDpi(this.editor.Element).PixelsPerDip);
 
     private void Publish(IReadOnlyList<ParagraphMark> marks, List<(ParagraphMark Mark, FormattedText Text)> drawn) {
       this.Drawn = marks;

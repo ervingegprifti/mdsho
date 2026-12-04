@@ -106,6 +106,9 @@ namespace MDSHO.Editors {
 
     public Thickness Padding => this.box.Padding;
 
+    // Only a note draws after its text.
+    public double RoomAfterText { set { } }
+
     public ScrollBarVisibility HorizontalScrollBarVisibility => this.box.HorizontalScrollBarVisibility;
 
     public ScrollBarVisibility VerticalScrollBarVisibility => this.box.VerticalScrollBarVisibility;

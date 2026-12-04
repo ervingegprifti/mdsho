@@ -583,6 +583,8 @@ namespace MDSHO.Editors {
 
     public Thickness Padding => this.box.Padding;
 
+    public double RoomAfterText { set => this.box.View.RoomAfterText = value; }
+
     public ScrollBarVisibility HorizontalScrollBarVisibility => this.box.HorizontalScrollBarVisibility;
 
     public ScrollBarVisibility VerticalScrollBarVisibility => this.box.VerticalScrollBarVisibility;

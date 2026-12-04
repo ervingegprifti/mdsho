@@ -1,5 +1,7 @@
+using System;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Rendering;
@@ -26,6 +28,19 @@ namespace MDSHO.Editors {
 
   internal sealed class NoteTextView : TextView {
     private static readonly FieldInfo SpaceWidthField = typeof(TextView).GetField("wideSpaceWidth", BindingFlags.Instance | BindingFlags.NonPublic);
+    // AvalonEdit has no setting for the width it scrolls over.
+    private static readonly MethodInfo SetScrollDataMethod = typeof(TextView).GetMethod("SetScrollData", BindingFlags.Instance | BindingFlags.NonPublic);
+    private double roomAfterText;
+
+    /// <summary>Extra width to scroll over past the longest line, while the text doesn't wrap.</summary>
+    public double RoomAfterText {
+      set {
+        if (this.roomAfterText != value) {
+          this.roomAfterText = value;
+          InvalidateMeasure();
+        }
+      }
+    }
 
     /// <summary>To be called before lines are laid out; AvalonEdit measures its own width anew after a font change.</summary>
     public void UseTextBoxTabs() {
@@ -36,7 +51,15 @@ namespace MDSHO.Editors {
 
     protected override Size MeasureOverride(Size availableSize) {
       UseTextBoxTabs();
-      return base.MeasureOverride(availableSize);
+      IScrollInfo scroll = this;
+      Size size = base.MeasureOverride(availableSize);
+      if (this.roomAfterText <= 0 || !scroll.CanHorizontallyScroll) {
+        return size;
+      }
+      Size viewport = new Size(scroll.ViewportWidth, scroll.ViewportHeight);
+      Size extent = new Size(scroll.ExtentWidth + this.roomAfterText, scroll.ExtentHeight);
+      SetScrollDataMethod?.Invoke(this, new object[] { viewport, extent, this.ScrollOffset });
+      return new Size(Math.Min(availableSize.Width, size.Width + this.roomAfterText), size.Height);
     }
 
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {

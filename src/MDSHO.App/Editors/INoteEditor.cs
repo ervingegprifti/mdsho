@@ -88,6 +88,9 @@ namespace MDSHO.Editors {
 
     Brush CaretBrush { get; }
 
+    /// <summary>Extra room to scroll to past the end of the longest line, for what is drawn there (the paragraph marks).</summary>
+    double RoomAfterText { set; }
+
     /// <summary>Gives the editor a background, until other colours are bound or taken from the theme.</summary>
     void SetBackground(Brush background);
 
