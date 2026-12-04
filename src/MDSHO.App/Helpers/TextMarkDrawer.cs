@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -103,7 +103,9 @@ namespace MDSHO.Helpers {
       void Add(int index, string mark, double x, Rect row, bool centred) {
         FormattedText t = Glyph(mark);
         double left = centred ? x - t.WidthIncludingTrailingWhitespace / 2 : x;
-        Point at = new Point(left + offset.X, row.Top + (row.Height - t.Height) / 2 + offset.Y);
+        // A row made tall by an image has its letters at its foot.
+        double top = row.Height > 1.5 * t.Height ? row.Bottom - t.Height : row.Top + (row.Height - t.Height) / 2;
+        Point at = new Point(left + offset.X, top + offset.Y);
         drawn.Add((new ParagraphMark(index, mark, at), t));
       }
       foreach ((int index, string mark) in ParagraphMarks.Find(text, first, end)) {

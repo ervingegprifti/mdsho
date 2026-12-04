@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows;
@@ -63,7 +63,27 @@ namespace MDSHO.Editors {
 
     public override VisualLineElement ConstructElement(int offset) {
       string hash = HashAt(CurrentContext.Document, offset);
-      return hash == null ? null : new InlineObjectElement(NoteImageText.TokenLength, Element(hash));
+      if (hash == null) {
+        return null;
+      }
+      FrameworkElement shown = Element(hash);
+      // The selection shade is laid over the picture, which would hide one drawn under it.
+      Grid frame = new Grid { Tag = Frame, Width = shown.Width, Height = shown.Height };
+      frame.Children.Add(shown);
+      frame.Children.Add(new System.Windows.Shapes.Rectangle { Fill = Brushes.Transparent, IsHitTestVisible = false });
+      return new InlineObjectElement(NoteImageText.TokenLength, frame);
+    }
+
+    private const string Frame = "NoteImageFrame";
+
+    /// <summary>Lays a shade over an image's element, or takes it off (null).</summary>
+    public static void Shade(UIElement element, Brush shade) {
+      if (element is Grid grid && Frame.Equals(grid.Tag) && grid.Children.Count == 2 && grid.Children[1] is System.Windows.Shapes.Rectangle cover) {
+        Brush fill = shade ?? Brushes.Transparent;
+        if (!ReferenceEquals(cover.Fill, fill)) {
+          cover.Fill = fill;
+        }
+      }
     }
 
     private static string HashAt(TextDocument document, int offset) {
@@ -73,7 +93,7 @@ namespace MDSHO.Editors {
       return NoteImageText.HashAt(document.GetText(offset, NoteImageText.TokenLength), 0);
     }
 
-    private UIElement Element(string hash) {
+    private FrameworkElement Element(string hash) {
       BitmapSource picture = Picture(hash);
       if (picture == null) {
         return Missing();
@@ -120,7 +140,7 @@ namespace MDSHO.Editors {
       return image;
     }
 
-    private static UIElement Missing() {
+    private static FrameworkElement Missing() {
       return new Border {
         Tag = "MissingImage",
         Width = MissingWidth,

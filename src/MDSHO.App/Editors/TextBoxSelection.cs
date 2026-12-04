@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
@@ -28,7 +28,27 @@ namespace MDSHO.Editors {
         }
       }
       view.BackgroundRenderers.Add(new TextBoxSelection(area));
-      area.SelectionChanged += (s, e) => view.InvalidateLayer(KnownLayer.Background);
+      area.SelectionChanged += (s, e) => {
+        view.InvalidateLayer(KnownLayer.Background);
+        ShadeImages(area);
+      };
+      view.VisualLinesChanged += (s, e) => ShadeImages(area);
+    }
+
+    // A picture would hide the shade drawn under it: a selected image gets the shade laid over it instead.
+    private static void ShadeImages(TextArea area) {
+      TextView view = area.TextView;
+      if (!view.VisualLinesValid) {
+        return;
+      }
+      int start = area.Selection.IsEmpty ? 0 : area.Selection.SurroundingSegment.Offset;
+      int end = area.Selection.IsEmpty ? 0 : area.Selection.SurroundingSegment.EndOffset;
+      foreach (VisualLine line in view.VisualLines) {
+        foreach (InlineObjectElement image in line.Elements.OfType<InlineObjectElement>()) {
+          int from = line.FirstDocumentLine.Offset + image.RelativeTextOffset;
+          NoteImageGenerator.Shade(image.Element, from >= start && from + image.DocumentLength <= end ? area.SelectionBrush : null);
+        }
+      }
     }
 
     public KnownLayer Layer => KnownLayer.Background;

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Globalization;
 
 namespace MDSHO.Common {
@@ -21,9 +21,12 @@ namespace MDSHO.Common {
     /// <summary>The most matches one search finds, so long notes stay fast.</summary>
     public const int MaxMatches = 10000;
 
-    /// <summary>True when the text has at least 2 characters that are not spaces or line breaks.</summary>
+    /// <summary>
+    /// True when the text has at least 2 characters that are not spaces or line breaks, and no image (U+FFFC starts
+    /// one, see NoteImageText).
+    /// </summary>
     public static bool IsSearchable(string term) {
-      if (string.IsNullOrEmpty(term)) {
+      if (string.IsNullOrEmpty(term) || term.IndexOf('\uFFFC') >= 0) {
         return false;
       }
       int count = 0;
