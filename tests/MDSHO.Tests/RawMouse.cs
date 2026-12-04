@@ -28,7 +28,11 @@ namespace MDSHO.Tests {
       Report(source, "Activate, AbsoluteMove", x, y, time);
       for (int i = 0; i < clicks; i++) {
         time += i == 0 ? 10 : gap;
+        // The position again before each button report: an editor that captures the mouse makes WPF read where the real
+        // mouse is, which a real click's own reports would put right.
+        Report(source, "Activate, AbsoluteMove", x, y, time);
         Report(source, "Button1Press", x, y, time);
+        Report(source, "Activate, AbsoluteMove", x, y, time + 10);
         Report(source, "Button1Release", x, y, time + 20);
         WpfAppHost.Pump();
       }
@@ -65,6 +69,7 @@ namespace MDSHO.Tests {
         Report(source, "AbsoluteMove", x + (x2 - x) * i / 4, y + (y2 - y) * i / 4, time + 10 + i * 20);
         WpfAppHost.Pump();
       }
+      Report(source, "Activate, AbsoluteMove", x2, y2, time + 190);
       Report(source, "Button1Release", x2, y2, time + 200);
       WpfAppHost.Pump();
       lastTime = time + 200;

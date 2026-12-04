@@ -454,7 +454,7 @@ namespace MDSHO.Tests {
         RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent
       };
       typeof(System.Windows.Input.MouseButtonEventArgs).GetProperty("ClickCount").SetValue(args, clicks);
-      editor.InputElement.RaiseEvent(args);
+      editor.Element.RaiseEvent(args);
       handled = args.Handled;
     }
 
