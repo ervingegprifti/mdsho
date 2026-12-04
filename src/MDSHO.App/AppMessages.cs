@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using MDSHO.Common;
 using MDSHO.Data;
 using MDSHO.ViewModels;
@@ -59,6 +59,11 @@ namespace MDSHO {
     /// <summary>Restart while notes could not be saved: true to restart anyway.</summary>
     public static bool ConfirmRestartOverUnsavedNotes(string question) {
       return MdshoMessage.Show(null, RestartCaption, question, MessageIcon.Warning, MessageButtons.YesNo, MessageResult.No) == MessageResult.Yes;
+    }
+
+    /// <summary>A picture pasted in a note did not go in, and why.</summary>
+    public static void ImageNotPasted(Window owner, string message) {
+      MdshoMessage.Show(owner, "Paste picture", message, MessageIcon.Info);
     }
 
     /// <summary>Export data finished.</summary>

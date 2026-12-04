@@ -58,6 +58,12 @@ namespace MDSHO.Editors {
     /// <summary>Where Copy and Cut write to. Tests replace it, so the real clipboard stays untouched.</summary>
     public Action<IDataObject> ClipboardTarget = data => Clipboard.SetDataObject(data, true);
 
+    /// <summary>Says why a pasted picture did not go in. The window shows it; tests listen.</summary>
+    public Action<string> ImageRefused = message => { };
+
+    /// <summary>The most bytes of PNG the images of the note may take together.</summary>
+    public long MaxNoteBytes = NoteImageLimits.MaxNoteBytes;
+
     public AvalonNoteEditor() {
       this.box = new NoteTextEditor {
         BorderThickness = new Thickness(0),
@@ -216,7 +222,7 @@ namespace MDSHO.Editors {
     }
 
     /// <summary>Where the pictures of the images come from. Tests replace it.</summary>
-    internal Func<string, NoteImage> ImageLookup {
+    public Func<string, NoteImage> ImageLookup {
       get => this.images.Lookup;
       set {
         this.images.Lookup = value;
@@ -469,7 +475,8 @@ namespace MDSHO.Editors {
       Replace(ApplicationCommands.Paste, Paste);
       CommandManager.AddPreviewCanExecuteHandler(this.area, (s, e) => {
         if (e.Command == ApplicationCommands.Paste) {
-          e.CanExecute = PlainText() != null;
+          IDataObject data = ClipboardData();
+          e.CanExecute = PlainText(data) != null || HasPicture(data);
           e.Handled = true;
         }
       });
@@ -491,21 +498,117 @@ namespace MDSHO.Editors {
       }
     }
 
+    // Plain text wins over a picture; text from other apps can't bring images in.
     private void Paste() {
-      string pasted = PlainText();
-      if (!string.IsNullOrEmpty(pasted)) {
-        Insert(pasted);
+      IDataObject data = ClipboardData();
+      string pasted = PlainText(data);
+      if (pasted != null) {
+        pasted = NoteImageText.Clean(pasted);
+        if (pasted.Length > 0) {
+          Insert(pasted);
+        }
+        return;
+      }
+      PastePictures(data);
+    }
+
+    // What the clipboard holds; null when another program holds it.
+    private IDataObject ClipboardData() {
+      try {
+        return this.ClipboardSource();
+      } catch (ExternalException) {
+        return null;
       }
     }
 
     // The plain text on the clipboard; null when it has none, or another program holds it.
-    private string PlainText() {
+    private static string PlainText(IDataObject data) {
       try {
-        IDataObject data = this.ClipboardSource();
         return data?.GetData(DataFormats.UnicodeText) as string ?? data?.GetData(DataFormats.Text) as string;
       } catch (ExternalException) {
         return null;
       }
+    }
+
+    // ---- Pictures ----
+
+    private const string PngFormat = "PNG";
+    private static readonly string[] PictureFiles = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff" };
+
+    private static bool HasPicture(IDataObject data) {
+      try {
+        return data != null && (data.GetDataPresent(PngFormat) || data.GetDataPresent(DataFormats.Bitmap) || PictureFilesOf(data).Length > 0);
+      } catch (ExternalException) {
+        return false;
+      }
+    }
+
+    private static string[] PictureFilesOf(IDataObject data) {
+      string[] files = data.GetDataPresent(DataFormats.FileDrop) ? data.GetData(DataFormats.FileDrop) as string[] : null;
+      return (files ?? Array.Empty<string>())
+        .Where(f => PictureFiles.Contains(System.IO.Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).ToArray();
+    }
+
+    // The pictures on the clipboard as PNG, in order; empty when there are none.
+    private static System.Collections.Generic.List<NotePicture> Pictures(IDataObject data) {
+      System.Collections.Generic.List<NotePicture> pictures = new System.Collections.Generic.List<NotePicture>();
+      if (data == null) {
+        return pictures;
+      }
+      object png = data.GetDataPresent(PngFormat) ? data.GetData(PngFormat) : null;
+      byte[] bytes = png is System.IO.MemoryStream stream ? stream.ToArray() : png as byte[];
+      if (bytes != null) {
+        pictures.Add(NoteImagePictures.FromBytes(bytes));
+      } else if (data.GetDataPresent(DataFormats.Bitmap) && data.GetData(DataFormats.Bitmap) is System.Windows.Media.Imaging.BitmapSource bitmap) {
+        pictures.Add(NoteImagePictures.FromBitmap(bitmap));
+      } else {
+        foreach (string file in PictureFilesOf(data)) {
+          pictures.Add(NoteImagePictures.FromBytes(System.IO.File.ReadAllBytes(file)));
+        }
+      }
+      return pictures;
+    }
+
+    private void PastePictures(IDataObject data) {
+      System.Collections.Generic.List<NotePicture> pictures;
+      try {
+        pictures = Pictures(data);
+      } catch (Exception ex) when (ex is ExternalException || ex is NotSupportedException || ex is System.IO.IOException
+          || ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidOperationException) {
+        MDSHO.Common.AppLog.Warning(ex, "A picture could not be pasted in a note");
+        this.ImageRefused("The picture could not be read, so it was not pasted.");
+        return;
+      }
+      if (pictures.Count == 0) {
+        return;
+      }
+      NotePicture big = pictures.FirstOrDefault(p => p.Png.Length > NoteImageLimits.MaxImageBytes);
+      if (big != null) {
+        this.ImageRefused("The picture is too big to paste: " + Megabytes(big.Png.Length) + " as PNG. A picture can be at most "
+          + Megabytes(NoteImageLimits.MaxImageBytes) + ".");
+        return;
+      }
+      System.Collections.Generic.HashSet<string> had = new System.Collections.Generic.HashSet<string>(NoteImageText.Hashes(this.Text), StringComparer.Ordinal);
+      long total = MDSHO.Data.DataStore.NoteImages.Bytes(had);
+      foreach (NotePicture picture in pictures) {
+        if (had.Add(NoteImageText.HashOf(picture.Png))) {
+          total += picture.Png.Length;
+        }
+      }
+      if (total > this.MaxNoteBytes) {
+        this.ImageRefused("The note would hold more than " + Megabytes(NoteImageLimits.MaxNoteBytes)
+          + " of pictures, so this one was not pasted. Remove some pictures from the note first.");
+        return;
+      }
+      string tokens = string.Concat(pictures.Select(p => NoteImageText.Token(MDSHO.Data.DataStore.NoteImages.Add(p.Png, p.Width, p.Height))));
+      this.images.ForgetMissing();
+      Insert(tokens);
+    }
+
+    private static string Megabytes(long bytes) {
+      double mb = bytes / (1024.0 * 1024.0);
+      return (mb >= 10 ? Math.Round(mb).ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : Math.Round(mb, 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)) + " MB";
     }
 
     // ---- Mouse ----

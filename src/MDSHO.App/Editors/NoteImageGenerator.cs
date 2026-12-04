@@ -118,26 +118,13 @@ namespace MDSHO.Editors {
       try {
         NoteImage row = this.Lookup(hash);
         if (row?.Png != null) {
-          picture = Decode(row.Png);
+          picture = NoteImagePictures.Decode(row.Png);
         }
       } catch (Exception ex) {
         AppLog.Warning(ex, "A note image could not be shown");
       }
       this.pictures[hash] = picture;
       return picture;
-    }
-
-    /// <summary>A frozen picture of PNG (or other image) bytes.</summary>
-    internal static BitmapSource Decode(byte[] bytes) {
-      BitmapImage image = new BitmapImage();
-      using (MemoryStream stream = new MemoryStream(bytes)) {
-        image.BeginInit();
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        image.StreamSource = stream;
-        image.EndInit();
-      }
-      image.Freeze();
-      return image;
     }
 
     private static FrameworkElement Missing() {

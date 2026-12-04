@@ -175,6 +175,7 @@ namespace MDSHO {
     // A note edits with AvalonEdit, in the place of the text box; a comment and a snippet keep the text box.
     private INoteEditor UseNoteEditor() {
       AvalonNoteEditor note = new AvalonNoteEditor();
+      note.ImageRefused = message => AppMessages.ImageNotPasted(this, message);
       int at = this.Body.Children.IndexOf(this.TextComment);
       this.Body.Children.RemoveAt(at);
       this.Body.Children.Insert(at, note.Element);

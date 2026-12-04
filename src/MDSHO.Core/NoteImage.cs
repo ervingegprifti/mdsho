@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace MDSHO.Core {
 
@@ -15,6 +15,16 @@ namespace MDSHO.Core {
     public long AddedAt { get; set; }
   }
 
+  /// <summary>How big pasted images may be. Every image goes into each backup, export and sync upload.</summary>
+  public static class NoteImageLimits {
+    /// <summary>The longest side in pixels; a bigger picture is made smaller (a 4K screenshot still fits).</summary>
+    public const int MaxSide = 4096;
+    /// <summary>The most bytes of PNG one image may take.</summary>
+    public const long MaxImageBytes = 10L * 1024 * 1024;
+    /// <summary>The most bytes of PNG the images of one note may take together.</summary>
+    public const long MaxNoteBytes = 50L * 1024 * 1024;
+  }
+
   /// <summary>The NoteImages table. Images are shared by every note and history copy whose text names them.</summary>
   public interface INoteImageRepository {
     /// <summary>Keeps the PNG (once, by its hash) and returns its hash.</summary>
@@ -27,5 +37,7 @@ namespace MDSHO.Core {
     /// <summary>Every hash, in order.</summary>
     List<string> Hashes();
     void Delete(string hash);
+    /// <summary>The bytes of PNG the kept images among these hashes take together.</summary>
+    long Bytes(IEnumerable<string> hashes);
   }
 }

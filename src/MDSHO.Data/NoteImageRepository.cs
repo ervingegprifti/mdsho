@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using MDSHO.Core;
 
@@ -29,6 +29,11 @@ namespace MDSHO.Data {
 
     public List<string> Hashes() {
       return Many<string>("SELECT Hash FROM NoteImages ORDER BY Hash");
+    }
+
+    public long Bytes(IEnumerable<string> hashes) {
+      List<string> list = new List<string>(hashes ?? Array.Empty<string>());
+      return list.Count == 0 ? 0 : One<long>("SELECT coalesce(sum(length(Png)), 0) FROM NoteImages WHERE Hash IN @list", new { list });
     }
 
     public void Delete(string hash) {
