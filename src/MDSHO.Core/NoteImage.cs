@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace MDSHO.Core {
 
@@ -13,6 +14,17 @@ namespace MDSHO.Core {
     public int Height { get; set; }
     /// <summary>When it was first kept: UTC milliseconds since 1970.</summary>
     public long AddedAt { get; set; }
+
+    /// <summary>The width and height a PNG's header gives, or 0 and 0 for bytes that are not a PNG.</summary>
+    public static (int Width, int Height) SizeOf(byte[] png) {
+      byte[] start = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52 };
+      if (png == null || png.Length < 24 || !png.AsSpan(0, start.Length).SequenceEqual(start)) {
+        return (0, 0);
+      }
+      int width = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4));
+      int height = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4));
+      return width > 0 && height > 0 ? (width, height) : (0, 0);
+    }
   }
 
   /// <summary>How big pasted images may be. Every image goes into each backup, export and sync upload.</summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -45,10 +45,11 @@ namespace MDSHO.Data {
   /// </summary>
   public sealed class SyncIndex {
     /// <summary>
-    /// The format this MDSHO writes. A PC with a newer one is not read. 1: one file per item and per blob (MDSHO 2.2.3
-    /// and older). 2: items and blobs in pack files; format 1 folders are still read.
+    /// The newest format this MDSHO writes and reads. A PC with a newer one is not read. 1: one file per item and per
+    /// blob (MDSHO 2.2.3 and older). 2: items and blobs in pack files; format 1 folders are still read. 3: notes list
+    /// their images, which are blobs. A PC writes 3 only once a note it syncs holds an image, and then stays at 3.
     /// </summary>
-    public const int CurrentFormat = 2;
+    public const int CurrentFormat = 3;
 
     /// <summary>The format of the folder files.</summary>
     public int Format { get; set; } = CurrentFormat;

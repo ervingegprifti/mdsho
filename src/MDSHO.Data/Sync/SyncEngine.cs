@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -229,6 +229,10 @@ namespace MDSHO.Data {
       private readonly Dictionary<string, long> seenBefore = new Dictionary<string, long>(StringComparer.Ordinal);
       private readonly List<Version> incoming = new List<Version>();
       private readonly Dictionary<string, byte[]> blobs = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+      // The images from other PCs that this PC lacks, by hash: kept in the merge's transaction.
+      private readonly Dictionary<string, byte[]> images = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+      // The images this PC has (read once a round, when first needed).
+      private HashSet<string> localImages;
       // The base of each version adopted from another PC this round.
       private readonly Dictionary<string, (long At, string By)> adoptedBase = new Dictionary<string, (long, string)>(StringComparer.Ordinal);
       // Files done and in all, for the progress.
@@ -361,15 +365,30 @@ namespace MDSHO.Data {
           return null;
         }
         if (item.FileHash != null && !this.blobs.ContainsKey(item.FileHash) && LocalFileHash(syncId) != item.FileHash) {
-          byte[] blob = index.BlobPacks != null && index.BlobPacks.TryGetValue(item.FileHash, out string pack)
-            ? Pack(device, pack, SyncFolder.ReadBlobPack)?.GetValueOrDefault(item.FileHash)
-            : SyncFolder.ReadBlob(this.store, device, item.FileHash);
+          byte[] blob = Blob(device, index, item.FileHash);
           if (blob == null) {
             return null;
           }
           this.blobs[item.FileHash] = blob;
         }
+        foreach (string hash in item.Images) {
+          this.localImages ??= new HashSet<string>(DataStore.NoteImages.Hashes(), StringComparer.Ordinal);
+          if (this.images.ContainsKey(hash) || this.localImages.Contains(hash)) {
+            continue;
+          }
+          byte[] png = Blob(device, index, hash);
+          if (png == null) {
+            return null;
+          }
+          this.images[hash] = png;
+        }
         return item;
+      }
+
+      private byte[] Blob(string device, SyncIndex index, string hash) {
+        return index.BlobPacks != null && index.BlobPacks.TryGetValue(hash, out string pack)
+          ? Pack(device, pack, SyncFolder.ReadBlobPack)?.GetValueOrDefault(hash)
+          : SyncFolder.ReadBlob(this.store, device, hash);
       }
 
       // The packs read this round (null: missing or broken), so each is downloaded once.
@@ -556,6 +575,10 @@ namespace MDSHO.Data {
           return;
         }
         using (ITransactionScope tx = new UnitOfWork()) {
+          foreach (KeyValuePair<string, byte[]> image in this.images) {
+            (int width, int height) = NoteImage.SizeOf(image.Value);
+            DataStore.NoteImages.Add(image.Value, width, height);
+          }
           Local local = ReadLocal();
           bool changed = Apply(local);
           tx.Commit();
@@ -1095,6 +1118,8 @@ namespace MDSHO.Data {
         Dictionary<string, byte[]> files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         IEnumerable<(string Id, SyncItem Item, Row Row)> all = local.Panels.Select(p => (p.Key, PanelItem(p.Value), (Row)null))
           .Concat(local.Buttons.Select(b => (b.Key, ButtonItem(local, b.Value, false), b.Value)));
+        HashSet<string> have = new HashSet<string>(DataStore.NoteImages.Hashes(), StringComparer.Ordinal);
+        bool hasImages = false;
         foreach ((string id, SyncItem item, Row row) in all) {
           if (row != null) {
             byte[] file = FileBytes(row);
@@ -1102,6 +1127,17 @@ namespace MDSHO.Data {
               item.FileHash = SyncFolder.Hash(file);
               files[item.FileHash] = file;
               index.Blobs.Add(item.FileHash);
+            }
+            // An image this PC no longer has is left out, so no PC waits for it.
+            if (row.Long("IsNote") == 1) {
+              item.Images = NoteImageText.Hashes(row.Text("NoteText")).Where(have.Contains).ToList();
+              foreach (string image in item.Images) {
+                if (!files.ContainsKey(image) && DataStore.NoteImages.Get(image)?.Png is byte[] png) {
+                  files[image] = png;
+                }
+                index.Blobs.Add(image);
+              }
+              hasImages |= item.Images.Count > 0;
             }
           }
           (item.BaseAt, item.BaseBy) = LocalBase(id, item.ChangedAt, item.ChangedBy);
@@ -1116,7 +1152,11 @@ namespace MDSHO.Data {
           index.Deleted[d.SyncId] = new SyncIndexDelete { Kind = d.Kind ?? "", DeletedAt = d.DeletedAt, DeletedBy = d.DeletedBy ?? "", Seq = entrySeq };
         }
         SyncSettings.Seen = this.seen;
+        // Format 3 only once there are images, so older MDSHO keeps reading this PC until then; never back to 2.
         int format = this.o.WriteFormat;
+        if (format > 2 && !hasImages && (this.prev == null || this.prev.Format < 3)) {
+          format = 2;
+        }
         if (this.prev != null && Same(this.prev, index, format)) {
           return;
         }

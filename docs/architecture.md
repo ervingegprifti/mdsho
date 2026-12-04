@@ -346,7 +346,11 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   after 7 days. A PC with a newer `format` is not read (MDSHO 2.2.3 and older show a format 2 PC as having a newer
   MDSHO). Format 1 folders (one file per item, `items/<sha256>.json`, and per shortcut file, `blobs/<sha256>.bin`) are
   still read; a PC's first format 2 round writes its index twice (so `index.prev.json` is in packs too) and then
-  deletes its own format 1 files at once.
+  deletes its own format 1 files at once. Format 3 (2.2.23) adds note images: a note's item lists the hashes of its
+  images (`images`, only when it has some), and each PNG is a blob under that hash. A PC writes format 3 only once a
+  note it syncs holds an image (so older MDSHO keeps reading it until then) and never goes back to 2. A reader
+  downloads only the images it lacks and keeps them in the merge's transaction; an image the writing PC no longer has
+  is left out of the list.
 - **Engine** (`SyncEngine.Run`): reads the entries of each other PC with a `seq` above the last one merged (downloading
   only the packs that hold them, each once a round, and no shortcut file this PC already has for that button), merges
   them into this PC's data in one transaction, then writes this PC's index when an item or delete changed (a round

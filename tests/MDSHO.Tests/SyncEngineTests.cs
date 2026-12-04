@@ -461,7 +461,7 @@ namespace MDSHO.Tests {
       c.Sync();
       b.Sync();
       string index = IndexPath(b);
-      File.WriteAllText(index, File.ReadAllText(index).Replace("\"format\": " + SyncIndex.CurrentFormat, "\"format\": 99"));
+      File.WriteAllText(index, File.ReadAllText(index).Replace("\"format\": 2", "\"format\": 99"));
       File.Delete(IndexPath(b, "index.prev.json"));
       SyncResult result = a.Sync();
       Assert.Null(a.Button(fromWork.SyncId));
