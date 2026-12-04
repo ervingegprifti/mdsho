@@ -111,7 +111,7 @@ namespace MDSHO.Tests {
       MakeV31();
       db.Exec("UPDATE Shortcuts SET ChangedAt = 5, ChangedBy = 'other-pc'");
       Upgrade();
-      Assert.Equal(32, db.Scalar("PRAGMA user_version"));
+      Assert.Equal((long)AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Assert.Equal("#FF4A5B78", Title(full));
       Assert.Equal("#FF4A5B78", Title(lower));
       Assert.Equal("#FF1B2A41", Title(titleOnly));
