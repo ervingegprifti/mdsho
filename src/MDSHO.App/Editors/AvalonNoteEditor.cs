@@ -633,20 +633,6 @@ namespace MDSHO.Editors {
       return visual;
     }
 
-    private static int RowOfColumn(VisualLine line, int column) {
-      for (int i = 0; i < line.TextLines.Count - 1; i++) {
-        if (column < line.GetTextLineVisualStartColumn(line.TextLines[i + 1])) {
-          return i;
-        }
-      }
-      return line.TextLines.Count - 1;
-    }
-
-    // The first character of a row, counted from the start of its line.
-    private static int RowOffset(VisualLine line, int row) {
-      return row == 0 ? 0 : line.GetRelativeOffset(line.GetTextLineVisualStartColumn(line.TextLines[row]));
-    }
-
     public int LineCount => Ready() ? this.rows.Count() : -1;
 
     public int GetFirstVisibleLineIndex() {
@@ -656,8 +642,9 @@ namespace MDSHO.Editors {
       double top = this.view.ScrollOffset.Y;
       foreach (VisualLine line in this.view.VisualLines) {
         this.rows.Know(line);
-        for (int row = 0; row < line.TextLines.Count; row++) {
-          if (line.GetTextLineVisualYPosition(line.TextLines[row], VisualYPosition.LineBottom) > top + 0.01) {
+        AvalonLineRows places = AvalonLineRows.Of(line);
+        for (int row = places.RowAt(top); row < places.Count; row++) {
+          if (places.Bottom(row) > top + 0.01) {
             return this.rows.FirstRowOf(line.FirstDocumentLine.LineNumber) + row;
           }
         }
@@ -672,8 +659,9 @@ namespace MDSHO.Editors {
       double bottom = this.view.ScrollOffset.Y + this.view.ActualHeight;
       foreach (VisualLine line in this.view.VisualLines.Reverse()) {
         this.rows.Know(line);
-        for (int row = line.TextLines.Count - 1; row >= 0; row--) {
-          if (line.GetTextLineVisualYPosition(line.TextLines[row], VisualYPosition.LineTop) < bottom - 0.01) {
+        AvalonLineRows places = AvalonLineRows.Of(line);
+        for (int row = places.RowAt(bottom); row >= 0; row--) {
+          if (places.Top(row) < bottom - 0.01) {
             return this.rows.FirstRowOf(line.FirstDocumentLine.LineNumber) + row;
           }
         }
@@ -690,7 +678,7 @@ namespace MDSHO.Editors {
         return line.LineNumber - 1;
       }
       VisualLine visual = Layout(line);
-      int row = RowOfColumn(visual, visual.GetVisualColumn(Math.Min(index - line.Offset, line.Length)));
+      int row = AvalonLineRows.Of(visual).RowOfColumn(visual.GetVisualColumn(Math.Min(index - line.Offset, line.Length)));
       return this.rows.FirstRowOf(line.LineNumber) + row;
     }
 
@@ -698,7 +686,7 @@ namespace MDSHO.Editors {
       if (!Ready() || !(this.rows.Find(row) is (DocumentLine line, int at))) {
         return -1;
       }
-      return at == 0 ? line.Offset : line.Offset + RowOffset(Layout(line), at);
+      return at == 0 ? line.Offset : line.Offset + AvalonLineRows.Of(Layout(line)).FirstOffset(at);
     }
 
     public int GetLineLength(int row) {
@@ -708,9 +696,8 @@ namespace MDSHO.Editors {
       if (!this.box.WordWrap) {
         return line.TotalLength;
       }
-      VisualLine visual = Layout(line);
-      int start = RowOffset(visual, at);
-      return (at < visual.TextLines.Count - 1 ? RowOffset(visual, at + 1) : line.TotalLength) - start;
+      AvalonLineRows places = AvalonLineRows.Of(Layout(line));
+      return (at < places.Count - 1 ? places.FirstOffset(at + 1) : line.TotalLength) - places.FirstOffset(at);
     }
 
     // ---- Places ----
@@ -730,7 +717,9 @@ namespace MDSHO.Editors {
       VisualLine visual = Layout(line);
       int relative = Math.Min(index - line.Offset, line.Length);
       int column = visual.GetVisualColumn(relative);
-      TextLine row = visual.TextLines[RowOfColumn(visual, column)];
+      AvalonLineRows places = AvalonLineRows.Of(visual);
+      int number = places.RowOfColumn(column);
+      TextLine row = visual.TextLines[number];
       double x = visual.GetTextLineVisualXPosition(row, column);
       if (trailingEdge && relative < line.Length) {
         int next = relative + 1;
@@ -741,7 +730,7 @@ namespace MDSHO.Editors {
         // A space that ends a wrapped row has no width there; it is given its own.
         x = right - x < 0.5 && this.box.Document.GetCharAt(index) == ' ' ? x + SpaceWidth() : right;
       }
-      return new Rect(x, visual.GetTextLineVisualYPosition(row, VisualYPosition.LineTop), 0, row.Height);
+      return new Rect(x, places.Top(number), 0, row.Height);
     }
 
     private double SpaceWidth() {
@@ -762,11 +751,12 @@ namespace MDSHO.Editors {
         }
         visual = p.Y < this.view.VisualLines[0].VisualTop ? this.view.VisualLines[0] : this.view.VisualLines[this.view.VisualLines.Count - 1];
       }
-      TextLine row = visual.GetTextLineByVisualYPosition(p.Y);
-      int first = visual.GetTextLineVisualStartColumn(row);
+      AvalonLineRows places = AvalonLineRows.Of(visual);
+      int number = places.RowAt(p.Y);
+      TextLine row = visual.TextLines[number];
+      int first = places.FirstColumn(number);
       // The row's last place: the next row's first, or the end of the line's text.
-      int index = visual.TextLines.IndexOf(row);
-      int end = index < visual.TextLines.Count - 1 ? visual.GetTextLineVisualStartColumn(visual.TextLines[index + 1]) : visual.VisualLength;
+      int end = number < places.Count - 1 ? places.FirstColumn(number + 1) : visual.VisualLength;
       double left = visual.GetTextLineVisualXPosition(row, first);
       double right = end > first ? visual.GetTextLineVisualXPosition(row, end) : left;
       if (!snapToText && (p.X < left || p.X >= right || p.Y < visual.VisualTop || p.Y >= visual.VisualTop + visual.Height)) {
