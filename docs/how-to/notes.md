@@ -1,4 +1,4 @@
-﻿---
+---
 title: Keep notes beside your work
 permalink: /how-to/notes/
 ---
