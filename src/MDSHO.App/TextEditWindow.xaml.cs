@@ -109,7 +109,7 @@ namespace MDSHO {
       };
       shortcut.PropertyChanged += nameChanged;
       this.Closed += (s, e) => shortcut.PropertyChanged -= nameChanged;
-      this.editor = new TextBoxEditor(this.TextComment);
+      this.editor = kind == TextKind.Note ? UseNoteEditor() : new TextBoxEditor(this.TextComment);
       this.editor.Text = StoredText() ?? "";
       System.Windows.Automation.AutomationProperties.SetName(this.editor.Element,
         kind == TextKind.Note ? "Note" : kind == TextKind.Snippet ? "Snippet" : "Comment");
@@ -170,6 +170,19 @@ namespace MDSHO {
         this.editor.Focus();
         this.editor.CaretIndex = this.editor.Text.Length;
       };
+    }
+
+    // A note edits with AvalonEdit, in the place of the text box; a comment and a snippet keep the text box.
+    private INoteEditor UseNoteEditor() {
+      AvalonNoteEditor note = new AvalonNoteEditor();
+      int at = this.Body.Children.IndexOf(this.TextComment);
+      this.Body.Children.RemoveAt(at);
+      this.Body.Children.Insert(at, note.Element);
+      // Under the same name, which UI Automation shows as the id.
+      UnregisterName(nameof(this.TextComment));
+      note.Element.Name = nameof(this.TextComment);
+      RegisterName(nameof(this.TextComment), note.Element);
+      return note;
     }
 
     // ---- The title bar menu ----

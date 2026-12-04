@@ -1,0 +1,862 @@
+using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.TextFormatting;
+using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Editing;
+using ICSharpCode.AvalonEdit.Rendering;
+using EditingCommands = System.Windows.Documents.EditingCommands;
+
+namespace MDSHO.Editors {
+
+  /// <summary>
+  /// An <see cref="INoteEditor"/> over AvalonEdit, for the Note window. AvalonEdit is a code editor, so most of this
+  /// makes it look and behave like the text box a note had before (and a comment and a snippet still have).
+  /// </summary>
+  public sealed class AvalonNoteEditor : INoteEditor {
+    private static readonly ICommand[] CodeCommands = typeof(AvalonEditCommands).GetMembers(BindingFlags.Static | BindingFlags.Public)
+      .Select(m => (m as PropertyInfo)?.GetValue(null) ?? (m as FieldInfo)?.GetValue(null)).OfType<ICommand>().ToArray();
+
+    // A text box keeps 2 px free left and right of its text, inside the padding.
+    private const double TextMargin = 2;
+    // How far a text box scrolls sideways in one step.
+    private const double SidewaysStep = 16;
+    // The see-through highlight a text box draws over its selected text.
+    private const double SelectionOpacity = 0.4;
+
+    private readonly NoteTextEditor box;
+    private readonly TextArea area;
+    private readonly TextView view;
+    private readonly AvalonRows rows;
+    private string text = "";
+    private (int Start, int Length) reportedSelection;
+    private bool changed;
+    private int removed;
+    private bool selectionMoved;
+    // True while the last change was typing that the next letter joins in one undo step.
+    private bool typingRun;
+    private bool typing;
+
+    /// <summary>Where Paste reads from. Tests replace it, so the real clipboard stays untouched.</summary>
+    public Func<IDataObject> ClipboardSource = Clipboard.GetDataObject;
+
+    /// <summary>Where Copy and Cut write to. Tests replace it, so the real clipboard stays untouched.</summary>
+    public Action<IDataObject> ClipboardTarget = data => Clipboard.SetDataObject(data, true);
+
+    public AvalonNoteEditor() {
+      this.box = new NoteTextEditor {
+        BorderThickness = new Thickness(0),
+        Padding = new Thickness(20),
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        Cursor = Cursors.IBeam,
+        IsTabStop = false
+      };
+      this.area = this.box.TextArea;
+      this.view = this.area.TextView;
+      this.rows = new AvalonRows(this.view, () => this.box.WordWrap);
+
+      TextEditorOptions options = this.box.Options;
+      options.EnableHyperlinks = false;
+      options.EnableEmailHyperlinks = false;
+      options.CutCopyWholeLine = false;
+      options.InheritWordWrapIndentation = false;
+      options.EnableRectangularSelection = false;
+      options.AllowToggleOverstrikeMode = false;
+      options.IndentationSize = 1;
+      // As many undo steps as a text box keeps.
+      int steps = (int)TextBoxBase.UndoLimitProperty.GetMetadata(typeof(System.Windows.Controls.TextBox)).DefaultValue;
+      this.box.Document.UndoStack.SizeLimit = steps < 0 ? int.MaxValue : steps;
+      this.area.IndentationStrategy = null;
+      this.area.SelectionCornerRadius = 0;
+      this.area.SelectionBorder = null;
+      this.view.Margin = new Thickness(TextMargin, 0, TextMargin, 0);
+      this.view.SizeChanged += (s, e) => {
+        if (e.WidthChanged) {
+          this.rows.Reset();
+        }
+      };
+
+      WatchDocument();
+      WatchSelection();
+      UseTextBoxKeys();
+      UseTextBoxClipboard();
+      UseTextBoxMouse();
+
+      // UI Automation finds the part with the keyboard under the editor's own name and id.
+      BindingOperations.SetBinding(this.area, AutomationProperties.NameProperty,
+        new Binding { Source = this.box, Path = new PropertyPath(AutomationProperties.NameProperty) });
+      BindingOperations.SetBinding(this.area, AutomationProperties.AutomationIdProperty,
+        new Binding { Source = this.box, Path = new PropertyPath(FrameworkElement.NameProperty) });
+
+      this.box.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) => this.ViewChanged?.Invoke(this, EventArgs.Empty)));
+      this.box.SizeChanged += (s, e) => this.ViewChanged?.Invoke(this, EventArgs.Empty);
+      Watch((s, e) => {
+        this.rows.Reset();
+        this.view.Redraw();
+        this.LayoutChanged?.Invoke(this, EventArgs.Empty);
+      }, Control.FontSizeProperty, Control.FontFamilyProperty, Control.FontWeightProperty, TextEditor.WordWrapProperty);
+      Watch((s, e) => {
+        UseColors();
+        this.ColorsChanged?.Invoke(this, EventArgs.Empty);
+      }, Control.ForegroundProperty, Control.BackgroundProperty);
+      UseColors();
+    }
+
+    // Removed when the window closes, since the descriptors would keep the editor alive.
+    private void Watch(EventHandler onChange, params DependencyProperty[] properties) {
+      foreach (DependencyProperty property in properties) {
+        DependencyPropertyDescriptor descriptor = DependencyPropertyDescriptor.FromProperty(property, typeof(TextEditor));
+        descriptor.AddValueChanged(this.box, onChange);
+        this.box.Unloaded += (s, e) => descriptor.RemoveValueChanged(this.box, onChange);
+      }
+    }
+
+    public FrameworkElement Element => this.box;
+
+    public UIElement InputElement => this.area;
+
+    // ---- Text, caret and selection ----
+
+    public string Text {
+      get => this.text ??= this.box.Document.Text;
+      set {
+        string next = value ?? "";
+        if (next == this.Text) {
+          return;
+        }
+        this.typingRun = false;
+        TextDocument document = this.box.Document;
+        using (document.RunUpdate()) {
+          document.Replace(0, document.TextLength, next);
+          this.box.Select(0, 0);
+        }
+        // As a text box: what a window opens with is not something to undo.
+        if (!this.box.IsLoaded) {
+          document.UndoStack.ClearAll();
+        } else {
+          this.box.ScrollToHome();
+        }
+      }
+    }
+
+    public int CaretIndex {
+      get => this.box.SelectionStart;
+      set => Select(value, 0);
+    }
+
+    public int SelectionStart => this.box.SelectionStart;
+
+    public int SelectionLength => this.box.SelectionLength;
+
+    public string SelectedText {
+      get => this.box.SelectedText;
+      set {
+        string next = value ?? "";
+        int start = this.box.SelectionStart;
+        this.typingRun = false;
+        using (this.box.Document.RunUpdate()) {
+          this.box.Document.Replace(start, this.box.SelectionLength, next);
+          this.box.Select(start, next.Length);
+        }
+      }
+    }
+
+    public void Select(int start, int length) {
+      if (start < 0) {
+        throw new ArgumentOutOfRangeException(nameof(start));
+      }
+      if (length < 0) {
+        throw new ArgumentOutOfRangeException(nameof(length));
+      }
+      string all = this.Text;
+      int from = Whole(all, Math.Min(start, all.Length));
+      int to = Whole(all, from + Math.Min(length, all.Length - from));
+      this.box.Select(from, to - from);
+      this.area.Caret.DesiredXPos = double.NaN;
+      ScrollIntoView(to);
+    }
+
+    // A place between the two characters of a line end or of a surrogate pair moves behind them.
+    private static int Whole(string all, int index) {
+      bool inside = index > 0 && index < all.Length
+        && ((all[index - 1] == '\r' && all[index] == '\n') || (char.IsHighSurrogate(all[index - 1]) && char.IsLowSurrogate(all[index])));
+      return inside ? index + 1 : index;
+    }
+
+    public void SelectAll() => Select(0, this.Text.Length);
+
+    public event EventHandler SelectionChanged;
+
+    public event EventHandler<EditorTextChangedEventArgs> TextChanged;
+
+    // One TextChanged per change, however many edits it is made of, and the selection after it.
+    private void WatchDocument() {
+      TextDocument document = this.box.Document;
+      document.Changed += (s, e) => {
+        this.text = null;
+        this.changed = true;
+        this.removed += e.RemovalLength;
+        if (!this.typing) {
+          this.typingRun = false;
+        }
+        this.rows.Changed(document, e);
+      };
+      document.UpdateFinished += (s, e) => Report();
+    }
+
+    private void WatchSelection() {
+      this.area.SelectionChanged += (s, e) => ReportSelection();
+      this.area.Caret.PositionChanged += (s, e) => ReportSelection();
+    }
+
+    private void ReportSelection() {
+      this.selectionMoved = true;
+      if (!this.box.Document.IsInUpdate) {
+        Report();
+      }
+    }
+
+    private void Report() {
+      if (this.changed) {
+        this.changed = false;
+        int count = this.removed;
+        this.removed = 0;
+        this.TextChanged?.Invoke(this, new EditorTextChangedEventArgs(count));
+      }
+      if (this.selectionMoved) {
+        this.selectionMoved = false;
+        (int, int) now = (this.box.SelectionStart, this.box.SelectionLength);
+        if (now != this.reportedSelection) {
+          this.reportedSelection = now;
+          this.SelectionChanged?.Invoke(this, EventArgs.Empty);
+        }
+      }
+    }
+
+    // ---- Undo ----
+
+    public bool CanUndo => this.box.CanUndo;
+
+    public bool CanRedo => this.box.CanRedo;
+
+    public bool Undo() {
+      this.typingRun = false;
+      return this.box.Undo();
+    }
+
+    public bool Redo() {
+      this.typingRun = false;
+      return this.box.Redo();
+    }
+
+    // ---- Focus and keys ----
+
+    public bool Focus() => this.area.Focus();
+
+    public bool IsKeyboardFocused => this.area.IsKeyboardFocused;
+
+    public bool TabTypesTab => true;
+
+    private void UseTextBoxKeys() {
+      // Letters typed one after the other undo in one step.
+      this.area.TextEntering += (s, e) => {
+        if (SelectedLineEnd() > 0) {
+          TypeBeforeLineEnd(e.Text);
+          e.Handled = true;
+          return;
+        }
+        UndoStack undo = this.box.Document.UndoStack;
+        if (this.typingRun && this.box.SelectionLength == 0) {
+          undo.StartContinuedUndoGroup();
+        } else {
+          undo.StartUndoGroup();
+        }
+        this.typing = true;
+      };
+      this.area.TextEntered += (s, e) => {
+        this.typing = false;
+        this.typingRun = true;
+        this.box.Document.UndoStack.EndUndoGroup();
+      };
+      this.area.PreviewKeyDown += (s, e) => {
+        Key key = e.Key;
+        bool moves = key == Key.Left || key == Key.Right || key == Key.Up || key == Key.Down || key == Key.Home
+          || key == Key.End || key == Key.PageUp || key == Key.PageDown || key == Key.Back || key == Key.Delete || key == Key.Enter;
+        if (moves) {
+          this.typingRun = false;
+        }
+      };
+
+      // Tab and Shift+Tab type a tab over the selection; AvalonEdit would indent lines.
+      Replace(EditingCommands.TabForward, () => this.area.PerformTextInput("\t"));
+      Replace(EditingCommands.TabBackward, () => this.area.PerformTextInput("\t"));
+      // Enter always ends a line as Windows does, whatever the rest of the text uses, with no indent.
+      Replace(EditingCommands.EnterParagraphBreak, () => Insert("\r\n"));
+      Replace(EditingCommands.EnterLineBreak, () => Insert("\r\n"));
+      // AvalonEdit's Home stops at the indent, and its word keys at other places.
+      Replace(EditingCommands.MoveToLineStart, () => MoveTo(RowStart(), false));
+      Replace(EditingCommands.SelectToLineStart, () => MoveTo(RowStart(), true));
+      Replace(EditingCommands.SelectToLineEnd, () => MoveTo(RowEndWithBreak(), true));
+      Replace(EditingCommands.MoveRightByWord, () => MoveTo(TextBoxWords.Next(this.Text, MovingEnd()), false));
+      Replace(EditingCommands.SelectRightByWord, () => MoveTo(TextBoxWords.Next(this.Text, MovingEnd()), true));
+      Replace(EditingCommands.MoveLeftByWord, () => MoveTo(TextBoxWords.Previous(this.Text, MovingEnd()), false));
+      Replace(EditingCommands.SelectLeftByWord, () => MoveTo(TextBoxWords.Previous(this.Text, MovingEnd()), true));
+      Replace(EditingCommands.DeleteNextWord, () => DeleteTo(TextBoxWords.Next(this.Text, this.box.SelectionStart)));
+      Replace(EditingCommands.DeletePreviousWord, () => DeleteTo(TextBoxWords.Previous(this.Text, this.box.SelectionStart)));
+      RemoveCodeEditorCommands();
+    }
+
+    // The length of the line end the selection ends with, or 0.
+    private int SelectedLineEnd() {
+      string selected = this.box.SelectedText;
+      return selected.EndsWith("\r\n", StringComparison.Ordinal) ? 2
+        : selected.EndsWith("\n", StringComparison.Ordinal) || selected.EndsWith("\r", StringComparison.Ordinal) ? 1 : 0;
+    }
+
+    // As a text box: typing over a selection that ends with a line end leaves that line end.
+    private void TypeBeforeLineEnd(string value) {
+      int start = this.box.SelectionStart, length = this.box.SelectionLength - SelectedLineEnd();
+      UndoStack undo = this.box.Document.UndoStack;
+      undo.StartUndoGroup();
+      this.typing = true;
+      using (this.box.Document.RunUpdate()) {
+        this.box.Document.Replace(start, length, value);
+        this.box.Select(start + value.Length, 0);
+      }
+      this.typing = false;
+      this.typingRun = true;
+      undo.EndUndoGroup();
+      ScrollIntoView(start + value.Length);
+    }
+
+    // Our own action in place of AvalonEdit's for a command.
+    private void Replace(RoutedCommand command, Action action) {
+      CommandManager.AddPreviewExecutedHandler(this.area, (s, e) => {
+        if (e.Command == command) {
+          action();
+          e.Handled = true;
+        }
+      });
+    }
+
+    // AvalonEdit has keys a text box doesn't, which would change the text of a note (Ctrl+D deletes a line, ...).
+    private void RemoveCodeEditorCommands() {
+      TextAreaInputHandler editing = this.area.DefaultInputHandler.Editing;
+      foreach (CommandBinding binding in editing.CommandBindings.Where(b => IsCodeCommand(b.Command)).ToList()) {
+        editing.CommandBindings.Remove(binding);
+      }
+      foreach (InputBinding binding in editing.InputBindings.Where(b => IsCodeCommand(b.Command)).ToList()) {
+        editing.InputBindings.Remove(binding);
+      }
+    }
+
+    private static bool IsCodeCommand(ICommand command) => CodeCommands.Contains(command);
+
+    // Replaces the selection (or inserts at the caret) as an undo step of its own.
+    private void Insert(string value) {
+      int start = this.box.SelectionStart;
+      this.typingRun = false;
+      using (this.box.Document.RunUpdate()) {
+        this.box.Document.Replace(start, this.box.SelectionLength, value);
+        this.box.Select(start + value.Length, 0);
+      }
+      ScrollIntoView(start + value.Length);
+    }
+
+    private void DeleteTo(int other) {
+      if (this.box.SelectionLength == 0) {
+        int caret = this.box.SelectionStart;
+        this.box.Select(Math.Min(caret, other), Math.Abs(other - caret));
+      }
+      if (this.box.SelectionLength > 0) {
+        Insert("");
+      }
+    }
+
+    // The end of the selection that moves with the keys (the caret).
+    private int MovingEnd() => this.area.Caret.Offset;
+
+    private void MoveTo(int index, bool extend) {
+      this.typingRun = false;
+      if (extend) {
+        int caret = MovingEnd();
+        int start = this.box.SelectionStart, end = start + this.box.SelectionLength;
+        int anchor = this.box.SelectionLength == 0 ? caret : caret == start ? end : start;
+        this.area.Selection = Selection.Create(this.area, anchor, index);
+      } else {
+        this.area.ClearSelection();
+      }
+      this.area.Caret.Offset = index;
+      this.area.Caret.DesiredXPos = double.NaN;
+      ScrollIntoView(index);
+    }
+
+    private int RowStart() {
+      int line = GetLineIndexFromCharacterIndex(MovingEnd());
+      return line < 0 ? this.box.Document.GetLineByOffset(MovingEnd()).Offset : GetCharacterIndexFromLineIndex(line);
+    }
+
+    // Shift+End of a text box takes the line end too.
+    private int RowEndWithBreak() {
+      int line = GetLineIndexFromCharacterIndex(MovingEnd());
+      return line < 0 ? this.box.Document.GetLineByOffset(MovingEnd()).EndOffset : GetCharacterIndexFromLineIndex(line) + GetLineLength(line);
+    }
+
+    // ---- Clipboard ----
+
+    // Copy and Cut give just the text, as it is; Paste takes just plain text, as it is.
+    private void UseTextBoxClipboard() {
+      Replace(ApplicationCommands.Copy, () => CopySelection());
+      Replace(ApplicationCommands.Cut, () => {
+        if (CopySelection()) {
+          Insert("");
+        }
+      });
+      Replace(ApplicationCommands.Paste, Paste);
+      CommandManager.AddPreviewCanExecuteHandler(this.area, (s, e) => {
+        if (e.Command == ApplicationCommands.Paste) {
+          e.CanExecute = PlainText() != null;
+          e.Handled = true;
+        }
+      });
+    }
+
+    private bool CopySelection() {
+      if (this.box.SelectionLength == 0) {
+        return false;
+      }
+      DataObject data = new DataObject();
+      data.SetData(DataFormats.UnicodeText, this.box.SelectedText);
+      data.SetData(DataFormats.Text, this.box.SelectedText);
+      try {
+        this.ClipboardTarget(data);
+        return true;
+      } catch (ExternalException) {
+        // Another program holds the clipboard: nothing is copied, as in a text box.
+        return false;
+      }
+    }
+
+    private void Paste() {
+      string pasted = PlainText();
+      if (!string.IsNullOrEmpty(pasted)) {
+        Insert(pasted);
+      }
+    }
+
+    // The plain text on the clipboard; null when it has none, or another program holds it.
+    private string PlainText() {
+      try {
+        IDataObject data = this.ClipboardSource();
+        return data?.GetData(DataFormats.UnicodeText) as string ?? data?.GetData(DataFormats.Text) as string;
+      } catch (ExternalException) {
+        return null;
+      }
+    }
+
+    // ---- Mouse ----
+
+    private void UseTextBoxMouse() {
+      // A right-click outside the selection moves the caret there; the text menu then works on that place.
+      this.box.PreviewMouseRightButtonUp += (s, e) => {
+        if (OnScrollBar(e.OriginalSource as DependencyObject)) {
+          return;
+        }
+        this.typingRun = false;
+        Point at = e.GetPosition(this.box);
+        int index = GetCharacterIndexFromPoint(at, false);
+        if (index < 0 || index < this.box.SelectionStart || index >= this.box.SelectionStart + this.box.SelectionLength) {
+          this.area.Focus();
+          Select(this.CaretAt(at), 0);
+        }
+      };
+      this.box.PreviewMouseDown += (s, e) => this.typingRun = false;
+      // A text box shows its selection only while it has the keyboard, or a menu of its own does.
+      this.area.GotKeyboardFocus += (s, e) => ShowSelection(true);
+      this.area.LostKeyboardFocus += (s, e) => ShowSelection(InMenu(e.NewFocus as DependencyObject));
+    }
+
+    private static bool InMenu(DependencyObject focus) {
+      for (DependencyObject d = focus; d != null; d = Parent(d)) {
+        if (d is ContextMenu || d is Menu) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    private bool selectionShown;
+
+    private void ShowSelection(bool show) {
+      this.selectionShown = show;
+      UseColors();
+    }
+
+    // ---- Look ----
+
+    // The caret has the text colour. The selection looks like a text box's, which lays a see-through highlight over the
+    // text: so it is the highlight under the text, and the text itself mixed with it.
+    private void UseColors() {
+      this.area.Caret.CaretBrush = this.box.Foreground;
+      if (!this.selectionShown) {
+        this.area.SelectionBrush = Brushes.Transparent;
+        this.area.SelectionForeground = null;
+        this.view.Redraw();
+        return;
+      }
+      Color highlight = SystemColors.HighlightColor;
+      this.area.SelectionBrush = Frozen(new SolidColorBrush(highlight) { Opacity = SelectionOpacity });
+      Color words = (this.box.Foreground as SolidColorBrush)?.Color ?? Colors.Black;
+      byte Mix(byte under, byte over) => (byte)Math.Round(under * (1 - SelectionOpacity) + over * SelectionOpacity);
+      this.area.SelectionForeground = Frozen(new SolidColorBrush(Color.FromArgb(words.A, Mix(words.R, highlight.R), Mix(words.G, highlight.G), Mix(words.B, highlight.B))));
+      this.view.Redraw();
+    }
+
+    private static Brush Frozen(Brush brush) {
+      brush.Freeze();
+      return brush;
+    }
+
+    public FontFamily FontFamily {
+      get => this.box.FontFamily;
+      set => this.box.FontFamily = value;
+    }
+
+    public double FontSize {
+      get => this.box.FontSize;
+      set => this.box.FontSize = value;
+    }
+
+    public Typeface Typeface => new Typeface(this.box.FontFamily, this.box.FontStyle, this.box.FontWeight, this.box.FontStretch);
+
+    public bool WrapText {
+      get => this.box.WordWrap;
+      set {
+        this.box.WordWrap = value;
+        this.box.HorizontalScrollBarVisibility = value ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+      }
+    }
+
+    public Thickness Padding => this.box.Padding;
+
+    public ScrollBarVisibility HorizontalScrollBarVisibility => this.box.HorizontalScrollBarVisibility;
+
+    public ScrollBarVisibility VerticalScrollBarVisibility => this.box.VerticalScrollBarVisibility;
+
+    public Brush Background => this.box.Background;
+
+    public Brush Foreground => this.box.Foreground;
+
+    public Brush CaretBrush => this.area.Caret.CaretBrush;
+
+    public void SetBackground(Brush background) => this.box.Background = background;
+
+    public void BindColors(BindingBase background, BindingBase words) {
+      this.box.SetBinding(Control.BackgroundProperty, background);
+      this.box.SetBinding(Control.ForegroundProperty, words);
+      UseColors();
+    }
+
+    public void UseThemeColors(object backgroundKey, object textKey) {
+      this.box.SetResourceReference(Control.BackgroundProperty, backgroundKey);
+      this.box.SetResourceReference(Control.ForegroundProperty, textKey);
+      UseColors();
+    }
+
+    public event EventHandler LayoutChanged;
+
+    public event EventHandler ColorsChanged;
+
+    // ---- Lines ----
+
+    // The text view can tell places once it has a size; its lines are then laid out if a change is still waiting.
+    private bool Ready() {
+      if (this.view.ActualWidth <= 0) {
+        return false;
+      }
+      this.box.View.UseTextBoxTabs();
+      if (!this.view.VisualLinesValid) {
+        this.box.UpdateLayout();
+        this.view.EnsureVisualLines();
+      }
+      return this.view.VisualLinesValid;
+    }
+
+    private VisualLine Layout(DocumentLine line) {
+      this.box.View.UseTextBoxTabs();
+      VisualLine visual = this.view.GetOrConstructVisualLine(line);
+      this.rows.Know(visual);
+      return visual;
+    }
+
+    private static int RowOfColumn(VisualLine line, int column) {
+      for (int i = 0; i < line.TextLines.Count - 1; i++) {
+        if (column < line.GetTextLineVisualStartColumn(line.TextLines[i + 1])) {
+          return i;
+        }
+      }
+      return line.TextLines.Count - 1;
+    }
+
+    // The first character of a row, counted from the start of its line.
+    private static int RowOffset(VisualLine line, int row) {
+      return row == 0 ? 0 : line.GetRelativeOffset(line.GetTextLineVisualStartColumn(line.TextLines[row]));
+    }
+
+    public int LineCount => Ready() ? this.rows.Count() : -1;
+
+    public int GetFirstVisibleLineIndex() {
+      if (!Ready()) {
+        return -1;
+      }
+      double top = this.view.ScrollOffset.Y;
+      foreach (VisualLine line in this.view.VisualLines) {
+        this.rows.Know(line);
+        for (int row = 0; row < line.TextLines.Count; row++) {
+          if (line.GetTextLineVisualYPosition(line.TextLines[row], VisualYPosition.LineBottom) > top + 0.01) {
+            return this.rows.FirstRowOf(line.FirstDocumentLine.LineNumber) + row;
+          }
+        }
+      }
+      return -1;
+    }
+
+    public int GetLastVisibleLineIndex() {
+      if (!Ready()) {
+        return -1;
+      }
+      double bottom = this.view.ScrollOffset.Y + this.view.ActualHeight;
+      foreach (VisualLine line in this.view.VisualLines.Reverse()) {
+        this.rows.Know(line);
+        for (int row = line.TextLines.Count - 1; row >= 0; row--) {
+          if (line.GetTextLineVisualYPosition(line.TextLines[row], VisualYPosition.LineTop) < bottom - 0.01) {
+            return this.rows.FirstRowOf(line.FirstDocumentLine.LineNumber) + row;
+          }
+        }
+      }
+      return -1;
+    }
+
+    public int GetLineIndexFromCharacterIndex(int index) {
+      if (!Ready() || index < 0 || index > this.box.Document.TextLength) {
+        return -1;
+      }
+      DocumentLine line = this.box.Document.GetLineByOffset(index);
+      if (!this.box.WordWrap) {
+        return line.LineNumber - 1;
+      }
+      VisualLine visual = Layout(line);
+      int row = RowOfColumn(visual, visual.GetVisualColumn(Math.Min(index - line.Offset, line.Length)));
+      return this.rows.FirstRowOf(line.LineNumber) + row;
+    }
+
+    public int GetCharacterIndexFromLineIndex(int row) {
+      if (!Ready() || !(this.rows.Find(row) is (DocumentLine line, int at))) {
+        return -1;
+      }
+      return at == 0 ? line.Offset : line.Offset + RowOffset(Layout(line), at);
+    }
+
+    public int GetLineLength(int row) {
+      if (!Ready() || !(this.rows.Find(row) is (DocumentLine line, int at))) {
+        return 0;
+      }
+      if (!this.box.WordWrap) {
+        return line.TotalLength;
+      }
+      VisualLine visual = Layout(line);
+      int start = RowOffset(visual, at);
+      return (at < visual.TextLines.Count - 1 ? RowOffset(visual, at + 1) : line.TotalLength) - start;
+    }
+
+    // ---- Places ----
+
+    public Rect GetRectFromCharacterIndex(int index, bool trailingEdge = false) {
+      if (!Ready() || index < 0 || index > this.box.Document.TextLength) {
+        return Rect.Empty;
+      }
+      Rect inView = InDocument(index, trailingEdge);
+      inView.Offset(-this.view.ScrollOffset.X, -this.view.ScrollOffset.Y);
+      return new Rect(this.view.TranslatePoint(inView.TopLeft, this.box), new Size(0, inView.Height));
+    }
+
+    // The edge of a character, from the top left of the whole text.
+    private Rect InDocument(int index, bool trailingEdge) {
+      DocumentLine line = this.box.Document.GetLineByOffset(index);
+      VisualLine visual = Layout(line);
+      int relative = Math.Min(index - line.Offset, line.Length);
+      int column = visual.GetVisualColumn(relative);
+      TextLine row = visual.TextLines[RowOfColumn(visual, column)];
+      double x = visual.GetTextLineVisualXPosition(row, column);
+      if (trailingEdge && relative < line.Length) {
+        int next = relative + 1;
+        if (next < line.Length && char.IsLowSurrogate(this.box.Document.GetCharAt(line.Offset + next))) {
+          next++;
+        }
+        double right = visual.GetTextLineVisualXPosition(row, visual.GetVisualColumn(next));
+        // A space that ends a wrapped row has no width there; it is given its own.
+        x = right - x < 0.5 && this.box.Document.GetCharAt(index) == ' ' ? x + SpaceWidth() : right;
+      }
+      return new Rect(x, visual.GetTextLineVisualYPosition(row, VisualYPosition.LineTop), 0, row.Height);
+    }
+
+    private double SpaceWidth() {
+      return new FormattedText(" ", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, this.Typeface,
+        this.box.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this.view).PixelsPerDip).WidthIncludingTrailingWhitespace;
+    }
+
+    public int GetCharacterIndexFromPoint(Point at, bool snapToText) {
+      if (!Ready()) {
+        return -1;
+      }
+      Point p = this.box.TranslatePoint(at, this.view);
+      p.Offset(this.view.ScrollOffset.X, this.view.ScrollOffset.Y);
+      VisualLine visual = this.view.GetVisualLineFromVisualTop(p.Y);
+      if (visual == null) {
+        if (!snapToText || this.view.VisualLines.Count == 0) {
+          return -1;
+        }
+        visual = p.Y < this.view.VisualLines[0].VisualTop ? this.view.VisualLines[0] : this.view.VisualLines[this.view.VisualLines.Count - 1];
+      }
+      TextLine row = visual.GetTextLineByVisualYPosition(p.Y);
+      int first = visual.GetTextLineVisualStartColumn(row);
+      // The row's last place: the next row's first, or the end of the line's text.
+      int index = visual.TextLines.IndexOf(row);
+      int end = index < visual.TextLines.Count - 1 ? visual.GetTextLineVisualStartColumn(visual.TextLines[index + 1]) : visual.VisualLength;
+      double left = visual.GetTextLineVisualXPosition(row, first);
+      double right = end > first ? visual.GetTextLineVisualXPosition(row, end) : left;
+      if (!snapToText && (p.X < left || p.X >= right || p.Y < visual.VisualTop || p.Y >= visual.VisualTop + visual.Height)) {
+        return -1;
+      }
+      int column = first;
+      while (column < end - 1 && visual.GetTextLineVisualXPosition(row, column + 1) <= p.X) {
+        column++;
+      }
+      return visual.FirstDocumentLine.Offset + visual.GetRelativeOffset(column);
+    }
+
+    public Rect TextAreaIn(UIElement target) {
+      ScrollContentPresenter presenter = Descendant<ScrollContentPresenter>(this.box);
+      if (presenter == null || presenter.ActualWidth <= 0) {
+        return new Rect(target.RenderSize);
+      }
+      return presenter.TransformToVisual(target).TransformBounds(new Rect(presenter.RenderSize));
+    }
+
+    public double RightEdgeIn(UIElement target) {
+      ScrollBar bar = Descendant<ScrollBar>(this.box, b => b.Orientation == Orientation.Vertical && b.IsVisible && b.ActualWidth > 0);
+      return bar != null ? bar.TranslatePoint(new Point(0, 0), target).X : this.box.TranslatePoint(new Point(this.box.ActualWidth, 0), target).X;
+    }
+
+    // Off the text view, AvalonEdit ignores clicks.
+    public bool InPadding(Point at) {
+      return new Rect(this.box.RenderSize).Contains(at)
+        && !(this.view.ActualWidth > 0 && new Rect(this.view.RenderSize).Contains(this.box.TranslatePoint(at, this.view)));
+    }
+
+    public bool OnScrollBar(DependencyObject source) {
+      for (DependencyObject d = source; d != null && d != this.box; d = Parent(d)) {
+        if (d is ScrollBar) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // ---- Scrolling ----
+
+    public double VerticalOffset => this.box.VerticalOffset;
+
+    public double HorizontalOffset => this.box.HorizontalOffset;
+
+    public void ScrollToVerticalOffset(double offset) => this.box.ScrollToVerticalOffset(offset);
+
+    public void ScrollToHorizontalOffset(double offset) => this.box.ScrollToHorizontalOffset(offset);
+
+    public void ScrollToLine(int row) {
+      int index = GetCharacterIndexFromLineIndex(row);
+      if (index >= 0) {
+        ScrollIntoView(index);
+      }
+    }
+
+    public void ScrollToHome() => this.box.ScrollToHome();
+
+    public void ScrollToEnd() {
+      this.box.ScrollToEnd();
+      if (!this.box.IsLoaded) {
+        return;
+      }
+      // The height of lines not laid out yet is a guess: once they show, the end may have moved.
+      this.box.UpdateLayout();
+      this.box.ScrollToEnd();
+    }
+
+    // As little as needed to show a place, as a text box scrolls to its caret.
+    private void ScrollIntoView(int index) {
+      if (!this.box.IsLoaded || !Ready()) {
+        return;
+      }
+      // Twice, since laying out lines for the first time can move the place.
+      for (int pass = 0; pass < 3; pass++) {
+        Rect at = InDocument(Math.Min(index, this.box.Document.TextLength), false);
+        Vector now = this.view.ScrollOffset;
+        double top = at.Top < now.Y ? at.Top : at.Bottom > now.Y + this.view.ActualHeight ? at.Bottom - this.view.ActualHeight : now.Y;
+        double left = this.box.WordWrap ? 0
+          : at.X < now.X ? at.X : at.X + 1 > now.X + this.view.ActualWidth ? at.X + 1 - this.view.ActualWidth : now.X;
+        if (Math.Abs(top - now.Y) < 0.01 && Math.Abs(left - now.X) < 0.01) {
+          return;
+        }
+        this.box.ScrollToVerticalOffset(top);
+        this.box.ScrollToHorizontalOffset(left);
+        this.box.UpdateLayout();
+        if (!Ready()) {
+          return;
+        }
+      }
+    }
+
+    public void ScrollToward(Point at) {
+      Rect shown = TextAreaIn(this.box);
+      if (at.Y < shown.Top) {
+        this.box.LineUp();
+      } else if (at.Y > shown.Bottom) {
+        this.box.LineDown();
+      }
+      if (at.X < shown.Left) {
+        this.box.ScrollToHorizontalOffset(Math.Max(0, this.box.HorizontalOffset - SidewaysStep));
+      } else if (at.X > shown.Right) {
+        this.box.ScrollToHorizontalOffset(this.box.HorizontalOffset + SidewaysStep);
+      }
+      this.box.UpdateLayout();
+    }
+
+    public event EventHandler ViewChanged;
+
+    private static DependencyObject Parent(DependencyObject d) {
+      return d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+    }
+
+    private static T Descendant<T>(DependencyObject root, Func<T, bool> match = null) where T : DependencyObject {
+      for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) {
+        DependencyObject child = VisualTreeHelper.GetChild(root, i);
+        T found = child is T t && (match == null || match(t)) ? t : Descendant(child, match);
+        if (found != null) {
+          return found;
+        }
+      }
+      return null;
+    }
+  }
+}

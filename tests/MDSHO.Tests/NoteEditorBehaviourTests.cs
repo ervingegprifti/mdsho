@@ -62,6 +62,21 @@ namespace MDSHO.Tests {
       });
     }
 
+    // Only the Note window has the other editor, in the text box's place, under the same names.
+    [Fact]
+    public void A_note_window_edits_with_AvalonEdit_and_has_no_text_box_for_its_text() {
+      InEditor("note", "ab", (window, editor) => {
+        Assert.IsType<AvalonNoteEditor>(editor);
+        ICSharpCode.AvalonEdit.TextEditor box = Assert.IsAssignableFrom<ICSharpCode.AvalonEdit.TextEditor>(editor.Element);
+        Assert.Same(box, window.FindName("TextComment"));
+        Assert.Same(box.TextArea, editor.InputElement);
+        Assert.Empty(LiveHighlightTests.Named<Grid>(window, "Body").Children.OfType<TextBox>());
+        Assert.Equal("Note", System.Windows.Automation.AutomationProperties.GetName(editor.Element));
+        Assert.Equal("Note", System.Windows.Automation.AutomationProperties.GetName(editor.InputElement));
+        Assert.Equal("TextComment", System.Windows.Automation.AutomationProperties.GetAutomationId(editor.InputElement));
+      });
+    }
+
     // ---- Keys ----
 
     [Theory]

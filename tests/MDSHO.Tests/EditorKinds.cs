@@ -4,8 +4,8 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// The kinds of text window the editor behaviour tests run in, as <see cref="LiveHighlightTests.Open"/> takes them.
-  /// Today every window edits with a text box. Another editor of a note is added to <see cref="Note"/> (and to Open),
-  /// and every behaviour test then runs with it too.
+  /// A note edits with AvalonEdit, a comment and a snippet with a text box, so <see cref="Every"/> runs a behaviour in
+  /// both editors.
   /// </summary>
   public static class EditorKinds {
 

@@ -47,6 +47,46 @@ namespace MDSHO.Tests {
       }
     }
 
+    // ---- Typing over a selection that ends with a line end ----
+
+    // Typed text (and Tab) leaves that line end in place; Enter, paste and Delete take the whole selection.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void Typing_over_a_selection_that_ends_with_a_line_end_keeps_the_line_end(string kind) {
+      InEditor(kind, "one\r\ntwo\r\nthree", (window, editor) => {
+        editor.Select(5, 5);
+        Type(editor, "ab");
+        Assert.Equal("one\r\nab\r\nthree", editor.Text);
+        Assert.Equal(7, editor.CaretIndex);
+        Press(editor, Key.Z, ModifierKeys.Control);
+        Assert.Equal("one\r\ntwo\r\nthree", editor.Text);
+        Assert.Equal(5, editor.SelectionStart);
+        Assert.Equal(5, editor.SelectionLength);
+        // Only the line end selected: the text goes in before it.
+        editor.Select(3, 2);
+        Type(editor, "x");
+        Assert.Equal("onex\r\ntwo\r\nthree", editor.Text);
+      });
+    }
+
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void Enter_paste_and_delete_take_a_selected_line_end_too(string kind) {
+      InEditor(kind, "one\r\ntwo\r\nthree", (window, editor) => {
+        editor.Select(5, 5);
+        Press(editor, Key.Enter);
+        Assert.Equal("one\r\n\r\nthree", editor.Text);
+        editor.Text = "one\r\ntwo\r\nthree";
+        editor.Select(5, 5);
+        RawPaste.Text(editor, "x");
+        Assert.Equal("one\r\nxthree", editor.Text);
+        editor.Text = "one\r\ntwo\r\nthree";
+        editor.Select(5, 5);
+        Press(editor, Key.Delete);
+        Assert.Equal("one\r\nthree", editor.Text);
+      });
+    }
+
     // ---- Undo steps ----
 
     [Theory]
