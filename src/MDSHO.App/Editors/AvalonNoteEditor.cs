@@ -81,6 +81,7 @@ namespace MDSHO.Editors {
       this.area.SelectionCornerRadius = 0;
       this.area.SelectionBorder = null;
       this.view.Margin = new Thickness(TextMargin, 0, TextMargin, 0);
+      TextBoxSelection.Use(this.area);
       this.view.SizeChanged += (s, e) => {
         if (e.WidthChanged) {
           this.rows.Reset();
@@ -212,7 +213,10 @@ namespace MDSHO.Editors {
         }
         this.rows.Changed(document, e);
       };
-      document.UpdateFinished += (s, e) => Report();
+      document.UpdateFinished += (s, e) => {
+        UseCaret();
+        Report();
+      };
     }
 
     private void WatchSelection() {
@@ -223,6 +227,7 @@ namespace MDSHO.Editors {
     private void ReportSelection() {
       this.selectionMoved = true;
       if (!this.box.Document.IsInUpdate) {
+        UseCaret();
         Report();
       }
     }
@@ -483,7 +488,10 @@ namespace MDSHO.Editors {
       };
       this.box.PreviewMouseDown += (s, e) => this.typingRun = false;
       // A text box shows its selection only while it has the keyboard, or a menu of its own does.
-      this.area.GotKeyboardFocus += (s, e) => ShowSelection(true);
+      this.area.GotKeyboardFocus += (s, e) => {
+        ShowSelection(true);
+        UseCaret();
+      };
       this.area.LostKeyboardFocus += (s, e) => ShowSelection(InMenu(e.NewFocus as DependencyObject));
     }
 
@@ -505,6 +513,18 @@ namespace MDSHO.Editors {
 
     // ---- Look ----
 
+    // As a text box: no caret beside a selection.
+    private void UseCaret() {
+      if (!this.area.IsKeyboardFocused) {
+        return;
+      }
+      if (this.box.SelectionLength > 0) {
+        this.area.Caret.Hide();
+      } else {
+        this.area.Caret.Show();
+      }
+    }
+
     // The caret has the text colour. The selection looks like a text box's, which lays a see-through highlight over the
     // text: so it is the highlight under the text, and the text itself mixed with it.
     private void UseColors() {
@@ -512,7 +532,7 @@ namespace MDSHO.Editors {
       if (!this.selectionShown) {
         this.area.SelectionBrush = Brushes.Transparent;
         this.area.SelectionForeground = null;
-        this.view.Redraw();
+        Redraw();
         return;
       }
       Color highlight = SystemColors.HighlightColor;
@@ -520,7 +540,12 @@ namespace MDSHO.Editors {
       Color words = (this.box.Foreground as SolidColorBrush)?.Color ?? Colors.Black;
       byte Mix(byte under, byte over) => (byte)Math.Round(under * (1 - SelectionOpacity) + over * SelectionOpacity);
       this.area.SelectionForeground = Frozen(new SolidColorBrush(Color.FromArgb(words.A, Mix(words.R, highlight.R), Mix(words.G, highlight.G), Mix(words.B, highlight.B))));
+      Redraw();
+    }
+
+    private void Redraw() {
       this.view.Redraw();
+      this.view.InvalidateLayer(KnownLayer.Background);
     }
 
     private static Brush Frozen(Brush brush) {

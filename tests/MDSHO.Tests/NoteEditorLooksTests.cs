@@ -7,6 +7,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using MDSHO.Editors;
 using Xunit;
 
@@ -83,6 +84,88 @@ namespace MDSHO.Tests {
         Assert.Equal(2, editor.SelectionStart);
         Assert.Equal(31, editor.SelectionLength);
       });
+    }
+
+    // Text boxes show no caret beside a selection.
+    [Fact]
+    public void The_caret_hides_while_text_is_selected() {
+      InNote((window, editor) => {
+        editor.Text = "Restart the server";
+        editor.Focus();
+        editor.Select(3, 0);
+        WpfAppHost.Pump();
+        Assert.True(CaretShows(editor));
+        editor.Select(3, 5);
+        WpfAppHost.Pump();
+        Assert.False(CaretShows(editor));
+        editor.Select(3, 0);
+        WpfAppHost.Pump();
+        Assert.True(CaretShows(editor));
+      });
+    }
+
+    private static bool CaretShows(INoteEditor editor) {
+      ICSharpCode.AvalonEdit.Editing.Caret caret = ((ICSharpCode.AvalonEdit.Editing.TextArea)editor.InputElement).Caret;
+      return (bool)typeof(ICSharpCode.AvalonEdit.Editing.Caret)
+        .GetField("visible", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(caret);
+    }
+
+    // A text box marks a selected line end with a block half the text size wide, also on an empty line.
+    [Fact]
+    public void A_selected_line_end_is_marked_after_the_text_of_its_line() {
+      InNote((window, editor) => {
+        editor.FontSize = 20;
+        editor.Text = "ab\r\n\r\ncd";
+        editor.Focus();
+        editor.SelectAll();
+        WpfAppHost.Pump();
+        FrameworkElement element = editor.Element;
+        RenderTargetBitmap picture = new RenderTargetBitmap((int)element.ActualWidth, (int)element.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        picture.Render(element);
+        // Past the end of the first line and of the empty one.
+        foreach (int end in new[] { 2, 4 }) {
+          Rect at = editor.GetRectFromCharacterIndex(end);
+          int y = (int)(at.Y + at.Height / 2);
+          uint empty = Pixel(picture, (int)at.X + 40, y);
+          Assert.NotEqual(empty, Pixel(picture, (int)at.X + 3, y));
+          Assert.NotEqual(empty, Pixel(picture, (int)at.X + 8, y));
+          Assert.Equal(empty, Pixel(picture, (int)at.X + 13, y));
+        }
+        // The text's last line has no end to select.
+        Rect last = editor.GetRectFromCharacterIndex(editor.Text.Length);
+        int row = (int)(last.Y + last.Height / 2);
+        Assert.Equal(Pixel(picture, (int)last.X + 40, row), Pixel(picture, (int)last.X + 5, row));
+      });
+    }
+
+    [Fact]
+    public void A_selection_ending_at_the_start_of_a_line_leaves_that_line_alone_and_is_one_even_shade() {
+      InNote((window, editor) => {
+        editor.FontSize = 20;
+        editor.Text = "    |    ".Replace("|", Environment.NewLine);
+        editor.Focus();
+        editor.Select(0, 6);
+        WpfAppHost.Pump();
+        FrameworkElement element = editor.Element;
+        RenderTargetBitmap picture = new RenderTargetBitmap((int)element.ActualWidth, (int)element.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        picture.Render(element);
+        Rect end = editor.GetRectFromCharacterIndex(4), next = editor.GetRectFromCharacterIndex(6);
+        int y = (int)(end.Y + end.Height / 2);
+        uint shade = Pixel(picture, (int)end.X - 8, y);
+        for (int x = (int)end.X - 4; x <= (int)end.X + 8; x++) {
+          Assert.Equal(shade, Pixel(picture, x, y));
+        }
+        int below = (int)(next.Y + next.Height / 2);
+        for (int x = (int)next.X - 1; x <= (int)next.X + 2; x++) {
+          Assert.Equal(Pixel(picture, (int)next.X + 60, below), Pixel(picture, x, below));
+        }
+      });
+    }
+
+    private static uint Pixel(BitmapSource picture, int x, int y) {
+      uint[] pixel = new uint[1];
+      picture.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+      return pixel[0];
     }
 
     [Theory]
