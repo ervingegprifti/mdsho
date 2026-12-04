@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
@@ -15,6 +15,7 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Rendering;
+using MDSHO.Core;
 using EditingCommands = System.Windows.Documents.EditingCommands;
 
 namespace MDSHO.Editors {
@@ -39,6 +40,7 @@ namespace MDSHO.Editors {
     private readonly TextView view;
     private readonly AvalonRows rows;
     private readonly AvalonHeights heights;
+    private readonly NoteImageGenerator images;
     // The place last scrolled to, and where that left the view; null after nothing was.
     private (int Index, Vector Offset)? shown;
     private string text = "";
@@ -86,9 +88,15 @@ namespace MDSHO.Editors {
       this.area.SelectionCornerRadius = 0;
       this.area.SelectionBorder = null;
       this.view.Margin = new Thickness(TextMargin, 0, TextMargin, 0);
+      this.images = new NoteImageGenerator(this.view);
+      this.view.ElementGenerators.Add(this.images);
       TextBoxSelection.Use(this.area);
       this.view.SizeChanged += (s, e) => {
         if (e.WidthChanged) {
+          // Pictures fit the new width.
+          if (this.Text.IndexOf(NoteImageText.Marker) >= 0) {
+            this.view.Redraw();
+          }
           this.rows.Reset();
           this.heights.All();
         }
@@ -195,11 +203,33 @@ namespace MDSHO.Editors {
       ScrollIntoView(to);
     }
 
-    // A place between the two characters of a line end or of a surrogate pair moves behind them.
+    // A place between the two characters of a line end or of a surrogate pair, or inside an image, moves behind them.
     private static int Whole(string all, int index) {
       bool inside = index > 0 && index < all.Length
         && ((all[index - 1] == '\r' && all[index] == '\n') || (char.IsHighSurrogate(all[index - 1]) && char.IsLowSurrogate(all[index])));
-      return inside ? index + 1 : index;
+      if (inside) {
+        return index + 1;
+      }
+      int image = index > 0 && index < all.Length
+        ? all.LastIndexOf(NoteImageText.Marker, index - 1, Math.Min(index, NoteImageText.TokenLength - 1)) : -1;
+      return image >= 0 && NoteImageText.IsTokenAt(all, image) ? image + NoteImageText.TokenLength : index;
+    }
+
+    /// <summary>Where the pictures of the images come from. Tests replace it.</summary>
+    internal Func<string, NoteImage> ImageLookup {
+      get => this.images.Lookup;
+      set {
+        this.images.Lookup = value;
+        ImagesChanged();
+      }
+    }
+
+    /// <summary>Draws the images again, looking up those that were missing.</summary>
+    public void ImagesChanged() {
+      this.images.ForgetMissing();
+      this.rows.Reset();
+      this.view.Redraw();
+      this.heights.All();
     }
 
     public void SelectAll() => Select(0, this.Text.Length);

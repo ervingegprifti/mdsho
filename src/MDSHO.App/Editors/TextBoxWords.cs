@@ -1,3 +1,5 @@
+﻿using MDSHO.Core;
+
 namespace MDSHO.Editors {
 
   /// <summary>
@@ -26,10 +28,12 @@ namespace MDSHO.Editors {
         return text.Length;
       }
       Kind kind = KindOf(text[i]);
-      if (kind == Kind.LineEnd) {
+      if (NoteImageText.IsTokenAt(text, i)) {
+        i += NoteImageText.TokenLength;
+      } else if (kind == Kind.LineEnd) {
         i += text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n' ? 2 : 1;
       } else {
-        while (i < text.Length && KindOf(text[i]) == kind) {
+        while (i < text.Length && KindOf(text[i]) == kind && !NoteImageText.IsTokenAt(text, i)) {
           i++;
         }
       }
@@ -48,14 +52,22 @@ namespace MDSHO.Editors {
       if (i == 0) {
         return 0;
       }
+      if (EndsImage(text, i)) {
+        return i - NoteImageText.TokenLength;
+      }
       Kind kind = KindOf(text[i - 1]);
       if (kind == Kind.LineEnd) {
         return i - (i > 1 && text[i - 1] == '\n' && text[i - 2] == '\r' ? 2 : 1);
       }
-      while (i > 0 && KindOf(text[i - 1]) == kind) {
+      while (i > 0 && KindOf(text[i - 1]) == kind && !EndsImage(text, i)) {
         i--;
       }
       return i;
+    }
+
+    // An image is a word of its own.
+    private static bool EndsImage(string text, int index) {
+      return index >= NoteImageText.TokenLength && NoteImageText.IsTokenAt(text, index - NoteImageText.TokenLength);
     }
   }
 }
