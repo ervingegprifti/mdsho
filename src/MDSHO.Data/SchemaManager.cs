@@ -160,6 +160,12 @@ namespace MDSHO.Data {
           Kind TEXT NOT NULL,
           DeletedAt INTEGER NOT NULL,
           DeletedBy TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS NoteImages (
+          Hash TEXT NOT NULL PRIMARY KEY,
+          Png BLOB NOT NULL,
+          Width INTEGER NOT NULL,
+          Height INTEGER NOT NULL,
+          AddedAt INTEGER NOT NULL DEFAULT 0);
         CREATE UNIQUE INDEX IF NOT EXISTS UX_MDSHOWindows_SyncId ON MDSHOWindows(SyncId) WHERE SyncId <> '';
         CREATE UNIQUE INDEX IF NOT EXISTS UX_Shortcuts_SyncId ON Shortcuts(SyncId) WHERE SyncId <> '';
       ";
@@ -521,8 +527,20 @@ namespace MDSHO.Data {
           Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN NoteShowMarks INTEGER NOT NULL DEFAULT 0;");
         }
         UpdateMidnightTitle(conn);
+      }),
+      new DbMigration(33, "Images pasted in notes: NoteImages table", conn => {
+        Execute(conn, NoteImagesSql);
       })
     };
+
+    /// <summary>Version 33: the PNG of each image pasted in a note, by the hash its token in the text names.</summary>
+    internal const string NoteImagesSql = @"
+        CREATE TABLE IF NOT EXISTS NoteImages (
+          Hash TEXT NOT NULL PRIMARY KEY,
+          Png BLOB NOT NULL,
+          Width INTEGER NOT NULL,
+          Height INTEGER NOT NULL,
+          AddedAt INTEGER NOT NULL DEFAULT 0);";
 
     /// <summary>The panel columns version 29 moves into app settings, with their keys.</summary>
     internal static readonly (string Column, string Key)[] OldLookColumns = {

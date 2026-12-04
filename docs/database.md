@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 32** (from 2.2.19). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 33** (from 2.2.23). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -147,6 +147,21 @@ backups carry them (still export format 3), linked to their button. Added in ver
 | `Text` | TEXT | NOT NULL | | The text as it was (empty for an empty text). |
 | `KeptAt` | TEXT | NOT NULL | | When it was kept, local time `yyyy-MM-ddTHH:mm:ss`. |
 | `FromPc` | TEXT | NOT NULL | `''` | The name of the PC a synced text came from when it lost a clash (both PCs changed it); `''` for this PC's own copies. The Text history menu shows "from PC". Added in version 28. |
+
+### NoteImages
+
+The images pasted in notes, one row per picture. A note's text holds each image as `U+FFFC` followed by 32
+characters from `U+E000` to `U+E0FF`, one per byte of the PNG's SHA-256, so the image travels with the text through
+cut, paste, undo, the text history, copies and sync. The same picture pasted twice, or in two notes, is kept once. The
+order of the images is the order in the text, so the table has no order of its own. Added in version 33.
+
+| Column | Type | Null | Default | Meaning |
+|---|---|---|---|---|
+| `Hash` | TEXT | NOT NULL | | Primary key: the SHA-256 of `Png` as 64 lowercase hex digits. |
+| `Png` | BLOB | NOT NULL | | The image as PNG, at most 4,096 pixels on its longest side. |
+| `Width` | INTEGER | NOT NULL | | The width in pixels. |
+| `Height` | INTEGER | NOT NULL | | The height in pixels. |
+| `AddedAt` | INTEGER | NOT NULL | `0` | When it was first kept: UTC milliseconds since 1970. |
 
 ### DeletedItems
 
@@ -365,6 +380,7 @@ that worked.
 | 30 | 2.2.15 | `MDSHOWindows.IsTopmost` and `MDSHOWindowClones.IsTopmost` (`INTEGER NOT NULL DEFAULT 0`): whether a panel or a clone stays on top of other apps, each on its own and on this PC only (never synced). Exports and backups carry them (still export format 3); older exports import unpinned. |
 | 31 | 2.2.17 | `Shortcuts.ProcessWrapText` (`INTEGER NOT NULL DEFAULT 0`): whether the Run command window wraps the command's arguments and Will run as. Synced like the other run command columns; exports and backups carry it (still export format 3); older exports import with wrap off. |
 | 32 | 2.2.19 | `Shortcuts.NoteShowMarks` (`INTEGER NOT NULL DEFAULT 0`): whether the note's window shows paragraph marks (a Note window feature only; snippet and comment windows have none). Synced like the other More options settings; copies keep it; exports and backups carry it (still export format 3); older exports import with marks off. The step also gives the Midnight colour preset's new title bar to notes and saved default colours (`DefaultColors`) that have all five Midnight colours: `NoteTitleBackgroundColor` / `TitleBackgroundColor` `#FF1B2A41` becomes `#FF4A5B78` (any letter case; other colours stay). It leaves `ChangedAt` as it is: every PC makes the same change when it upgrades, and a newer change record would let the whole row win over edits another PC has not synced yet. |
+| 33 | 2.2.23 | `NoteImages` table: the images pasted in notes, as PNG by hash (empty at first). A note's text names each image with a token (`U+FFFC` and the hash). |
 
 ### Backup before an upgrade
 

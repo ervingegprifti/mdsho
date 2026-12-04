@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -223,9 +223,8 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_database_page_lists_version_32_from_2_2_19() {
+    public void The_database_page_lists_version_32_as_from_2_2_19() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 32** (from 2.2.19)", page);
       Assert.Contains("| 32 | 2.2.19 |", page);
       Assert.Contains("`NoteShowMarks`", page);
       Assert.DoesNotContain("CommentShowMarks", page);
