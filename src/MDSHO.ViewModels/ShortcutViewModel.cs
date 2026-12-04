@@ -136,7 +136,7 @@ namespace MDSHO.ViewModels {
     }
     // At most CommentPreviewLines lines, then a grey "… N more lines".
     private static List<ToolTipLine> TipLines(string text) {
-      string[] lines = PreviewLines(text);
+      string[] lines = PreviewLines(NoteImageText.AsWords(text));
       List<ToolTipLine> tip = lines.Take(CommentPreviewLines).Select(l => new ToolTipLine(l)).ToList();
       string more = MoreLines(lines.Length);
       if (more != null) {

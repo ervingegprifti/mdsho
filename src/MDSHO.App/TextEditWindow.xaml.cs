@@ -1464,7 +1464,7 @@ namespace MDSHO {
         this.anyRun = undo.AnyRun;
         return;
       }
-      if (TextHistory.IsBigRemoval(removed, before.Length)) {
+      if (TextHistory.IsBigRemoval(before, text, removed)) {
         // A big removal keeps the text from before it at once, after the start of this run when no copy has it yet.
         HistoryUndo undo = Snapshot(before);
         if (this.runStart != null && !this.runCovered && this.runStart != before) {
