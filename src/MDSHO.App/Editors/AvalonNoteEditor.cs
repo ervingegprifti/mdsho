@@ -38,6 +38,9 @@ namespace MDSHO.Editors {
     private readonly TextArea area;
     private readonly TextView view;
     private readonly AvalonRows rows;
+    private readonly AvalonHeights heights;
+    // The place last scrolled to, and where that left the view; null after nothing was.
+    private (int Index, Vector Offset)? shown;
     private string text = "";
     private (int Start, int Length) reportedSelection;
     private bool changed;
@@ -65,6 +68,8 @@ namespace MDSHO.Editors {
       this.area = this.box.TextArea;
       this.view = this.area.TextView;
       this.rows = new AvalonRows(this.view, () => this.box.WordWrap);
+      this.heights = new AvalonHeights(this.box, line => this.rows.Know(line), HoldShown);
+      this.box.Loaded += (s, e) => this.heights.All();
 
       TextEditorOptions options = this.box.Options;
       options.EnableHyperlinks = false;
@@ -85,6 +90,7 @@ namespace MDSHO.Editors {
       this.view.SizeChanged += (s, e) => {
         if (e.WidthChanged) {
           this.rows.Reset();
+          this.heights.All();
         }
       };
 
@@ -105,6 +111,7 @@ namespace MDSHO.Editors {
       Watch((s, e) => {
         this.rows.Reset();
         this.view.Redraw();
+        this.heights.All();
         this.LayoutChanged?.Invoke(this, EventArgs.Empty);
       }, Control.FontSizeProperty, Control.FontFamilyProperty, Control.FontWeightProperty, TextEditor.WordWrapProperty);
       Watch((s, e) => {
@@ -212,6 +219,7 @@ namespace MDSHO.Editors {
           this.typingRun = false;
         }
         this.rows.Changed(document, e);
+        this.heights.Changed(document, e);
       };
       document.UpdateFinished += (s, e) => {
         UseCaret();
@@ -826,6 +834,17 @@ namespace MDSHO.Editors {
       // The height of lines not laid out yet is a guess: once they show, the end may have moved.
       this.box.UpdateLayout();
       this.box.ScrollToEnd();
+      this.box.UpdateLayout();
+      this.shown = (this.box.Document.TextLength, this.view.ScrollOffset);
+    }
+
+    // What shows the place last scrolled to again, for when the heights worked out next move it; null after the view
+    // was moved on from there.
+    private Action HoldShown() {
+      if (this.shown is (int index, Vector offset) && (this.view.ScrollOffset - offset).Length < 0.5) {
+        return () => ScrollIntoView(index);
+      }
+      return null;
     }
 
     // As little as needed to show a place, as a text box scrolls to its caret.
@@ -841,7 +860,7 @@ namespace MDSHO.Editors {
         double left = this.box.WordWrap ? 0
           : at.X < now.X ? at.X : at.X + 1 > now.X + this.view.ActualWidth ? at.X + 1 - this.view.ActualWidth : now.X;
         if (Math.Abs(top - now.Y) < 0.01 && Math.Abs(left - now.X) < 0.01) {
-          return;
+          break;
         }
         this.box.ScrollToVerticalOffset(top);
         this.box.ScrollToHorizontalOffset(left);
@@ -850,6 +869,7 @@ namespace MDSHO.Editors {
           return;
         }
       }
+      this.shown = (index, this.view.ScrollOffset);
     }
 
     public void ScrollToward(Point at) {
