@@ -2,6 +2,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -75,7 +76,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           TextBlock count = LiveHighlightTests.Named<TextBlock>(window, "TextMatchCount");
           editor.Text = LiveHighlightTests.ArtText;
           editor.Select(10, 3);
@@ -108,7 +109,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          LiveHighlightTests.Named<TextBox>(window, "TextComment").Text = LiveHighlightTests.ArtText;
+          window.Editor.Text = LiveHighlightTests.ArtText;
           f.Group.Children.Last().SaveNoteHighlights(NoteHighlights.With("", "art", "Yellow"));
           WpfAppHost.Pump();
           Assert.Equal(new[] { 2, 10, 30 }, window.SavedMatches.Select(m => m.Start).ToArray());
@@ -136,7 +137,7 @@ namespace MDSHO.Tests {
         item.SaveViewOptions(kind == "comment", choice);
         TextEditWindow window = kind == "note" ? TextEditWindow.ForNote(item) : kind == "snippet" ? TextEditWindow.ForSnippet(item) : TextEditWindow.ForComment(item);
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = LiveHighlightTests.ArtText;
           editor.Select(10, 3);
           WpfAppHost.Pump();

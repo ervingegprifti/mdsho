@@ -1,0 +1,64 @@
+using System;
+using System.Windows;
+
+namespace MDSHO.Editors {
+
+  /// <summary>Places in the text of any <see cref="INoteEditor"/>, worked out from its lines and rectangles.</summary>
+  public static class NoteEditorPlaces {
+
+    /// <summary>The characters of the lines on screen: [first, end).</summary>
+    public static (int First, int End) VisibleRange(this INoteEditor editor) {
+      int firstLine = editor.GetFirstVisibleLineIndex();
+      int lastLine = editor.GetLastVisibleLineIndex();
+      if (firstLine < 0) {
+        return (0, 0);
+      }
+      int length = editor.Text.Length;
+      int first = editor.GetCharacterIndexFromLineIndex(firstLine);
+      int end = lastLine >= firstLine ? editor.GetCharacterIndexFromLineIndex(lastLine) + editor.GetLineLength(lastLine) : length;
+      return (Math.Max(0, first), Math.Min(length, end));
+    }
+
+    /// <summary>
+    /// The caret position nearest to <paramref name="at"/> (in the editor's coordinates): the point is moved into the
+    /// text area first, so the padding left of a line gives its start, right of it its end, above the text the first line
+    /// on screen and below it the last one, at the same x.
+    /// </summary>
+    public static int CaretAt(this INoteEditor editor, Point at) {
+      string text = editor.Text;
+      if (text.Length == 0) {
+        return 0;
+      }
+      Rect area = editor.TextAreaIn(editor.Element);
+      // Just inside the edges, so the point is on a line on screen.
+      Point p = new Point(Clamp(at.X, area.Left + 1, area.Right - 1), Clamp(at.Y, area.Top + 1, area.Bottom - 1));
+      int index = editor.GetCharacterIndexFromPoint(p, true);
+      if (index < 0) {
+        return text.Length;
+      }
+      index = Math.Min(index, text.Length - 1);
+      int line = editor.GetLineIndexFromCharacterIndex(index);
+      int caret = index;
+      // Past the middle of the character: after it.
+      Rect leading = editor.GetRectFromCharacterIndex(index);
+      Rect trailing = editor.GetRectFromCharacterIndex(index, true);
+      if (!leading.IsEmpty && !trailing.IsEmpty && p.X > (leading.Left + trailing.Left) / 2) {
+        caret++;
+      }
+      if (line < 0) {
+        return caret;
+      }
+      // Within the line, never inside or after its line break.
+      int start = editor.GetCharacterIndexFromLineIndex(line);
+      int end = start + editor.GetLineLength(line);
+      while (end > start && (text[end - 1] == '\n' || text[end - 1] == '\r')) {
+        end--;
+      }
+      return (int)Clamp(caret, start, end);
+    }
+
+    private static double Clamp(double value, double min, double max) {
+      return max < min ? min : Math.Max(min, Math.Min(max, value));
+    }
+  }
+}

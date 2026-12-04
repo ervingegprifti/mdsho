@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Data;
 using MDSHO.Helpers;
@@ -43,7 +44,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           editor.Select(48, 6);
           ContextMenu menu = window.BuildTextMenu();
@@ -64,7 +65,7 @@ namespace MDSHO.Tests {
           // "Friday" has no saved colour.
           Assert.False(Box(menu, "RemoveHighlight").IsEnabled);
           Assert.Equal(ApplicationCommands.Cut, Item(menu, "Cut").Command);
-          Assert.Same(editor, Item(menu, "Cut").CommandTarget);
+          Assert.Same(editor.InputElement, Item(menu, "Cut").CommandTarget);
         });
       });
     }
@@ -85,7 +86,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           editor.Select(0, 1);
           Assert.All(HighlightColors.All, c => Assert.False(Box(window.BuildTextMenu(), c).IsEnabled));
@@ -100,7 +101,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           window.SaveNoteNow();
           editor.Select(0, 3);
@@ -130,7 +131,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           editor.Select(27, 7);
           ((IInvokeProvider)new ButtonAutomationPeer(Box(window.BuildTextMenu(), "Purple")).GetPattern(PatternInterface.Invoke)).Invoke();
@@ -148,7 +149,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           editor.Select(0, 3);
           window.PickHighlight("Blue");
@@ -165,7 +166,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           editor.Select(0, 3);
           window.PickHighlight("Yellow");
@@ -188,7 +189,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = string.Join(Environment.NewLine, Enumerable.Range(1, 400).Select(i => "Line " + i + ": the quick brown fox jumps over the lazy dog"));
           editor.SelectAll();
           window.PickHighlight("Orange");
@@ -227,7 +228,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
-          Assert.Null(LiveHighlightTests.Named<TextBox>(window, "TextComment").ContextMenu);
+          Assert.Null(window.Editor.Element.ContextMenu);
           Assert.Null(window.BuildTextMenu());
           Assert.Empty(window.SavedMatches);
         });

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using MDSHO.Editors;
 using MDSHO.Core;
 using MDSHO.Data;
 using MDSHO.ViewModels;
@@ -51,7 +52,7 @@ namespace MDSHO.Tests {
     }
 
     private static void Type(TextEditWindow window, string text) {
-      ((TextBox)window.FindName("TextComment")).Text = text;
+      window.Editor.Text = text;
     }
 
     private static void WithNotes(Action<Fixture> body) {

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using MDSHO.Editors;
 using MDSHO.Data;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
@@ -54,24 +55,24 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           Canvas layer = LiveHighlightTests.Named<Canvas>(window, "LineLayer");
           editor.Text = Text;
           editor.CaretIndex = 14;
           WpfAppHost.Pump();
           Rectangle line = Assert.Single(LineShapes(window));
           Rect row = editor.GetRectFromCharacterIndex(14);
-          double top = editor.TranslatePoint(new Point(0, row.Top), layer).Y;
+          double top = editor.Element.TranslatePoint(new Point(0, row.Top), layer).Y;
           Assert.Equal(top, Canvas.GetTop(line), 1);
           Assert.Equal(row.Height, line.Height, 1);
           Assert.Equal(0, Canvas.GetLeft(line), 1);
-          Assert.True(line.Width >= editor.ActualWidth - SystemParameters.VerticalScrollBarWidth - 1, "Edge to edge: " + line.Width + " of " + editor.ActualWidth);
+          Assert.True(line.Width >= editor.Element.ActualWidth - SystemParameters.VerticalScrollBarWidth - 1, "Edge to edge: " + line.Width + " of " + editor.Element.ActualWidth);
           Assert.False(layer.IsHitTestVisible);
           // The arrows, a click or typing move the caret: the shade follows.
           editor.CaretIndex = Text.Length;
           WpfAppHost.Pump();
           Rect last = editor.GetRectFromCharacterIndex(Text.Length);
-          Assert.Equal(editor.TranslatePoint(new Point(0, last.Top), layer).Y, Canvas.GetTop(Assert.Single(LineShapes(window))), 1);
+          Assert.Equal(editor.Element.TranslatePoint(new Point(0, last.Top), layer).Y, Canvas.GetTop(Assert.Single(LineShapes(window))), 1);
         });
       });
     }
@@ -81,7 +82,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           WpfAppHost.Pump();
           Assert.Equal(Color.FromArgb(8, 0, 0, 0), ((SolidColorBrush)Assert.Single(LineShapes(window)).Fill).Color);
@@ -97,7 +98,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = string.Join(" ", Enumerable.Repeat("word", 120));
           Click(Item(window.BuildTitleMenu(), "Wrap"));
           Assert.True(window.IsWrapText);
@@ -118,7 +119,7 @@ namespace MDSHO.Tests {
         LiveHighlightTests.Shown(window, () => {
           Grid body = LiveHighlightTests.Named<Grid>(window, "Body");
           Assert.True(body.Children.IndexOf(LiveHighlightTests.Named<Canvas>(window, "LineLayer")) < body.Children.IndexOf(LiveHighlightTests.Named<Canvas>(window, "HighlightLayer")));
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           WpfAppHost.Pump();
           Assert.Single(LineShapes(window));
@@ -156,7 +157,7 @@ namespace MDSHO.Tests {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         ShortcutViewModel note = f.Group.Children.Last();
         LiveHighlightTests.Shown(window, () => {
-          LiveHighlightTests.Named<TextBox>(window, "TextComment").Text = Text;
+          window.Editor.Text = Text;
           WpfAppHost.Pump();
           Click(Item(window.BuildTitleMenu(), "CurrentLine"));
           Assert.False(note.TextViewOptions.CurrentLine);

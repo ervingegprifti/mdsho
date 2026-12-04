@@ -9,6 +9,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -321,7 +322,7 @@ namespace MDSHO.Tests {
           Assert.Equal(FontWeights.SemiBold, marks.FontWeight);
           // The same colour as the other title bar buttons (the note's title text).
           Assert.Equal(((SolidColorBrush)wrap.Foreground).Color, ((SolidColorBrush)marks.Foreground).Color);
-          LiveHighlightTests.Named<TextBox>(window, "TextComment").Text = MarksText;
+          window.Editor.Text = MarksText;
           WpfAppHost.Pump();
           AssertMarks(window, false);
         });
@@ -333,7 +334,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          LiveHighlightTests.Named<TextBox>(window, "TextComment").Text = MarksText;
+          window.Editor.Text = MarksText;
           WpfAppHost.Pump();
           Click(Marks(window));
           AssertMarks(window, true);
@@ -407,7 +408,7 @@ namespace MDSHO.Tests {
           Assert.DoesNotContain(menu.Items.OfType<MenuItem>(), i => (i.Header as string ?? "").Contains("paragraph marks"));
           object[] items = menu.Items.Cast<object>().ToArray();
           Assert.Same(Item(menu, "CurrentLine"), items[Array.IndexOf(items, Item(menu, "Wrap")) + 1]);
-          LiveHighlightTests.Named<TextBox>(window, "TextComment").Text = MarksText;
+          window.Editor.Text = MarksText;
           WpfAppHost.Pump();
           Assert.False(window.IsShowMarks);
           Assert.Empty(window.ParagraphMarks);
@@ -439,7 +440,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = string.Join(" ", Enumerable.Repeat("word", 60)) + "\r\nend";
           // Tall enough for every row once wrapped.
           window.Height = 700;
@@ -470,7 +471,7 @@ namespace MDSHO.Tests {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         ShortcutViewModel note = f.Group.Children.Last();
         LiveHighlightTests.Shown(window, () => {
-          LiveHighlightTests.Named<TextBox>(window, "TextComment").Text = MarksText;
+          window.Editor.Text = MarksText;
           Click(Marks(window));
           Assert.Equal((Color)ColorConverter.ConvertFromString(NoteColors.DefaultTitleBackground), window.ParagraphMarkColor);
           note.NoteColors.Load("#FF7CC6D6", "#FF0B6F8C", "#FFFFFFFF", "#FFEAF8FB", "#FF134552");
@@ -485,7 +486,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = MarksText;
           Click(Marks(window));
           Point before = window.ParagraphMarks.Single(m => m.Mark == "¶").At;
@@ -505,7 +506,7 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = string.Join("\r\n", Enumerable.Range(1, 5000).Select(i => "Line " + i + ": the quick\tbrown fox jumps over the lazy dog"));
           WpfAppHost.Pump();
           Click(Marks(window));

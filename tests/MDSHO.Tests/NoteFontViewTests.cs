@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Xml.Linq;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -106,14 +107,14 @@ namespace MDSHO.Tests {
       return Assert.IsAssignableFrom<T>(window.FindName(name));
     }
 
-    private static TextBox Text(Window window) {
-      return Named<TextBox>(window, "TextComment");
+    private static INoteEditor Text(Window window) {
+      return ((TextEditWindow)window).Editor;
     }
 
     private static bool Wheel(TextEditWindow window, int delta) {
       TextEditWindow.KeyboardModifiers = () => ModifierKeys.Control;
       MouseWheelEventArgs e = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
-      Text(window).RaiseEvent(e);
+      Text(window).InputElement.RaiseEvent(e);
       WpfAppHost.Pump();
       return e.Handled;
     }
@@ -373,9 +374,9 @@ namespace MDSHO.Tests {
       WithButtons(f => {
         TextEditWindow window = OpenNote(f.Note);
         Click(FontItems(window.BuildFontMenu()).Single(i => (string)i.Header == "Consolas"));
-        TextBox text = Text(window);
+        INoteEditor text = Text(window);
         text.Text = "line one\r\nline two";
-        Assert.IsType<TextBox>(text);
+        Assert.IsType<TextBox>(text.Element);
         Assert.True(window.SaveNoteNow());
         Assert.Equal("line one\r\nline two", DataStore.Shortcuts.Get(f.Note.ID).NoteText);
       });

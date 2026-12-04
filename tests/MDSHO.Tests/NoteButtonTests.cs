@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using MDSHO.Editors;
 using MDSHO.Core;
 using MDSHO.Data;
 using MDSHO.Helpers;
@@ -73,9 +74,9 @@ namespace MDSHO.Tests {
     }
 
     private static void AssertWraps(TextEditWindow window, bool wraps) {
-      TextBox editor = Named<TextBox>(window, "TextComment");
+      INoteEditor editor = window.Editor;
       Button wrap = Named<Button>(window, "ButtonWrap");
-      Assert.Equal(wraps ? TextWrapping.Wrap : TextWrapping.NoWrap, editor.TextWrapping);
+      Assert.Equal(wraps, editor.WrapText);
       Assert.Equal(wraps ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto, editor.HorizontalScrollBarVisibility);
       string tip = wraps ? "Stop wrapping text" : "Wrap text";
       Assert.Equal(tip, wrap.ToolTip);
@@ -448,12 +449,12 @@ namespace MDSHO.Tests {
     // ---- Double, triple and four clicks in the editor ----
 
     private static void ClickEditor(TextEditWindow window, int clicks, out bool handled, int timestamp = 0) {
-      TextBox editor = Named<TextBox>(window, "TextComment");
+      INoteEditor editor = window.Editor;
       System.Windows.Input.MouseButtonEventArgs args = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, timestamp, System.Windows.Input.MouseButton.Left) {
         RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent
       };
       typeof(System.Windows.Input.MouseButtonEventArgs).GetProperty("ClickCount").SetValue(args, clicks);
-      editor.RaiseEvent(args);
+      editor.InputElement.RaiseEvent(args);
       handled = args.Handled;
     }
 
@@ -464,11 +465,11 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         ShortcutViewModel button = isNote ? NewNoteInGroup(f) : f.Group;
         TextEditWindow window = isNote ? TextEditWindow.ForNote(button) : TextEditWindow.ForComment(button);
-        Func<TextBox, System.Windows.Input.MouseButtonEventArgs, int> old = TextEditWindow.CharacterIndexAt;
-        TextEditWindow.CharacterIndexAt = (box, e) => 9;
+        Func<INoteEditor, System.Windows.Input.MouseButtonEventArgs, int> old = TextEditWindow.CharacterIndexAt;
+        TextEditWindow.CharacterIndexAt = (editor, e) => 9;
         try {
           Shown(window, () => {
-            TextBox editor = Named<TextBox>(window, "TextComment");
+            INoteEditor editor = window.Editor;
             editor.Text = "Restart the server now.\r\nThen check the dashboard.";
             editor.Select(0, 0);
             ClickEditor(window, 2, out bool handled);
@@ -714,7 +715,7 @@ namespace MDSHO.Tests {
           Assert.Equal("Restart checklist", Named<TextBlock>(window, "TextTitle").Text);
           Assert.Equal(note.OwningPanel.Appearance.Icons.Note, Named<TextBlock>(window, "TextTitleIcon").Text);
           Assert.Equal(note.OwningPanel.Appearance.Icons.Note, GlyphIcon.GlyphOf(window.Icon));
-          TextBox text = Named<TextBox>(window, "TextComment");
+          INoteEditor text = window.Editor;
           Assert.Equal("old", text.Text);
           Assert.Equal(640, window.Width);
           Assert.Equal(520, window.Height);
@@ -745,17 +746,17 @@ namespace MDSHO.Tests {
         TextEditWindow window = TextEditWindow.ForNote(note);
         Shown(window, () => {
           window.UpdateLayout();
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           FrameworkElement body = Named<FrameworkElement>(window, "Body");
-          Rect e = BoundsIn(editor, body);
+          Rect e = BoundsIn(editor.Element, body);
           Assert.Equal(0, e.X, 1);
           Assert.Equal(0, e.Y, 1);
           Assert.Equal(body.ActualWidth, e.Width, 1);
           Assert.Equal(body.ActualHeight, e.Height, 1);
           Assert.Equal(((SolidColorBrush)window.Background).Color, Assert.IsType<SolidColorBrush>(editor.Background).Color);
-          Assert.Equal(new Thickness(0), editor.BorderThickness);
+          Assert.Equal(new Thickness(0), Assert.IsAssignableFrom<Control>(editor.Element).BorderThickness);
           Assert.Equal(new Thickness(20), editor.Padding);
-          Assert.Equal(TextWrapping.NoWrap, editor.TextWrapping);
+          Assert.False(editor.WrapText);
           Assert.Equal(ScrollBarVisibility.Auto, editor.HorizontalScrollBarVisibility);
           Assert.Equal(ScrollBarVisibility.Auto, editor.VerticalScrollBarVisibility);
         });
@@ -785,8 +786,8 @@ namespace MDSHO.Tests {
           Assert.True(xPin < xClose, "Order " + xPin + ", " + xClose);
           // The text reaches the bottom of the window.
           FrameworkElement client = (FrameworkElement)window.Content;
-          TextBox editor = Named<TextBox>(window, "TextComment");
-          Assert.Equal(client.ActualHeight, BoundsIn(editor, client).Bottom, 1);
+          INoteEditor editor = window.Editor;
+          Assert.Equal(client.ActualHeight, BoundsIn(editor.Element, client).Bottom, 1);
         });
       });
     }
@@ -846,7 +847,7 @@ namespace MDSHO.Tests {
           Assert.Equal(BoundsIn(close, bar).Left, BoundsIn(Named<Button>(window, "ButtonMore"), bar).Right, 1);
           // The text reaches the bottom of the window.
           FrameworkElement client = (FrameworkElement)window.Content;
-          Assert.Equal(client.ActualHeight, BoundsIn(Named<TextBox>(window, "TextComment"), client).Bottom, 1);
+          Assert.Equal(client.ActualHeight, BoundsIn(window.Editor.Element, client).Bottom, 1);
         });
       });
     }
@@ -858,7 +859,7 @@ namespace MDSHO.Tests {
         note.NoteText = "old";
         TextEditWindow window = TextEditWindow.ForNote(note);
         Shown(window, () => {
-          TextBox text = Named<TextBox>(window, "TextComment");
+          INoteEditor text = window.Editor;
           text.Text = "old and new";
           PumpUntil(() => Stored(note.ID).NoteText == "old and new");
           Assert.Equal("old and new", note.NoteText);
@@ -883,7 +884,7 @@ namespace MDSHO.Tests {
         window.Top = -10000;
         window.Show();
         WpfAppHost.Pump();
-        Named<TextBox>(window, "TextComment").Text = "typed then closed";
+        window.Editor.Text = "typed then closed";
         if (escape) {
           System.Windows.Input.KeyEventArgs args = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, System.Windows.Input.Key.Escape) { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
           window.RaiseEvent(args);
@@ -915,7 +916,7 @@ namespace MDSHO.Tests {
           ShortcutViewModel note = NewNoteInGroup(f);
           TextEditWindow window = TextEditWindow.ForNote(note);
           Shown(window, () => {
-            Named<TextBox>(window, "TextComment").Text = "typed " + key;
+            window.Editor.Text = "typed " + key;
             TextEditWindow.KeyboardModifiers = () => System.Windows.Input.ModifierKeys.Control;
             try {
               System.Windows.Input.KeyEventArgs args = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, key) { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
@@ -939,8 +940,8 @@ namespace MDSHO.Tests {
         ShortcutViewModel button = note ? NewNoteInGroup(f) : f.Group;
         TextEditWindow window = note ? TextEditWindow.ForNote(button) : TextEditWindow.ForComment(button);
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
-          ScrollViewer scroll = WpfAppHost.VisualDescendants<ScrollViewer>(editor).First();
+          INoteEditor editor = window.Editor;
+          ScrollViewer scroll = WpfAppHost.VisualDescendants<ScrollViewer>(editor.Element).First();
           (Visibility H, Visibility V) Bars(string text) {
             editor.Text = text;
             window.UpdateLayout();
@@ -962,17 +963,17 @@ namespace MDSHO.Tests {
         TextEditWindow window = TextEditWindow.ForComment(f.Group);
         Shown(window, () => {
           window.UpdateLayout();
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           FrameworkElement body = Named<FrameworkElement>(window, "Body");
-          Rect e = BoundsIn(editor, body);
+          Rect e = BoundsIn(editor.Element, body);
           Assert.Equal(0, e.X, 1);
           Assert.Equal(0, e.Y, 1);
           Assert.Equal(body.ActualWidth, e.Width, 1);
           Assert.Equal(body.ActualHeight, e.Height, 1);
           Assert.Equal(((SolidColorBrush)window.Background).Color, Assert.IsType<SolidColorBrush>(editor.Background).Color);
-          Assert.Equal(new Thickness(0), editor.BorderThickness);
+          Assert.Equal(new Thickness(0), Assert.IsAssignableFrom<Control>(editor.Element).BorderThickness);
           Assert.Equal(new Thickness(20), editor.Padding);
-          Assert.Equal(TextWrapping.NoWrap, editor.TextWrapping);
+          Assert.False(editor.WrapText);
           Assert.Equal(ScrollBarVisibility.Auto, editor.HorizontalScrollBarVisibility);
           Assert.Equal(ScrollBarVisibility.Auto, editor.VerticalScrollBarVisibility);
           // A comment is short: its window is small (420 x 150, the same smallest width as the snippet editor).
@@ -1065,7 +1066,7 @@ namespace MDSHO.Tests {
           TextEditWindow.ShowNoteFor(first);
           TextEditWindow.ShowNoteFor(second);
           TextEditWindow firstWindow = TextEditWindow.OpenNoteWindows.Single(w => w.Shortcut == first);
-          ((TextBox)firstWindow.FindName("TextComment")).Text = "saved";
+          firstWindow.Editor.Text = "saved";
           firstWindow.Close();
           WpfAppHost.Pump();
           Assert.Equal("saved", first.NoteText);
