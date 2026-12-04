@@ -1,4 +1,4 @@
----
+﻿---
 title: Keep notes beside your work
 permalink: /how-to/notes/
 ---
@@ -29,6 +29,22 @@ Hover over a note's button to see its first lines: up to 10, each cut to one row
 2. Type the new name and press Enter.
 
 You can also select the button and press F2.
+
+## Paste a picture
+
+1. Copy a picture: take a screenshot, copy an image in another app, or copy an image file in File Explorer.
+2. Click in the note where the picture should go and press Ctrl+V (or right-click and choose **Paste**).
+
+The picture shows where you pasted it, as wide as the window allows: it shrinks to fit a narrow window and never
+grows past its own size. In the text it counts as one character, so arrow keys, Backspace, Delete, select, copy, cut,
+drag and undo treat it like a letter. Copied text with pictures keeps them when you paste it into another note.
+Other apps get the text without the pictures, or the picture itself when you copy just one picture.
+
+A picture can be up to 10 MB, and all the pictures in one note up to 50 MB. A picture wider or taller than 4,096
+pixels is made smaller. Only notes take pictures: comments and snippets stay plain text. The button's hover and
+**Text history** show a picture as **[image]**. Exports, backups and sync carry the pictures. A PC with an older
+MDSHO stops reading this PC once a synced note holds a picture, and its sync status says another PC has a newer
+MDSHO. Update MDSHO on every PC to keep them in step.
 
 ## Select text
 
