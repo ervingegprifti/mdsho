@@ -834,6 +834,36 @@ namespace MDSHO {
       this.SourceInitialized += placeOnHandle;
     }
 
+    /// <summary>
+    /// Bring panels to this screen: every open note, comment and snippet window goes fully inside the work area of
+    /// <paramref name="screen"/>, back to normal, keeping its size unless it is bigger, cascaded (see <see cref="BringWindows.Place"/>).
+    /// A note window's new place is saved, as when it is moved by hand.
+    /// </summary>
+    public static void BringAllTo(ScreenInfo screen) {
+      int index = 0;
+      foreach (TextEditWindow window in AllOpen()) {
+        if (!window.IsVisible) {
+          continue;
+        }
+        window.WindowState = WindowState.Normal;
+        // Twice: moving onto a screen with another scale may change the size in physical pixels.
+        for (int pass = 0; pass < 2; pass++) {
+          Rect bounds = DialogPlacement.PhysicalBoundsOf(window);
+          if (bounds.IsEmpty) {
+            break;
+          }
+          ScreenRect place = BringWindows.Place(new ScreenRect(bounds.X, bounds.Y, bounds.Width, bounds.Height), screen.WorkingArea, index);
+          DialogPlacement.MoveToPhysical(window, new Point(place.X, place.Y));
+          if (place.Width < bounds.Width || place.Height < bounds.Height) {
+            window.Width = Math.Max(window.MinWidth, place.Width / screen.Scale);
+            window.Height = Math.Max(window.MinHeight, place.Height / screen.Scale);
+          }
+        }
+        index++;
+        window.SaveNotePlace();
+      }
+    }
+
     // Moves the window to the middle of the main screen when not enough of its title bar is on any screen.
     private void RescueIfLost() {
       Rect bounds = DialogPlacement.PhysicalBoundsOf(this);

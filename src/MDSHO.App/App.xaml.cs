@@ -760,27 +760,36 @@ namespace MDSHO
         ErrorDialog.ShowDialog(ex);
       }
     }
-    /// <summary>Gathers every window and clone of <paramref name="appViewModel"/> to the middle of <paramref name="screen"/>, slightly offset from each other.</summary>
+    /// <summary>
+    /// Gathers every window and clone of <paramref name="appViewModel"/> to the middle of <paramref name="screen"/>, slightly
+    /// offset from each other, then every open note, comment and snippet window.
+    /// </summary>
     public static void BringPanelsToThisScreen(AppViewModel appViewModel, Common.ScreenInfo screen) {
       try {
-        if (appViewModel == null || screen == null) {
+        if (screen == null) {
           return;
         }
-        foreach (PanelViewModel panel in appViewModel.Panels) {
-          RestoreWindowState(panel);
-          foreach (PanelViewModel clone in panel.Clones) {
-            RestoreWindowState(clone);
-          }
+        if (appViewModel != null) {
+          BringPanels(appViewModel, screen);
         }
-        appViewModel.BringPanels(screen);
-        foreach (PanelViewModel panel in appViewModel.Panels) {
-          RememberPlace(panel);
-          foreach (PanelViewModel clone in panel.Clones) {
-            RememberPlace(clone);
-          }
-        }
+        TextEditWindow.BringAllTo(screen);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);
+      }
+    }
+    private static void BringPanels(AppViewModel appViewModel, Common.ScreenInfo screen) {
+      foreach (PanelViewModel panel in appViewModel.Panels) {
+        RestoreWindowState(panel);
+        foreach (PanelViewModel clone in panel.Clones) {
+          RestoreWindowState(clone);
+        }
+      }
+      appViewModel.BringPanels(screen);
+      foreach (PanelViewModel panel in appViewModel.Panels) {
+        RememberPlace(panel);
+        foreach (PanelViewModel clone in panel.Clones) {
+          RememberPlace(clone);
+        }
       }
     }
     /// <summary>
