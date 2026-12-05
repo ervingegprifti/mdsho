@@ -41,6 +41,7 @@ namespace MDSHO.Editors {
     private readonly AvalonRows rows;
     private readonly AvalonHeights heights;
     private readonly NoteImageGenerator images;
+    private readonly System.Windows.Threading.DispatcherTimer blinkTimer;
     // The place last scrolled to, and where that left the view; null after nothing was.
     private (int Index, Vector Offset)? shown;
     private string text = "";
@@ -75,6 +76,7 @@ namespace MDSHO.Editors {
       };
       this.area = this.box.TextArea;
       this.view = this.area.TextView;
+      this.blinkTimer = BlinkTimer(this.area);
       this.rows = new AvalonRows(this.view, () => this.box.WordWrap);
       this.heights = new AvalonHeights(this.box, line => this.rows.Know(line), HoldShown);
       this.box.Loaded += (s, e) => this.heights.All();
@@ -703,8 +705,24 @@ namespace MDSHO.Editors {
       if (this.box.SelectionLength > 0) {
         this.area.Caret.Hide();
       } else {
+        RestartBlink();
         this.area.Caret.Show();
       }
+    }
+
+    // AvalonEdit restarts its blink when the caret shows, but a tick already due still runs and puts the new caret
+    // out for a whole blink. Stopping the timer drops that tick.
+    private void RestartBlink() {
+      if (this.blinkTimer != null && this.blinkTimer.IsEnabled) {
+        this.blinkTimer.Stop();
+        this.blinkTimer.Start();
+      }
+    }
+
+    // AvalonEdit keeps the timer private.
+    private static System.Windows.Threading.DispatcherTimer BlinkTimer(TextArea area) {
+      object layer = typeof(Caret).GetField("caretAdorner", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(area.Caret);
+      return layer?.GetType().GetField("caretBlinkTimer", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(layer) as System.Windows.Threading.DispatcherTimer;
     }
 
     // The caret has the text colour. The selection looks like a text box's, which lays a see-through highlight over the
