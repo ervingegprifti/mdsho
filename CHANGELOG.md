@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.26]
+
+### Fixed
+
+- Clicking a button with a long name no longer scrolls the panel sideways.
+
 ## [2.2.25]
 
 ### Fixed
