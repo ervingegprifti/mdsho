@@ -170,6 +170,9 @@ namespace MDSHO.Editors {
 
     public bool InPadding(Point at) => new Rect(this.box.RenderSize).Contains(at) && !OnTextView(at);
 
+    // A text box places its caret itself.
+    public void ShowCaretAtRowEnd() { }
+
     // On the element that shows the text, where the text box places the caret itself; elsewhere it ignores the click.
     private bool OnTextView(Point at) {
       ScrollContentPresenter presenter = Descendant<ScrollContentPresenter>(this.box);

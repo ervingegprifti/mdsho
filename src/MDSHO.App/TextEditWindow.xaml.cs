@@ -1779,7 +1779,7 @@ namespace MDSHO {
     // Puts the caret at the nearest spot (Shift extends the selection to it) and selects while the mouse is dragged.
     private void StartPaddingClick(Point at) {
       this.editor.Focus();
-      int caret = this.editor.CaretAt(at);
+      (int caret, bool rowEnd) = this.editor.CaretPlaceAt(at);
       int anchor = caret;
       if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) {
         // From the end of the selection farther from the click (a text box doesn't tell which end the caret is at).
@@ -1787,6 +1787,9 @@ namespace MDSHO {
         anchor = Math.Abs(caret - start) >= Math.Abs(caret - end) ? start : end;
       }
       SelectBetween(anchor, caret);
+      if (rowEnd && anchor == caret) {
+        this.editor.ShowCaretAtRowEnd();
+      }
       this.paddingAnchor = anchor;
       this.paddingPress = at;
     }

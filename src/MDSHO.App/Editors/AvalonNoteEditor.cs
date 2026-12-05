@@ -964,6 +964,27 @@ namespace MDSHO.Editors {
         && !(this.view.ActualWidth > 0 && new Rect(this.view.RenderSize).Contains(this.box.TranslatePoint(at, this.view)));
     }
 
+    // As AvalonEdit does after a click right of a wrapped row.
+    public void ShowCaretAtRowEnd() {
+      if (this.box.SelectionLength > 0 || !Ready()) {
+        return;
+      }
+      int offset = this.area.Caret.Offset;
+      DocumentLine line = this.box.Document.GetLineByOffset(offset);
+      if (offset == line.Offset) {
+        return;
+      }
+      VisualLine visual = Layout(line);
+      int column = visual.GetVisualColumn(offset - line.Offset);
+      AvalonLineRows places = AvalonLineRows.Of(visual);
+      int row = places.RowOfColumn(column);
+      if (row == 0 || places.FirstColumn(row) != column) {
+        return;
+      }
+      this.area.Caret.Position = new TextViewPosition(this.box.Document.GetLocation(offset), column) { IsAtEndOfLine = true };
+      this.area.Caret.DesiredXPos = double.NaN;
+    }
+
     public bool OnScrollBar(DependencyObject source) {
       for (DependencyObject d = source; d != null && d != this.box; d = Parent(d)) {
         if (d is ScrollBar) {

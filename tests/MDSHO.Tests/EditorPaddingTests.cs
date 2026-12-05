@@ -176,6 +176,76 @@ namespace MDSHO.Tests {
       });
     }
 
+    // With Wrap on, as the owner had it, every side of the padding still goes to the line clicked.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void With_wrap_on_a_click_in_the_padding_goes_to_the_line_clicked(string kind) {
+      InEditor(kind, Text, editor => {
+        editor.WrapText = true;
+        WpfAppHost.Pump();
+        editor.Select(Line2 + 3, 0);
+        Click(editor, editor.Element.ActualWidth - 6, MidY(editor, Line2 + 5));
+        Assert.Equal(Line3 - 2, editor.CaretIndex);
+        Click(editor, editor.Element.ActualWidth - 6, MidY(editor, 5));
+        Assert.Equal(22, editor.CaretIndex);
+        Click(editor, 6, MidY(editor, Line3 + 3));
+        Assert.Equal(Line3, editor.CaretIndex);
+        Click(editor, At(editor, 5).X + 1, 6);
+        Assert.Equal(5, editor.CaretIndex);
+        Click(editor, At(editor, Line3 + 3).X + 1, editor.Element.ActualHeight - 6);
+        Assert.Equal(Line3 + 3, editor.CaretIndex);
+      });
+    }
+
+    // A note ending with a line break, as the owner's did: right of its empty last line, or below it, is that line.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void A_click_in_the_padding_of_an_empty_last_line_goes_to_that_line(string kind) {
+      string text = Text + "\r\n";
+      InEditor(kind, text, editor => {
+        editor.WrapText = true;
+        WpfAppHost.Pump();
+        editor.Select(3, 0);
+        Click(editor, editor.RightEdgeIn(editor.Element) - 6, MidY(editor, text.Length));
+        Assert.Equal(text.Length, editor.CaretIndex);
+        editor.Select(3, 0);
+        Click(editor, At(editor, 3).X + 1, editor.Element.ActualHeight - 6);
+        Assert.Equal(text.Length, editor.CaretIndex);
+      });
+    }
+
+    // Where a wrapped row ends and the next begins is one place in the text. A click right of the row, in the text area,
+    // shows the caret at the end of that row; a click in the padding there showed it at the start of the next one.
+    [Fact]
+    public void A_click_in_the_padding_right_of_a_wrapped_row_shows_the_caret_at_the_end_of_that_row() {
+      string text = "first line\r\n" + string.Concat(Enumerable.Repeat("sdfsdfsdf dfsdfsdfsfsdfsd ", 12)).TrimEnd()
+        + "\r\n" + string.Concat(Enumerable.Repeat("sdf", 60)) + "\r\nlast";
+      InEditor("note", text, editor => {
+        editor.WrapText = true;
+        WpfAppHost.Pump();
+        ICSharpCode.AvalonEdit.Editing.Caret caret = ((ICSharpCode.AvalonEdit.TextEditor)editor.Element).TextArea.Caret;
+        int words = text.IndexOf("sdfsdfsdf ", StringComparison.Ordinal), letters = text.IndexOf("sdfsdfsdfsdf", StringComparison.Ordinal);
+        foreach (int first in new[] { words, letters }) {
+          int row = editor.GetLineIndexFromCharacterIndex(first);
+          int next = editor.GetCharacterIndexFromLineIndex(row + 1);
+          Assert.True(next > first && next < text.IndexOf("\r\n", first, StringComparison.Ordinal), "Wrapped: " + next);
+          double y = MidY(editor, first + 1);
+          // Right of the row's end inside the text area, where AvalonEdit places the caret itself.
+          double x = Math.Min(editor.GetRectFromCharacterIndex(next - 1, true).X + 3, editor.TextAreaIn(editor.Element).Right - 3);
+          Assert.False(editor.InPadding(new Point(x, y)));
+          editor.Select(text.Length, 0);
+          Click(editor, x, y);
+          Assert.Equal(next, editor.CaretIndex);
+          Rect inText = caret.CalculateCaretRectangle();
+          // The same row, in the padding.
+          editor.Select(text.Length, 0);
+          Click(editor, editor.RightEdgeIn(editor.Element) - 6, y);
+          Assert.Equal(next, editor.CaretIndex);
+          Assert.True(caret.Position.IsAtEndOfLine, "The caret shows at the start of the next row");
+          Assert.Equal(inText, caret.CalculateCaretRectangle());
+        }
+      });
+    }
     [Fact]
     public void A_drag_from_the_padding_selects() {
       InEditor("note", Text, editor => {

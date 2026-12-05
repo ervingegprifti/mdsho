@@ -142,6 +142,12 @@ namespace MDSHO.Editors {
     /// <summary>True when <paramref name="source"/> (what the mouse is on) is part of a scroll bar of the editor.</summary>
     bool OnScrollBar(DependencyObject source);
 
+    /// <summary>
+    /// Where a wrapped row ends and the next begins is one place in the text: a caret there shows at the end of the row
+    /// above, as after a click right of that row. Does nothing elsewhere, or when the editor decides this itself.
+    /// </summary>
+    void ShowCaretAtRowEnd();
+
     // ---- Scrolling ----
 
     double VerticalOffset { get; }
