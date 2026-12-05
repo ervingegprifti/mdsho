@@ -455,8 +455,9 @@ Settings). The parts:
   notes open. It saves places (`Remember`) for the current setup; panels and clones call it where their own place is
   saved (end of a move or resize, dock, centre, Bring panels to this screen, a new panel or clone), note windows when their
   place is saved (also after Bring panels to this screen, `TextEditWindow.BringAllTo`). On a display change it waits,
-  then identifies the setup: a known one moves every item to its saved place, a new one only pulls items that are off screen back; then it saves every item's place for that setup. With
-  the setting off it still tracks the setup and saves places, but moves nothing. It never saves while a change is
+  then identifies the setup: a known one moves every item to its saved place, a new one only pulls items that are off
+  screen back; then it saves every item's place for that setup. With the setting off it still tracks
+  the setup and saves places, but moves nothing. It never saves while a change is
   waiting or while it moves the windows, and drops a save when the screens no longer match the current setup (Windows
   can move windows before the event comes), so one setup's moves never land in another setup's places. Each time a
   setup becomes the current one it records the time (`LastUsed`) and forgets the least recently used setups beyond
