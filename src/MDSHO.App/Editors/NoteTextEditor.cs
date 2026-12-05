@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Editing;
@@ -31,6 +32,8 @@ namespace MDSHO.Editors {
     // AvalonEdit has no setting for the width it scrolls over.
     private static readonly MethodInfo SetScrollDataMethod = typeof(TextView).GetMethod("SetScrollData", BindingFlags.Instance | BindingFlags.NonPublic);
     private double roomAfterText;
+    // The width the lines were last laid out for.
+    private double laidOutWidth = double.NaN;
 
     /// <summary>Extra width to scroll over past the longest line, while the text doesn't wrap.</summary>
     public double RoomAfterText {
@@ -52,7 +55,13 @@ namespace MDSHO.Editors {
     protected override Size MeasureOverride(Size availableSize) {
       UseTextBoxTabs();
       IScrollInfo scroll = this;
+      if (ScrollBarComesBack(availableSize)) {
+        // Still too tall: the scroll viewer measures again at once, with its bar and the width the lines have.
+        SetScrollDataMethod.Invoke(this, new object[] { availableSize, new Size(scroll.ExtentWidth, scroll.ExtentHeight), this.ScrollOffset });
+        return new Size(Math.Min(availableSize.Width, this.DesiredSize.Width), availableSize.Height);
+      }
       Size size = base.MeasureOverride(availableSize);
+      this.laidOutWidth = availableSize.Width;
       if (this.roomAfterText <= 0 || !scroll.CanHorizontallyScroll) {
         return size;
       }
@@ -60,6 +69,18 @@ namespace MDSHO.Editors {
       Size extent = new Size(scroll.ExtentWidth + this.roomAfterText, scroll.ExtentHeight);
       SetScrollDataMethod?.Invoke(this, new object[] { viewport, extent, this.ScrollOffset });
       return new Size(Math.Min(availableSize.Width, size.Width + this.roomAfterText), size.Height);
+    }
+
+    // A scroll viewer resized measures first without its Auto scroll bar, so a little wider, then again with it. With
+    // Wrap on, AvalonEdit lays out every line (and builds every picture) again for each new width: twice per step.
+    private bool ScrollBarComesBack(Size available) {
+      IScrollInfo scroll = this;
+      ScrollViewer owner = scroll.ScrollOwner;
+      return owner != null && SetScrollDataMethod != null && !scroll.CanHorizontallyScroll && this.VisualLinesValid
+        && owner.VerticalScrollBarVisibility == ScrollBarVisibility.Auto
+        && owner.ComputedVerticalScrollBarVisibility != Visibility.Visible
+        && available.Width > this.laidOutWidth
+        && scroll.ExtentHeight > available.Height;
     }
 
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {

@@ -266,7 +266,12 @@ namespace MDSHO.Editors {
     }
 
     private void WatchSelection() {
-      this.area.SelectionChanged += (s, e) => ReportSelection();
+      this.area.SelectionChanged += (s, e) => {
+        if (this.selectionColorsDue && !this.area.Selection.IsEmpty) {
+          UseColors();
+        }
+        ReportSelection();
+      };
       this.area.Caret.PositionChanged += (s, e) => ReportSelection();
     }
 
@@ -692,7 +697,7 @@ namespace MDSHO.Editors {
 
     private void ShowSelection(bool show) {
       this.selectionShown = show;
-      UseColors();
+      UseSelectionColors();
     }
 
     // ---- Look ----
@@ -728,6 +733,7 @@ namespace MDSHO.Editors {
     // The caret has the text colour. The selection looks like a text box's, which lays a see-through highlight over the
     // text: so it is the highlight under the text, and the text itself mixed with it.
     private void UseColors() {
+      this.selectionColorsDue = false;
       this.area.Caret.CaretBrush = this.box.Foreground;
       if (!this.selectionShown) {
         this.area.SelectionBrush = Brushes.Transparent;
@@ -741,6 +747,18 @@ namespace MDSHO.Editors {
       byte Mix(byte under, byte over) => (byte)Math.Round(under * (1 - SelectionOpacity) + over * SelectionOpacity);
       this.area.SelectionForeground = Frozen(new SolidColorBrush(Color.FromArgb(words.A, Mix(words.R, highlight.R), Mix(words.G, highlight.G), Mix(words.B, highlight.B))));
       Redraw();
+    }
+
+    // AvalonEdit lays out the whole view (and its pictures) again when the selection's colours change. Without a
+    // selection they don't show: then they wait until there is one, so getting or losing the keyboard doesn't lag.
+    private bool selectionColorsDue;
+
+    private void UseSelectionColors() {
+      if (this.area.Selection.IsEmpty) {
+        this.selectionColorsDue = true;
+        return;
+      }
+      UseColors();
     }
 
     private void Redraw() {
