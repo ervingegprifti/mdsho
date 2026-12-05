@@ -44,7 +44,8 @@ for each screen setup**.
 If a panel is off screen or hidden:
 
 1. Right-click the MDSHO icon in the taskbar's notification area.
-2. Choose **Bring panels to this screen**. Every panel and clone moves to the middle of the main screen.
+2. Choose **Bring panels to this screen**. Every panel and clone moves to the middle of the main screen, and so
+   does every open note, comment and snippet window, one slightly below the other. A note opens there next time.
 
 To gather them on another screen, right-click the title of a panel on that screen and choose **Bring panels to this
 screen** (under **All panels**).
