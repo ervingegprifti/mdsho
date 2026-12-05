@@ -778,6 +778,19 @@ namespace MDSHO.ViewModels {
       }
     }
 
+    /// <summary>
+    /// Writes a text to the database only, and may be called on any thread; <see cref="ShowSyncedText"/> then shows it
+    /// on the UI thread. Throws when the write fails.
+    /// </summary>
+    public void WriteText(ShortcutTextKind kind, string value) {
+      value ??= "";
+      switch (kind) {
+        case ShortcutTextKind.Note: DataStore.Shortcuts.UpdateNoteText(this.ID, value); break;
+        case ShortcutTextKind.Snippet: DataStore.Shortcuts.UpdateSnippetText(this.ID, value); break;
+        default: DataStore.Shortcuts.UpdateComment(this.ID, value); break;
+      }
+    }
+
     public void SaveNoteText(string value) {
       value ??= "";
       DataStore.Shortcuts.UpdateNoteText(this.ID, value);

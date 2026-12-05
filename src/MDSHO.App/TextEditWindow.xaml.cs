@@ -712,7 +712,7 @@ namespace MDSHO {
       }
       KeepHistoryOnLeave();
       TryHistory(() => KeepHistory(shown));
-      this.shortcut.ShowSyncedText(this.kind == TextKind.Note ? ShortcutTextKind.Note : this.kind == TextKind.Snippet ? ShortcutTextKind.Snippet : ShortcutTextKind.Comment, text);
+      this.shortcut.ShowSyncedText(TextKindOfShortcut, text);
       int caret = this.editor.CaretIndex;
       double top = this.editor.VerticalOffset;
       double left = this.editor.HorizontalOffset;
@@ -1152,12 +1152,12 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// Every kind saves itself shortly after each change (not on every key, to keep database writes few) and at once when
-    /// the window closes (X, Esc or Ctrl+Enter), so nothing typed is lost. A comment or snippet window open at exit is
-    /// saved with the open notes.
+    /// Every kind saves itself shortly after each change (not on every key, to keep database writes few; on another
+    /// thread, see <see cref="SaveInBackground"/>) and at once when the window closes (X, Esc or Ctrl+Enter), so nothing
+    /// typed is lost. A comment or snippet window open at exit is saved with the open notes.
     /// </summary>
     private void UseAutoSave() {
-      this.noteSaveTimer.Tick += (s, e) => SaveNoteNow();
+      this.noteSaveTimer.Tick += (s, e) => SaveInBackground();
       this.editor.TextChanged += (s, e) => {
         this.noteSaveTimer.Stop();
         this.noteSaveTimer.Start();
@@ -1843,9 +1843,9 @@ namespace MDSHO {
     private bool saveErrorShown;
 
     /// <summary>
-    /// Saves the note, comment or snippet now if its text changed, and keeps the window open (autosave, and Ctrl+Enter or
-    /// Ctrl+S in a note). Returns false when the save failed: the text then still counts as unsaved, so the next save or
-    /// closing tries again.
+    /// Saves the note, comment or snippet now if its text changed, and keeps the window open (Ctrl+Enter or Ctrl+S in a
+    /// note; the save while typing is <see cref="SaveInBackground"/>). Returns false when the save failed: the text then
+    /// still counts as unsaved, so the next save or closing tries again.
     /// </summary>
     public bool SaveNoteNow() {
       this.noteSaveTimer.Stop();
@@ -1865,6 +1865,7 @@ namespace MDSHO {
 
     // Saves the text if it changed. Returns null when saved (or nothing to save), else the error (logged).
     private Exception SaveText() {
+      WaitForBackgroundSave();
       string value = TextToSave();
       if (value == (StoredText() ?? "")) {
         return null;
@@ -1879,14 +1880,77 @@ namespace MDSHO {
         this.saveErrorShown = false;
         return null;
       } catch (Exception ex) {
-        if (this.kind == TextKind.Snippet) {
-          // A snippet's text never goes into the log.
-          AppLog.Warning(null, "A snippet could not be saved: {ErrorType}", ex.GetType().FullName);
-        } else {
-          AppLog.Warning(ex, "A " + KindWord + " could not be saved");
-        }
+        LogSaveError(ex);
         return ex;
       }
+    }
+
+    private void LogSaveError(Exception ex) {
+      if (this.kind == TextKind.Snippet) {
+        // A snippet's text never goes into the log.
+        AppLog.Warning(null, "A snippet could not be saved: {ErrorType}", ex.GetType().FullName);
+      } else {
+        AppLog.Warning(ex, "A " + KindWord + " could not be saved");
+      }
+    }
+
+    private ShortcutTextKind TextKindOfShortcut =>
+      this.kind == TextKind.Note ? ShortcutTextKind.Note : this.kind == TextKind.Snippet ? ShortcutTextKind.Snippet : ShortcutTextKind.Comment;
+
+    // The save while typing writes on another thread, one after the other: a sync round holding the database then
+    // never stalls the window. Saves the user asks for, closing and exit wait for it and save on this thread.
+    private System.Threading.Tasks.Task backgroundSave = System.Threading.Tasks.Task.CompletedTask;
+    // The text the last save in the background writes.
+    private string backgroundText;
+    // Counts the saves; the result of a background save shows only while no save came after it.
+    private int saveTurn;
+
+    private void SaveInBackground() {
+      this.noteSaveTimer.Stop();
+      if (forgetting || this.discarded) {
+        return;
+      }
+      string value = TextToSave();
+      bool writing = !this.backgroundSave.IsCompleted;
+      if (writing ? value == this.backgroundText : value == (StoredText() ?? "")) {
+        return;
+      }
+      int turn = ++this.saveTurn;
+      this.backgroundText = value;
+      ShortcutViewModel target = this.shortcut;
+      ShortcutTextKind kind = TextKindOfShortcut;
+      this.backgroundSave = this.backgroundSave.ContinueWith(_ => {
+        Exception error = null;
+        try {
+          target.WriteText(kind, value);
+        } catch (Exception ex) {
+          error = ex;
+        }
+        this.Dispatcher.BeginInvoke(new Action(() => BackgroundSaved(turn, kind, value, error)));
+      }, System.Threading.Tasks.TaskScheduler.Default);
+    }
+
+    private void BackgroundSaved(int turn, ShortcutTextKind kind, string value, Exception error) {
+      if (turn != this.saveTurn) {
+        return;
+      }
+      if (error == null) {
+        this.shortcut.ShowSyncedText(kind, value);
+        this.Saved = true;
+        this.saveErrorShown = false;
+        return;
+      }
+      LogSaveError(error);
+      if (!this.saveErrorShown && this.IsLoaded) {
+        this.saveErrorShown = true;
+        ErrorDialog.ShowDialog("This " + KindWord + " could not be saved. MDSHO tries again when you type more and when you close it.", error);
+      }
+    }
+
+    // A save on this thread comes after the one in the background, whose result then no longer shows.
+    private void WaitForBackgroundSave() {
+      this.backgroundSave.Wait();
+      this.saveTurn++;
     }
 
     // Closing (X or Esc) saves first. If that fails, asks before the typing is lost; No keeps the window open. At exit the

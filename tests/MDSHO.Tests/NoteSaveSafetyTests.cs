@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using Microsoft.Data.Sqlite;
 using MDSHO.Editors;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -244,6 +248,76 @@ namespace MDSHO.Tests {
         f.Win.DeletePanelAndShortcuts();
         WpfAppHost.Pump();
         Assert.Empty(TextEditWindow.OpenNoteWindows);
+        Assert.Empty(f.Errors);
+      });
+    }
+
+    // ---- The save while typing never stalls the window ----
+
+    // How long the window went without answering, at most, over the next milliseconds: a timer ticks as often as it can.
+    private static double LongestStall(int milliseconds) {
+      Stopwatch clock = Stopwatch.StartNew();
+      double last = 0, longest = 0;
+      DispatcherFrame frame = new DispatcherFrame();
+      DispatcherTimer tick = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(10) };
+      tick.Tick += (s, e) => {
+        double now = clock.Elapsed.TotalMilliseconds;
+        longest = Math.Max(longest, now - last);
+        last = now;
+        if (now >= milliseconds) {
+          tick.Stop();
+          frame.Continue = false;
+        }
+      };
+      tick.Start();
+      Dispatcher.PushFrame(frame);
+      return longest;
+    }
+
+    private static void PumpUntil(Func<bool> done) {
+      Stopwatch clock = Stopwatch.StartNew();
+      while (!done() && clock.Elapsed < TimeSpan.FromSeconds(10)) {
+        WpfAppHost.Pump();
+        Thread.Sleep(20);
+      }
+      Assert.True(done(), "Timed out");
+    }
+
+    // A sync round in the background holds the database for a moment now and then. A note saving itself meanwhile
+    // waited for it on the window's thread, so typing froze until the round let go.
+    [Fact]
+    public void The_save_while_typing_does_not_stall_the_window_while_another_writer_holds_the_database() {
+      WithNotes(f => {
+        ShortcutViewModel note = f.NewNote();
+        TextEditWindow window = f.Open(note);
+        Type(window, "first");
+        Assert.True(window.SaveNoteNow());
+        // The window saves its place half a second after it opens; typing doesn't.
+        LongestStall(800);
+        const int HeldFor = 1500;
+        using (ManualResetEventSlim held = new ManualResetEventSlim()) {
+          Thread holder = new Thread(() => {
+            using (SqliteConnection connection = f.Db.Open())
+            using (SqliteCommand command = connection.CreateCommand()) {
+              command.CommandText = "BEGIN IMMEDIATE;";
+              command.ExecuteNonQuery();
+              held.Set();
+              Thread.Sleep(HeldFor);
+              command.CommandText = "COMMIT;";
+              command.ExecuteNonQuery();
+            }
+          });
+          holder.Start();
+          Assert.True(held.Wait(5000), "The database was not held");
+          window.Editor.Select(window.Editor.Text.Length, 0);
+          window.Editor.SelectedText = " and more";
+          // The save comes half a second after the change, while the database is still held.
+          double stall = LongestStall(HeldFor - 200);
+          holder.Join();
+          Assert.True(stall < 400, "The window did not answer for " + stall.ToString("0") + " ms");
+        }
+        PumpUntil(() => f.Stored(note) == "first and more" && note.NoteText == "first and more");
+        Assert.False(window.HasUnsavedTyping);
         Assert.Empty(f.Errors);
       });
     }

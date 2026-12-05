@@ -141,7 +141,8 @@ namespace MDSHO.Tests {
         TextEditWindow window = Show(TextEditWindow.ForComment(f.Command));
         Type(window, "line 1\r\nline 2");
         Assert.Equal("", f.StoredComment());
-        PumpUntil(() => f.StoredComment() == "line 1\r\nline 2");
+        // The save while typing runs on another thread; memory follows the database once it is written.
+        PumpUntil(() => f.StoredComment() == "line 1\r\nline 2" && f.Command.Comment == "line 1\r\nline 2");
         Assert.Equal("line 1\r\nline 2", f.Command.Comment);
         Assert.True(window.IsVisible);
         Assert.True(window.Saved);
@@ -153,7 +154,7 @@ namespace MDSHO.Tests {
       WithButtons(f => {
         TextEditWindow window = Show(TextEditWindow.ForSnippet(f.Snippet));
         Type(window, "Main Street 12");
-        PumpUntil(() => f.StoredSnippet() == "Main Street 12");
+        PumpUntil(() => f.StoredSnippet() == "Main Street 12" && f.Snippet.SnippetText == "Main Street 12");
         Assert.Equal("Main Street 12", f.Snippet.SnippetText);
         Assert.True(window.IsVisible);
       });
