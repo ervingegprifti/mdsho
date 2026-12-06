@@ -318,11 +318,88 @@ namespace MDSHO.Tests {
       InEditor(kind, "One two\r\n  Three", (window, editor) => {
         editor.Select(0, 3);
         foreach ((Key key, ModifierKeys modifiers) in new[] {
-          (Key.D, ModifierKeys.Control), (Key.U, ModifierKeys.Control), (Key.U, ModifierKeys.Control | ModifierKeys.Shift),
+          (Key.D, ModifierKeys.Control | ModifierKeys.Shift), (Key.U, ModifierKeys.Control), (Key.U, ModifierKeys.Control | ModifierKeys.Shift),
           (Key.I, ModifierKeys.Control), (Key.Insert, ModifierKeys.None) }) {
           Press(editor, key, modifiers);
           Assert.Equal("One two\r\n  Three", editor.Text);
         }
+      });
+    }
+
+    // ---- Ctrl+D duplicates, as in Notepad++ ----
+
+    // No selection: the caret's line goes again below it; the caret stays where it was, on the first line.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void Ctrl_d_duplicates_the_caret_line_below_it(string kind) {
+      InEditor(kind, Text, (window, editor) => {
+        editor.Select(Line2 + 5, 0);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.Equal("Restart the server now\r\nThen check the dashboard\r\nThen check the dashboard\r\nCall Sam", editor.Text);
+        Assert.Equal((Line2 + 5, 0), (editor.SelectionStart, editor.SelectionLength));
+        // The last line, which has no line end, too.
+        editor.Select(editor.Text.Length, 0);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.EndsWith("\r\nCall Sam\r\nCall Sam", editor.Text);
+        Assert.Equal(editor.Text.Length - 10, editor.CaretIndex);
+        // An empty line.
+        editor.Text = "a\r\n\r\nb";
+        editor.Select(3, 0);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.Equal("a\r\n\r\n\r\nb", editor.Text);
+        Assert.Equal(3, editor.CaretIndex);
+      });
+    }
+
+    // A selection goes again right after itself, and the new copy is selected.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void Ctrl_d_duplicates_a_selection_and_selects_the_copy(string kind) {
+      InEditor(kind, Text, (window, editor) => {
+        editor.Select(8, 3);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.StartsWith("Restart thethe server", editor.Text);
+        Assert.Equal((11, 3, "the"), (editor.SelectionStart, editor.SelectionLength, editor.SelectedText));
+        // Across lines.
+        editor.Text = Text;
+        editor.Select(Line2 - 4, 8);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.Equal("Restart the server now\r\nThenow\r\nThen check the dashboard\r\nCall Sam", editor.Text);
+        Assert.Equal((Line2 + 4, 8, "ow\r\nThen"), (editor.SelectionStart, editor.SelectionLength, editor.SelectedText));
+      });
+    }
+
+    // One undo step takes the copy away and puts the caret back.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void Ctrl_d_is_one_undo_step(string kind) {
+      InEditor(kind, Text, (window, editor) => {
+        editor.Select(3, 0);
+        Type(editor, "x");
+        editor.Select(Line2 + 2, 0);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.NotEqual("Resxtart the server now\r\nThen check the dashboard\r\nCall Sam", editor.Text);
+        Press(editor, Key.Z, ModifierKeys.Control);
+        Assert.Equal("Resxtart the server now\r\nThen check the dashboard\r\nCall Sam", editor.Text);
+        Press(editor, Key.Y, ModifierKeys.Control);
+        Assert.Equal("Resxtart the server now\r\nThen check the dashboard\r\nThen check the dashboard\r\nCall Sam", editor.Text);
+      });
+    }
+
+    // With Wrap text on, the line is the whole paragraph up to its line end, not the row on screen.
+    [Theory]
+    [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
+    public void Ctrl_d_with_wrap_text_duplicates_the_whole_line(string kind) {
+      string line = string.Join(" ", Enumerable.Repeat("wrapping words", 40));
+      InEditor(kind, line + "\r\nnext", (window, editor) => {
+        editor.WrapText = true;
+        WpfAppHost.Pump();
+        int caret = line.Length - 5;
+        Assert.True(editor.GetLineIndexFromCharacterIndex(caret) > 0, "The line should wrap");
+        editor.Select(caret, 0);
+        Press(editor, Key.D, ModifierKeys.Control);
+        Assert.Equal(line + "\r\n" + line + "\r\nnext", editor.Text);
+        Assert.Equal(caret, editor.CaretIndex);
       });
     }
 
