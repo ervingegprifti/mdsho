@@ -35,6 +35,12 @@ namespace MDSHO.Tests {
     }
 
     // A text box in a window of its own, set up as the note's was, as big as the note's editor.
+    // The room kept free right of a note's text for its hidden vertical scroll bar.
+    private static double Gutter(INoteEditor note) {
+      System.Windows.Controls.Primitives.ScrollBar bar = NoteImageEditorTests.All<System.Windows.Controls.Primitives.ScrollBar>(note.Element).First(b => b.Orientation == Orientation.Vertical);
+      return bar.IsVisible ? 0 : bar.Width + bar.Margin.Left + bar.Margin.Right;
+    }
+
     private static void BesideTextBox(INoteEditor note, string font, double size, bool wrap, string text, Action<INoteEditor> check) {
       TextBox box = new TextBox {
         AcceptsReturn = true, AcceptsTab = true, BorderThickness = new Thickness(0), Padding = new Thickness(20),
@@ -53,6 +59,11 @@ namespace MDSHO.Tests {
           editor.ScrollToHome();
         }
         WpfAppHost.Pump();
+        // The note keeps its vertical bar's room free while the bar is hidden; so does the text box here.
+        if (Gutter(note) > 0) {
+          box.Padding = new Thickness(20, 20, 20 + Gutter(note), 20);
+          WpfAppHost.Pump();
+        }
         check(plain);
       });
     }
@@ -198,7 +209,9 @@ namespace MDSHO.Tests {
         Assert.True(differences.Count == 0, differences.Count + " places differ: " + string.Join("; ", differences.Take(12)));
         Assert.Equal(plain.GetFirstVisibleLineIndex(), editor.GetFirstVisibleLineIndex());
         Assert.Equal(plain.GetLastVisibleLineIndex(), editor.GetLastVisibleLineIndex());
-        Assert.Equal(plain.TextAreaIn(plain.Element), editor.TextAreaIn(editor.Element));
+        Rect area = plain.TextAreaIn(plain.Element);
+        area.Width += Gutter(editor);
+        Assert.Equal(area, editor.TextAreaIn(editor.Element));
       }));
     }
 
