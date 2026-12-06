@@ -861,7 +861,8 @@ namespace MDSHO.Tests {
         Shown(window, () => {
           INoteEditor text = window.Editor;
           text.Text = "old and new";
-          PumpUntil(() => Stored(note.ID).NoteText == "old and new");
+          // Saved on another thread, then the note in memory hears of it.
+          PumpUntil(() => Stored(note.ID).NoteText == "old and new" && note.NoteText == "old and new");
           Assert.Equal("old and new", note.NoteText);
           // A note of only spaces and new lines is saved as empty.
           text.Text = "  \n ";
