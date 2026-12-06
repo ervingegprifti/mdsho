@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.27]
+
+### Fixed
+
+- In a note, the caret shows where you click at once, not a moment later.
+- Resizing a note with pictures no longer freezes for a moment.
+
 ## [2.2.26]
 
 ### Fixed
