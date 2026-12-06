@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -94,13 +95,13 @@ namespace MDSHO.Tests {
       return window;
     }
 
-    private static TextBox Text(Window window) => (TextBox)window.FindName("TextComment");
+    private static INoteEditor Text(Window window) => ((TextEditWindow)window).Editor;
     private static Button Named(Window window, string name) => (Button)window.FindName(name);
     private static int ColumnOf(UIElement e) => Grid.GetColumn(e);
 
     // Types at the end of the text, like a key press.
     private static void TypeAtEnd(TextEditWindow window, string more) {
-      TextBox box = Text(window);
+      INoteEditor box = Text(window);
       box.CaretIndex = box.Text.Length;
       box.SelectedText = more;
       box.CaretIndex = box.Text.Length;
@@ -109,7 +110,7 @@ namespace MDSHO.Tests {
 
     // Deletes the last character, like Backspace.
     private static void DeleteLast(TextEditWindow window) {
-      TextBox box = Text(window);
+      INoteEditor box = Text(window);
       box.Select(box.Text.Length - 1, 1);
       box.SelectedText = "";
       WpfAppHost.Pump();
@@ -117,7 +118,7 @@ namespace MDSHO.Tests {
 
     // Selects all and types over it (a big removal).
     private static void TypeOverAll(TextEditWindow window, string text) {
-      TextBox box = Text(window);
+      INoteEditor box = Text(window);
       box.SelectAll();
       box.SelectedText = text;
       WpfAppHost.Pump();

@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Data.Sqlite;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using Panel = MDSHO.Core.Panel;
@@ -345,7 +346,7 @@ namespace MDSHO.Tests {
           TextEditWindow.ShowNoteFor(note);
           WpfAppHost.Pump();
           TextEditWindow window = TextEditWindow.OpenNoteWindows.Single();
-          ((TextBox)window.FindName("TextComment")).Text = "typed before the import";
+          window.Editor.Text = "typed before the import";
 
           TextEditWindow.SaveOpenNotes();
           Assert.Equal("typed before the import", DataStore.Shortcuts.GetAll().Single(s => s.ID == note.ID).NoteText);
@@ -385,9 +386,9 @@ namespace MDSHO.Tests {
             TextEditWindow window = TextEditWindow.OpenNoteWindows.Single();
             Assert.Equal(noteId, window.Shortcut.ID);
             Assert.Equal((-9400.0, -9300.0, 610.0, 470.0), (window.Left, window.Top, window.Width, window.Height));
-            TextBox text = (TextBox)window.FindName("TextComment");
+            INoteEditor text = window.Editor;
             Assert.Equal(NoteFontSizeTests.Dip(20), text.FontSize, 6);
-            Assert.Equal(TextWrapping.Wrap, text.TextWrapping);
+            Assert.True(text.WrapText);
           }
         });
       } finally {

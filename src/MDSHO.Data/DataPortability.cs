@@ -56,14 +56,19 @@ namespace MDSHO.Data {
     public int Files { get; set; }
     /// <summary>Number of note window places (0 in format 1 files, which have none).</summary>
     public int NoteWindows { get; set; }
+    /// <summary>Number of images pasted in notes (0 before format 4).</summary>
+    public int Images { get; set; }
   }
 
   /// <summary>The content of manifest.json.</summary>
   public sealed class ExportManifest {
     /// <summary>Fixed name that identifies an MDSHO export file.</summary>
     public const string FormatName = "MDSHO-export";
-    /// <summary>The export format version this build writes. 2 added the note window places, 3 the default colours and settings.</summary>
-    public const int CurrentFormatVersion = 3;
+    /// <summary>
+    /// The export format version this build writes. 2 added the note window places, 3 the default colours and settings,
+    /// 4 the images pasted in notes.
+    /// </summary>
+    public const int CurrentFormatVersion = 4;
     /// <summary>The oldest export format version this build still reads.</summary>
     public const int OldestFormatVersion = 1;
 
@@ -118,6 +123,16 @@ namespace MDSHO.Data {
     public List<HistoryEntry> History { get; set; }
     /// <summary>The deleted panels and buttons (database version 27); null in older files.</summary>
     public List<DeletedItem> DeletedItems { get; set; }
+    /// <summary>The images pasted in notes, each in the zip as images/&lt;hash&gt;.png (format 4); null in older files.</summary>
+    public List<ImageEntry> Images { get; set; }
+  }
+
+  /// <summary>One image pasted in a note, as data.json lists it; its bytes are an entry of their own.</summary>
+  internal sealed class ImageEntry {
+    public string Hash { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public long AddedAt { get; set; }
   }
 
   /// <summary>
@@ -181,6 +196,7 @@ namespace MDSHO.Data {
     public const string ManifestEntry = "manifest.json";
     public const string DataEntry = "data.json";
     public const string FilesPrefix = "shortcuts/";
+    public const string ImagesPrefix = "images/";
 
     public static readonly JsonSerializerOptions Options = Create();
 

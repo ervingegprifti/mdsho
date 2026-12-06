@@ -13,6 +13,7 @@ namespace MDSHO.Data {
     public IScreenSetupRepository ScreenSetups { get; }
     public IHistoryRepository History { get; }
     public IDeletedItemsRepository DeletedItems { get; }
+    public INoteImageRepository NoteImages { get; }
 
     public SqliteDataStore() {
       Clones = new PanelCloneRepository();
@@ -23,6 +24,7 @@ namespace MDSHO.Data {
       ScreenSetups = new ScreenSetupRepository();
       History = new HistoryRepository();
       DeletedItems = new DeletedItemsRepository();
+      NoteImages = new NoteImageRepository();
       Panels = new PanelRepository(Clones, DefaultColors);
     }
 
@@ -67,6 +69,8 @@ namespace MDSHO.Data {
     public static IHistoryRepository History { get { return Current.History; } }
     /// <summary>The deleted panels and buttons, kept for sync.</summary>
     public static IDeletedItemsRepository DeletedItems { get { return Current.DeletedItems; } }
+    /// <summary>The images pasted in notes.</summary>
+    public static INoteImageRepository NoteImages { get { return Current.NoteImages; } }
 
     /// <summary>Begin a transaction scope. Use: <c>using (var tx = DataStore.BeginTransaction()) { ...; tx.Commit(); }</c></summary>
     public static ITransactionScope BeginTransaction() {

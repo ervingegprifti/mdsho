@@ -16,6 +16,7 @@ The Microsoft Store / sideload MSIX is self-contained, so it also ships the .NET
 | SQLite | 3.53.3 | Public domain | native `e_sqlite3.dll`, inside SQLitePCLRaw.lib.e_sqlite3 | https://www.sqlite.org/copyright.html | https://www.sqlite.org/ | Yes |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | CommunityToolkit.Mvvm (MVVM base classes, commands and source generators) | https://github.com/CommunityToolkit/dotnet/blob/main/License.md | https://github.com/CommunityToolkit/dotnet | Yes |
 | Dapper | 2.1.89 | Apache-2.0 | Dapper | https://github.com/DapperLib/Dapper/blob/main/License.txt | https://github.com/DapperLib/Dapper | Yes (Apache-2.0 is compatible with GPLv3) |
+| AvalonEdit | 6.3.1.120 | MIT | AvalonEdit (`ICSharpCode.AvalonEdit.dll`, the text editor of the Note window), copyright (c) AvalonEdit Contributors; the licence text ships in `licenses/AvalonEdit-LICENSE.txt` | https://github.com/icsharpcode/AvalonEdit/blob/master/LICENSE | https://github.com/icsharpcode/AvalonEdit | Yes |
 | gong-wpf-dragdrop | 4.0.0 | BSD-3-Clause | gong-wpf-dragdrop | https://github.com/punker76/gong-wpf-dragdrop/blob/develop/LICENSE | https://github.com/punker76/gong-wpf-dragdrop | Yes |
 | PixiEditor.ColorPicker | 3.4.2.3 | MIT | PixiEditor.ColorPicker, PixiEditor.ColorPicker.Models 1.0.11 | https://github.com/PixiEditor/ColorPicker/blob/master/LICENSE.md | https://github.com/PixiEditor/ColorPicker | Yes |
 | Microsoft.Xaml.Behaviors.Wpf | 1.1.31 | MIT | Microsoft.Xaml.Behaviors.Wpf (dependency of PixiEditor.ColorPicker) | https://github.com/microsoft/XamlBehaviorsWpf/blob/master/LICENSE | https://github.com/microsoft/XamlBehaviorsWpf | Yes |
@@ -46,6 +47,32 @@ itself says version 2.005.
 
 Note on the fonts: the FSF lists the OFL and LPPL-based licences as free but not GPL-compatible for code. The fonts are
 separate data files that MDSHO loads at run time, with their own licence texts, which both licences allow.
+
+## AvalonEdit licence
+
+```
+MIT License
+
+Copyright (c) AvalonEdit Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Tests only (not shipped)
 

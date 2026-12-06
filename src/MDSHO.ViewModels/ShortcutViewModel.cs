@@ -136,7 +136,7 @@ namespace MDSHO.ViewModels {
     }
     // At most CommentPreviewLines lines, then a grey "… N more lines".
     private static List<ToolTipLine> TipLines(string text) {
-      string[] lines = PreviewLines(text);
+      string[] lines = PreviewLines(NoteImageText.AsWords(text));
       List<ToolTipLine> tip = lines.Take(CommentPreviewLines).Select(l => new ToolTipLine(l)).ToList();
       string more = MoreLines(lines.Length);
       if (more != null) {
@@ -775,6 +775,19 @@ namespace MDSHO.ViewModels {
           this.savingComment = true;
           try { this.Comment = value; } finally { this.savingComment = false; }
           break;
+      }
+    }
+
+    /// <summary>
+    /// Writes a text to the database only, and may be called on any thread; <see cref="ShowSyncedText"/> then shows it
+    /// on the UI thread. Throws when the write fails.
+    /// </summary>
+    public void WriteText(ShortcutTextKind kind, string value) {
+      value ??= "";
+      switch (kind) {
+        case ShortcutTextKind.Note: DataStore.Shortcuts.UpdateNoteText(this.ID, value); break;
+        case ShortcutTextKind.Snippet: DataStore.Shortcuts.UpdateSnippetText(this.ID, value); break;
+        default: DataStore.Shortcuts.UpdateComment(this.ID, value); break;
       }
     }
 

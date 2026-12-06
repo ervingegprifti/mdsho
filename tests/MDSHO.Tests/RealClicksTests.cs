@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using MDSHO.Editors;
 using Xunit;
 
 namespace MDSHO.Tests {
@@ -18,13 +19,13 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = Text;
           editor.Select(0, 0);
           WpfAppHost.Pump();
           // On "server", in the first line.
           Rect server = editor.GetRectFromCharacterIndex(14);
-          RawMouse.Clicks(editor, new Point(server.X + 2, server.Y + server.Height / 2), clicks, gap);
+          RawMouse.Clicks(editor.Element, new Point(server.X + 2, server.Y + server.Height / 2), clicks, gap);
           selected = editor.SelectedText;
         });
       });

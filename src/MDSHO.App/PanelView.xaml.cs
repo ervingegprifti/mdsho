@@ -834,6 +834,39 @@ namespace MDSHO {
 		#endregion SLOW-CLICK RENAME
 
 
+    #region SCROLL INTO VIEW
+		private bool bringingIntoView;
+
+		// A click focuses a button, which asks to be scrolled into view, and a long name scrolls the panel sideways.
+		// Scroll only up or down: the sideways scroll stays where it is.
+		private void TreeViewItem_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e) {
+			if (this.bringingIntoView || e.TargetObject is not FrameworkElement target) { return; }
+			ScrollContentPresenter viewport = FindDescendant<ScrollContentPresenter>(this.TreeViewShortcuts);
+			if (viewport == null || !target.IsDescendantOf(viewport)) { return; }
+			e.Handled = true;
+			Rect rect = e.TargetRect.IsEmpty ? new Rect(target.RenderSize) : e.TargetRect;
+			// A zero-width rectangle at the left edge of the view needs no sideways scroll.
+			double left = viewport.TranslatePoint(new Point(0, 0), target).X;
+			this.bringingIntoView = true;
+			try {
+				target.BringIntoView(new Rect(left, rect.Y, 0, rect.Height));
+			} finally {
+				this.bringingIntoView = false;
+			}
+		}
+
+		private static T FindDescendant<T>(DependencyObject parent) where T : DependencyObject {
+			for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++) {
+				DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+				if (child is T match) { return match; }
+				T found = FindDescendant<T>(child);
+				if (found != null) { return found; }
+			}
+			return null;
+		}
+		#endregion SCROLL INTO VIEW
+
+
     #region RUN SHORTCUT
 		private void ButtonShortcut_Click(object sender, RoutedEventArgs e) {
 			try {

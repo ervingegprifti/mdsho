@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -63,7 +63,7 @@ namespace MDSHO.Tests {
       string zip = Path.Combine(db.Folder, "pc.zip");
       DataExporter.Export(zip, new ExportOptions { PcName = "HOMEPC" });
       Assert.Equal("HOMEPC", (string)Manifest(zip)["pcName"]);
-      Assert.Equal(3, (int)Manifest(zip)["formatVersion"]);
+      Assert.Equal(4, (int)Manifest(zip)["formatVersion"]);
       Assert.Equal("HOMEPC", DataImporter.Inspect(zip).PcName);
     }
 

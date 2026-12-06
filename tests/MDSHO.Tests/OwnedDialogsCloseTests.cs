@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Data;
 using MDSHO.Helpers;
@@ -176,7 +177,7 @@ namespace MDSHO.Tests {
     private static readonly Action<Fixture>[] Nothing = new Action<Fixture>[0];
 
     private static void Type(Fixture f, string text) {
-      ((TextBox)f.Last<TextEditWindow>().FindName("TextComment")).Text = text;
+      f.Last<TextEditWindow>().Editor.Text = text;
     }
 
     private static string Heading(MessageWindow told) {

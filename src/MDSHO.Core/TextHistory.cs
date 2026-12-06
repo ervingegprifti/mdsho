@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Linq;
 
@@ -19,6 +19,13 @@ namespace MDSHO.Core {
     /// <summary>True when one edit removes half the text or more, or at least <see cref="BigRemovalLength"/> characters.</summary>
     public static bool IsBigRemoval(int removedLength, int lengthBefore) {
       return removedLength > 0 && (removedLength >= BigRemovalLength || removedLength * 2 >= lengthBefore);
+    }
+
+    /// <summary>Like <see cref="IsBigRemoval(int, int)"/> for one change from one text to another, an image counting as one character.</summary>
+    public static bool IsBigRemoval(string before, string after, int removedLength) {
+      int had = NoteImageText.Find(before).Count(), has = NoteImageText.Find(after).Count();
+      int extra = NoteImageText.TokenLength - 1;
+      return IsBigRemoval(removedLength - extra * Math.Max(0, had - has), (before ?? "").Length - extra * had);
     }
 
     /// <summary>A time as stored: local time to the second.</summary>
@@ -71,7 +78,7 @@ namespace MDSHO.Core {
     /// cut; when more lines follow, a space and "↵" after that. Empty for no text.
     /// </summary>
     public static string FirstLine(string text) {
-      string[] lines = (text ?? "").Split('\n');
+      string[] lines = NoteImageText.AsWords(text).Split('\n');
       for (int i = 0; i < lines.Length; i++) {
         string line = lines[i].Trim();
         if (line.Length == 0) {

@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Data.Sqlite;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -249,15 +250,15 @@ namespace MDSHO.Tests {
       return TextEditWindow.OpenNoteWindows.Single(w => w.Shortcut == note);
     }
 
-    private static TextBox Text(Window window) {
-      return (TextBox)window.FindName("TextComment");
+    private static INoteEditor Text(Window window) {
+      return ((TextEditWindow)window).Editor;
     }
 
     // Turns the mouse wheel over the text, with or without Ctrl; true when the window handled it.
     private static bool Wheel(TextEditWindow window, int delta, bool ctrl) {
       TextEditWindow.KeyboardModifiers = () => ctrl ? ModifierKeys.Control : ModifierKeys.None;
       MouseWheelEventArgs e = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
-      Text(window).RaiseEvent(e);
+      Text(window).InputElement.RaiseEvent(e);
       WpfAppHost.Pump();
       return e.Handled;
     }

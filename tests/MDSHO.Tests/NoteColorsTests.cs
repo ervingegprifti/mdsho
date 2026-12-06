@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using MDSHO.Editors;
 using MDSHO.Core;
 using MDSHO.Data;
 using MDSHO.Helpers;
@@ -209,7 +210,7 @@ namespace MDSHO.Tests {
             WpfAppHost.Pump();
             Named<ColorPicker.PickerControlBase>(colours, "PickerColor").SelectedColor = Color.FromRgb(0xFF, 0x00, 0x00);
             WpfAppHost.Pump();
-            Brush expected = target == 0 ? note.BorderBrush : target == 1 ? Named<Border>(note, "TitleBar").Background : Named<TextBox>(note, "TextComment").Foreground;
+            Brush expected = target == 0 ? note.BorderBrush : target == 1 ? Named<Border>(note, "TitleBar").Background : note.Editor.Foreground;
             Assert.Equal(Hex("#FFFF0000"), ColorOf(expected));
           });
         });
@@ -258,7 +259,7 @@ namespace MDSHO.Tests {
           Assert.Equal(Hex("#FFFFFFFF"), ColorOf(Named<TextBlock>(window, "TextTitle").Foreground));
           Assert.Equal(Hex("#FFFFFFFF"), ColorOf(Named<Button>(window, "ButtonClose").Foreground));
           Assert.Equal(Hex("#FFFFFFFF"), ColorOf(Named<Button>(window, "ButtonWrap").Foreground));
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           Assert.Equal(Hex("#FFFFF8DC"), ColorOf(editor.Background));
           Assert.Equal(Hex("#FF1F2F3F"), ColorOf(editor.Foreground));
         });

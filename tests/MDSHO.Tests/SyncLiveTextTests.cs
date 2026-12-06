@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -59,7 +60,7 @@ namespace MDSHO.Tests {
       return TextEditWindow.OpenNoteWindows.Single(w => w.Shortcut == note);
     }
 
-    private static TextBox Text(Window window) => (TextBox)window.FindName("TextComment");
+    private static INoteEditor Text(Window window) => ((TextEditWindow)window).Editor;
 
     [Fact]
     public void An_idle_open_note_shows_the_text_from_the_other_PC_and_keeps_the_old_one_in_history() {
@@ -96,7 +97,7 @@ namespace MDSHO.Tests {
     public void A_note_with_unsaved_typing_is_left_alone() {
       WithNote(note => {
         TextEditWindow window = OpenNote(note);
-        TextBox box = Text(window);
+        INoteEditor box = Text(window);
         box.CaretIndex = box.Text.Length;
         box.SelectedText = "!";
         WpfAppHost.Pump();

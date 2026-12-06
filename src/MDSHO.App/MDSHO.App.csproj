@@ -27,6 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AvalonEdit" />
     <PackageReference Include="gong-wpf-dragdrop" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="PixiEditor.ColorPicker" />
@@ -49,6 +50,10 @@
     <Resource Include="Assets\Fonts\*.otf" />
     <!-- The note fonts' licence texts, shipped beside the app. -->
     <Content Include="..\..\assets\Font\licenses\*.txt" Link="Assets\Fonts\licenses\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Licence texts that must ship with the app (MIT asks for the copyright line with it). -->
+    <Content Include="..\..\assets\licenses\*.txt" Link="licenses\%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Resource Include="Resources\logo.ico">

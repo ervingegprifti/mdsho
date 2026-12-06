@@ -227,9 +227,13 @@ If the database can't be opened at start (a corrupt file, or an upgrade that fai
 automatic backup (the default), start with empty data, or exit. Without a backup, exit is the default. The first two
 rename the old file to `MDSHO.sqlite3.unreadable-<time>` and make a new database. Export files from older MDSHO versions still import; missing newer fields get their defaults.
 
-The format version is 3 since 1.16.0: 2 added the note window places, 3 the default colours and settings. MDSHO reads
-formats 1 to 3. A format 1 file has no note window places, so its notes open in default windows; format 1 and 2 files
-have no colours or settings, so the ones on this PC stay as they are.
+The format version is 4 since 2.2.23: 2 added the note window places, 3 the default colours and settings, 4 the images
+pasted in notes. MDSHO reads formats 1 to 4. A format 1 file has no note window places, so its notes open in default
+windows; format 1 and 2 files have no colours or settings, so the ones on this PC stay as they are.
+
+Format 4 lists each image in `data.json` (`images`: hash, width, height and time added) and stores its PNG as
+`images/<hash>.png`, uncompressed. Replace puts back exactly the file's images; Add as new adds the ones this PC lacks.
+An image whose bytes don't match its hash stops the import. An import may be up to 1 GB unpacked.
 
 Only **replace** applies the default colours and settings: a value in the file is saved, a `null` removes this PC's
 value (its default applies), and a missing one is kept. Replace also deletes the places remembered for each screen
@@ -342,7 +346,11 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   after 7 days. A PC with a newer `format` is not read (MDSHO 2.2.3 and older show a format 2 PC as having a newer
   MDSHO). Format 1 folders (one file per item, `items/<sha256>.json`, and per shortcut file, `blobs/<sha256>.bin`) are
   still read; a PC's first format 2 round writes its index twice (so `index.prev.json` is in packs too) and then
-  deletes its own format 1 files at once.
+  deletes its own format 1 files at once. Format 3 (2.2.23) adds note images: a note's item lists the hashes of its
+  images (`images`, only when it has some), and each PNG is a blob under that hash. A PC writes format 3 only once a
+  note it syncs holds an image (so older MDSHO keeps reading it until then) and never goes back to 2. A reader
+  downloads only the images it lacks and keeps them in the merge's transaction; an image the writing PC no longer has
+  is left out of the list.
 - **Engine** (`SyncEngine.Run`): reads the entries of each other PC with a `seq` above the last one merged (downloading
   only the packs that hold them, each once a round, and no shortcut file this PC already has for that button), merges
   them into this PC's data in one transaction, then writes this PC's index when an item or delete changed (a round
@@ -454,9 +462,10 @@ Settings). The parts:
 - `src/MDSHO.ViewModels/ScreenSetupTracker.cs`: the tracker, created by `AppServices` and started after the windows and
   notes open. It saves places (`Remember`) for the current setup; panels and clones call it where their own place is
   saved (end of a move or resize, dock, centre, Bring panels to this screen, a new panel or clone), note windows when their
-  place is saved. On a display change it waits, then identifies the setup: a known one moves every item to its saved
-  place, a new one only pulls items that are off screen back; then it saves every item's place for that setup. With
-  the setting off it still tracks the setup and saves places, but moves nothing. It never saves while a change is
+  place is saved (also after Bring panels to this screen, `TextEditWindow.BringAllTo`). On a display change it waits,
+  then identifies the setup: a known one moves every item to its saved place, a new one only pulls items that are off
+  screen back; then it saves every item's place for that setup. With the setting off it still tracks
+  the setup and saves places, but moves nothing. It never saves while a change is
   waiting or while it moves the windows, and drops a save when the screens no longer match the current setup (Windows
   can move windows before the event comes), so one setup's moves never land in another setup's places. Each time a
   setup becomes the current one it records the time (`LastUsed`) and forgets the least recently used setups beyond

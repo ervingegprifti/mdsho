@@ -70,7 +70,6 @@ namespace MDSHO.Tests {
       Assert.Equal(3, packs.Length);
       SyncIndex index = Index(a);
       Assert.Equal(2, index.Format);
-      Assert.Equal(SyncIndex.CurrentFormat, index.Format);
       Assert.Equal(302, index.Items.Count);
       HashSet<string> names = new HashSet<string>(packs.Select(Path.GetFileNameWithoutExtension), StringComparer.Ordinal);
       Assert.All(index.Items.Values, e => Assert.Contains(e.Pack, names));
@@ -255,16 +254,16 @@ namespace MDSHO.Tests {
       b.WriteFormat = SyncIndex.CurrentFormat;
       SyncResult result = b.Sync();
       Assert.True(result.Wrote);
-      Assert.Equal(SyncIndex.CurrentFormat, Index(b).Format);
+      Assert.Equal(2, Index(b).Format);
       Assert.Empty(Files(Folder(b, SyncFolder.ItemsName)));
       Assert.Empty(Files(Folder(b, SyncFolder.BlobsName)));
       Assert.NotEmpty(Files(Folder(b, SyncFolder.PacksName)));
       Assert.Equal(homeItems, Files(Folder(a, SyncFolder.ItemsName)));
       // Both index files are in format 2, so a bad index.json never sends a reader to the removed files.
-      Assert.Equal(SyncIndex.CurrentFormat, SyncFolder.ReadIndex(Folder(b)).Index.Format);
+      Assert.Equal(2, SyncFolder.ReadIndex(Folder(b)).Index.Format);
       File.WriteAllText(Path.Combine(Folder(b), SyncFolder.IndexName), "{");
       Assert.Equal(SyncIndexState.FromPrevious, SyncFolder.ReadIndex(Folder(b)).State);
-      Assert.Equal(SyncIndex.CurrentFormat, SyncFolder.ReadIndex(Folder(b)).Index.Format);
+      Assert.Equal(2, SyncFolder.ReadIndex(Folder(b)).Index.Format);
       b.Sync();
       // Home PC (still format 1) reads nothing new and nothing doubles; a change still arrives.
       a.Sync();

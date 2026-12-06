@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -25,6 +25,7 @@ namespace MDSHO.Data {
   /// </summary>
   public static class SyncFields {
     private const string Place = "window place on this PC's screens";
+    private const string Blob = "travels as a blob of the notes that show it";
     private const string RowId = "row number on this PC; SyncId names the item everywhere";
 
     private static SyncField S(string table, string column, string reason = "") { return new SyncField(table, column, SyncScope.Synced, reason); }
@@ -129,6 +130,13 @@ namespace MDSHO.Data {
       L("History", "Text", "each PC keeps its own text history"),
       L("History", "KeptAt", "each PC keeps its own text history"),
       L("History", "FromPc", "each PC keeps its own text history"),
+
+      // Images pasted in notes: the same everywhere; each travels as a blob of the notes whose text names it.
+      S("NoteImages", "Hash", Blob),
+      S("NoteImages", "Png", Blob),
+      S("NoteImages", "Width", Blob),
+      S("NoteImages", "Height", Blob),
+      S("NoteImages", "AddedAt", Blob),
 
       // Default colours: this PC's settings (only panels and buttons sync).
       L("DefaultColors", "Kind", "this PC's settings stay here"),

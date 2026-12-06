@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Data;
 using MDSHO.ViewModels;
@@ -91,7 +92,7 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         TextEditWindow window = Open(f, kind);
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           TextBlock count = Named<TextBlock>(window, "TextMatchCount");
           editor.Text = ArtText;
           editor.Select(10, 3);
@@ -115,7 +116,7 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         TextEditWindow window = Open(f, "note");
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = "a b  a b  a b";
           editor.Select(start, length);
           WpfAppHost.Pump();
@@ -131,7 +132,7 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         TextEditWindow window = Open(f, "note");
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           TextBlock count = Named<TextBlock>(window, "TextMatchCount");
           editor.Text = ArtText;
           editor.Select(10, 3);
@@ -163,7 +164,7 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         TextEditWindow window = Open(f, "note");
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = ArtText;
           editor.Select(10, 3);
           WpfAppHost.Pump();
@@ -187,7 +188,7 @@ namespace MDSHO.Tests {
           window.Shortcut.NoteColors.TextColor = textColor;
         }
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = ArtText;
           editor.Select(10, 3);
           WpfAppHost.Pump();
@@ -209,7 +210,7 @@ namespace MDSHO.Tests {
       WithGroup(f => {
         TextEditWindow window = Open(f, "note");
         Shown(window, () => {
-          TextBox editor = Named<TextBox>(window, "TextComment");
+          INoteEditor editor = window.Editor;
           editor.Text = string.Join("\r\n", Enumerable.Repeat("art and more art", 20000));
           editor.Select(0, 3);
           WpfAppHost.Pump();

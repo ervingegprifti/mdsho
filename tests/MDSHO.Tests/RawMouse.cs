@@ -28,11 +28,27 @@ namespace MDSHO.Tests {
       Report(source, "Activate, AbsoluteMove", x, y, time);
       for (int i = 0; i < clicks; i++) {
         time += i == 0 ? 10 : gap;
+        // The position again before each button report: an editor that captures the mouse makes WPF read where the real
+        // mouse is, which a real click's own reports would put right.
+        Report(source, "Activate, AbsoluteMove", x, y, time);
         Report(source, "Button1Press", x, y, time);
+        Report(source, "Activate, AbsoluteMove", x, y, time + 10);
         Report(source, "Button1Release", x, y, time + 20);
         WpfAppHost.Pump();
       }
       lastTime = time + 20;
+    }
+
+    /// <summary>Clicks the right button once at a point of <paramref name="target"/>.</summary>
+    public static void Right(FrameworkElement target, Point at) {
+      PresentationSource source = PresentationSource.FromVisual(target);
+      (int x, int y) = ToDevice(target, source, at);
+      int time = Math.Max(Environment.TickCount, lastTime + 10 * DoubleClickTime);
+      Report(source, "Activate, AbsoluteMove", x, y, time);
+      Report(source, "Button2Press", x, y, time + 10);
+      Report(source, "Button2Release", x, y, time + 30);
+      WpfAppHost.Pump();
+      lastTime = time + 30;
     }
 
     private static int lastTime;
@@ -53,6 +69,7 @@ namespace MDSHO.Tests {
         Report(source, "AbsoluteMove", x + (x2 - x) * i / 4, y + (y2 - y) * i / 4, time + 10 + i * 20);
         WpfAppHost.Pump();
       }
+      Report(source, "Activate, AbsoluteMove", x2, y2, time + 190);
       Report(source, "Button1Release", x2, y2, time + 200);
       WpfAppHost.Pump();
       lastTime = time + 200;

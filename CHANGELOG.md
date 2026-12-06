@@ -6,6 +6,71 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.2.30]
+
+### Fixed
+
+- With Wrap text off, a long line in a note is cut at the same place whether the scroll bar shows or not.
+
+## [2.2.29]
+
+### Fixed
+
+- In a note, the last letters of a line no longer hide under the scroll bar when it shows.
+
+## [2.2.28]
+
+### Fixed
+
+- Resizing a note with a picture could freeze the screen.
+
+## [2.2.27]
+
+### Fixed
+
+- In a note, the caret shows where you click at once, not a moment later.
+- Resizing a note with pictures no longer freezes for a moment.
+
+## [2.2.26]
+
+### Fixed
+
+- Clicking a button with a long name no longer scrolls the panel sideways.
+
+## [2.2.25]
+
+### Fixed
+
+- Bring panels to this screen also brings open note, comment and snippet windows.
+
+## [2.2.24]
+
+### Fixed
+
+- Typing in a note, comment or snippet no longer pauses now and then while sync runs.
+- Clicking the padding right of a wrapped row, or beside an empty last line, puts the caret on that row.
+
+## [2.2.23]
+
+### Added
+
+- Paste pictures into a note: screenshots, copied images and image files show inline where you paste them.
+  Exports, backups and sync carry them. Database version 33; a PC with an older MDSHO stops syncing once a
+  synced note holds a picture.
+
+## [2.2.22]
+
+### Fixed
+
+- With paragraph marks on, the ¶ at the end of a note's longest line no longer gets cut off at the right edge.
+
+## [2.2.21]
+
+### Changed
+
+- The Note window has a new text editor. It looks and works as before, but big notes open and scroll much
+  faster.
+
 ## [2.2.20]
 
 ### Fixed

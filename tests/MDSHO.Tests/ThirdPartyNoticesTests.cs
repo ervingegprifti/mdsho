@@ -191,6 +191,26 @@ namespace MDSHO.Tests {
       Assert.Equal("https://github.com/CommunityToolkit/dotnet", notice.ProjectUrl.ToString().TrimEnd('/'));
     }
 
+    // MIT asks for the copyright line and the licence text to ship with the app.
+    [Fact]
+    public void Notices_ListAvalonEditAsMitAndShipItsLicenceText() {
+      ThirdPartyNotice notice = NoticeFor("AvalonEdit");
+      Assert.NotNull(notice);
+      Assert.Equal("AvalonEdit", notice.Name);
+      Assert.Equal("6.3.1.120", notice.Version);
+      Assert.Equal("MIT", notice.License);
+      Assert.Equal("https://github.com/icsharpcode/AvalonEdit/blob/master/LICENSE", notice.LicenseUrl.ToString());
+      Assert.Contains(notice, ThirdPartyNotices.Shown());
+      string shipped = Path.Combine(AppContext.BaseDirectory, "licenses", "AvalonEdit-LICENSE.txt");
+      Assert.True(File.Exists(shipped), "The licence text does not ship with the app: " + shipped);
+      string text = File.ReadAllText(shipped);
+      Assert.Contains("Copyright (c) AvalonEdit Contributors", text);
+      Assert.Contains("Permission is hereby granted, free of charge", text);
+      Assert.Contains("THE SOFTWARE IS PROVIDED \"AS IS\"", text);
+      string markdown = File.ReadAllText(Path.Combine(RepoRoot(), "THIRD-PARTY-NOTICES.md"));
+      Assert.Contains("Copyright (c) AvalonEdit Contributors", markdown);
+    }
+
     [Fact]
     public void Copyright_RunsFrom2022ToTheCurrentYear() {
       Assert.Equal("© 2022–2026 Ervin Gegprifti. Licensed under GPLv3 or a commercial licence.", ThirdPartyNotices.CopyrightFor(2026));

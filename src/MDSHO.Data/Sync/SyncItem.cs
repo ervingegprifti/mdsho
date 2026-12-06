@@ -1,7 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
+using MDSHO.Core;
 using System.Text.Json;
 
 namespace MDSHO.Data {
@@ -31,6 +33,8 @@ namespace MDSHO.Data {
     public SortedDictionary<string, object> Fields { get; set; } = new SortedDictionary<string, object>(StringComparer.Ordinal);
     /// <summary>The blob with the shortcut file's bytes, or null.</summary>
     public string FileHash { get; set; }
+    /// <summary>The hashes of the images a note shows, each a blob; empty for others.</summary>
+    public List<string> Images { get; set; } = new List<string>();
 
     public bool IsPanel => Kind == PanelKind;
 
@@ -60,6 +64,14 @@ namespace MDSHO.Data {
         }
         w.WriteEndObject();
         if (FileHash == null) { w.WriteNull("fileHash"); } else { w.WriteString("fileHash", FileHash); }
+        // Only notes with images have the key, so other items keep their bytes.
+        if (Images != null && Images.Count > 0) {
+          w.WriteStartArray("images");
+          foreach (string hash in Images) {
+            w.WriteStringValue(hash);
+          }
+          w.WriteEndArray();
+        }
         w.WriteString("kind", Kind);
         if (Panel == null) { w.WriteNull("panel"); } else { w.WriteString("panel", Panel); }
         if (Parent == null) { w.WriteNull("parent"); } else { w.WriteString("parent", Parent); }
@@ -88,6 +100,10 @@ namespace MDSHO.Data {
           };
           if (string.IsNullOrEmpty(item.SyncId) || (item.Kind != PanelKind && item.Kind != ButtonKind)) {
             return null;
+          }
+          if (r.TryGetProperty("images", out JsonElement images) && images.ValueKind == JsonValueKind.Array) {
+            item.Images = images.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.String).Select(i => i.GetString())
+              .Where(h => NoteImageText.IsHash(h) && h == h.ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToList();
           }
           if (r.TryGetProperty("fields", out JsonElement fields) && fields.ValueKind == JsonValueKind.Object) {
             foreach (JsonProperty p in fields.EnumerateObject()) {

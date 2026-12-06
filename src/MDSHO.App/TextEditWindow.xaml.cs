@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
+using MDSHO.Editors;
 using System.Windows.Input;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
@@ -32,11 +33,15 @@ namespace MDSHO {
     }
 
     private readonly ShortcutViewModel shortcut;
+    private readonly INoteEditor editor;
     private readonly TextKind kind;
     private readonly IconGlyphs icons;
 
     /// <summary>True for a note window, false for a comment window.</summary>
     public bool IsNote => this.kind == TextKind.Note;
+
+    /// <summary>What edits the text. The window and its helpers reach the text only through it.</summary>
+    public INoteEditor Editor => this.editor;
 
     /// <summary>The keyboard modifiers held down; tests replace it, since they can't hold Ctrl.</summary>
     public static Func<ModifierKeys> KeyboardModifiers = () => Keyboard.Modifiers;
@@ -104,8 +109,9 @@ namespace MDSHO {
       };
       shortcut.PropertyChanged += nameChanged;
       this.Closed += (s, e) => shortcut.PropertyChanged -= nameChanged;
-      this.TextComment.Text = StoredText() ?? "";
-      System.Windows.Automation.AutomationProperties.SetName(this.TextComment,
+      this.editor = kind == TextKind.Note ? UseNoteEditor() : new TextBoxEditor(this.TextComment);
+      this.editor.Text = StoredText() ?? "";
+      System.Windows.Automation.AutomationProperties.SetName(this.editor.Element,
         kind == TextKind.Note ? "Note" : kind == TextKind.Snippet ? "Snippet" : "Comment");
       if (kind == TextKind.Note) {
         // A note is the main content, so its window is bigger; a comment keeps the smaller size.
@@ -119,7 +125,7 @@ namespace MDSHO {
         this.MinWidth = TextMinWidth;
       }
       // The editor has the window's colour (a note then follows its own colours).
-      this.TextComment.Background = this.Background;
+      this.editor.SetBackground(this.Background);
       UseHighlights();
       if (kind == TextKind.Note) {
         UseNoteTitleBar();
@@ -153,17 +159,31 @@ namespace MDSHO {
       // Ctrl + mouse wheel sizes the text; a note remembers the size with its window, a comment and a snippet with their button.
       SetTextSize(kind == TextKind.Comment ? NoteWindowPlace.FontSizeOrDefault(shortcut.CommentFontSize)
         : kind == TextKind.Snippet ? NoteWindowPlace.FontSizeOrDefault(shortcut.TextFontSize) : NoteWindowPlace.DefaultFontSize);
-      this.TextComment.PreviewMouseWheel += TextComment_PreviewMouseWheel;
+      this.editor.Element.PreviewMouseWheel += Editor_PreviewMouseWheel;
       this.PreviewKeyDown += Window_PreviewKeyDown;
-      this.TextComment.PreviewMouseLeftButtonDown += TextComment_PreviewMouseLeftButtonDown;
-      this.TextComment.PreviewMouseMove += TextComment_PreviewMouseMove;
-      this.TextComment.PreviewMouseLeftButtonUp += TextComment_PreviewMouseLeftButtonUp;
-      this.TextComment.LostMouseCapture += (s, e) => this.paddingAnchor = -1;
-      this.TextComment.LostKeyboardFocus += (s, e) => this.paddingAnchor = -1;
+      this.editor.Element.PreviewMouseLeftButtonDown += Editor_PreviewMouseLeftButtonDown;
+      this.editor.Element.PreviewMouseMove += Editor_PreviewMouseMove;
+      this.editor.Element.PreviewMouseLeftButtonUp += Editor_PreviewMouseLeftButtonUp;
+      this.editor.Element.LostMouseCapture += (s, e) => this.paddingAnchor = -1;
+      this.editor.Element.LostKeyboardFocus += (s, e) => this.paddingAnchor = -1;
       this.Loaded += (s, e) => {
-        this.TextComment.Focus();
-        this.TextComment.CaretIndex = this.TextComment.Text.Length;
+        this.editor.Focus();
+        this.editor.CaretIndex = this.editor.Text.Length;
       };
+    }
+
+    // A note edits with AvalonEdit, in the place of the text box; a comment and a snippet keep the text box.
+    private INoteEditor UseNoteEditor() {
+      AvalonNoteEditor note = new AvalonNoteEditor();
+      note.ImageRefused = message => AppMessages.ImageNotPasted(this, message);
+      int at = this.Body.Children.IndexOf(this.TextComment);
+      this.Body.Children.RemoveAt(at);
+      this.Body.Children.Insert(at, note.Element);
+      // Under the same name, which UI Automation shows as the id.
+      UnregisterName(nameof(this.TextComment));
+      note.Element.Name = nameof(this.TextComment);
+      RegisterName(nameof(this.TextComment), note.Element);
+      return note;
     }
 
     // ---- The title bar menu ----
@@ -457,9 +477,9 @@ namespace MDSHO {
       };
       this.shortcut.PropertyChanged += changed;
       this.Closed += (s, e) => this.shortcut.PropertyChanged -= changed;
-      this.TextComment.ContextMenu = BuildTextMenu();
+      this.editor.Element.ContextMenu = BuildTextMenu();
       // Built again each time, so it shows the selection's colour and what can be removed.
-      this.TextComment.ContextMenuOpening += (s, e) => this.TextComment.ContextMenu = BuildTextMenu();
+      this.editor.Element.ContextMenuOpening += (s, e) => this.editor.Element.ContextMenu = BuildTextMenu();
     }
 
     /// <summary>
@@ -476,12 +496,12 @@ namespace MDSHO {
       menu.Items.Add(new System.Windows.Controls.MenuItem {
         Header = "Highlight selected text", Tag = "HighlightTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold
       });
-      string selected = this.TextComment.SelectedText;
+      string selected = this.editor.SelectedText;
       bool searchable = TextMatches.IsSearchable(selected);
       SavedHighlight current = searchable ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
       System.Windows.Controls.StackPanel row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
       System.Windows.Input.KeyboardNavigation.SetDirectionalNavigation(row, System.Windows.Input.KeyboardNavigationMode.Cycle);
-      bool removable = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options) != null;
+      bool removable = NoteHighlights.TermAt(this.editor.Text, this.shortcut.NoteHighlights, this.editor.SelectionStart, this.editor.SelectionLength, this.highlighter.Options) != null;
       row.Children.Add(ColorBox("RemoveHighlight", "Remove highlight", null, removable, false, RemoveHighlight));
       foreach (string color in HighlightColors.All) {
         string picked = color;
@@ -524,7 +544,7 @@ namespace MDSHO {
 
     private System.Windows.Controls.MenuItem CommandItem(string header, RoutedUICommand command, string glyph) {
       return new System.Windows.Controls.MenuItem {
-        Header = header, Tag = header, Command = command, CommandTarget = this.TextComment,
+        Header = header, Tag = header, Command = command, CommandTarget = this.editor.InputElement,
         Icon = new System.Windows.Controls.TextBlock { Text = glyph, Style = TryFindResource("StyleMenuItemFontIcon") as Style }
       };
     }
@@ -540,7 +560,7 @@ namespace MDSHO {
 
     /// <summary>Saves the selected text as a highlight in this colour (a saved term changes colour); it colours every match.</summary>
     public void PickHighlight(string color) {
-      string selected = this.TextComment.SelectedText;
+      string selected = this.editor.SelectedText;
       if (this.kind != TextKind.Note || !TextMatches.IsSearchable(selected)) {
         return;
       }
@@ -549,7 +569,7 @@ namespace MDSHO {
 
     /// <summary>Removes the saved highlight whose term is selected, or whose match is around the caret.</summary>
     public void RemoveHighlight() {
-      SavedHighlight term = NoteHighlights.TermAt(this.TextComment.Text, this.shortcut.NoteHighlights, this.TextComment.SelectionStart, this.TextComment.SelectionLength, this.highlighter.Options);
+      SavedHighlight term = NoteHighlights.TermAt(this.editor.Text, this.shortcut.NoteHighlights, this.editor.SelectionStart, this.editor.SelectionLength, this.highlighter.Options);
       if (this.kind == TextKind.Note && term != null) {
         SaveHighlights(NoteHighlights.Without(this.shortcut.NoteHighlights, term.Term));
       }
@@ -567,10 +587,10 @@ namespace MDSHO {
 
     // While text is selected, every other place with the same text is highlighted and the title bar shows the count.
     private void UseHighlights() {
-      this.highlighter = new TextHighlighter(this.TextComment, this.HighlightLayer, this.LineLayer);
+      this.highlighter = new TextHighlighter(this.editor, this.HighlightLayer, this.LineLayer);
       // Only a note's window has paragraph marks.
       if (this.kind == TextKind.Note) {
-        this.marks = new TextMarkDrawer(this.TextComment, this.MarkLayer, this.TitleBar);
+        this.marks = new TextMarkDrawer(this.editor, this.MarkLayer, this.TitleBar);
       }
       // Highlight current line and the match options are saved with the button (the comment apart from the text).
       ShowViewOptions(ViewOptions);
@@ -604,7 +624,7 @@ namespace MDSHO {
     private void UseRenamableTitle(string toolTip) {
       this.titleRename = new TitleRename(this, this.TextTitle, this.TextTitleEdit, toolTip,
         () => this.shortcut.Name, name => this.shortcut.Name = name,
-        () => { if (this.IsActive) { this.TextComment.Focus(); } },
+        () => { if (this.IsActive) { this.editor.Focus(); } },
         () => (this.TitleDoubleClick ?? (() => TitleRename.ToggleMaximize(this)))());
     }
 
@@ -686,22 +706,22 @@ namespace MDSHO {
       if (forgetting || this.discarded || HasUnsavedTyping) {
         return false;
       }
-      string shown = this.TextComment.Text ?? "";
+      string shown = this.editor.Text;
       if (text == shown) {
         return true;
       }
       KeepHistoryOnLeave();
       TryHistory(() => KeepHistory(shown));
-      this.shortcut.ShowSyncedText(this.kind == TextKind.Note ? ShortcutTextKind.Note : this.kind == TextKind.Snippet ? ShortcutTextKind.Snippet : ShortcutTextKind.Comment, text);
-      int caret = this.TextComment.CaretIndex;
-      double top = this.TextComment.VerticalOffset;
-      double left = this.TextComment.HorizontalOffset;
+      this.shortcut.ShowSyncedText(TextKindOfShortcut, text);
+      int caret = this.editor.CaretIndex;
+      double top = this.editor.VerticalOffset;
+      double left = this.editor.HorizontalOffset;
       this.pickingHistory = true;
       try {
-        this.TextComment.Text = text;
-        this.TextComment.CaretIndex = Math.Min(caret, text.Length);
-        this.TextComment.ScrollToVerticalOffset(top);
-        this.TextComment.ScrollToHorizontalOffset(left);
+        this.editor.Text = text;
+        this.editor.CaretIndex = Math.Min(caret, text.Length);
+        this.editor.ScrollToVerticalOffset(top);
+        this.editor.ScrollToHorizontalOffset(left);
       } finally {
         this.pickingHistory = false;
       }
@@ -739,8 +759,8 @@ namespace MDSHO {
     /// that is already open is brought to the front instead of opening a second window that could overwrite it.
     /// </summary>
     /// <summary>The character under the mouse in the editor, or -1. Tests replace it.</summary>
-    public static Func<System.Windows.Controls.TextBox, MouseButtonEventArgs, int> CharacterIndexAt =
-      (box, e) => box.GetCharacterIndexFromPoint(e.GetPosition(box), true);
+    public static Func<INoteEditor, MouseButtonEventArgs, int> CharacterIndexAt =
+      (editor, e) => editor.GetCharacterIndexFromPoint(e.GetPosition(editor.Element), true);
 
     /// <summary>
     /// Triggering a note button: opens its note window, or closes it when it is open (closing saves the text). A minimized
@@ -832,6 +852,36 @@ namespace MDSHO {
         this.WindowState = this.savedState;
       };
       this.SourceInitialized += placeOnHandle;
+    }
+
+    /// <summary>
+    /// Bring panels to this screen: every open note, comment and snippet window goes fully inside the work area of
+    /// <paramref name="screen"/>, back to normal, keeping its size unless it is bigger, cascaded (see <see cref="BringWindows.Place"/>).
+    /// A note window's new place is saved, as when it is moved by hand.
+    /// </summary>
+    public static void BringAllTo(ScreenInfo screen) {
+      int index = 0;
+      foreach (TextEditWindow window in AllOpen()) {
+        if (!window.IsVisible) {
+          continue;
+        }
+        window.WindowState = WindowState.Normal;
+        // Twice: moving onto a screen with another scale may change the size in physical pixels.
+        for (int pass = 0; pass < 2; pass++) {
+          Rect bounds = DialogPlacement.PhysicalBoundsOf(window);
+          if (bounds.IsEmpty) {
+            break;
+          }
+          ScreenRect place = BringWindows.Place(new ScreenRect(bounds.X, bounds.Y, bounds.Width, bounds.Height), screen.WorkingArea, index);
+          DialogPlacement.MoveToPhysical(window, new Point(place.X, place.Y));
+          if (place.Width < bounds.Width || place.Height < bounds.Height) {
+            window.Width = Math.Max(window.MinWidth, place.Width / screen.Scale);
+            window.Height = Math.Max(window.MinHeight, place.Height / screen.Scale);
+          }
+        }
+        index++;
+        window.SaveNotePlace();
+      }
     }
 
     // Moves the window to the middle of the main screen when not enough of its title bar is on any screen.
@@ -1101,9 +1151,7 @@ namespace MDSHO {
         button.SetResourceReference(ForegroundProperty, "Theme.TextStrong");
       }
       this.Body.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty, "Theme.WindowBackground");
-      this.TextComment.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Theme.WindowBackground");
-      this.TextComment.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "Theme.Text");
-      this.TextComment.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "Theme.Text");
+      this.editor.UseThemeColors("Theme.WindowBackground", "Theme.Text");
       Helpers.WindowThemes.SetIsThemed(this, true);
     }
 
@@ -1123,9 +1171,7 @@ namespace MDSHO {
       }
       SetBinding(BackgroundProperty, Bind(nameof(NoteColors.BackgroundColor)));
       this.Body.SetBinding(System.Windows.Controls.Panel.BackgroundProperty, Bind(nameof(NoteColors.BackgroundColor)));
-      this.TextComment.SetBinding(System.Windows.Controls.Control.BackgroundProperty, Bind(nameof(NoteColors.BackgroundColor)));
-      this.TextComment.SetBinding(System.Windows.Controls.Control.ForegroundProperty, Bind(nameof(NoteColors.TextColor)));
-      this.TextComment.SetBinding(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, Bind(nameof(NoteColors.TextColor)));
+      this.editor.BindColors(Bind(nameof(NoteColors.BackgroundColor)), Bind(nameof(NoteColors.TextColor)));
     }
 
     /// <summary>A comment and a snippet have the window theme's colours and close in their title bar; they save by themselves.</summary>
@@ -1136,13 +1182,13 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// Every kind saves itself shortly after each change (not on every key, to keep database writes few) and at once when
-    /// the window closes (X, Esc or Ctrl+Enter), so nothing typed is lost. A comment or snippet window open at exit is
-    /// saved with the open notes.
+    /// Every kind saves itself shortly after each change (not on every key, to keep database writes few; on another
+    /// thread, see <see cref="SaveInBackground"/>) and at once when the window closes (X, Esc or Ctrl+Enter), so nothing
+    /// typed is lost. A comment or snippet window open at exit is saved with the open notes.
     /// </summary>
     private void UseAutoSave() {
-      this.noteSaveTimer.Tick += (s, e) => SaveNoteNow();
-      this.TextComment.TextChanged += (s, e) => {
+      this.noteSaveTimer.Tick += (s, e) => SaveInBackground();
+      this.editor.TextChanged += (s, e) => {
         this.noteSaveTimer.Stop();
         this.noteSaveTimer.Start();
       };
@@ -1207,7 +1253,7 @@ namespace MDSHO {
     }
 
     // Ctrl + wheel up makes the text bigger, down smaller. Handled, so the text doesn't also scroll.
-    private void TextComment_PreviewMouseWheel(object sender, MouseWheelEventArgs e) {
+    private void Editor_PreviewMouseWheel(object sender, MouseWheelEventArgs e) {
       if ((KeyboardModifiers() & ModifierKeys.Control) != ModifierKeys.Control || e.Delta == 0) {
         return;
       }
@@ -1248,7 +1294,7 @@ namespace MDSHO {
     // Sizes the text (WPF wants DIPs) and shows the size on the size button.
     private void SetTextSize(long points) {
       this.textPoints = points;
-      this.TextComment.FontSize = NoteWindowPlace.ToDips(points);
+      this.editor.FontSize = NoteWindowPlace.ToDips(points);
       this.ButtonSize.Content = NoteWindowPlace.SizeLabel(points);
       this.highlighter?.QueueDraw();
     }
@@ -1350,19 +1396,19 @@ namespace MDSHO {
 
     // Shows a size on the text only: the size button and the saved size stay.
     private void PreviewSize(long points) {
-      this.TextComment.FontSize = NoteWindowPlace.ToDips(Math.Clamp(points, NoteWindowPlace.MinFontSize, NoteWindowPlace.MaxFontSize));
+      this.editor.FontSize = NoteWindowPlace.ToDips(Math.Clamp(points, NoteWindowPlace.MinFontSize, NoteWindowPlace.MaxFontSize));
       this.highlighter?.QueueDraw();
     }
 
     private void PreviewFont(string font) {
-      this.TextComment.FontFamily = NoteFontFamilies.Resolve(font);
+      this.editor.FontFamily = NoteFontFamilies.Resolve(font);
       this.highlighter?.QueueDraw();
     }
 
     // The text shows its own size and font again.
     private void EndPreview() {
       this.previewItem = null;
-      this.TextComment.FontSize = NoteWindowPlace.ToDips(this.textPoints);
+      this.editor.FontSize = NoteWindowPlace.ToDips(this.textPoints);
       ApplyFont();
     }
 
@@ -1410,16 +1456,16 @@ namespace MDSHO {
     // Every kind keeps earlier copies of its text, with no timers: at the first change after the window opens, when the
     // window is left after a change (the text from before that run of edits), and at once for an edit that removes a lot.
     private void UseHistory() {
-      this.historyLastText = this.TextComment.Text ?? "";
-      this.TextComment.TextChanged += (s, e) => {
+      this.historyLastText = this.editor.Text;
+      this.editor.TextChanged += (s, e) => {
         string before = this.historyLastText;
-        string text = this.TextComment.Text ?? "";
+        string text = this.editor.Text;
         this.historyLastText = text;
         if (this.pickingHistory || this.shortcut.ID == 0) {
           return;
         }
         this.lastPick = null;
-        OnHistoryChange(before, text, e.Changes.Sum(c => c.RemovedLength));
+        OnHistoryChange(before, text, e.RemovedLength);
       };
       // Leaving the window ends the run of edits: focus moves away, it is minimised or closed, or MDSHO exits.
       this.Deactivated += (s, e) => KeepHistoryOnLeave();
@@ -1448,7 +1494,7 @@ namespace MDSHO {
         this.anyRun = undo.AnyRun;
         return;
       }
-      if (TextHistory.IsBigRemoval(removed, before.Length)) {
+      if (TextHistory.IsBigRemoval(before, text, removed)) {
         // A big removal keeps the text from before it at once, after the start of this run when no copy has it yet.
         HistoryUndo undo = Snapshot(before);
         if (this.runStart != null && !this.runCovered && this.runStart != before) {
@@ -1565,8 +1611,8 @@ namespace MDSHO {
       }
       this.pickingHistory = true;
       try {
-        this.TextComment.Text = entry.Text;
-        this.TextComment.CaretIndex = this.TextComment.Text.Length;
+        this.editor.Text = entry.Text;
+        this.editor.CaretIndex = this.editor.Text.Length;
       } finally {
         this.pickingHistory = false;
       }
@@ -1622,7 +1668,7 @@ namespace MDSHO {
     private string CurrentFont => this.kind == TextKind.Comment ? this.shortcut.CommentFont : this.shortcut.TextFont;
 
     private void ApplyFont() {
-      this.TextComment.FontFamily = NoteFontFamilies.Resolve(CurrentFont);
+      this.editor.FontFamily = NoteFontFamilies.Resolve(CurrentFont);
       this.highlighter?.QueueDraw();
     }
 
@@ -1702,12 +1748,11 @@ namespace MDSHO {
     }
 
     /// <summary>True while the text wraps at the window's edge.</summary>
-    public bool IsWrapText => this.TextComment.TextWrapping == TextWrapping.Wrap;
+    public bool IsWrapText => this.editor.WrapText;
 
     /// <summary>Wraps the text at the window's edge (no sideways scrolling then), or not.</summary>
     private void SetWrapText(bool wrap) {
-      this.TextComment.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
-      this.TextComment.HorizontalScrollBarVisibility = wrap ? System.Windows.Controls.ScrollBarVisibility.Disabled : System.Windows.Controls.ScrollBarVisibility.Auto;
+      this.editor.WrapText = wrap;
       this.highlighter?.QueueDraw();
       string tip = wrap ? "Stop wrapping text" : "Wrap text";
       this.ButtonWrap.ToolTip = tip;
@@ -1724,7 +1769,7 @@ namespace MDSHO {
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDoubleClickTime();
 
-    // The run of quick clicks in the editor, counted here (see TextComment_PreviewMouseLeftButtonDown).
+    // The run of quick clicks in the editor, counted here (see Editor_PreviewMouseLeftButtonDown).
     private readonly ClickRun clickRun = new ClickRun();
 
     // A double click selects the word without the space after it, a triple click the whole paragraph, a fourth click all text.
@@ -1732,15 +1777,15 @@ namespace MDSHO {
     // WPF counts it as a new single click. The editor counts the run itself: each click within the double-click time and
     // spot of the click before.
     // A click in the padding, where the text box ignores clicks, goes to the nearest spot of the text
-    // (see TextBoxPoints.CaretAt). Scroll bars keep their clicks.
-    private void TextComment_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
-      if (TextBoxPoints.OnScrollBar(this.TextComment, e.OriginalSource as DependencyObject)) {
+    // (see NoteEditorPlaces.CaretAt). Scroll bars keep their clicks.
+    private void Editor_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+      if (this.editor.OnScrollBar(e.OriginalSource as DependencyObject)) {
         return;
       }
-      Point at = e.GetPosition(this.TextComment);
+      Point at = e.GetPosition(this.editor.Element);
       int clicks = this.clickRun.Next(e.ClickCount, e.Timestamp, at.X, at.Y, (int)GetDoubleClickTime(),
         SystemParameters.MinimumHorizontalDragDistance, SystemParameters.MinimumVerticalDragDistance);
-      bool inPadding = TextBoxPoints.InPadding(this.TextComment, at);
+      bool inPadding = this.editor.InPadding(at);
       if (clicks < 2) {
         if (inPadding) {
           StartPaddingClick(at);
@@ -1748,14 +1793,13 @@ namespace MDSHO {
         }
         return;
       }
-      int index = inPadding ? TextBoxPoints.CaretAt(this.TextComment, at) : CharacterIndexAt(this.TextComment, e);
+      int index = inPadding ? this.editor.CaretAt(at) : CharacterIndexAt(this.editor, e);
       if (index < 0 && clicks < 4) {
         return;
       }
-      string text = this.TextComment.Text ?? "";
-      (int start, int length) = TextClickSelection.ForClicks(text, index, clicks).Value;
-      this.TextComment.Focus();
-      this.TextComment.Select(start, length);
+      (int start, int length) = TextClickSelection.ForClicks(this.editor.Text, index, clicks).Value;
+      this.editor.Focus();
+      this.editor.Select(start, length);
       e.Handled = true;
     }
 
@@ -1764,16 +1808,18 @@ namespace MDSHO {
 
     // Puts the caret at the nearest spot (Shift extends the selection to it) and selects while the mouse is dragged.
     private void StartPaddingClick(Point at) {
-      System.Windows.Controls.TextBox box = this.TextComment;
-      box.Focus();
-      int caret = TextBoxPoints.CaretAt(box, at);
+      this.editor.Focus();
+      (int caret, bool rowEnd) = this.editor.CaretPlaceAt(at);
       int anchor = caret;
       if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) {
         // From the end of the selection farther from the click (a text box doesn't tell which end the caret is at).
-        int start = box.SelectionStart, end = start + box.SelectionLength;
+        int start = this.editor.SelectionStart, end = start + this.editor.SelectionLength;
         anchor = Math.Abs(caret - start) >= Math.Abs(caret - end) ? start : end;
       }
       SelectBetween(anchor, caret);
+      if (rowEnd && anchor == caret) {
+        this.editor.ShowCaretAtRowEnd();
+      }
       this.paddingAnchor = anchor;
       this.paddingPress = at;
     }
@@ -1783,52 +1829,41 @@ namespace MDSHO {
     private Point paddingPress;
 
     private void SelectBetween(int anchor, int caret) {
-      this.TextComment.Select(Math.Min(anchor, caret), Math.Abs(caret - anchor));
+      this.editor.Select(Math.Min(anchor, caret), Math.Abs(caret - anchor));
     }
 
-    private void TextComment_PreviewMouseMove(object sender, MouseEventArgs e) {
+    private void Editor_PreviewMouseMove(object sender, MouseEventArgs e) {
       if (this.paddingAnchor < 0) {
         return;
       }
-      System.Windows.Controls.TextBox box = this.TextComment;
-      Point at = e.GetPosition(box);
-      if (!box.IsMouseCaptured) {
+      FrameworkElement element = this.editor.Element;
+      Point at = e.GetPosition(element);
+      if (!element.IsMouseCaptured) {
         if (Math.Abs(at.X - this.paddingPress.X) <= SystemParameters.MinimumHorizontalDragDistance
           && Math.Abs(at.Y - this.paddingPress.Y) <= SystemParameters.MinimumVerticalDragDistance) {
           return;
         }
-        box.CaptureMouse();
+        element.CaptureMouse();
       }
       // Out of the text area: scroll toward the mouse, as a drag from the text does.
-      Rect area = TextBoxPoints.TextArea(box);
-      if (at.Y < area.Top) {
-        box.LineUp();
-      } else if (at.Y > area.Bottom) {
-        box.LineDown();
-      }
-      if (at.X < area.Left) {
-        box.LineLeft();
-      } else if (at.X > area.Right) {
-        box.LineRight();
-      }
-      box.UpdateLayout();
-      SelectBetween(this.paddingAnchor, TextBoxPoints.CaretAt(box, at));
+      this.editor.ScrollToward(at);
+      SelectBetween(this.paddingAnchor, this.editor.CaretAt(at));
       e.Handled = true;
     }
 
-    private void TextComment_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+    private void Editor_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
       if (this.paddingAnchor < 0) {
         return;
       }
       this.paddingAnchor = -1;
-      if (this.TextComment.IsMouseCaptured) {
-        this.TextComment.ReleaseMouseCapture();
+      if (this.editor.Element.IsMouseCaptured) {
+        this.editor.Element.ReleaseMouseCapture();
       }
       e.Handled = true;
     }
 
     private string TextToSave() {
-      string text = this.TextComment.Text ?? "";
+      string text = this.editor.Text;
       return string.IsNullOrWhiteSpace(text) ? "" : text;
     }
 
@@ -1838,9 +1873,9 @@ namespace MDSHO {
     private bool saveErrorShown;
 
     /// <summary>
-    /// Saves the note, comment or snippet now if its text changed, and keeps the window open (autosave, and Ctrl+Enter or
-    /// Ctrl+S in a note). Returns false when the save failed: the text then still counts as unsaved, so the next save or
-    /// closing tries again.
+    /// Saves the note, comment or snippet now if its text changed, and keeps the window open (Ctrl+Enter or Ctrl+S in a
+    /// note; the save while typing is <see cref="SaveInBackground"/>). Returns false when the save failed: the text then
+    /// still counts as unsaved, so the next save or closing tries again.
     /// </summary>
     public bool SaveNoteNow() {
       this.noteSaveTimer.Stop();
@@ -1860,6 +1895,7 @@ namespace MDSHO {
 
     // Saves the text if it changed. Returns null when saved (or nothing to save), else the error (logged).
     private Exception SaveText() {
+      WaitForBackgroundSave();
       string value = TextToSave();
       if (value == (StoredText() ?? "")) {
         return null;
@@ -1874,14 +1910,77 @@ namespace MDSHO {
         this.saveErrorShown = false;
         return null;
       } catch (Exception ex) {
-        if (this.kind == TextKind.Snippet) {
-          // A snippet's text never goes into the log.
-          AppLog.Warning(null, "A snippet could not be saved: {ErrorType}", ex.GetType().FullName);
-        } else {
-          AppLog.Warning(ex, "A " + KindWord + " could not be saved");
-        }
+        LogSaveError(ex);
         return ex;
       }
+    }
+
+    private void LogSaveError(Exception ex) {
+      if (this.kind == TextKind.Snippet) {
+        // A snippet's text never goes into the log.
+        AppLog.Warning(null, "A snippet could not be saved: {ErrorType}", ex.GetType().FullName);
+      } else {
+        AppLog.Warning(ex, "A " + KindWord + " could not be saved");
+      }
+    }
+
+    private ShortcutTextKind TextKindOfShortcut =>
+      this.kind == TextKind.Note ? ShortcutTextKind.Note : this.kind == TextKind.Snippet ? ShortcutTextKind.Snippet : ShortcutTextKind.Comment;
+
+    // The save while typing writes on another thread, one after the other: a sync round holding the database then
+    // never stalls the window. Saves the user asks for, closing and exit wait for it and save on this thread.
+    private System.Threading.Tasks.Task backgroundSave = System.Threading.Tasks.Task.CompletedTask;
+    // The text the last save in the background writes.
+    private string backgroundText;
+    // Counts the saves; the result of a background save shows only while no save came after it.
+    private int saveTurn;
+
+    private void SaveInBackground() {
+      this.noteSaveTimer.Stop();
+      if (forgetting || this.discarded) {
+        return;
+      }
+      string value = TextToSave();
+      bool writing = !this.backgroundSave.IsCompleted;
+      if (writing ? value == this.backgroundText : value == (StoredText() ?? "")) {
+        return;
+      }
+      int turn = ++this.saveTurn;
+      this.backgroundText = value;
+      ShortcutViewModel target = this.shortcut;
+      ShortcutTextKind kind = TextKindOfShortcut;
+      this.backgroundSave = this.backgroundSave.ContinueWith(_ => {
+        Exception error = null;
+        try {
+          target.WriteText(kind, value);
+        } catch (Exception ex) {
+          error = ex;
+        }
+        this.Dispatcher.BeginInvoke(new Action(() => BackgroundSaved(turn, kind, value, error)));
+      }, System.Threading.Tasks.TaskScheduler.Default);
+    }
+
+    private void BackgroundSaved(int turn, ShortcutTextKind kind, string value, Exception error) {
+      if (turn != this.saveTurn) {
+        return;
+      }
+      if (error == null) {
+        this.shortcut.ShowSyncedText(kind, value);
+        this.Saved = true;
+        this.saveErrorShown = false;
+        return;
+      }
+      LogSaveError(error);
+      if (!this.saveErrorShown && this.IsLoaded) {
+        this.saveErrorShown = true;
+        ErrorDialog.ShowDialog("This " + KindWord + " could not be saved. MDSHO tries again when you type more and when you close it.", error);
+      }
+    }
+
+    // A save on this thread comes after the one in the background, whose result then no longer shows.
+    private void WaitForBackgroundSave() {
+      this.backgroundSave.Wait();
+      this.saveTurn++;
     }
 
     // Closing (X or Esc) saves first. If that fails, asks before the typing is lost; No keeps the window open. At exit the

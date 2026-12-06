@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
@@ -190,16 +191,16 @@ namespace MDSHO.Tests {
     public void A_new_note_does_not_wrap_and_wrap_text_is_saved_with_its_window() {
       WithNote(f => {
         TextEditWindow window = Open(f.Note);
-        TextBox editor = (TextBox)window.FindName("TextComment");
-        Assert.Equal(TextWrapping.NoWrap, editor.TextWrapping);
+        INoteEditor editor = window.Editor;
+        Assert.False(editor.WrapText);
         Button wrap = (Button)window.FindName("ButtonWrap");
         wrap.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, wrap));
         WpfAppHost.Pump();
-        Assert.Equal(TextWrapping.Wrap, editor.TextWrapping);
+        Assert.True(editor.WrapText);
         Assert.True(DataStore.NoteWindows.Get(f.Note.ID).IsWrapText);
         wrap.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, wrap));
         WpfAppHost.Pump();
-        Assert.Equal(TextWrapping.NoWrap, editor.TextWrapping);
+        Assert.False(editor.WrapText);
         Assert.False(DataStore.NoteWindows.Get(f.Note.ID).IsWrapText);
       });
     }
@@ -209,7 +210,7 @@ namespace MDSHO.Tests {
       WithNote(f => {
         DataStore.NoteWindows.Save(new NoteWindowPlace(f.Note.ID, -9200, -9100, 720, 610, NoteWindowPlace.Normal, isOpen: true) { IsWrapText = true });
         TextEditWindow window = Open(f.Note);
-        Assert.Equal(TextWrapping.Wrap, ((TextBox)window.FindName("TextComment")).TextWrapping);
+        Assert.True(window.Editor.WrapText);
         window.Close();
         WpfAppHost.Pump();
         Assert.True(DataStore.NoteWindows.Get(f.Note.ID).IsWrapText);
@@ -228,7 +229,7 @@ namespace MDSHO.Tests {
         TextEditWindow window = Toggle(f.Note);
         Assert.NotNull(window);
         Assert.True(window.IsVisible);
-        ((TextBox)window.FindName("TextComment")).Text = "typed just now";
+        window.Editor.Text = "typed just now";
         Assert.Null(Toggle(f.Note));
         Assert.False(window.IsVisible);
         Assert.Equal("typed just now", f.Note.NoteText);
@@ -262,7 +263,7 @@ namespace MDSHO.Tests {
       WithNote(f => {
         f.Note.NoteText = "saved before";
         TextEditWindow window = Open(f.Note);
-        ((TextBox)window.FindName("TextComment")).Text = "typed but not saved";
+        window.Editor.Text = "typed but not saved";
         TextEditWindow.SaveOpenNotesForExit();
         window.Close();
         WpfAppHost.Pump();

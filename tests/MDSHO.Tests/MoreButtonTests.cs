@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using MDSHO.Editors;
 using MDSHO.Common;
 using MDSHO.ViewModels;
 using Xunit;
@@ -122,10 +123,10 @@ namespace MDSHO.Tests {
         TextEditWindow.KeyboardModifiers = () => ModifierKeys.Alt;
         try {
           LiveHighlightTests.Shown(window, () => {
-            TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
-            KeyEventArgs args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor), 0, Key.F) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            INoteEditor editor = window.Editor;
+            KeyEventArgs args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor.InputElement), 0, Key.F) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             typeof(KeyEventArgs).GetMethod("MarkSystem", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(args, null);
-            editor.RaiseEvent(args);
+            editor.InputElement.RaiseEvent(args);
             WpfAppHost.Pump();
             try {
               Assert.True(args.Handled);
@@ -147,14 +148,14 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, "note");
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
-          KeyEventArgs args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor), 0, Key.F) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-          editor.RaiseEvent(args);
+          INoteEditor editor = window.Editor;
+          KeyEventArgs args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor.InputElement), 0, Key.F) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+          editor.InputElement.RaiseEvent(args);
           WpfAppHost.Pump();
           Assert.False(args.Handled);
           Assert.Null(window.TitleMenu);
           // The text box keeps its own menu (Shift+F10 and the Menu key open it).
-          Assert.NotNull(editor.ContextMenu);
+          Assert.NotNull(editor.Element.ContextMenu);
         });
       });
     }

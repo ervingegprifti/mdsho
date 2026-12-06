@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Shapes;
+using MDSHO.Editors;
 using MDSHO.Core;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
@@ -51,7 +52,7 @@ namespace MDSHO.Tests {
 
     // ---- Helpers ----
 
-    private static TextBox Text(Window window) => LiveHighlightTests.Named<TextBox>(window, "TextComment");
+    private static INoteEditor Text(Window window) => ((TextEditWindow)window).Editor;
 
     private static double Dips(long points) => NoteWindowPlace.ToDips(points);
 

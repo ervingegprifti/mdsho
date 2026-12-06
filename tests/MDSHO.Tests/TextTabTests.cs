@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using System.Windows.Documents;
+using MDSHO.Editors;
 using MDSHO.Helpers;
 using Xunit;
 
@@ -19,13 +20,13 @@ namespace MDSHO.Tests {
       LiveHighlightTests.WithGroup(f => {
         TextEditWindow window = LiveHighlightTests.Open(f, kind);
         LiveHighlightTests.Shown(window, () => {
-          TextBox editor = LiveHighlightTests.Named<TextBox>(window, "TextComment");
-          Assert.True(editor.AcceptsTab);
+          INoteEditor editor = window.Editor;
+          Assert.True(editor.TabTypesTab);
           editor.Text = "ab";
           editor.CaretIndex = 1;
           // What the Tab key runs in a text box.
-          Assert.True(EditingCommands.TabForward.CanExecute(null, editor));
-          EditingCommands.TabForward.Execute(null, editor);
+          Assert.True(EditingCommands.TabForward.CanExecute(null, editor.InputElement));
+          EditingCommands.TabForward.Execute(null, editor.InputElement);
           WpfAppHost.Pump();
           Assert.Equal("a\tb", editor.Text);
         });
