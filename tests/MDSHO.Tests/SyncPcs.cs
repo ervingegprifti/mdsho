@@ -23,8 +23,11 @@ namespace MDSHO.Tests {
     public string Folder { get; }
     /// <summary>The PCs made so far.</summary>
     public List<SyncPc> All { get; } = new List<SyncPc>();
-    /// <summary>The time every sync round uses unless a test sets it.</summary>
-    public long NowMs { get; set; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    /// <summary>
+    /// The time every sync round uses unless a test sets it. A minute ahead, so what the app dates with the real clock
+    /// is always older than the times a test sets from it, however slow the machine.
+    /// </summary>
+    public long NowMs { get; set; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 60_000;
 
     public SyncPcs() {
       MDSHO.ViewModels.Dialogs.Confirm = (message, caption) => true;

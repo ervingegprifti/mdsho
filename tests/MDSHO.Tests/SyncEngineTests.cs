@@ -313,6 +313,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void Once_the_typing_is_saved_the_normal_rules_decide() {
       Shortcut note = Note(a, null, a.FirstPanelId, "Open", "base");
+      // Dated by the test clock, so the later changes are newer however slow the machine is.
+      a.Stamp(note.SyncId, T);
       SyncAll();
       b.Use();
       DataStore.Shortcuts.UpdateNoteText(b.Button(note.SyncId).ID, "from work");
