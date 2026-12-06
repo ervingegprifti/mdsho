@@ -29,7 +29,11 @@ namespace MDSHO.Editors {
 
     public NoteImageGenerator(TextView view) {
       this.view = view;
+      this.Room = () => view.ActualWidth;
     }
+
+    /// <summary>The width a picture fits, before the room for the caret.</summary>
+    public Func<double> Room { get; set; }
 
     /// <summary>Where the images come from.</summary>
     public Func<string, NoteImage> Lookup { get; set; } = hash => DataStore.NoteImages.Get(hash);
@@ -100,7 +104,7 @@ namespace MDSHO.Editors {
       }
       double dpi = VisualTreeHelper.GetDpi(this.view).DpiScaleX;
       double width = picture.PixelWidth / dpi, height = picture.PixelHeight / dpi;
-      double room = this.view.ActualWidth - CaretRoom;
+      double room = this.Room() - CaretRoom;
       if (room > 0 && width > room) {
         height *= room / width;
         width = room;

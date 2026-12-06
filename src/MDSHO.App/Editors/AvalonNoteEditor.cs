@@ -99,11 +99,16 @@ namespace MDSHO.Editors {
       this.images = new NoteImageGenerator(this.view);
       this.view.ElementGenerators.Add(this.images);
       TextBoxSelection.Use(this.area);
+      this.images.Room = PictureRoom;
       this.view.SizeChanged += (s, e) => {
         if (e.WidthChanged) {
           // Pictures fit the new width.
-          if (this.Text.IndexOf(NoteImageText.Marker) >= 0) {
-            this.view.Redraw();
+          double room = PictureRoom();
+          if (room != this.pictureRoom) {
+            this.pictureRoom = room;
+            if (this.Text.IndexOf(NoteImageText.Marker) >= 0) {
+              this.view.Redraw();
+            }
           }
           this.rows.Reset();
           this.heights.All();
@@ -1114,6 +1119,23 @@ namespace MDSHO.Editors {
 
     private static DependencyObject Parent(DependencyObject d) {
       return d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+    }
+
+    private ScrollBar verticalBar;
+    private double pictureRoom = double.NaN;
+
+    // Pictures fit the text's width with the vertical scroll bar shown, whether it shows or not. Fitting the width
+    // without it made a picture shorter when the bar came, so the bar went again, and the note laid out without end.
+    private double PictureRoom() {
+      this.verticalBar ??= Descendant<ScrollBar>(this.box, b => b.Orientation == Orientation.Vertical);
+      if (this.verticalBar == null) {
+        return this.view.ActualWidth;
+      }
+      // The bar's room as last laid out (none while hidden), and as it is when shown; both with its margin.
+      double sides = this.verticalBar.Margin.Left + this.verticalBar.Margin.Right;
+      double now = this.verticalBar.ActualWidth > 0 ? this.verticalBar.ActualWidth + sides : 0;
+      double shown = (double.IsNaN(this.verticalBar.Width) ? SystemParameters.VerticalScrollBarWidth : this.verticalBar.Width) + sides;
+      return this.view.ActualWidth + now - shown;
     }
 
     private static T Descendant<T>(DependencyObject root, Func<T, bool> match = null) where T : DependencyObject {

@@ -96,7 +96,10 @@ namespace MDSHO.Tests {
         editor.WrapText = wrap;
         WpfAppHost.Pump();
         Image image = Assert.Single(Images(editor));
-        double room = TextWidth(editor);
+        // Room is kept for the vertical scroll bar, shown or not, so the picture's height doesn't depend on it.
+        System.Windows.Controls.Primitives.ScrollBar bar = All<System.Windows.Controls.Primitives.ScrollBar>(editor.Element).First(b => b.Orientation == Orientation.Vertical);
+        double sides = bar.Margin.Left + bar.Margin.Right;
+        double room = TextWidth(editor) + (bar.ActualWidth > 0 ? bar.ActualWidth + sides : 0) - (bar.Width + sides);
         Assert.InRange(image.Width, room - 4, room);
         Assert.Equal(image.Width / 10, image.Height, 1);
         Assert.Equal(0, editor.HorizontalOffset);
