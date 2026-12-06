@@ -991,8 +991,12 @@ namespace MDSHO.Editors {
       if (presenter == null || presenter.ActualWidth <= 0) {
         return new Rect(target.RenderSize);
       }
-      return presenter.TransformToVisual(target).TransformBounds(new Rect(presenter.RenderSize));
+      // Without the room kept for the hidden scroll bar: a click there is a click in the padding.
+      Size size = new Size(Math.Max(0, presenter.ActualWidth - Gutter), presenter.ActualHeight);
+      return presenter.TransformToVisual(target).TransformBounds(new Rect(size));
     }
+
+    private double Gutter => this.view is NoteTextView text ? text.GutterWidth : 0;
 
     public double RightEdgeIn(UIElement target) {
       ScrollBar bar = Descendant<ScrollBar>(this.box, b => b.Orientation == Orientation.Vertical && b.IsVisible && b.ActualWidth > 0);
@@ -1002,7 +1006,7 @@ namespace MDSHO.Editors {
     // Off the text view, AvalonEdit ignores clicks.
     public bool InPadding(Point at) {
       return new Rect(this.box.RenderSize).Contains(at)
-        && !(this.view.ActualWidth > 0 && new Rect(this.view.RenderSize).Contains(this.box.TranslatePoint(at, this.view)));
+        && !(this.view.ActualWidth > 0 && new Rect(0, 0, Math.Max(0, this.view.ActualWidth - Gutter), this.view.ActualHeight).Contains(this.box.TranslatePoint(at, this.view)));
     }
 
     // As AvalonEdit does after a click right of a wrapped row.

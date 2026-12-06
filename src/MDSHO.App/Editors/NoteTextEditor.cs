@@ -32,6 +32,11 @@ namespace MDSHO.Editors {
     // AvalonEdit has no setting for the width it scrolls over.
     private static readonly MethodInfo SetScrollDataMethod = typeof(TextView).GetMethod("SetScrollData", BindingFlags.Instance | BindingFlags.NonPublic);
     private double roomAfterText;
+    // The bar's room kept free at the last arrange (0 while the bar shows).
+    private double gutter;
+
+    /// <summary>The room kept free right of the text for the hidden vertical scroll bar; nothing is drawn there.</summary>
+    public double GutterWidth => this.gutter;
 
     /// <summary>Extra width to scroll over past the longest line, while the text doesn't wrap.</summary>
     public double RoomAfterText {
@@ -61,6 +66,21 @@ namespace MDSHO.Editors {
       Size extent = new Size(scroll.ExtentWidth + this.roomAfterText, scroll.ExtentHeight);
       SetScrollDataMethod?.Invoke(this, new object[] { viewport, extent, this.ScrollOffset });
       return new Size(Math.Min(availableSize.Width, size.Width + this.roomAfterText), size.Height);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize) {
+      // The text, and the width it scrolls over, stop left of the bar's room, as when the bar shows.
+      this.gutter = Math.Min(Gutter(), finalSize.Width);
+      base.ArrangeOverride(new Size(finalSize.Width - this.gutter, finalSize.Height));
+      return finalSize;
+    }
+
+    // Nothing is drawn in the bar's room: text, shades, marks and the caret stop where they stop with the bar shown.
+    protected override System.Windows.Media.Geometry GetLayoutClip(Size layoutSlotSize) {
+      if (this.gutter <= 0) {
+        return base.GetLayoutClip(layoutSlotSize);
+      }
+      return new System.Windows.Media.RectangleGeometry(new Rect(0, 0, Math.Max(0, this.RenderSize.Width - this.gutter), this.RenderSize.Height));
     }
 
     // Like CSS scrollbar-gutter: stable, the vertical bar's room stays free while the bar is hidden, so the text keeps

@@ -209,9 +209,7 @@ namespace MDSHO.Tests {
         Assert.True(differences.Count == 0, differences.Count + " places differ: " + string.Join("; ", differences.Take(12)));
         Assert.Equal(plain.GetFirstVisibleLineIndex(), editor.GetFirstVisibleLineIndex());
         Assert.Equal(plain.GetLastVisibleLineIndex(), editor.GetLastVisibleLineIndex());
-        Rect area = plain.TextAreaIn(plain.Element);
-        area.Width += Gutter(editor);
-        Assert.Equal(area, editor.TextAreaIn(editor.Element));
+        Assert.Equal(plain.TextAreaIn(plain.Element), editor.TextAreaIn(editor.Element));
       }));
     }
 
