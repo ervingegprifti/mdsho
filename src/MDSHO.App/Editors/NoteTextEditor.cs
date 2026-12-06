@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,8 +32,6 @@ namespace MDSHO.Editors {
     // AvalonEdit has no setting for the width it scrolls over.
     private static readonly MethodInfo SetScrollDataMethod = typeof(TextView).GetMethod("SetScrollData", BindingFlags.Instance | BindingFlags.NonPublic);
     private double roomAfterText;
-    // The width the lines were last laid out for.
-    private double laidOutWidth = double.NaN;
 
     /// <summary>Extra width to scroll over past the longest line, while the text doesn't wrap.</summary>
     public double RoomAfterText {
@@ -55,13 +53,7 @@ namespace MDSHO.Editors {
     protected override Size MeasureOverride(Size availableSize) {
       UseTextBoxTabs();
       IScrollInfo scroll = this;
-      if (ScrollBarComesBack(availableSize)) {
-        // Still too tall: the scroll viewer measures again at once, with its bar and the width the lines have.
-        SetScrollDataMethod.Invoke(this, new object[] { availableSize, new Size(scroll.ExtentWidth, scroll.ExtentHeight), this.ScrollOffset });
-        return new Size(Math.Min(availableSize.Width, this.DesiredSize.Width), availableSize.Height);
-      }
-      Size size = base.MeasureOverride(availableSize);
-      this.laidOutWidth = availableSize.Width;
+      Size size = base.MeasureOverride(new Size(Math.Max(0, availableSize.Width - Gutter()), availableSize.Height));
       if (this.roomAfterText <= 0 || !scroll.CanHorizontallyScroll) {
         return size;
       }
@@ -71,16 +63,17 @@ namespace MDSHO.Editors {
       return new Size(Math.Min(availableSize.Width, size.Width + this.roomAfterText), size.Height);
     }
 
-    // A scroll viewer resized measures first without its Auto scroll bar, so a little wider, then again with it. With
-    // Wrap on, AvalonEdit lays out every line (and builds every picture) again for each new width: twice per step.
-    private bool ScrollBarComesBack(Size available) {
-      IScrollInfo scroll = this;
-      ScrollViewer owner = scroll.ScrollOwner;
-      return owner != null && SetScrollDataMethod != null && !scroll.CanHorizontallyScroll && this.VisualLinesValid
-        && owner.VerticalScrollBarVisibility == ScrollBarVisibility.Auto
-        && owner.ComputedVerticalScrollBarVisibility != Visibility.Visible
-        && available.Width > this.laidOutWidth
-        && scroll.ExtentHeight > available.Height;
+    // Like CSS scrollbar-gutter: stable, the vertical bar's room stays free while the bar is hidden, so the text keeps
+    // one width when the bar comes or goes: lines don't wrap again, and none goes under the bar.
+    private double Gutter() {
+      ScrollViewer owner = ((IScrollInfo)this).ScrollOwner;
+      if (owner == null || owner.VerticalScrollBarVisibility != ScrollBarVisibility.Auto
+        || owner.ComputedVerticalScrollBarVisibility == Visibility.Visible
+        || !(owner.Template?.FindName("PART_VerticalScrollBar", owner) is ScrollBar bar)) {
+        return 0;
+      }
+      double width = double.IsNaN(bar.Width) ? SystemParameters.VerticalScrollBarWidth : bar.Width;
+      return width + bar.Margin.Left + bar.Margin.Right;
     }
 
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
