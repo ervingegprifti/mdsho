@@ -16,6 +16,9 @@ This page helps you show panels on more than one screen, dock them to a screen e
 2. A clone of the panel opens in the middle of each screen that doesn't show it yet.
 3. A change on one clone, such as a new button or a new colour, shows on all of them.
 
+A clone has the same name as its panel. It shows the clone icon at the left of its title bar, where a panel
+shows the MDSHO icon.
+
 To remove a clone, click **Close this clone** (×) in its title bar, or choose it in the clone's **More options** (•••)
 menu. The panel and its other clones stay.
 
