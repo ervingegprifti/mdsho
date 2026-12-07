@@ -135,12 +135,12 @@ namespace MDSHO.ViewModels {
       IsTopmost = topmost;
     }
     /// <summary>
-    /// The title as shown: with the suffix (Clone) for a clone, DEBUG in Debug builds, and the version when
-    /// "Show version in title" is on.
+    /// The title as shown (the same on a clone, which has the clone icon instead): DEBUG in Debug builds, and the
+    /// version when "Show version in title" is on.
     /// </summary>
     public string TitleDisplay {
       get {
-        string title = IsClone ? $"{Appearance.Title} (Clone)" : Appearance.Title;
+        string title = Appearance.Title;
         title += MDSHO.Common.LabOptions.Current.TitleSuffix;
 #if DEBUG
         title += " DEBUG";

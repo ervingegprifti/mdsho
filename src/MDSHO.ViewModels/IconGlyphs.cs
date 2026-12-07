@@ -7,7 +7,7 @@ namespace MDSHO.ViewModels {
   public partial class IconGlyphs : ObservableObject {
     /// <summary>True for the solid set, false for the outline set. Changing it raises PropertyChanged for every glyph.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MDSHO), nameof(Times), nameof(Rename), nameof(Settings), nameof(Clones), nameof(DockLeft),
+    [NotifyPropertyChangedFor(nameof(MDSHO), nameof(Times), nameof(Rename), nameof(Settings), nameof(Clone), nameof(Clones), nameof(DockLeft),
       nameof(DockRight), nameof(Shortcuts), nameof(Shortcut), nameof(Plus), nameof(Delete), nameof(Cut), nameof(Copy),
       nameof(Paste), nameof(Send), nameof(Database), nameof(Command), nameof(Bookmark), nameof(Share), nameof(Star),
       nameof(Folder), nameof(Globe), nameof(Warning), nameof(Run), nameof(Wizard), nameof(Info), nameof(Desktop), nameof(Brush),
@@ -22,6 +22,8 @@ namespace MDSHO.ViewModels {
     public string Rename { get { return this.SolidIcons ? UnicodeText.FromHex("e904") : UnicodeText.FromHex("e905"); } }
     /// <summary>Icon font character for Settings.</summary>
     public string Settings { get { return this.SolidIcons ? UnicodeText.FromHex("e906") : UnicodeText.FromHex("e907"); } }
+    /// <summary>Icon font character for one clone (the title icon of a clone panel).</summary>
+    public string Clone { get { return this.SolidIcons ? UnicodeText.FromHex("e908") : UnicodeText.FromHex("e909"); } }
     /// <summary>Icon font character for Clones.</summary>
     public string Clones { get { return this.SolidIcons ? UnicodeText.FromHex("e90a") : UnicodeText.FromHex("e90b"); } }
     /// <summary>Icon font character for DockLeft.</summary>
