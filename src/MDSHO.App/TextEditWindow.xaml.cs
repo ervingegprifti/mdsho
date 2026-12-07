@@ -2083,6 +2083,10 @@ namespace MDSHO {
         // A comment or snippet closes (closing saves it).
         e.Handled = true;
         Close();
+      } else if (e.Key == Key.D && KeyboardModifiers() == ModifierKeys.Control && this.editor.IsKeyboardFocused) {
+        // Ctrl+D duplicates the line or the selection, as in Notepad++.
+        e.Handled = true;
+        DuplicateText.Duplicate(this.editor);
       } else if (e.Key == Key.System && e.SystemKey == Key.F && KeyboardModifiers() == ModifierKeys.Alt) {
         // Alt+F opens the title menu, like the ⋯ menu of Edge. Shift+F10 and the Menu key keep the text menu.
         e.Handled = true;

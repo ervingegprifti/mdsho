@@ -105,6 +105,7 @@ or on for this note, comment or snippet, click **More options** (⋯) and choose
 Click **Wrap text** to fit long lines to the window's width.
 
 **Tab** types a tab, also in snippet and comment windows; **Ctrl+Tab** moves to the next control.
+**Ctrl+D** duplicates the line the caret is on, or the selected text (a picture on the line comes along too).
 
 ## See spaces, tabs and line ends
 

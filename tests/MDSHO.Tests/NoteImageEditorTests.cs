@@ -165,6 +165,27 @@ namespace MDSHO.Tests {
       });
     }
 
+    // Ctrl+D on a line with an image gives the image again, as a copy and paste in the note does; undo takes it away.
+    [Fact]
+    public void Ctrl_d_duplicates_a_line_with_its_image() {
+      string token = null;
+      InNote(() => "a" + (token = Image(20, 20)) + "b\r\nnext", (window, editor) => {
+        editor.Select(1 + T, 0);
+        RawKeys.Press(editor.InputElement, Key.D, ModifierKeys.Control);
+        Assert.Equal("a" + token + "b\r\na" + token + "b\r\nnext", editor.Text);
+        Assert.Equal(1 + T, editor.CaretIndex);
+        WpfAppHost.Pump();
+        Assert.Equal(2, Images(editor).Count);
+        // The image alone, selected.
+        editor.Select(1, T);
+        RawKeys.Press(editor.InputElement, Key.D, ModifierKeys.Control);
+        Assert.Equal("a" + token + token + "b\r\na" + token + "b\r\nnext", editor.Text);
+        Assert.Equal((1 + T, T), (editor.SelectionStart, editor.SelectionLength));
+        Assert.True(editor.Undo());
+        Assert.Equal("a" + token + "b\r\na" + token + "b\r\nnext", editor.Text);
+      });
+    }
+
     [Fact]
     public void A_place_inside_an_image_moves_behind_it() {
       InNote(() => "a" + Image(20, 20) + "b", (window, editor) => {
