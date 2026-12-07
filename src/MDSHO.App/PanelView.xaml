@@ -346,7 +346,7 @@
                                 <Setter Property="Text" Value="{Binding Appearance.Icons.MDSHO}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsClone}" Value="True">
-                                        <Setter Property="Text" Value="{Binding Appearance.Icons.Clones}"/>
+                                        <Setter Property="Text" Value="{Binding Appearance.Icons.Clone}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

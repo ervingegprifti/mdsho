@@ -7,7 +7,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// A clone is told apart by its title-bar icon (the clone icon in place of the MDSHO icon), not by " (Clone)" after
+  /// A clone is told apart by its title-bar icon (the single clone glyph in place of the MDSHO icon; the Clones glyph stays for Clone to all screens), not by " (Clone)" after
   /// its title.
   /// </summary>
   public class CloneTitleIconTests {
@@ -62,8 +62,35 @@ namespace MDSHO.Tests {
       WithPanelAndClone((panelView, cloneView, panelVm) => {
         IconGlyphs icons = panelVm.Appearance.Icons;
         Assert.Equal(icons.MDSHO, HeaderIcon(panelView).Text);
-        Assert.Equal(icons.Clones, HeaderIcon(cloneView).Text);
+        Assert.Equal(icons.Clone, HeaderIcon(cloneView).Text);
+        Assert.NotEqual(icons.Clones, HeaderIcon(cloneView).Text);
       });
+    }
+
+    [Theory]
+    [InlineData(true, 0xE908)]
+    [InlineData(false, 0xE909)]
+    public void The_clone_icon_is_the_single_clone_glyph_not_clones(bool solid, int code) {
+      WithPanelAndClone((panelView, cloneView, panelVm) => {
+        bool before = panelVm.Appearance.SolidIcons;
+        try {
+          panelVm.Appearance.SolidIcons = solid;
+          WpfAppHost.Pump();
+          Assert.Equal(char.ConvertFromUtf32(code), HeaderIcon(cloneView).Text);
+          Assert.NotEqual(new IconGlyphs(solid).Clones, HeaderIcon(cloneView).Text);
+        } finally {
+          panelVm.Appearance.SolidIcons = before;
+        }
+      });
+    }
+
+    [Fact]
+    public void Changing_solid_icons_raises_PropertyChanged_for_Clone() {
+      IconGlyphs icons = new IconGlyphs(true);
+      var raised = new System.Collections.Generic.List<string>();
+      icons.PropertyChanged += (s, e) => raised.Add(e.PropertyName);
+      icons.SolidIcons = false;
+      Assert.Contains("Clone", raised);
     }
 
     [Fact]
@@ -73,7 +100,7 @@ namespace MDSHO.Tests {
         try {
           panelVm.Appearance.SolidIcons = !solid;
           WpfAppHost.Pump();
-          Assert.Equal(new IconGlyphs(!solid).Clones, HeaderIcon(cloneView).Text);
+          Assert.Equal(new IconGlyphs(!solid).Clone, HeaderIcon(cloneView).Text);
           Assert.Equal(new IconGlyphs(!solid).MDSHO, HeaderIcon(panelView).Text);
         } finally {
           panelVm.Appearance.SolidIcons = solid;
