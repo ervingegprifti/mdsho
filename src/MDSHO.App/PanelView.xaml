@@ -477,6 +477,11 @@
                                     <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding Appearance.Icons.Snippet}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem Header="New hotkey" Command="{Binding NewHotkeyShortcutCommand}">
+                                <MenuItem.Icon>
+                                    <TextBlock Style="{StaticResource StyleMenuItemHotkeyIcon}" Text="{Binding Appearance.Icons.Hotkey}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <Separator/>
                             <MenuItem Header="Paste" Command="{Binding PasteShortcutCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Paste}">
                                 <MenuItem.Icon>
@@ -524,6 +529,11 @@
                                                 <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Snippet}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
+                                        <MenuItem Header="New hotkey" Command="{Binding NewHotkeyShortcutCommand}" Visibility="{Binding ShowNewShortcut, Converter={StaticResource BoolToVisibility}}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemHotkeyIcon}" Text="{Binding OwningPanel.Appearance.Icons.Hotkey}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                         <Separator Visibility="{Binding ShowNewShortcut, Converter={StaticResource BoolToVisibility}}"/>
                                         <!--Edit, Comment and Copy: each kind shows only its own. Every kind has at least one, so the separator under them always shows.-->
                                         <MenuItem Header="Edit run command..." Visibility="{Binding ShowCommand, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditRunCommandCommand}">
@@ -534,6 +544,11 @@
                                         <MenuItem Header="Edit snippet..." Visibility="{Binding ShowSnippet, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditSnippetCommand}">
                                             <MenuItem.Icon>
                                                 <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Snippet}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Edit hotkey..." Visibility="{Binding ShowHotkey, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditHotkeyCommand}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemHotkeyIcon}" Text="{Binding OwningPanel.Appearance.Icons.Hotkey}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="Edit note..." Visibility="{Binding ShowNote, Converter={StaticResource BoolToVisibility}}" Command="{Binding EditNoteCommand}">
@@ -700,6 +715,17 @@
 				                        Foreground="{Binding DataContext.Appearance.TextColor, RelativeSource={RelativeSource FindAncestor, AncestorType=Window}, Converter={StaticResource HexToBrush}}"
 				                        FontFamily="{StaticResource IconFont}"
 				                        FontSize="16"
+				                        Width="16"
+				                        Margin="1,0,5,0"
+				                        VerticalAlignment="Center" />
+                                    <!--This is used to display the hotkey icon: IconGlyphs.Hotkey in IconGlyphs.HotkeyFont (the letter K for now)-->
+                                    <TextBlock x:Name="TextHotkeyIcon" Grid.Row="0" Grid.Column="0"
+				                        Text="{Binding DataContext.Appearance.Icons.Hotkey, RelativeSource={RelativeSource FindAncestor, AncestorType=Window}}"
+				                        Visibility="{Binding ShowHotkey, Converter={StaticResource BoolToVisibility}}"
+				                        Foreground="{Binding DataContext.Appearance.TextColor, RelativeSource={RelativeSource FindAncestor, AncestorType=Window}, Converter={StaticResource HexToBrush}}"
+				                        FontFamily="{Binding Source={x:Static viewmodels:IconGlyphs.HotkeyFont}}"
+				                        FontSize="13"
+				                        TextAlignment="Center"
 				                        Width="16"
 				                        Margin="1,0,5,0"
 				                        VerticalAlignment="Center" />

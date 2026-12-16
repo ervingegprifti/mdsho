@@ -63,7 +63,7 @@ namespace MDSHO.Data {
       L("MDSHOWindowClones", "Height", Place),
       L("MDSHOWindowClones", "IsTopmost", "keeps the clone on top of this PC's other apps"),
 
-      // Buttons: shortcuts, links, groups, notes, snippets and run commands.
+      // Buttons: shortcuts, links, groups, notes, snippets, hotkeys and run commands.
       L("Shortcuts", "ID", RowId),
       S("Shortcuts", "ParentShortcutID", "the parent group, sent as its SyncId"),
       S("Shortcuts", "ParentMDSHOWindowID", "the parent panel, sent as its SyncId"),
@@ -105,6 +105,12 @@ namespace MDSHO.Data {
       S("Shortcuts", "CommentMatchCase"),
       S("Shortcuts", "CommentWrapText"),
       S("Shortcuts", "NoteShowMarks"),
+      S("Shortcuts", "IsHotkey"),
+      S("Shortcuts", "HotkeyKeys"),
+      S("Shortcuts", "HotkeyApp", "the program name, the same on every PC"),
+      S("Shortcuts", "HotkeyWindowTitle"),
+      S("Shortcuts", "HotkeyWhenClosed"),
+      L("Shortcuts", "HotkeyAppPath", "where the app's program is on this PC; each PC finds its own"),
       S("Shortcuts", "SyncId", "names the button on every PC"),
       S("Shortcuts", "SortKey", "order among the siblings"),
       S("Shortcuts", "ChangedAt", "change record"),

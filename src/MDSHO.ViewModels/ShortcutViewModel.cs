@@ -52,7 +52,9 @@ namespace MDSHO.ViewModels {
     /// <summary>A file or folder path that does not exist (any more).</summary>
     Missing,
     /// <summary>A snippet: pastes its text.</summary>
-    Snippet
+    Snippet,
+    /// <summary>A hotkey: sends keys to an app.</summary>
+    Hotkey
   }
 
   /// <summary>
@@ -150,6 +152,9 @@ namespace MDSHO.ViewModels {
         if (this.isGroup || this.isNote || this.isSnippet || string.IsNullOrEmpty(this.ToolTipValue)) {
           return null;
         }
+        if (this.isHotkey) {
+          return "Sends:";
+        }
         return this.isProcessCommand ? "Runs:" : "Opens:";
       }
     }
@@ -158,6 +163,9 @@ namespace MDSHO.ViewModels {
       get {
         if (this.isGroup || this.isNote || this.isSnippet) {
           return null;
+        }
+        if (this.isHotkey) {
+          return HotkeyTip();
         }
         string value = this.isProcessCommand ? this.CommandLineText : this.Target;
         return string.IsNullOrEmpty(value) ? null : value;
@@ -198,6 +206,8 @@ namespace MDSHO.ViewModels {
     private bool isProcessCommand;
     private bool isNote;
     private bool isSnippet;
+    private bool isHotkey;
+    private HotkeyButton hotkey = HotkeyButton.Empty;
     /// <summary>The text of a snippet (empty for other buttons). Saved at once.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ToolTipText))]
@@ -293,6 +303,7 @@ namespace MDSHO.ViewModels {
         if (this.isGroup) { return ShortcutTargetKind.Group; }
         if (this.isNote) { return ShortcutTargetKind.Note; }
         if (this.isSnippet) { return ShortcutTargetKind.Snippet; }
+        if (this.isHotkey) { return ShortcutTargetKind.Hotkey; }
         if (this.isProcessCommand) { return ShortcutTargetKind.Command; }
         if (this.IsWebAddress) { return ShortcutTargetKind.WebLink; }
         return this.pathKind;
@@ -316,7 +327,7 @@ namespace MDSHO.ViewModels {
     // A result for an older target is dropped.
     private void UpdateTargetKind(bool refresh) {
       string path = this.target;
-      if (this.isGroup || this.isProcessCommand || this.isNote || this.isSnippet || string.IsNullOrWhiteSpace(path) || this.IsWebAddress) {
+      if (this.isGroup || this.isProcessCommand || this.isNote || this.isSnippet || this.isHotkey || string.IsNullOrWhiteSpace(path) || this.IsWebAddress) {
         ++this.targetCheckVersion;
         SetPathKind(ShortcutTargetKind.File);
         return;
@@ -374,6 +385,7 @@ namespace MDSHO.ViewModels {
         this.NewGroupShortcutCommand.NotifyCanExecuteChanged();
         this.NewProcessCommandShortcutCommand.NotifyCanExecuteChanged();
         this.NewSnippetShortcutCommand.NotifyCanExecuteChanged();
+        this.NewHotkeyShortcutCommand.NotifyCanExecuteChanged();
         this.PasteShortcutCommand.NotifyCanExecuteChanged();
       }
     }
@@ -530,6 +542,9 @@ namespace MDSHO.ViewModels {
         if (this.isSnippet && !this.isGroup) {
           return this.ToolTipHint + Environment.NewLine + string.Join(Environment.NewLine, this.ToolTipLines.Select(l => l.Text));
         }
+        if (this.isHotkey && !this.isGroup) {
+          return HotkeyTip();
+        }
         if (!this.isProcessCommand || this.isGroup) {
           return this.Target;
         }
@@ -623,7 +638,7 @@ namespace MDSHO.ViewModels {
     /// <summary>True for a run command.</summary>
     public bool ShowCopyCommandText => this.ShowCommand;
     /// <summary>True for a file, folder or web link shortcut (not for groups and commands).</summary>
-    public bool ShowShortcut => !this.isGroup && !this.isProcessCommand && !this.isNote && !this.isSnippet;
+    public bool ShowShortcut => !this.isGroup && !this.isProcessCommand && !this.isNote && !this.isSnippet && !this.isHotkey;
     /// <summary>True for a note button.</summary>
     public bool ShowNote => !this.isGroup && this.isNote;
     /// <summary>True when the shortcut is marked.</summary>
@@ -638,6 +653,19 @@ namespace MDSHO.ViewModels {
     public bool ShowSnippet => !this.isGroup && this.isSnippet;
     /// <summary>True for a snippet.</summary>
     public bool ShowCopySnippetText => this.ShowSnippet;
+    /// <summary>True for a hotkey.</summary>
+    public bool IsHotkey { get { return this.isHotkey; } }
+    /// <summary>True for a hotkey.</summary>
+    public bool ShowHotkey => !this.isGroup && this.isHotkey;
+    /// <summary>A hotkey's settings (empty for other buttons).</summary>
+    public HotkeyButton Hotkey => this.hotkey;
+    // "Alt + O to scrcpy" for the tooltip; null without keys or an app. The keys never show after the name.
+    private string HotkeyTip() {
+      if (!KeyCombo.TryParse(this.hotkey.Keys, out KeyCombo keys) || string.IsNullOrWhiteSpace(this.hotkey.AppName)) {
+        return null;
+      }
+      return keys.DisplayText + " to " + AppNames.Display(this.hotkey.AppName);
+    }
     /// <summary>True for a snippet or a run command.</summary>
     public bool ShowSetNameTheSameAsValue => this.ShowSnippet || this.ShowCommand;
     // The first non-blank line of the snippet text, trimmed; null when the text is blank.
@@ -703,7 +731,7 @@ namespace MDSHO.ViewModels {
     #endregion PROPERTIES
 
     /// <summary>Creates the view model of a shortcut from its stored values.</summary>
-    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null) {
+    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null, bool isHotkey = false, HotkeyButton hotkey = null) {
       this.AppViewModel = appViewModel;
       this.ParentShortcut = parentShortcut;
       this.id = id;
@@ -727,6 +755,8 @@ namespace MDSHO.ViewModels {
       this.noteText = noteText ?? "";
       this.isSnippet = isSnippet;
       this.snippetText = snippetText ?? "";
+      this.isHotkey = isHotkey;
+      this.hotkey = hotkey ?? HotkeyButton.Empty;
       this.textFont = textFont ?? NoteFonts.Default;
       this.commentFont = commentFont ?? NoteFonts.Default;
       this.commentFontSize = commentFontSize;
@@ -910,6 +940,74 @@ namespace MDSHO.ViewModels {
       this.IsGroupExpanded = true;
       this.Children.Add(clip);
       clip.BeginEdit(EditField.Name);
+    }
+    /// <summary>Adds a new hotkey inside this group and opens the Edit hotkey window; on Cancel the new hotkey stays.</summary>
+    [RelayCommand(CanExecute = nameof(CanExecuteNewProcessCommandShortcut))]
+    private void NewHotkeyShortcut() {
+      ShortcutViewModel button = ViewModelFactory.NewHotkeyShortcut(this.AppViewModel, this, null);
+      this.IsGroupExpanded = true;
+      this.Children.Add(button);
+      OpenHotkeyEditor?.Invoke(button, true);
+    }
+    /// <summary>Opens the Edit hotkey window for this hotkey.</summary>
+    [RelayCommand]
+    private void EditHotkey() {
+      if (this.isHotkey) {
+        OpenHotkeyEditor?.Invoke(this, false);
+      }
+    }
+    /// <summary>
+    /// Sends a hotkey's keys to its app (the app's <see cref="HotkeySender"/>). Set by the app at startup; tests replace
+    /// it. Until it is set it throws.
+    /// </summary>
+    public static Func<HotkeyButton, System.Threading.Tasks.Task<HotkeyResult>> SendHotkey { get; set; } = button =>
+      throw new InvalidOperationException("ShortcutViewModel.SendHotkey is not set.");
+    /// <summary>Opens the Edit hotkey window: (hotkey, isNew). Set by the app; tests replace it.</summary>
+    public static Action<ShortcutViewModel, bool> OpenHotkeyEditor { get; set; }
+    /// <summary>Saves a hotkey's settings: the database first, then memory.</summary>
+    public void SaveHotkey(HotkeyButton value) {
+      value ??= HotkeyButton.Empty;
+      DataStore.Shortcuts.UpdateHotkey(this.ID, value.Keys, value.AppName, value.TitleFilter, (long)value.WhenClosed, value.AppPath);
+      SetHotkey(value);
+    }
+    private void SetHotkey(HotkeyButton value) {
+      this.hotkey = value;
+      OnPropertyChanged(nameof(this.Hotkey));
+      OnPropertyChanged(nameof(this.ToolTipText));
+    }
+    /// <summary>
+    /// Sends the keys to the app and says why when it can't. Without keys or an app it opens Edit hotkey instead. The
+    /// path the app runs from is kept for this PC, so Start it can start it later.
+    /// </summary>
+    public async System.Threading.Tasks.Task SendHotkeyForUserAsync() {
+      if (!KeyCombo.TryParse(this.hotkey.Keys, out _) || string.IsNullOrWhiteSpace(this.hotkey.AppName)) {
+        OpenHotkeyEditor?.Invoke(this, false);
+        return;
+      }
+      bool singleClick = this.SingleClickToOpen;
+      // Panels brought to front go back first.
+      Opened?.Invoke();
+      HotkeyResult result;
+      try {
+        result = await SendHotkey(this.hotkey);
+      } catch (Exception ex) {
+        Common.AppLog.Warning(ex, "A hotkey could not send its keys");
+        using (PanelIcons()) {
+          Dialogs.ShowError(this.Name, HotkeyMessage.CouldNotSendText, HotkeyMessage.TryAgainText);
+        }
+        return;
+      }
+      string seen = result.SeenAppPath ?? "";
+      if (this.isHotkey && seen.Length > 0 && !string.Equals(seen, this.hotkey.AppPath, StringComparison.OrdinalIgnoreCase)) {
+        DataStore.Shortcuts.UpdateHotkeyAppPath(this.ID, seen);
+        SetHotkey(this.hotkey with { AppPath = seen });
+      }
+      HotkeyMessage message = HotkeyMessage.For(result.Outcome, this.hotkey, this.Name, singleClick);
+      if (message != null) {
+        using (PanelIcons()) {
+          Dialogs.ShowInfo(HotkeyMessage.Caption, message.Heading, message.Text);
+        }
+      }
     }
     /// <summary>Opens the Edit snippet window for this snippet.</summary>
     [RelayCommand]
@@ -1270,6 +1368,11 @@ namespace MDSHO.ViewModels {
       if (this.isSnippet) {
         // A snippet pastes its text into the window the user came from.
         _ = PasteForUserAsync();
+        return;
+      }
+      if (this.isHotkey) {
+        // A hotkey sends its keys to its app.
+        _ = SendHotkeyForUserAsync();
         return;
       }
       if (this.isNote) {

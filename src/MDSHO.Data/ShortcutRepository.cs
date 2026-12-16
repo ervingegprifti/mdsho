@@ -13,7 +13,7 @@ namespace MDSHO.Data {
       NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
       CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
       TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-      NoteShowMarks, SyncId, SortKey, ChangedAt, ChangedBy";
+      NoteShowMarks, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy";
 
     /// <summary>The order of siblings: by sort key, then SyncId.</summary>
     internal const string Order = "SortKey ASC, SyncId ASC";
@@ -25,7 +25,7 @@ namespace MDSHO.Data {
         NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
         CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
         TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-        NoteShowMarks, SyncId, SortKey, ChangedAt, ChangedBy)
+        NoteShowMarks, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @ParentShortcutID, @ParentWindowID, @Name, @Target, @Ext, @Guid, @IsGroup, @IsGroupExpanded, @Comment, @IsMarked,
         @MarkColor, @IsProcessCommand, @ProcessFileName, @ProcessArguments, @ProcessRunAsAdmin, COALESCE(@ProcessWorkingFolder, ''), @ProcessWrapText, @IsNote, COALESCE(@NoteText, ''),
@@ -33,6 +33,7 @@ namespace MDSHO.Data {
         COALESCE(@CommentFont, 'Courier New'), @CommentFontSize, @TextFontSize, COALESCE(@NoteHighlights, ''),
         @TextCurrentLine, @TextWholeWords, @TextMatchCase, @TextWrapText, @CommentCurrentLine, @CommentWholeWords, @CommentMatchCase, @CommentWrapText,
         @NoteShowMarks,
+        @IsHotkey, COALESCE(@HotkeyKeys, ''), COALESCE(@HotkeyApp, ''), COALESCE(@HotkeyWindowTitle, ''), @HotkeyWhenClosed, COALESCE(@HotkeyAppPath, ''),
         @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
 
     private const string UpdateSql = @"
@@ -47,7 +48,9 @@ namespace MDSHO.Data {
         TextFontSize = @TextFontSize, NoteHighlights = COALESCE(@NoteHighlights, ''),
         TextCurrentLine = @TextCurrentLine, TextWholeWords = @TextWholeWords, TextMatchCase = @TextMatchCase, TextWrapText = @TextWrapText,
         CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText,
-        NoteShowMarks = @NoteShowMarks
+        NoteShowMarks = @NoteShowMarks,
+        IsHotkey = @IsHotkey, HotkeyKeys = COALESCE(@HotkeyKeys, ''), HotkeyApp = COALESCE(@HotkeyApp, ''), HotkeyWindowTitle = COALESCE(@HotkeyWindowTitle, ''),
+        HotkeyWhenClosed = @HotkeyWhenClosed, HotkeyAppPath = COALESCE(@HotkeyAppPath, '')
       WHERE ID = @ID";
 
     #region QUERIES
@@ -116,6 +119,12 @@ namespace MDSHO.Data {
         copy.NoteTextColor = template.NoteTextColor;
         copy.IsSnippet = template.IsSnippet;
         copy.SnippetText = template.SnippetText ?? "";
+        copy.IsHotkey = template.IsHotkey;
+        copy.HotkeyKeys = template.HotkeyKeys ?? "";
+        copy.HotkeyApp = template.HotkeyApp ?? "";
+        copy.HotkeyWindowTitle = template.HotkeyWindowTitle ?? "";
+        copy.HotkeyWhenClosed = template.HotkeyWhenClosed;
+        copy.HotkeyAppPath = template.HotkeyAppPath ?? "";
         copy.TextFont = template.TextFont ?? NoteFonts.Default;
         copy.CommentFont = template.CommentFont ?? NoteFonts.Default;
         copy.CommentFontSize = template.CommentFontSize;
@@ -162,6 +171,11 @@ namespace MDSHO.Data {
         isGroup: 0, isGroupExpanded: 0, comment: "", isMarked: 0, markColor: "#FFFFFFFF",
         isProcessCommand: 0, processFileName: "", processArguments: "") { IsSnippet = 1, SnippetText = "" });
     }
+    public Shortcut CreateHotkey(long? parentShortcutID, long? parentWindowID) {
+      return Append(new Shortcut(parentShortcutID, parentWindowID, "New hotkey", "", "", Identifiers.NewGuid(),
+        isGroup: 0, isGroupExpanded: 0, comment: "", isMarked: 0, markColor: "#FFFFFFFF",
+        isProcessCommand: 0, processFileName: "", processArguments: "") { IsHotkey = 1 });
+    }
     #endregion CREATE
 
     #region UPDATE / DELETE
@@ -207,6 +221,14 @@ namespace MDSHO.Data {
     }
     public void UpdateSnippetText(long id, string snippetText) {
       Run("UPDATE Shortcuts SET SnippetText = @snippetText WHERE ID = @id;", new { id, snippetText = snippetText ?? "" });
+    }
+    public void UpdateHotkey(long id, string keys, string app, string windowTitle, long whenClosed, string appPath) {
+      Run(@"UPDATE Shortcuts SET HotkeyKeys = @keys, HotkeyApp = @app, HotkeyWindowTitle = @windowTitle, HotkeyWhenClosed = @whenClosed,
+        HotkeyAppPath = @appPath WHERE ID = @id;",
+        new { id, keys = keys ?? "", app = app ?? "", windowTitle = windowTitle ?? "", whenClosed, appPath = appPath ?? "" });
+    }
+    public void UpdateHotkeyAppPath(long id, string appPath) {
+      Run("UPDATE Shortcuts SET HotkeyAppPath = @appPath WHERE ID = @id;", new { id, appPath = appPath ?? "" });
     }
     public void UpdateTextFont(long id, string font) {
       Run("UPDATE Shortcuts SET TextFont = @font WHERE ID = @id;", new { id, font = font ?? NoteFonts.Default });

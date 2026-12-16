@@ -31,7 +31,7 @@ namespace MDSHO.Data {
     // The tables whose rows are items, with the kind a deleted row records.
     private static readonly (string Table, string Kind)[] Items = {
       ("MDSHOWindows", "'Panel'"),
-      ("Shortcuts", "CASE WHEN OLD.IsGroup = 1 THEN 'Group' WHEN OLD.IsNote = 1 THEN 'Note' WHEN OLD.IsSnippet = 1 THEN 'Snippet' "
+      ("Shortcuts", "CASE WHEN OLD.IsGroup = 1 THEN 'Group' WHEN OLD.IsNote = 1 THEN 'Note' WHEN OLD.IsSnippet = 1 THEN 'Snippet' WHEN OLD.IsHotkey = 1 THEN 'Hotkey' "
         + "WHEN OLD.IsProcessCommand = 1 THEN 'RunCommand' WHEN lower(OLD.Ext) = '.url' THEN 'Link' ELSE 'Shortcut' END"),
     };
 

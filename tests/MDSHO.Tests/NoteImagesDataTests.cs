@@ -108,9 +108,9 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_database_page_lists_version_33() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 33**", page);
+      // 2.3.0 is version 34 (hotkeys); the NoteImages step stays in the upgrade table.
       Assert.Contains("### NoteImages", page);
-      Assert.Contains("| 33 |", page);
+      Assert.Contains("| 33 | 2.2.23 |", page);
     }
   }
 }

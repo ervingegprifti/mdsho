@@ -11,7 +11,7 @@ namespace MDSHO.ViewModels {
       nameof(DockRight), nameof(Shortcuts), nameof(Shortcut), nameof(Plus), nameof(Delete), nameof(Cut), nameof(Copy),
       nameof(Paste), nameof(Send), nameof(Database), nameof(Command), nameof(Bookmark), nameof(Share), nameof(Star),
       nameof(Folder), nameof(Globe), nameof(Warning), nameof(Run), nameof(Wizard), nameof(Info), nameof(Desktop), nameof(Brush),
-      nameof(Comment), nameof(Note), nameof(PinOff), nameof(PinOn), nameof(Ok), nameof(WrapText), nameof(Heart), nameof(Snippet), nameof(Font), nameof(Time), nameof(More))]
+      nameof(Comment), nameof(Note), nameof(PinOff), nameof(PinOn), nameof(Ok), nameof(WrapText), nameof(Heart), nameof(Snippet), nameof(Hotkey), nameof(Font), nameof(Time), nameof(More))]
     private bool solidIcons;
 
     /// <summary>Icon font character of the MDSHO logo.</summary>
@@ -97,6 +97,15 @@ namespace MDSHO.ViewModels {
     /// <summary>The snippet icon: snippet buttons, New snippet, Edit snippet... and the snippet editor (added in font v1.20).</summary>
     public string Snippet { get { return this.SolidIcons ? UnicodeText.FromHex("e95a") : UnicodeText.FromHex("e95b"); } }
 
+    /// <summary>
+    /// The hotkey icon: hotkey buttons, New hotkey, Edit hotkey... and the Edit hotkey window. For now the letter K in
+    /// <see cref="HotkeyFont"/> in both sets; when the icon font gets a hotkey glyph, return it here and point
+    /// <see cref="HotkeyFont"/> at the icon font. These two are the only places to change.
+    /// </summary>
+    public string Hotkey { get { return "K"; } }
+    /// <summary>The font of <see cref="Hotkey"/>: a text font while the icon is the letter K.</summary>
+    public const string HotkeyFont = "Segoe UI Semibold";
+
     /// <summary>The font icon: the font button in the title bar of notes and the snippet editor (added in font v1.21).</summary>
     public string Font { get { return this.SolidIcons ? UnicodeText.FromHex("e95c") : UnicodeText.FromHex("e95d"); } }
 
@@ -121,6 +130,7 @@ namespace MDSHO.ViewModels {
         case ShortcutTargetKind.Command: return this.Run;
         case ShortcutTargetKind.Note: return this.Note;
         case ShortcutTargetKind.Snippet: return this.Snippet;
+        case ShortcutTargetKind.Hotkey: return this.Hotkey;
         case ShortcutTargetKind.Group: return this.Shortcuts;
         default: return this.Shortcut;
       }

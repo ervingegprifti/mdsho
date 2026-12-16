@@ -191,10 +191,12 @@ namespace MDSHO.Infrastructure {
     }
   }
 
-  /// <summary>Sends Ctrl+V with SendInput.</summary>
-  public sealed class PasteKeySender : IKeySender {
+  /// <summary>Sends Ctrl+V (snippets) and a hotkey's key strokes with SendInput.</summary>
+  public sealed class PasteKeySender : IKeySender, IKeyStrokeSender {
     private const uint INPUT_KEYBOARD = 1;
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     private const uint KEYEVENTF_KEYUP = 0x0002;
+    private const uint MAPVK_VK_TO_VSC = 0;
     private const ushort VK_CONTROL = 0x11;
     private const ushort VK_V = 0x56;
 
@@ -232,6 +234,31 @@ namespace MDSHO.Infrastructure {
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, INPUT[] inputs, int size);
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKey(uint code, uint mapType);
+
+    /// <summary>
+    /// Sends the key strokes in one SendInput call, so no other input lands between them. Each carries its scan code
+    /// (apps that read scan codes, such as SDL apps like scrcpy, need it) and the extended flag for arrows, navigation,
+    /// Win and media keys. False when Windows took none or only some of them.
+    /// </summary>
+    public bool Send(IReadOnlyList<KeyStroke> strokes) {
+      INPUT[] inputs = new INPUT[strokes.Count];
+      for (int i = 0; i < strokes.Count; i++) {
+        KeyStroke stroke = strokes[i];
+        uint flags = (stroke.Up ? KEYEVENTF_KEYUP : 0) | (KeyStrokes.IsExtended(stroke.Key) ? KEYEVENTF_EXTENDEDKEY : 0);
+        inputs[i] = new INPUT {
+          type = INPUT_KEYBOARD,
+          u = new InputUnion { ki = new KEYBDINPUT { wVk = (ushort)stroke.Key, wScan = (ushort)MapVirtualKey((uint)stroke.Key, MAPVK_VK_TO_VSC), dwFlags = flags } }
+        };
+      }
+      uint sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+      if (sent != inputs.Length) {
+        AppLog.Warning(null, "Windows took {Sent} of {Count} key strokes of a hotkey (error {Error})", sent, inputs.Length, Marshal.GetLastWin32Error());
+        return false;
+      }
+      return true;
+    }
 
     /// <summary>Sends Ctrl down, V down, V up, Ctrl up. Throws when Windows took none of them.</summary>
     public void SendPaste() {

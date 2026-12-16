@@ -52,6 +52,7 @@ the menu of the MDSHO icon in the taskbar's notification area. Every change ther
 - [Run commands with group values](how-to/group-values.md): one command for many servers, users or folders.
 - [Keep notes beside your work](how-to/notes.md): note buttons, keep on top, colours.
 - [Paste text with snippets](how-to/snippets.md): paste a saved text into any text field.
+- [Send keys to an app with hotkeys](how-to/hotkeys.md): one double-click presses a key combination in another app.
 - [Use several screens](how-to/screens.md): clones, docking, screen setups and bringing windows to a screen.
 - [Use the keyboard](how-to/keyboard.md): bring panels to front, pick a button, rename, answer prompts.
 - [Back up, restore and move to another PC](how-to/backups.md): backups, synced folders, restore.

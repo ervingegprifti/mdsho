@@ -234,7 +234,7 @@ namespace MDSHO.Tests {
       Assert.Empty(raised);
       icons.SolidIcons = false;
       string[] glyphs = typeof(IconGlyphs).GetProperties().Where(p => p.PropertyType == typeof(string)).Select(p => p.Name).ToArray();
-      Assert.Equal(40, glyphs.Length); // v1.14: Unknown removed; Warning, Run and Wizard added; Info added for the About icons; Desktop added for the tray menu; Brush added for note colours; v1.15: Comment, Note, PinOff and PinOn added; v1.16: Ok added; v1.17: WrapText added; v1.18: Heart added; v1.20: Snippet added; v1.21: Font added; v1.22: Time added; 1.26.0: More added (three dots as text for now); 2.2.32: Clone added (title icon of a clone panel)
+      Assert.Equal(41, glyphs.Length); // v1.14: Unknown removed; Warning, Run and Wizard added; Info added for the About icons; Desktop added for the tray menu; Brush added for note colours; v1.15: Comment, Note, PinOff and PinOn added; v1.16: Ok added; v1.17: WrapText added; v1.18: Heart added; v1.20: Snippet added; v1.21: Font added; v1.22: Time added; 1.26.0: More added (three dots as text for now); 2.2.32: Clone added (title icon of a clone panel); 2.3.0: Hotkey added (the letter K for now)
       Assert.Equal(nameof(icons.SolidIcons), raised[0]);
       Assert.Equal(glyphs.OrderBy(n => n), raised.Skip(1).OrderBy(n => n));
     }
@@ -269,9 +269,9 @@ namespace MDSHO.Tests {
     public void Command_properties_keep_the_names_the_views_bind_to() {
       string[] Commands(Type t) => t.GetProperties().Where(p => typeof(ICommand).IsAssignableFrom(p.PropertyType)).Select(p => p.Name).OrderBy(n => n).ToArray();
       Assert.Equal(new[] { "BeginEditTitleCommand", "CancelEditTitleCommand", "CloseCloneCommand", "CommitEditTitleCommand",
-        "NewGroupShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand" }, Commands(typeof(PanelViewModel)));
+        "NewGroupShortcutCommand", "NewHotkeyShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand" }, Commands(typeof(PanelViewModel)));
       Assert.Equal(new[] { "CancelEditCommand", "CommitEditCommand", "CopyCommandTextCommand", "CopyShortcutCommand", "CopySnippetTextCommand", "CopyTargetCommand", "CutShortcutCommand",
-        "DeleteShortcutCommand", "EditCommentCommand", "EditNoteCommand", "EditRunCommandCommand", "EditSnippetCommand", "MarkShortcutCommand", "NewGroupShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand",
+        "DeleteShortcutCommand", "EditCommentCommand", "EditHotkeyCommand", "EditNoteCommand", "EditRunCommandCommand", "EditSnippetCommand", "MarkShortcutCommand", "NewGroupShortcutCommand", "NewHotkeyShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand",
         "RenameCommand", "SetNameTheSameAsTargetCommand", "SetNameTheSameAsValueCommand" }, Commands(typeof(ShortcutViewModel)));
       Assert.Equal(new[] { "TestRunCommand" }, Commands(typeof(RunCommandViewModel)));
     }
