@@ -180,7 +180,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Content="{Binding Label}" Style="{StaticResource StyleQuietButton}" Margin="0,3,6,0" Height="NaN" MinWidth="0" Padding="6,1" FontFamily="Consolas" Focusable="False"
+                                <Button Content="{Binding Label}" Style="{StaticResource StyleQuietButton}" Margin="0,3,6,0" Height="NaN" MinHeight="0" MinWidth="0" Padding="6,1" FontFamily="Consolas" Focusable="False"
                                         Cursor="Hand" ToolTip="{Binding Token}" Click="GroupValueButton_Click"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

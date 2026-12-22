@@ -45,16 +45,16 @@ Under **If the app isn't open**, choose:
 
 ### Try it
 
-Click **Test in 3 s**, then switch to where you want to watch. After 3 seconds MDSHO sends the keys as they are in the
-window now, without saving.
+Click **Test**. When you let go of the mouse button, MDSHO brings the app to the front and sends the keys as they are
+in the window now, without saving.
 
 ## Send the keys
 
 Double-click the hotkey. In a panel set to open buttons with a single click, click it once.
 
-MDSHO waits until you let go of every key, brings the app's window to the front (restoring it if it was minimised),
-checks it is really in front, and then presses the keys there. Enter does nothing on a hotkey, so that nothing is sent
-by accident.
+MDSHO waits until you let go of the mouse button and every key, brings the app's window to the front (restoring it if
+it was minimised), checks it is really in front, and then presses the keys there. Enter does nothing on a hotkey, so
+that nothing is sent by accident.
 
 ## When MDSHO can't send
 
@@ -65,7 +65,7 @@ MDSHO sends nothing when something isn't right, and tells you why:
 - **Can't send keys to this app.** The app runs as administrator, and Windows doesn't let MDSHO send keys to it. Press
   the keys in the app yourself.
 - **No window has that title.** The app is open, but none of its windows has the text of **Window title contains**.
-- **Keys are still held down.** A key was still pressed 3 seconds after the double-click.
+- **Keys are still held down.** A key or mouse button was still pressed a while after the double-click.
 
 ## Keys Windows keeps
 

@@ -219,11 +219,11 @@
                                         Style="{StaticResource StyleShortcutBox}"
                                         AutomationProperties.Name="Bring all panels to front shortcut"
                                         ToolTip="Click, then press the new shortcut"/>
-                                <Button x:Name="ButtonShortcutDefault" Grid.Column="1" Margin="6,0,0,0" Width="96" Padding="8,5"
+                                <Button x:Name="ButtonShortcutDefault" Grid.Column="1" Margin="6,0,0,0" Width="96" Padding="8,3" VerticalAlignment="Center"
                                         Style="{StaticResource StyleQuietButton}"
                                         ToolTip="Ctrl + Shift + Alt + M"
                                         Content="Default"/>
-                                <Button x:Name="ButtonShortcutOff" Grid.Column="2" Margin="6,0,0,0" Width="96" Padding="8,5"
+                                <Button x:Name="ButtonShortcutOff" Grid.Column="2" Margin="6,0,0,0" Width="96" Padding="8,3" VerticalAlignment="Center"
                                         Style="{StaticResource StyleQuietButton}"
                                         ToolTip="No shortcut"
                                         Content="Off"/>
@@ -284,9 +284,9 @@
                                   AutomationProperties.Name="Backups to keep"/>
                         <!--Back up now, Restore... and Export..., a little under the list, with no label.-->
                         <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button x:Name="ButtonBackUpNow" Width="96" Padding="8,5" Style="{StaticResource StyleQuietButton}" Content="Back up now"/>
-                            <Button x:Name="ButtonRestore" Width="96" Padding="8,5" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Restore..."/>
-                            <Button x:Name="ButtonExport" Width="96" Padding="8,5" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Export..."/>
+                            <Button x:Name="ButtonBackUpNow" Width="96" Padding="8,3" VerticalAlignment="Center" Style="{StaticResource StyleQuietButton}" Content="Back up now"/>
+                            <Button x:Name="ButtonRestore" Width="96" Padding="8,3" VerticalAlignment="Center" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Restore..."/>
+                            <Button x:Name="ButtonExport" Width="96" Padding="8,3" VerticalAlignment="Center" Margin="6,0,0,0" Style="{StaticResource StyleQuietButton}" Content="Export..."/>
                         </StackPanel>
                         <TextBlock x:Name="TextLastBackup" Margin="0,10,0,0"/>
                     </StackPanel>
@@ -355,7 +355,7 @@
                                     <TextBox x:Name="TextSyncAccount" Grid.Column="0" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,0" Height="26"
                                              AutomationProperties.Name="Sync account"/>
                                     <!--Connect... when not connected, Disconnect when connected.-->
-                                    <Button x:Name="ButtonSyncConnect" Grid.Column="1" Margin="6,0,0,0" Width="96" Padding="8,5" Style="{StaticResource StyleQuietButton}"
+                                    <Button x:Name="ButtonSyncConnect" Grid.Column="1" Margin="6,0,0,0" Width="96" Padding="8,3" VerticalAlignment="Center" Style="{StaticResource StyleQuietButton}"
                                             Content="Connect..."/>
                                 </Grid>
                             </Grid>

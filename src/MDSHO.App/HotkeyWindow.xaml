@@ -84,7 +84,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="KeysBox" Grid.Column="0" Focusable="True" Cursor="Hand" Padding="6,5" MinHeight="30"
+                    <Border x:Name="KeysBox" Grid.Column="0" Focusable="True" Cursor="Hand" Padding="6,0"
                             Background="{DynamicResource Theme.InputBackground}" BorderThickness="1"
                             AutomationProperties.Name="Keys" KeyboardNavigation.IsTabStop="True" FocusVisualStyle="{x:Null}">
                         <Border.Style>
@@ -157,7 +157,7 @@
             </StackPanel>
         </Grid>
 
-        <!--Footer: Test in 3 s on the left, Save and Cancel on the right-->
+        <!--Footer: Test on the left, Save and Cancel on the right-->
         <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.WindowBackground}">
             <Grid x:Name="FooterContent" Margin="26">
                 <Grid.ColumnDefinitions>
@@ -166,8 +166,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button x:Name="ButtonTest" Grid.Column="0" Style="{StaticResource StyleQuietButton}" Content="&#x25B6; Test in 3 s"
-                        IsEnabled="{Binding CanSave}" ToolTip="Waits 3 seconds, then sends what is on screen now, without saving"/>
+                <Button x:Name="ButtonTest" Grid.Column="0" Style="{StaticResource StyleQuietButton}" Content="&#x25B6; Test"
+                        IsEnabled="{Binding CanSave}" ToolTip="Sends the keys as they are here now, without saving: MDSHO brings the app to the front itself"/>
                 <Button x:Name="ButtonSave" Grid.Column="2" Style="{StaticResource StyleStrongButton}" Content="Save" IsDefault="True" Margin="0,0,8,0"
                         IsEnabled="{Binding CanSave}"/>
                 <Button x:Name="ButtonCancel" Grid.Column="3" Style="{StaticResource StyleQuietButton}" Content="Cancel" IsCancel="True"/>

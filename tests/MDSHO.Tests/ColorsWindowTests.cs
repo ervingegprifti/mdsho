@@ -334,10 +334,10 @@ namespace MDSHO.Tests {
         ScrollViewer scroll = Named<ScrollViewer>(window, "ScrollBody");
         Label heading = WpfAppHost.VisualDescendants<Label>(body).First();
         Assert.Equal(h, heading.TranslatePoint(new Point(0, 0), scroll).Y, 0.5); // half a pixel for layout rounding at 125 % scaling
-        Assert.Equal(new Thickness(20, 5, 20, 5), apply.Padding);
+        Assert.Equal(new Thickness(20, 3, 20, 3), apply.Padding);
         // The fill, then the outline (round 8), which holds the padding.
         System.Windows.Controls.Border chrome = WpfAppHost.VisualDescendants<System.Windows.Controls.Border>(apply).Skip(1).First();
-        Assert.Equal(new Thickness(20, 5, 20, 5), chrome.Padding);
+        Assert.Equal(new Thickness(20, 3, 20, 3), chrome.Padding);
       });
     }
 

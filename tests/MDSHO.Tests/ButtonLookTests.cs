@@ -57,9 +57,12 @@ namespace MDSHO.Tests {
     public void Both_styles_have_one_size_and_their_own_hover_press_and_text(string key, string theme) {
       WpfAppHost.Run(() => {
         Style style = App(key);
-        Assert.Equal(26.0, SetterOf(style, FrameworkElement.HeightProperty));
+        // At least 26 px, not a fixed 26: with 3 px above and below and the 1 px outline, a 16 px line of text fits whole
+        // (descenders such as y, g and p included) and sits in the middle.
+        Assert.Null(SetterOf(style, FrameworkElement.HeightProperty));
+        Assert.Equal(26.0, SetterOf(style, FrameworkElement.MinHeightProperty));
         Assert.Equal(80.0, SetterOf(style, FrameworkElement.MinWidthProperty));
-        Assert.Equal(new Thickness(20, 5, 20, 5), SetterOf(style, Control.PaddingProperty));
+        Assert.Equal(new Thickness(20, 3, 20, 3), SetterOf(style, Control.PaddingProperty));
         Assert.Same(App("StyleFocusRing"), SetterOf(style, FrameworkElement.FocusVisualStyleProperty));
         Assert.Equal("Theme." + theme, KeyOf(SetterOf(style, Control.BackgroundProperty)));
         Assert.Equal("Theme." + theme + "Text", KeyOf(SetterOf(style, Control.ForegroundProperty)));
@@ -179,10 +182,13 @@ namespace MDSHO.Tests {
           double width = button.ActualWidth > 0 ? button.ActualWidth : button.Width;
           if (double.IsNaN(width)) { continue; }
           double room = width - button.Padding.Left - button.Padding.Right;
-          double high = (button.ActualHeight > 0 ? button.ActualHeight : button.Height) - button.Padding.Top - button.Padding.Bottom;
+          // The room inside the 1 px outline and the padding.
+          double high = (button.ActualHeight > 0 ? button.ActualHeight : button.Height) - button.Padding.Top - button.Padding.Bottom - 2;
           string line = window.GetType().Name + " " + text + ": room " + room + " x " + high + ", text " + block.DesiredSize.Width + " x " + block.DesiredSize.Height;
           measured.Add(line);
           if (block.DesiredSize.Width > room + 0.5 || block.DesiredSize.Height > high + 0.5) { clipped.Add(line); }
+          // The footers keep their look: a shown button with no height of its own stays 26 px high.
+          if (button.IsVisible && double.IsNaN(button.Height) && Math.Abs(button.ActualHeight - 26) > 0.5) { clipped.Add(line + ", button " + button.ActualHeight + " px high"); }
         }
       }
       window.Close();
@@ -197,6 +203,11 @@ namespace MDSHO.Tests {
           PanelViewModel panel = new AppViewModel().AddPanel("TEST", 0, 0);
           panel.NewProcessCommandShortcutCommand.Execute(null);
           RunCommandViewModel command = new RunCommandViewModel(panel.RootShortcuts.Last(), false);
+          Action<ShortcutViewModel, bool> oldEditor = ShortcutViewModel.OpenHotkeyEditor;
+          ShortcutViewModel.OpenHotkeyEditor = (s, n) => { };
+          panel.NewHotkeyShortcutCommand.Execute(null);
+          ShortcutViewModel.OpenHotkeyEditor = oldEditor;
+          ShortcutViewModel hotkey = panel.RootShortcuts.Last();
           List<string> measured = new List<string>(), clipped = new List<string>();
           foreach (WindowThemeKind kind in new[] { WindowThemeKind.Light, WindowThemeKind.Dark }) {
             WindowThemes.Apply(kind);
@@ -204,7 +215,7 @@ namespace MDSHO.Tests {
               clipped.AddRange(new Window[] {
                 new SettingsWindow(panel), new ColorsWindow(panel), new RunCommandWindow(command), new RunCommandExamplesWindow(command),
                 new RestoreWindow(services.Services.Backups), new ReviewWindow(new ReviewPrompt(new FakeClock(), new ScreenSetupTests.FakeTimer(), () => false, p => { }, services.Services.StoreActions, false)),
-                new ErrorWindow(new InvalidOperationException("Test")),
+                new ErrorWindow(new InvalidOperationException("Test")), HotkeyWindow.Create(hotkey, false, null, Array.Empty<RunningApp>()),
                 new MessageWindow("T", "H.", "", MDSHO.Common.MessageIcon.Warning, MDSHO.Common.MessageButtons.YesNoCancel, MDSHO.Common.MessageResult.No)
               }.SelectMany(w => Clipped(w, measured)));
             } finally {

@@ -167,6 +167,22 @@ namespace MDSHO.Tests {
     }
   }
 
+  /// <summary>What "held down" means before a send: keyboard keys and the mouse buttons (2.3.1).</summary>
+  public class KeyboardStateTests {
+    [Theory]
+    [InlineData(0x01)] // left mouse button: still down after a double click's second press, or while Test is pressed
+    [InlineData(0x02)] // right
+    [InlineData(0x04)] // middle
+    [InlineData(0x05)] // X1
+    [InlineData(0x06)] // X2
+    [InlineData(0x12)] // Alt
+    [InlineData(0x4F)] // O
+    [InlineData(0xFE)]
+    public void Mouse_buttons_and_keys_count_as_held(int key) {
+      Assert.Contains(key, MDSHO.Infrastructure.KeyboardState.WatchedKeys);
+    }
+  }
+
   public class HotkeySenderTests {
     private const int VK_O = 0x4F;
     private static readonly IntPtr Phone1 = new IntPtr(101), Phone2 = new IntPtr(102), Other = new IntPtr(200);

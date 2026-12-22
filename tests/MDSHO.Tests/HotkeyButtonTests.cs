@@ -475,6 +475,9 @@ namespace MDSHO.Tests {
     public void The_how_to_page_explains_hotkeys() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "how-to", "hotkeys.md"));
       Assert.Contains("**New hotkey**", page);
+      Assert.Contains("**Test**", page);
+      Assert.DoesNotContain("3 s", page);
+      Assert.DoesNotContain("3 seconds", page);
       Assert.Contains("Ctrl+Alt+Del", page);
       Assert.Contains("administrator", page);
       Assert.Contains("how-to/hotkeys.md", File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "index.md")));
@@ -500,7 +503,7 @@ namespace MDSHO.Tests {
     }
   }
 
-  /// <summary>The Edit hotkey window's logic: keys box, other keys, app (required), title, if closed, Save and Test in 3 s.</summary>
+  /// <summary>The Edit hotkey window's logic: keys box, other keys, app (required), title, if closed, Save and Test.</summary>
   public class HotkeyEditViewModelTests : IDisposable {
     private readonly TempDb db = new TempDb();
     private readonly AppViewModel app = new AppViewModel();
@@ -509,7 +512,6 @@ namespace MDSHO.Tests {
     private readonly Func<HotkeyButton, Task<HotkeyResult>> oldSend = ShortcutViewModel.SendHotkey;
     private readonly Action<ShortcutViewModel, bool> oldEditor = ShortcutViewModel.OpenHotkeyEditor;
     private readonly Action<string, string, string> oldInfo = Dialogs.ShowInfo;
-    private readonly Func<TimeSpan, Task> oldWait = HotkeyEditViewModel.TestWait;
     private readonly List<HotkeyButton> sent = new List<HotkeyButton>();
     private readonly List<string> order = new List<string>();
     private readonly List<(string caption, string heading, string text)> infos = new List<(string, string, string)>();
@@ -526,7 +528,6 @@ namespace MDSHO.Tests {
       ShortcutViewModel.SendHotkey = b => { order.Add("send"); sent.Add(b); return Task.FromResult(result); };
       ShortcutViewModel.OpenHotkeyEditor = (s, n) => { };
       Dialogs.ShowInfo = (caption, heading, text) => infos.Add((caption, heading, text));
-      HotkeyEditViewModel.TestWait = t => { order.Add("wait " + t.TotalSeconds); return Task.CompletedTask; };
       win = app.AddPanel("TEST", 0, 0);
       win.NewHotkeyShortcutCommand.Execute(null);
       button = win.RootShortcuts.Single();
@@ -536,7 +537,6 @@ namespace MDSHO.Tests {
       ShortcutViewModel.SendHotkey = oldSend;
       ShortcutViewModel.OpenHotkeyEditor = oldEditor;
       Dialogs.ShowInfo = oldInfo;
-      HotkeyEditViewModel.TestWait = oldWait;
       db.Dispose();
     }
 
@@ -727,14 +727,17 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public async Task Test_in_3_s_waits_then_sends_what_is_on_screen_without_saving_and_says_how_it_went() {
+    public async Task Test_sends_what_is_on_screen_at_once_without_saving_and_says_how_it_went() {
       HotkeyEditViewModel vm = Edit();
       vm.StartRecording();
       vm.KeyPressed(HotkeyModifiers.Alt, VK_O);
       vm.ChooseApp(Running[0]);
       result = new HotkeyResult(HotkeyOutcome.NotInFront, "");
       await vm.TestAsync();
-      Assert.Equal(new[] { "wait 3", "send" }, order);
+      // No countdown: the sender brings the app forward itself, after the mouse button and keys are let go.
+      Assert.Equal(new[] { "send" }, order);
+      Assert.Null(typeof(HotkeyEditViewModel).GetProperty("TestWait"));
+      Assert.Null(typeof(HotkeyEditViewModel).GetField("TestDelay"));
       Assert.Equal(new HotkeyButton("Alt+O", "scrcpy.exe", "", HotkeyWhenClosed.TellMe, @"C:\Tools\scrcpy\scrcpy.exe"), Assert.Single(sent));
       Assert.Equal("", button.Hotkey.Keys);
       Assert.Equal("Couldn't bring scrcpy to the front", Assert.Single(infos).heading);

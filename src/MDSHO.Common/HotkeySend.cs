@@ -235,7 +235,7 @@ namespace MDSHO.Common {
     IntPtr Foreground { get; }
   }
 
-  /// <summary>Whether keys are held down now.</summary>
+  /// <summary>Whether a mouse button or a key is held down now.</summary>
   public interface IKeyboardState {
     bool AnyKeyDown();
   }
@@ -261,7 +261,7 @@ namespace MDSHO.Common {
   public sealed record HotkeyResult(HotkeyOutcome Outcome, string SeenAppPath);
 
   /// <summary>
-  /// Sends a hotkey button's keys to its app: waits until the keys of the double click's hand are let go, finds the app's
+  /// Sends a hotkey button's keys to its app: waits until the mouse button and the keys are let go, finds the app's
   /// window (the title filter picks one, else the one used last), brings it to the front and checks it got there, then
   /// sends all strokes in one call. Anything that isn't right sends nothing.
   /// </summary>

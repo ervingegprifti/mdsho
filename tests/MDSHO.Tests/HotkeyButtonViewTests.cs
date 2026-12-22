@@ -192,8 +192,24 @@ namespace MDSHO.Tests {
           Assert.False(Named<RadioButton>(window, "RadioStartIt").IsChecked);
           Assert.Equal("", Named<TextBox>(window, "TextWindowTitle").Text);
           Assert.True(Named<Button>(window, "ButtonSave").IsEnabled);
-          Assert.Contains("Test in 3 s", Named<Button>(window, "ButtonTest").Content as string);
+          Button test = Named<Button>(window, "ButtonTest");
+          Assert.Equal("\u25B6 Test", test.Content as string);
+          Assert.DoesNotContain("3", test.ToolTip as string);
           Assert.Equal("Cancel", Named<Button>(window, "ButtonCancel").Content as string);
+        });
+      });
+    }
+
+    [Fact]
+    public void The_keys_box_is_as_high_as_the_other_keys_button_and_lines_up_with_it() {
+      WithHotkey(f => {
+        HotkeyWindow window = HotkeyWindow.Create(f.Button, false, null, Running);
+        Shown(window, () => {
+          FrameworkElement box = Named<FrameworkElement>(window, "KeysBox");
+          Button other = Named<Button>(window, "ButtonOtherKeys");
+          Assert.Equal(26.0, other.ActualHeight, 1);
+          Assert.Equal(other.ActualHeight, box.ActualHeight, 1);
+          Assert.Equal(other.TranslatePoint(new Point(0, 0), window).Y, box.TranslatePoint(new Point(0, 0), window).Y, 1);
         });
       });
     }

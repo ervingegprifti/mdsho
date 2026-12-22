@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using MDSHO.Common;
@@ -144,14 +145,20 @@ namespace MDSHO.Infrastructure {
     public IntPtr Foreground => GetForegroundWindow();
   }
 
-  /// <summary>Whether a keyboard key is held down now (GetAsyncKeyState).</summary>
+  /// <summary>Whether a mouse button or a keyboard key is held down now (GetAsyncKeyState).</summary>
   public sealed class KeyboardState : IKeyboardState {
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int key);
 
-    /// <summary>True while any keyboard key (not a mouse button) is down.</summary>
+    /// <summary>
+    /// The virtual keys watched: the mouse buttons (1, 2, 4, 5, 6; a double click's second press is still down when it
+    /// fires) and every keyboard key. 3 is Ctrl+Break, also a key.
+    /// </summary>
+    public static IReadOnlyList<int> WatchedKeys { get; } = Enumerable.Range(0x01, 0xFE).ToArray();
+
+    /// <summary>True while a mouse button or any keyboard key is down.</summary>
     public bool AnyKeyDown() {
-      for (int key = 0x08; key <= 0xFE; key++) {
+      foreach (int key in WatchedKeys) {
         if ((GetAsyncKeyState(key) & 0x8000) != 0) {
           return true;
         }

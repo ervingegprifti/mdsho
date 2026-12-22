@@ -164,9 +164,10 @@
                         <Setter Property="BorderBrush" Value="{DynamicResource Theme.ButtonBorder}"/>
                         <Setter Property="Foreground" Value="{DynamicResource Theme.ButtonText}"/>
                         <Setter Property="Cursor" Value="Hand"/>
-                        <Setter Property="Height" Value="26"/>
+                        <!--At least 26 px: 3 px padding and the 1 px outline leave room for a whole line of text, centred.-->
+                        <Setter Property="MinHeight" Value="26"/>
                         <Setter Property="MinWidth" Value="80"/>
-                        <Setter Property="Padding" Value="20,5"/>
+                        <Setter Property="Padding" Value="20,3"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
@@ -203,9 +204,10 @@
                         <Setter Property="BorderBrush" Value="{DynamicResource Theme.QuietButtonBorder}"/>
                         <Setter Property="Foreground" Value="{DynamicResource Theme.QuietButtonText}"/>
                         <Setter Property="Cursor" Value="Hand"/>
-                        <Setter Property="Height" Value="26"/>
+                        <!--At least 26 px: 3 px padding and the 1 px outline leave room for a whole line of text, centred.-->
+                        <Setter Property="MinHeight" Value="26"/>
                         <Setter Property="MinWidth" Value="80"/>
-                        <Setter Property="Padding" Value="20,5"/>
+                        <Setter Property="Padding" Value="20,3"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">

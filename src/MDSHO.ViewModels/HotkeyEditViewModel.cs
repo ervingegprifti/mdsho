@@ -29,10 +29,6 @@ namespace MDSHO.ViewModels {
     public const string RecordingText = "Press the keys…";
     /// <summary>The note under the keys box when the keys need no warning.</summary>
     public const string KeysHint = "Click the box and press the keys. Backspace clears them, Esc cancels.";
-    /// <summary>How long Test waits before it sends.</summary>
-    public static readonly TimeSpan TestDelay = TimeSpan.FromSeconds(3);
-    /// <summary>The wait of Test; tests replace it.</summary>
-    public static Func<TimeSpan, Task> TestWait { get; set; } = Task.Delay;
 
     private const int VK_BACK = 0x08, VK_ESCAPE = 0x1B;
     private static readonly IconGlyphs fallbackIcons = new IconGlyphs(true);
@@ -300,7 +296,10 @@ namespace MDSHO.ViewModels {
       private set { SetProperty(ref this.isTesting, value); }
     }
 
-    /// <summary>Waits <see cref="TestDelay"/>, then sends what the window shows (not saved) and says how it went.</summary>
+    /// <summary>
+    /// Sends what the window shows (not saved) and says how it went. No countdown: the sender waits until the mouse
+    /// button and any keys are let go, then brings the app to the front itself.
+    /// </summary>
     public async Task TestAsync() {
       if (!this.CanSave || this.isTesting) {
         return;
@@ -308,7 +307,6 @@ namespace MDSHO.ViewModels {
       HotkeyButton current = Current();
       this.IsTesting = true;
       try {
-        await TestWait(TestDelay);
         HotkeyResult result = await ShortcutViewModel.SendHotkey(current);
         HotkeyMessage message = HotkeyMessage.For(result.Outcome, current, this.name, false);
         if (message != null) {
