@@ -84,6 +84,8 @@ function Start-Batch($batch) {
   $txt = Join-Path $out "$($batch.Name).txt"
   # The batches put their windows on a desktop of their own (see TestDesktop.cs); the desktop tests use the real one.
   $env:MDSHO_TESTS_OWN_DESKTOP = $(if ($batch.Name -eq 'desktop') { '0' } else { '1' })
+  # Software rendering shows windows faster (see TestServicesSetup in FakeAppServices.cs).
+  $env:MDSHO_TESTS_SOFTWARE_RENDERING = '1'
   $arguments = "test `"$dll`" --nologo --filter `"$($batch.Filter)`" --logger `"trx;LogFileName=$($batch.Name).trx`" --results-directory `"$out`""
   $batch.Process = Start-Process dotnet -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput $txt -RedirectStandardError "$txt.err"
   $batch.Output = $txt

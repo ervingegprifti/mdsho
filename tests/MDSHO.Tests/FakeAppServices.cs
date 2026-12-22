@@ -92,9 +92,13 @@ namespace MDSHO.Tests {
       ShortcutViewModel.ProcessStarter = psi => throw new InvalidOperationException("A process was started in a test: " + psi.FileName);
       ShortcutViewModel.CopyText = text => throw new InvalidOperationException("The clipboard was used in a test.");
       AppServices.Current = new FakeAppServices().Services;
-      // Showing a window with GPU rendering waits about 130 ms for its render target; in software it takes a few ms.
-      // Layout, input and RenderTargetBitmap pictures are the same either way.
-      System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+      // tools/test.ps1 asks for software rendering: showing a window with GPU rendering waits about 130 ms for its render
+      // target, in software a few ms. Layout, input and RenderTargetBitmap pictures are the same either way. Plain
+      // dotnet test (and CI) keeps the default: one process of software windows crashed the CI test host with
+      // "Not enough quota is available" (Win32 error 1816).
+      if (Environment.GetEnvironmentVariable("MDSHO_TESTS_SOFTWARE_RENDERING") == "1") {
+        System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+      }
     }
   }
 }

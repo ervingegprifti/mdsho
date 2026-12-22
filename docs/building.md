@@ -69,6 +69,8 @@ If Windows refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File
   don't take the keyboard focus or the mouse from each other or from you. The few tests that need the real desktop are
   marked `[Trait("Category", "Desktop")]` and run in one more process. Mark a new test like that if it passes with
   `dotnet test` but fails in `tools/test.ps1`.
+- The processes render windows in software, which shows them faster; plain `dotnet test` (and CI) keeps the default
+  rendering.
 - The script prints one line per batch and the names of the tests that failed; each batch's output and `.trx` file
   are in `%TEMP%\MDSHO.TestRuns\<time>`. It keeps each class's time there too, to balance the next run's batches.
 
