@@ -70,7 +70,7 @@ namespace MDSHO.Tests {
               window.Height = height;
               window.UpdateLayout();
               double step = watch.Elapsed.TotalMilliseconds;
-              // Gives a loop time to show.
+              // Gives a loop time to show: runs what the step queued, and up to 60 ms more while work keeps coming.
               Settle(60);
               if (rebuildsOfLines > worstLines) {
                 worstLines = rebuildsOfLines;
@@ -108,7 +108,8 @@ namespace MDSHO.Tests {
         .Concat(Enumerable.Range(0, 240).Select(i => 1260 - 4 * i)).ToArray();
     }
 
-    // Runs the dispatcher for this long, whatever is queued.
+    // Runs the dispatcher until nothing is queued (layout and rendering done), or for at most this long when work keeps
+    // coming, as it does while the note lays itself out again and again.
     private static void Settle(int ms) {
       DispatcherFrame frame = new DispatcherFrame();
       DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(ms) };
@@ -117,6 +118,10 @@ namespace MDSHO.Tests {
         frame.Continue = false;
       };
       timer.Start();
+      Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => {
+        timer.Stop();
+        frame.Continue = false;
+      }));
       Dispatcher.PushFrame(frame);
     }
   }

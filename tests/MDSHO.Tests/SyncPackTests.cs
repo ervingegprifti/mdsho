@@ -30,10 +30,14 @@ namespace MDSHO.Tests {
     private static List<Shortcut> Notes(SyncPc pc, int count, string prefix = "note ") {
       pc.Use();
       List<Shortcut> notes = new List<Shortcut>();
-      for (int i = 0; i < count; i++) {
-        Shortcut s = DataStore.Shortcuts.CreateNote(null, pc.FirstPanelId);
-        DataStore.Shortcuts.UpdateNoteText(s.ID, prefix + i);
-        notes.Add(DataStore.Shortcuts.Get(s.ID));
+      // In one transaction: hundreds of separate writes, each waiting for the disk, took seconds.
+      using (ITransactionScope tx = DataStore.BeginTransaction()) {
+        for (int i = 0; i < count; i++) {
+          Shortcut s = DataStore.Shortcuts.CreateNote(null, pc.FirstPanelId);
+          DataStore.Shortcuts.UpdateNoteText(s.ID, prefix + i);
+          notes.Add(DataStore.Shortcuts.Get(s.ID));
+        }
+        tx.Commit();
       }
       return notes;
     }

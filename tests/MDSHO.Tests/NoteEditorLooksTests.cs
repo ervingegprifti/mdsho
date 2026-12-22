@@ -70,6 +70,7 @@ namespace MDSHO.Tests {
 
     // In the text itself, not only in the padding (see EditorPaddingTests).
     [Fact]
+    [Trait("Category", "Desktop")] // Its Shift-click sees Shift only on the real desktop (see TestDesktop).
     public void A_click_in_the_text_puts_the_caret_there_and_a_drag_selects() {
       InNote((window, editor) => {
         editor.Text = "Restart the server now. Then check the dashboard.";

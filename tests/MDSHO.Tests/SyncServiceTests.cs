@@ -176,15 +176,22 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Turning_on_with_a_folder_that_hangs_gives_up_after_the_time_limit() {
-      SyncService sync = Service();
-      sync.WaitLimit = TimeSpan.FromMilliseconds(300);
-      sync.FolderExists = path => { System.Threading.Thread.Sleep(10000); return true; };
-      System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
-      SyncJoin join = sync.TurnOn(folder);
-      Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), "Turning on waited " + watch.Elapsed);
-      Assert.False(join.Ok);
-      Assert.False(SyncSettings.IsOn);
-      Assert.Empty(Directory.Exists(backups.Folder) ? Directory.GetFiles(backups.Folder) : new string[0]);
+      // Not disposed: the hung check may still be waiting on it when the test ends.
+      System.Threading.ManualResetEventSlim release = new System.Threading.ManualResetEventSlim();
+      try {
+        SyncService sync = Service();
+        sync.WaitLimit = TimeSpan.FromMilliseconds(300);
+        // Hangs until the test ends (at most 10 seconds), so no check of a hung folder outlives the test.
+        sync.FolderExists = path => { release.Wait(TimeSpan.FromSeconds(10)); return true; };
+        System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+        SyncJoin join = sync.TurnOn(folder);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), "Turning on waited " + watch.Elapsed);
+        Assert.False(join.Ok);
+        Assert.False(SyncSettings.IsOn);
+        Assert.Empty(Directory.Exists(backups.Folder) ? Directory.GetFiles(backups.Folder) : new string[0]);
+      } finally {
+        release.Set();
+      }
     }
 
     [Fact]
