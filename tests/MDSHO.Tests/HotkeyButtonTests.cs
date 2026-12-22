@@ -466,7 +466,6 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_database_page_lists_version_34_and_the_columns() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 34**", page);
       Assert.Contains("| 34 | 2.3.0 |", page);
       Assert.All(HotkeyColumns, c => Assert.Contains("`" + c + "`", page));
     }

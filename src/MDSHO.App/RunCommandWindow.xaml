@@ -94,6 +94,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Style="{StaticResource StyleFieldLabel}" Text="Program"/>
@@ -206,15 +207,22 @@
                           Content="Keep window open after it runs"
                           IsChecked="{Binding KeepWindowOpen}"
                           IsEnabled="{Binding IsKeepOpenEnabled}"/>
-                <CheckBox x:Name="CheckRunAsAdmin" Grid.Row="9" Margin="0,6,0,0"
+                <!--No console window; the program's own windows still show-->
+                <CheckBox x:Name="CheckHideConsole" Grid.Row="9" Margin="0,6,0,0"
+                          Content="Hide the console window"
+                          AutomationProperties.Name="Hide the console window"
+                          ToolTip="Runs with no console window. A program with no window of its own then runs unseen and can only be stopped in Task Manager."
+                          IsChecked="{Binding HideConsole}"/>
+                <CheckBox x:Name="CheckRunAsAdmin" Grid.Row="10" Margin="0,6,0,0"
                           Content="Run as administrator"
                           IsChecked="{Binding RunAsAdministrator}"/>
 
-                <TextBlock Grid.Row="10" Style="{StaticResource StyleFieldLabel}" Margin="0,12,0,3" Text="Will run as"/>
-                <TextBox x:Name="TextPreview" Grid.Row="11"
+                <TextBlock Grid.Row="11" Style="{StaticResource StyleFieldLabel}" Margin="0,12,0,3" Text="Will run as"/>
+                <!--Always 4 lines high, so nothing above moves when a line is added-->
+                <TextBox x:Name="TextPreview" Grid.Row="12"
                          IsReadOnly="True"
                          TextWrapping="NoWrap"
-                         MinLines="1"
+                         MinLines="4"
                          MaxLines="4"
                          FontFamily="Consolas"
                          FontSize="13"

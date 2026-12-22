@@ -72,6 +72,29 @@ namespace MDSHO.Core {
       return RunCommandProgramKind.Other;
     }
 
+    /// <summary>
+    /// True when Windows can start the program itself, without the shell: an .exe, .com, .bat or .cmd, or a name with no
+    /// extension (Windows adds .exe). Quotes around it are ignored. Documents, links, .msc and the like need the shell.
+    /// </summary>
+    public static bool CanStartWithoutShell(string fileName) {
+      string name = (fileName ?? "").Trim().Trim('"').Trim();
+      if (name.Length == 0) {
+        return false;
+      }
+      // A URL or shell: or ms-settings: name; a drive letter's colon is fine.
+      int colon = name.IndexOf(':');
+      if (colon >= 0 && (colon != 1 || name.IndexOf(':', 2) >= 0)) {
+        return false;
+      }
+      string ext;
+      try {
+        ext = Path.GetExtension(name);
+      } catch (ArgumentException) {
+        return false;
+      }
+      return ext.Length == 0 || new[] { ".exe", ".com", ".bat", ".cmd" }.Contains(ext, StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>True when the program has a "keep window open" switch (cmd and PowerShell).</summary>
     public static bool SupportsKeepOpen(string fileName) {
       return GetProgramKind(fileName) != RunCommandProgramKind.Other;
@@ -190,20 +213,25 @@ namespace MDSHO.Core {
 
     /// <summary>
     /// The "Will run as" text: the command line that runs (lines joined, group values filled in), then
-    /// "In folder: ..." when a working folder is set and "As administrator" when it runs elevated, each on its own line.
+    /// "In folder: ..." when a working folder is set, "As administrator" when it runs elevated and "Console window hidden"
+    /// when hidden, each on its own line.
     /// </summary>
     /// <param name="fileName">The program.</param>
     /// <param name="storedArguments">The arguments as they are saved (switch included).</param>
     /// <param name="groupValues">The values of the parent group, or null to fill in nothing.</param>
     /// <param name="workingFolder">The working folder, or empty.</param>
     /// <param name="runAsAdministrator">True when it runs elevated.</param>
-    public static string Describe(string fileName, string storedArguments, IReadOnlyList<GroupValueItem> groupValues, string workingFolder, bool runAsAdministrator) {
+    /// <param name="hideConsole">True when the console window is hidden.</param>
+    public static string Describe(string fileName, string storedArguments, IReadOnlyList<GroupValueItem> groupValues, string workingFolder, bool runAsAdministrator, bool hideConsole = false) {
       StringBuilder text = new StringBuilder(CommandLine(fileName, JoinLines(fileName, GroupValue.Fill(storedArguments ?? "", groupValues))));
       if (!string.IsNullOrWhiteSpace(workingFolder)) {
         text.Append(Environment.NewLine).Append("In folder: ").Append(GroupValue.Fill(workingFolder.Trim(), groupValues));
       }
       if (runAsAdministrator) {
         text.Append(Environment.NewLine).Append("As administrator");
+      }
+      if (hideConsole) {
+        text.Append(Environment.NewLine).Append("Console window hidden");
       }
       return text.ToString();
     }

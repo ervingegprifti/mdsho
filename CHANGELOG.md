@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.5.2]
+
+### Added
+
+- The **Enjoying MDSHO?** prompt has an **I already rated** link, so it stops asking if you rated in the Store.
+
+## [2.5.1]
+
+### Fixed
+
+- The run command window no longer jumps when you tick an option or set the folder.
+
+## [2.5.0]
+
+### Added
+
+- Run commands can hide the console window: tick **Hide the console window** in the run command window, for
+  programs such as scrcpy that open their own window.
+
 ## [2.4.0]
 
 ### Added

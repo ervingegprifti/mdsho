@@ -8,8 +8,8 @@ using MDSHO.ViewModels;
 namespace MDSHO {
 
   /// <summary>
-  /// The one-time "Enjoying MDSHO?" prompt (see <see cref="ReviewPrompt"/>): Later or Rate MDSHO. Opens without taking
-  /// the focus, beside the panel used last, or in the bottom-right corner of the primary screen.
+  /// The one-time "Enjoying MDSHO?" prompt (see <see cref="ReviewPrompt"/>): I already rated, Later or Rate MDSHO.
+  /// Opens without taking the focus, beside the panel used last, or in the bottom-right corner of the primary screen.
   /// </summary>
   public partial class ReviewWindow : Window {
 
@@ -35,6 +35,10 @@ namespace MDSHO {
       this.TitleBar.Glyph = icons.Star;
       this.TitleBar.CloseGlyph = icons.Times;
       this.ButtonLater.Click += (s, e) => Close();
+      this.ButtonAlreadyRated.Click += (s, e) => {
+        this.prompt.AlreadyRated();
+        Close();
+      };
       // Closed first, so the Store's rating dialog opens over a panel that stays.
       this.ButtonRate.Click += (s, e) => {
         Close();

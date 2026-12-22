@@ -101,6 +101,7 @@ namespace MDSHO.ViewModels {
         processRunAsAdmin: Convert.ToBoolean(shortcutRecord.ProcessRunAsAdmin),
         processWorkingFolder: shortcutRecord.ProcessWorkingFolder,
         processWrapText: shortcutRecord.ProcessWrapText == 1,
+        processRunHidden: shortcutRecord.ProcessRunHidden == 1,
         isNote: Convert.ToBoolean(shortcutRecord.IsNote),
         noteText: shortcutRecord.NoteText,
         noteColors: new NoteColors(shortcutRecord.NoteBorderColor, shortcutRecord.NoteTitleBackgroundColor, shortcutRecord.NoteTitleTextColor,
@@ -244,6 +245,7 @@ namespace MDSHO.ViewModels {
         isNote: Convert.ToInt64(shortcut.IsNote),
         noteText: shortcut.NoteText ?? "");
       template.ProcessWrapText = shortcut.ProcessWrapText ? 1 : 0;
+      template.ProcessRunHidden = shortcut.ProcessRunHidden ? 1 : 0;
       var colors = shortcut.NoteColors.Stored;
       template.NoteBorderColor = colors.Border;
       template.NoteTitleBackgroundColor = colors.TitleBackground;

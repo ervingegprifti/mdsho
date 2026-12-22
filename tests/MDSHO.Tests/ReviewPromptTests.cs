@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -242,6 +242,27 @@ namespace MDSHO.Tests {
       StartAndWaitAMinute();
       Assert.Empty(shown);
       Assert.Equal("Yes", Setting(ReviewPrompt.RatedKey));
+    }
+
+    [Fact]
+    public void After_I_already_rated_it_never_shows_again_and_the_Store_is_not_called() {
+      UseOnDays(14);
+      ReviewPrompt prompt = StartAndWaitAMinute();
+      Assert.Single(shown);
+      prompt.AlreadyRated();
+      Assert.Equal("Yes", Setting(ReviewPrompt.RatedKey));
+      Assert.Equal(0, rating.Calls);
+      Assert.Empty(host.Launched);
+      // The waiting hourly check finds it finished.
+      shown.Clear();
+      if (timer.Running) { timer.Fire(); }
+      Assert.Empty(shown);
+      Assert.False(timer.Running);
+      clock.Now = clock.Now.AddDays(100);
+      UseOnDays(10);
+      StartAndWaitAMinute();
+      Assert.Empty(shown);
+      Assert.False(timer.Running);
     }
 
     [Fact]

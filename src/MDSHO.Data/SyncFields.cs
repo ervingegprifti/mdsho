@@ -82,6 +82,7 @@ namespace MDSHO.Data {
       S("Shortcuts", "ProcessRunAsAdmin"),
       S("Shortcuts", "ProcessWorkingFolder"),
       S("Shortcuts", "ProcessWrapText"),
+      S("Shortcuts", "ProcessRunHidden"),
       S("Shortcuts", "IsNote"),
       S("Shortcuts", "NoteText"),
       S("Shortcuts", "NoteBorderColor"),

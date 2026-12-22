@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using MDSHO.Common;
@@ -9,8 +9,8 @@ namespace MDSHO.ViewModels {
   /// <summary>
   /// The one-time "Enjoying MDSHO?" prompt. It shows when MDSHO has been installed for 14 days and used on 7 different
   /// days, a minute after start, never over another MDSHO dialog. Later or X on the first showing asks again after 30
-  /// days, and so does a cancel in the Store's rating dialog; after the second showing, or after a rating, it never shows
-  /// again. Only for Microsoft Store installs; off in the Debug build. Kept in AppSettings, on this PC only.
+  /// days, and so does a cancel in the Store's rating dialog; after the second showing, after a rating, or after I already
+  /// rated (MDSHO can't see a rating made in the Store itself), it never shows again. Only for Microsoft Store installs; off in the Debug build. Kept in AppSettings, on this PC only.
   /// </summary>
   public sealed class ReviewPrompt {
     /// <summary>AppSettings key: the local date of the first start this PC recorded (yyyy-MM-dd).</summary>
@@ -99,6 +99,12 @@ namespace MDSHO.ViewModels {
       } catch (Exception ex) {
         AppLog.Warning(ex, "The review prompt could not save the rating");
       }
+    }
+
+    /// <summary>I already rated in the prompt: recorded as rated, without the Store. Never throws.</summary>
+    public void AlreadyRated() {
+      AppLog.Information("The review prompt was closed with I already rated");
+      RecordRated();
     }
 
     /// <summary>Rate MDSHO in the prompt: the Store's rating dialog (a cancel counts as Later).</summary>

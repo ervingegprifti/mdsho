@@ -514,9 +514,9 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Preview_grows_to_about_four_lines_then_scrolls() {
+    public void Preview_keeps_its_height_for_long_wrapped_text_and_scrolls() {
       WithCommand("cmd.exe", "/K ping {=1}", f => {
-        // Growing needs Wrap text on (off, the preview is one line that scrolls sideways).
+        // A growing preview would move the checkboxes above it.
         f.Command.ProcessWrapText = true;
         RunCommandWindow window = new RunCommandWindow(new RunCommandViewModel(f.Command, false));
         Shown(window, () => {
@@ -525,8 +525,7 @@ namespace MDSHO.Tests {
           Named<TextBox>(window, "TextArguments").Text = string.Join("\r\n", Enumerable.Repeat("ping a-very-long-computer-name-for-wrapping", 30));
           WpfAppHost.Pump();
           window.UpdateLayout();
-          Assert.True(preview.ActualHeight > one * 2, "The preview grows for longer text.");
-          Assert.True(preview.ActualHeight < one * 6, $"The preview stops growing at about 4 lines (one line {one:0}, now {preview.ActualHeight:0}).");
+          Assert.Equal(one, preview.ActualHeight);
           Assert.Equal(ScrollBarVisibility.Auto, preview.VerticalScrollBarVisibility);
         });
       });
@@ -752,7 +751,7 @@ namespace MDSHO.Tests {
           Assert.Equal(bar, BackgroundOf(window, "TitleBar"));
           Assert.Equal((Color)ColorConverter.ConvertFromString("#F4F3ED"), BackgroundOf(window, "Body"));
           ListBox list = Named<ListBox>(window, "ListExamples");
-          Assert.Equal(41, list.Items.Count);
+          Assert.Equal(42, list.Items.Count);
           Assert.Equal(new[] { "Command Prompt (cmd)", "PowerShell", "Explorer", "Git", "Docker", "Other" },
             list.Items.Groups.Cast<CollectionViewGroup>().Select(g => (string)g.Name).ToArray());
           Assert.True(Named<Button>(window, "ButtonUse").IsDefault);

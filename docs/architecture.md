@@ -396,7 +396,9 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
 only for Microsoft Store installs (`Package.Current.SignatureKind == Store`; otherwise it logs why once and stays off),
 installed 14 days (from `ReviewFirstStart`), used on 7 different local days, a minute after start, and not while another
 MDSHO dialog is open (it tries again a minute later). A long run checks every hour, so new days count. Later or X on the
-first showing asks again after 30 days; there are at most two showings. Off in the Debug build. It opens with
+first showing asks again after 30 days; there are at most two showings. **I already rated** (`ReviewPrompt.AlreadyRated`)
+records `ReviewRated` without calling the Store, because MDSHO can't see a rating made in the Store itself; the prompt
+then never shows again. Off in the Debug build. It opens with
 `ShowActivated=false` beside the panel used last (`PanelView.LastUsed`), else bottom-right of the primary screen.
 
 Rate (the prompt, the panel menu and About) goes through `StoreActions.RateAsync`. On a Store install it shows the Store's

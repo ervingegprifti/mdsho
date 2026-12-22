@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -129,7 +129,7 @@ namespace MDSHO.Tests {
         Assert.All(old, o => Assert.False(text.Contains(o), Path.GetFileName(file) + " still has " + o));
       }
       // Every button of the dialogs has one of the known styles, and none is painted over (that would switch off its hover and press).
-      string[] known = { "StyleStrongButton", "StyleQuietButton", "StyleTitleBarButton", "StyleShortcutBox", "StylePreset" };
+      string[] known = { "StyleStrongButton", "StyleQuietButton", "StyleLinkButton", "StyleTitleBarButton", "StyleShortcutBox", "StylePreset" };
       foreach (string window in new[] { "SettingsWindow", "ColorsWindow", "RunCommandWindow", "RunCommandExamplesWindow", "RestoreWindow", "ReviewWindow", "AboutWindow" }) {
         foreach (Match m in Regex.Matches(Xaml(window + ".xaml"), "<Button[\\s/][^>]*>")) {
           Assert.True(known.Any(k => m.Value.Contains("{StaticResource " + k + "}")), window + ": " + m.Value);

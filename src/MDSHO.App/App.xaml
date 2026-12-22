@@ -197,6 +197,20 @@
                         </Style.Triggers>
                     </Style>
 
+                    <!--Link: a button drawn as underlined link text, so Tab, Enter and Space still work-->
+                    <Style x:Key="StyleLinkButton" TargetType="{x:Type Button}">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="VerticalAlignment" Value="Center"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <TextBlock Text="{TemplateBinding Content}" TextDecorations="Underline" Foreground="{DynamicResource Theme.Link}"
+                                               Background="Transparent"/>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+
                     <!--Quiet: every other button-->
                     <Style x:Key="StyleQuietButton" TargetType="{x:Type Button}">
                         <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusRing}"/>

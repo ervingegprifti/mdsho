@@ -20,6 +20,8 @@ namespace MDSHO.Core {
     public bool KeepWindowOpen { get; set; }
     /// <summary>True when it runs as administrator.</summary>
     public bool RunAsAdministrator { get; set; }
+    /// <summary>True when it runs with no console window.</summary>
+    public bool HideConsole { get; set; }
     /// <summary>"Runs: " and the full command line, e.g. <c>Runs: cmd.exe /K ping {=1}</c>, then "In: " and the working folder on a second line when there is one.</summary>
     public string RunsText {
       get {
@@ -27,6 +29,9 @@ namespace MDSHO.Core {
         string text = "Runs: " + RunCommandLine.CommandLine(this.ProgramFileName, arguments);
         if (this.RunAsAdministrator) {
           text += " (as administrator)";
+        }
+        if (this.HideConsole) {
+          text += " (console hidden)";
         }
         // The working folder, when there is one, on a second line.
         return string.IsNullOrEmpty(this.WorkingFolder) ? text : text + "\nIn: " + this.WorkingFolder;
@@ -208,6 +213,10 @@ namespace MDSHO.Core {
       new RunCommandExample {
         Category = Other, Name = "Refresh shortcut thumbnails", ProgramFileName = "ie4uinit.exe", Arguments = "-show",
         Description = "Rebuilds the Windows icon cache, which fixes blank or wrong shortcut icons."
+      },
+      new RunCommandExample {
+        Category = Other, Name = "Show an Android phone (scrcpy)", ProgramFileName = "scrcpy.exe", Arguments = "", HideConsole = true,
+        Description = "Shows the phone's screen in a window, with no console window; put scrcpy's full path if it isn't found."
       }
     };
   }

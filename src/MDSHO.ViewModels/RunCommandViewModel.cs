@@ -9,7 +9,7 @@ namespace MDSHO.ViewModels {
 
   /// <summary>
   /// The Run Command window: edits the name, program, working folder, arguments (one command per line), "keep window
-  /// open" and "run as administrator" of one run command. Nothing is written to the command until <see cref="Save"/>,
+  /// open", "hide the console window" and "run as administrator" of one run command. Nothing is written to the command until <see cref="Save"/>,
   /// except Wrap text, which is saved at once.
   /// </summary>
   public partial class RunCommandViewModel : ObservableObject {
@@ -26,6 +26,15 @@ namespace MDSHO.ViewModels {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Preview))]
     private bool runAsAdministrator;
+    /// <summary>Run with no console window. Keep window open can't be ticked with it: ticking it unticks that.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview), nameof(IsKeepOpenEnabled))]
+    private bool hideConsole;
+    partial void OnHideConsoleChanged(bool value) {
+      if (value) {
+        this.KeepWindowOpen = false;
+      }
+    }
 
     /// <summary>Loads the command into the window. A new command starts as <c>cmd.exe</c> with "keep window open" ticked.</summary>
     /// <param name="shortcut">The run command to edit.</param>
@@ -43,6 +52,11 @@ namespace MDSHO.ViewModels {
       }
       this.workingFolder = shortcut.ProcessWorkingFolder ?? "";
       this.runAsAdministrator = shortcut.ProcessRunAsAdmin;
+      // A row with both (not made here): hidden wins, so a save drops the keep-open switch.
+      this.hideConsole = shortcut.ProcessRunHidden;
+      if (this.hideConsole) {
+        this.keepWindowOpen = false;
+      }
       this.GroupValues = shortcut.ParentGroupValues;
       this.opened = Fields();
     }
@@ -59,9 +73,9 @@ namespace MDSHO.ViewModels {
     }
 
     // What the window showed when it opened.
-    private readonly (string, string, string, string, bool, bool) opened;
-    private (string, string, string, string, bool, bool) Fields() {
-      return (this.name, this.program, this.workingFolder, this.arguments, this.keepWindowOpen, this.runAsAdministrator);
+    private readonly (string, string, string, string, bool, bool, bool) opened;
+    private (string, string, string, string, bool, bool, bool) Fields() {
+      return (this.name, this.program, this.workingFolder, this.arguments, this.keepWindowOpen, this.runAsAdministrator, this.hideConsole);
     }
     /// <summary>True when something was changed since the window opened.</summary>
     public bool HasChanges => this.opened != Fields();
@@ -137,9 +151,9 @@ namespace MDSHO.ViewModels {
       this.Arguments = this.arguments.Substring(0, start) + item.Token + this.arguments.Substring(start + length);
       return start + item.Token.Length;
     }
-    /// <summary>True when the program has a keep-open switch (cmd or PowerShell); otherwise the checkbox is disabled.</summary>
+    /// <summary>True when the program has a keep-open switch (cmd or PowerShell) and the console isn't hidden; otherwise the checkbox is disabled.</summary>
     public bool IsKeepOpenEnabled {
-      get { return RunCommandLine.SupportsKeepOpen(this.program); }
+      get { return RunCommandLine.SupportsKeepOpen(this.program) && !this.hideConsole; }
     }
     /// <summary>The arguments as they will be saved: the keep-open switch put back in front.</summary>
     public string StoredArguments {
@@ -150,7 +164,7 @@ namespace MDSHO.ViewModels {
     /// error), plus the folder and administrator lines.
     /// </summary>
     public string Preview {
-      get { return RunCommandLine.Describe(this.program, this.StoredArguments, this.HasError ? null : this.GroupValues, this.workingFolder, this.runAsAdministrator); }
+      get { return RunCommandLine.Describe(this.program, this.StoredArguments, this.HasError ? null : this.GroupValues, this.workingFolder, this.runAsAdministrator, this.hideConsole); }
     }
     /// <summary>The programs offered in the Program list.</summary>
     public IReadOnlyList<RunCommandProgram> Programs { get { return RunCommandLine.KnownPrograms; } }
@@ -167,8 +181,8 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>
-    /// Writes the name (unless blank), program, arguments (switch included), working folder and administrator choice to
-    /// the command, in one transaction. Refused while there is a syntax error.
+    /// Writes the name (unless blank), program, arguments (switch included), working folder, administrator and hide
+    /// choices to the command, in one transaction. Refused while there is a syntax error.
     /// </summary>
     /// <returns>True when saved.</returns>
     public bool Save() {
@@ -189,6 +203,7 @@ namespace MDSHO.ViewModels {
         }
         this.shortcut.ProcessWorkingFolder = this.workingFolder;
         this.shortcut.ProcessRunAsAdmin = this.runAsAdministrator;
+        this.shortcut.ProcessRunHidden = this.hideConsole;
         tx.Commit();
       }
       return true;
@@ -216,7 +231,7 @@ namespace MDSHO.ViewModels {
       }
       try {
         ShortcutViewModel.StartRunCommand(ShortcutViewModel.CreateRunCommandStartInfo(
-          this.program, this.StoredArguments, this.workingFolder, this.runAsAdministrator, this.GroupValues));
+          this.program, this.StoredArguments, this.workingFolder, this.runAsAdministrator, this.GroupValues, this.hideConsole));
       } catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) {
         // StartRunCommand has logged it; a short plain reason here.
         Dialogs.ShowError("Test run", ShortcutViewModel.CouldNotStartText, ShortcutViewModel.FailureDetail(ex, ShortcutViewModel.CheckProgramText));
@@ -243,6 +258,7 @@ namespace MDSHO.ViewModels {
       this.Program = example.ProgramFileName;
       this.WorkingFolder = example.WorkingFolder;
       this.Arguments = example.Arguments;
+      this.HideConsole = example.HideConsole;
       this.KeepWindowOpen = example.KeepWindowOpen;
       this.RunAsAdministrator = example.RunAsAdministrator;
       return true;
