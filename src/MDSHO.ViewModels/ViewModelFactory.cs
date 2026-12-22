@@ -113,7 +113,10 @@ namespace MDSHO.ViewModels {
         textFontSize: shortcutRecord.TextFontSize,
         noteHighlights: shortcutRecord.NoteHighlights,
         textViewOptions: new TextViewOptions(shortcutRecord.TextCurrentLine == 1, shortcutRecord.TextWholeWords == 1, shortcutRecord.TextMatchCase == 1, shortcutRecord.TextWrapText == 1, shortcutRecord.NoteShowMarks == 1),
-        commentViewOptions: new TextViewOptions(shortcutRecord.CommentCurrentLine == 1, shortcutRecord.CommentWholeWords == 1, shortcutRecord.CommentMatchCase == 1, shortcutRecord.CommentWrapText == 1));
+        commentViewOptions: new TextViewOptions(shortcutRecord.CommentCurrentLine == 1, shortcutRecord.CommentWholeWords == 1, shortcutRecord.CommentMatchCase == 1, shortcutRecord.CommentWrapText == 1),
+        isHotkey: shortcutRecord.IsHotkey == 1,
+        hotkey: new HotkeyButton(shortcutRecord.HotkeyKeys ?? "", shortcutRecord.HotkeyApp ?? "", shortcutRecord.HotkeyWindowTitle ?? "",
+          shortcutRecord.HotkeyWhenClosed == 1 ? HotkeyWhenClosed.StartIt : HotkeyWhenClosed.TellMe, shortcutRecord.HotkeyAppPath ?? ""));
       foreach (Shortcut childRecord in shortcutRecord.Shortcuts) {
         ShortcutViewModel child = ShortcutToViewModel(appViewModel: appViewModel, parentShortcut: shortcut, shortcutRecord: childRecord);
         shortcut.Children.Add(child);
@@ -249,6 +252,12 @@ namespace MDSHO.ViewModels {
       template.NoteTextColor = colors.Text;
       template.IsSnippet = Convert.ToInt64(shortcut.IsSnippet);
       template.SnippetText = shortcut.SnippetText ?? "";
+      template.IsHotkey = shortcut.IsHotkey ? 1 : 0;
+      template.HotkeyKeys = shortcut.Hotkey.Keys ?? "";
+      template.HotkeyApp = shortcut.Hotkey.AppName ?? "";
+      template.HotkeyWindowTitle = shortcut.Hotkey.TitleFilter ?? "";
+      template.HotkeyWhenClosed = (long)shortcut.Hotkey.WhenClosed;
+      template.HotkeyAppPath = shortcut.Hotkey.AppPath ?? "";
       template.TextFont = shortcut.TextFont;
       template.CommentFont = shortcut.CommentFont;
       template.CommentFontSize = shortcut.CommentFontSize;
@@ -266,8 +275,8 @@ namespace MDSHO.ViewModels {
       // A copied button starts with no text history.
       Shortcut savedRecord = DataStore.Shortcuts.Append(template);
       // Copy the physical file after the insert, so a failed insert (rollback) never leaves an orphan file behind.
-      // Notes, snippets, groups and run commands have no shortcut file.
-      if (!shortcut.IsGroup && !shortcut.IsProcessCommand && !shortcut.IsNote && !shortcut.IsSnippet) {
+      // Notes, snippets, hotkeys, groups and run commands have no shortcut file.
+      if (!shortcut.IsGroup && !shortcut.IsProcessCommand && !shortcut.IsNote && !shortcut.IsSnippet && !shortcut.IsHotkey) {
         string shortcutPath = Paths.GetShortcutFilePath(shortcut.Guid, shortcut.Ext);
         if (System.IO.File.Exists(shortcutPath)) {
           string copyPath = Paths.GetShortcutFilePath(savedRecord.Guid, savedRecord.Ext);
@@ -354,6 +363,12 @@ namespace MDSHO.ViewModels {
     public static ShortcutViewModel NewSnippetShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
       RequireOneParent(parentShortcut, parentPanel);
       Shortcut shortcutRecord = DataStore.Shortcuts.CreateSnippet(parentShortcut?.ID, parentPanel?.ID);
+      return ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
+    }
+    /// <summary>Creates a new hotkey named "New hotkey" under a group or a panel (exactly one of the two).</summary>
+    public static ShortcutViewModel NewHotkeyShortcut(AppViewModel appViewModel, ShortcutViewModel parentShortcut, PanelViewModel parentPanel) {
+      RequireOneParent(parentShortcut, parentPanel);
+      Shortcut shortcutRecord = DataStore.Shortcuts.CreateHotkey(parentShortcut?.ID, parentPanel?.ID);
       return ShortcutToViewModel(appViewModel, parentShortcut, shortcutRecord);
     }
     #endregion NEW

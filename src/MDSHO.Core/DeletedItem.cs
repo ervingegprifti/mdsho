@@ -18,6 +18,8 @@ namespace MDSHO.Core {
     public const string Snippet = "Snippet";
     /// <summary>A run command.</summary>
     public const string RunCommand = "RunCommand";
+    /// <summary>A hotkey.</summary>
+    public const string Hotkey = "Hotkey";
   }
 
   /// <summary>A deleted panel or button, remembered so a delete can reach the other PCs (a row of DeletedItems).</summary>

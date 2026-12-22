@@ -94,6 +94,12 @@ namespace MDSHO.Data {
           CommentMatchCase INTEGER NOT NULL DEFAULT 0,
           CommentWrapText INTEGER NOT NULL DEFAULT 0,
           NoteShowMarks INTEGER NOT NULL DEFAULT 0,
+          IsHotkey INTEGER NOT NULL DEFAULT 0,
+          HotkeyKeys TEXT NOT NULL DEFAULT '',
+          HotkeyApp TEXT NOT NULL DEFAULT '',
+          HotkeyWindowTitle TEXT NOT NULL DEFAULT '',
+          HotkeyWhenClosed INTEGER NOT NULL DEFAULT 0,
+          HotkeyAppPath TEXT NOT NULL DEFAULT '',
           SyncId TEXT NOT NULL DEFAULT '',
           SortKey TEXT NOT NULL DEFAULT '',
           ChangedAt INTEGER NOT NULL DEFAULT 0,
@@ -530,7 +536,24 @@ namespace MDSHO.Data {
       }),
       new DbMigration(33, "Images pasted in notes: NoteImages table", conn => {
         Execute(conn, NoteImagesSql);
+      }),
+      new DbMigration(34, "Hotkey buttons: Shortcuts.IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed and HotkeyAppPath", conn => {
+        foreach ((string column, string type) in HotkeyColumns) {
+          if (!ColumnExists(conn, "Shortcuts", column)) {
+            Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN " + column + " " + type + ";");
+          }
+        }
       })
+    };
+
+    /// <summary>Version 34: the columns of a hotkey button.</summary>
+    private static readonly (string Column, string Type)[] HotkeyColumns = {
+      ("IsHotkey", "INTEGER NOT NULL DEFAULT 0"),
+      ("HotkeyKeys", "TEXT NOT NULL DEFAULT ''"),
+      ("HotkeyApp", "TEXT NOT NULL DEFAULT ''"),
+      ("HotkeyWindowTitle", "TEXT NOT NULL DEFAULT ''"),
+      ("HotkeyWhenClosed", "INTEGER NOT NULL DEFAULT 0"),
+      ("HotkeyAppPath", "TEXT NOT NULL DEFAULT ''"),
     };
 
     /// <summary>Version 33: the PNG of each image pasted in a note, by the hash its token in the text names.</summary>

@@ -328,6 +328,14 @@ namespace MDSHO.ViewModels {
       shortcutParentPanel.RootShortcuts.Add(clip);
       clip.BeginEdit(EditField.Name);
     }
+    /// <summary>Adds a new hotkey at the panel root and opens the Edit hotkey window; on Cancel the new hotkey stays.</summary>
+    [RelayCommand]
+    private void NewHotkeyShortcut() {
+      PanelViewModel shortcutParentPanel = this.IsClone ? this.ParentPanel : this;
+      ShortcutViewModel button = ViewModelFactory.NewHotkeyShortcut(this.AppViewModel, null, shortcutParentPanel);
+      shortcutParentPanel.RootShortcuts.Add(button);
+      ShortcutViewModel.OpenHotkeyEditor?.Invoke(button, true);
+    }
     /// <summary>Pastes the cut or copied shortcut at the panel root.</summary>
     [RelayCommand(CanExecute = nameof(CanExecutePasteShortcut))]
     private void PasteShortcut() {
@@ -370,9 +378,9 @@ namespace MDSHO.ViewModels {
         selected.CutShortcutCommand.Execute(null);
       } else if (ctrl && key == ShortcutKey.C) {
         selected.CopyShortcutCommand.Execute(null);
-      } else if (none && (key == ShortcutKey.Enter || key == ShortcutKey.Space) && selected.IsSnippet) {
-        // Pasting from the keyboard is confusing: a snippet pastes on double click only. Handled, so the focused button
-        // does not click itself (a click pastes in a single-click panel).
+      } else if (none && (key == ShortcutKey.Enter || key == ShortcutKey.Space) && (selected.IsSnippet || selected.IsHotkey)) {
+        // Pasting or sending keys from the keyboard is confusing: a snippet or hotkey works on double click only. Handled,
+        // so the focused button does not click itself (a click pastes or sends in a single-click panel).
       } else if (none && key == ShortcutKey.Enter) {
         if (selected.IsGroup) {
           selected.IsGroupExpanded = !selected.IsGroupExpanded;

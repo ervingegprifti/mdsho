@@ -95,7 +95,8 @@ namespace MDSHO.Tests {
               Assert.Same(style, button.Style);
               Assert.Equal(DependencyProperty.UnsetValue, button.ReadLocalValue(Control.BackgroundProperty));
               Assert.Equal(Hex(WindowThemes.ActiveDictionary["Theme.QuietButton"]), Hex(button.Background));
-              Assert.Equal(26, button.Height);
+              // At least 26 px from the style, not a fixed height (2.3.1: the text needs the room); shown ones stay 26 below.
+              Assert.Equal((26.0, true), (button.MinHeight, double.IsNaN(button.Height)));
             }
           }
           Choose(window, "Backups");

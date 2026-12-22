@@ -117,6 +117,15 @@ namespace MDSHO.Helpers {
       set { this.paster = value; }
     }
     private ClipboardPaster paster;
+    /// <summary>Sends the keys of hotkey buttons. Made on first use.</summary>
+    public HotkeySender Hotkeys {
+      get {
+        return this.hotkeys ??= new HotkeySender(new AppWindows(), new ElevationCheck(), new KeyboardState(), new PasteKeySender(),
+          new AppStarter(), new TaskPasteDelay());
+      }
+      set { this.hotkeys = value; }
+    }
+    private HotkeySender hotkeys;
     /// <summary>"Bring panels to front". Null until the app has started.</summary>
     public PanelsToFront PanelsToFront { get; set; }
 
@@ -150,6 +159,7 @@ namespace MDSHO.Helpers {
       ShortcutViewModel.ProcessStarter = Shell.Start;
       ShortcutViewModel.CopyText = Clipboard.SetText;
       ShortcutViewModel.PasteValue = value => Paster.PasteAsync(value);
+      ShortcutViewModel.SendHotkey = button => Hotkeys.SendAsync(button);
       ShortcutFileService.LinkWriter = LinkWriter;
     }
 

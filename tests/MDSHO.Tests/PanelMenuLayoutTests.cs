@@ -170,7 +170,7 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_group_menu_has_new_items_first() {
       AssertMenu((app, win) => ViewModelFactory.NewGroupShortcut(app, null, win),
-        "New group", "New command", "New note", "New snippet", "-", "Comment...", "-", "Rename");
+        "New group", "New command", "New note", "New snippet", "New hotkey", "-", "Comment...", "-", "Rename");
     }
 
     [Fact]

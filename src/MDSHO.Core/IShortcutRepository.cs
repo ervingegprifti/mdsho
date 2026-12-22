@@ -31,6 +31,8 @@ namespace MDSHO.Core {
     Shortcut CreateNote(long? parentShortcutID, long? parentWindowID);
     /// <summary>Adds an empty snippet named "New snippet" as the last child.</summary>
     Shortcut CreateSnippet(long? parentShortcutID, long? parentWindowID);
+    /// <summary>Adds a new hotkey named "New hotkey" (no keys, no app, tell me when closed) as the last child of the parent.</summary>
+    Shortcut CreateHotkey(long? parentShortcutID, long? parentWindowID);
     /// <summary>Writes every column of the row.</summary>
     void Update(Shortcut shortcut);
     /// <summary>Deletes the shortcut; its descendants are deleted by the database (cascade).</summary>
@@ -56,6 +58,10 @@ namespace MDSHO.Core {
     void UpdateNoteText(long id, string noteText);
     /// <summary>Saves the text of a snippet (null is saved as empty).</summary>
     void UpdateSnippetText(long id, string snippetText);
+    /// <summary>Saves a hotkey's keys, app, window title part, what to do when closed (0 tell me, 1 start it) and its path on this PC.</summary>
+    void UpdateHotkey(long id, string keys, string app, string windowTitle, long whenClosed, string appPath);
+    /// <summary>Saves only where the hotkey's app is on this PC (a local column: no change of the button).</summary>
+    void UpdateHotkeyAppPath(long id, string appPath);
     /// <summary>Saves the font of a note's or snippet's text (null = Courier New).</summary>
     void UpdateTextFont(long id, string font);
     /// <summary>Saves the font of a button's comment; null means Courier New.</summary>

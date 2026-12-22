@@ -26,12 +26,16 @@ namespace MDSHO.Helpers {
     // Which glyph each image was made from, so tests (and callers) can tell without reading pixels.
     private static readonly ConditionalWeakTable<object, string> glyphs = new ConditionalWeakTable<object, string>();
 
-    /// <summary>A frozen square image of <paramref name="glyph"/> in the icon font, in <paramref name="color"/> (dark by default).</summary>
-    public static ImageSource Create(string glyph, Color? color = null) {
+    /// <summary>
+    /// A frozen square image of <paramref name="glyph"/> in the icon font (or in <paramref name="fontFamily"/>, such as the
+    /// hotkey's letter), in <paramref name="color"/> (dark by default).
+    /// </summary>
+    public static ImageSource Create(string glyph, Color? color = null, string fontFamily = null) {
       Brush brush = new SolidColorBrush(color ?? DefaultColor);
       brush.Freeze();
       FormattedText text = new FormattedText(glyph ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-        new Typeface(IconFontFamily(), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), BoxSize, brush, 1.0);
+        new Typeface(fontFamily == null ? IconFontFamily() : new FontFamily(fontFamily), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+        fontFamily == null ? BoxSize : BoxSize * 0.8, brush, 1.0);
       // Icon fonts put the glyph in the em box (ascent + descent = em), so the line's top-left is the box's top-left;
       // only the advance width may differ from the em, so centre it horizontally.
       Geometry shape = text.BuildGeometry(new Point(Math.Round((BoxSize - text.WidthIncludingTrailingWhitespace) / 2), 0));

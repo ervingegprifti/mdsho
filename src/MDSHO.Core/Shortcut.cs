@@ -72,6 +72,18 @@ namespace MDSHO.Core {
     public long IsSnippet { get; set; }
     /// <summary>The text a snippet pastes; empty for other buttons (also empty when an older export file has no value).</summary>
     public string SnippetText { get; set; } = "";
+    /// <summary>1 when the button is a hotkey (it sends <see cref="HotkeyKeys"/> to <see cref="HotkeyApp"/>), otherwise 0 (also 0 when an older export file has no value).</summary>
+    public long IsHotkey { get; set; }
+    /// <summary>The keys a hotkey sends, as text such as "Alt+O"; empty for none and for other buttons.</summary>
+    public string HotkeyKeys { get; set; } = "";
+    /// <summary>The app a hotkey sends its keys to, by program name such as "scrcpy.exe"; empty for other buttons.</summary>
+    public string HotkeyApp { get; set; } = "";
+    /// <summary>A part of the title of the hotkey's window, to pick one of the app's windows; empty = its most recent one.</summary>
+    public string HotkeyWindowTitle { get; set; } = "";
+    /// <summary>What a hotkey does when its app isn't open: 0 = tell me, 1 = start it, then send.</summary>
+    public long HotkeyWhenClosed { get; set; }
+    /// <summary>Where the hotkey's app is on this PC (to start it); empty when not known. Never synced.</summary>
+    public string HotkeyAppPath { get; set; } = "";
     /// <summary>The font of a note's or snippet's text (see <see cref="NoteFonts"/>); Courier New also when an older export file has no value.</summary>
     public string TextFont { get; set; } = NoteFonts.Default;
     /// <summary>The font of the comment's text (Courier New by default).</summary>
