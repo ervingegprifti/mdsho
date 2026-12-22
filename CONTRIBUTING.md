@@ -23,6 +23,8 @@ dotnet test MDSHO.Cli.slnf
 ```
 
 `MDSHO.Cli.slnf` excludes the MSIX packaging project, which the dotnet CLI cannot build. Warnings are treated as errors.
+`.\tools\test.ps1` runs the same tests faster, in several processes, or only some areas of them (see
+[Building MDSHO](docs/building.md#run-the-tests)).
 
 ## How MDSHO is developed
 

@@ -21,6 +21,8 @@ The Note, Comment and snippet window and its helpers reach the text only through
 `EditorKinds`. A note edits with `AvalonNoteEditor` (AvalonEdit made to behave like a text box); comments and snippets
 stay on `TextBoxEditor`.
 To test sync on one PC, `tools/sync-lab.ps1` runs Debug copies with their own `--profile` (see `docs/building.md`).
+Run tests with `tools/test.ps1` (several processes; `-Area Sync,Note` for the area you change while working, all before
+a commit); a test that needs the real desktop gets `[Trait("Category", "Desktop")]` (see `docs/building.md`).
 
 ## Git
 

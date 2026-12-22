@@ -19,6 +19,7 @@ namespace MDSHO.Tests {
   /// submenus) preview a size or font while it is highlighted. A click keeps it; anything else puts the old one back.
   /// The text size button and the three dots are bold with solid icons and normal with outline icons.
   /// </summary>
+  [Trait("Category", "Desktop")] // Its menus take the keyboard only on the real desktop (see TestDesktop).
   public class TextMenuPreviewTests {
 
     // ---- Bold text buttons ----

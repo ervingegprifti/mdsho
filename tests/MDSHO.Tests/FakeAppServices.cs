@@ -92,6 +92,9 @@ namespace MDSHO.Tests {
       ShortcutViewModel.ProcessStarter = psi => throw new InvalidOperationException("A process was started in a test: " + psi.FileName);
       ShortcutViewModel.CopyText = text => throw new InvalidOperationException("The clipboard was used in a test.");
       AppServices.Current = new FakeAppServices().Services;
+      // Showing a window with GPU rendering waits about 130 ms for its render target; in software it takes a few ms.
+      // Layout, input and RenderTargetBitmap pictures are the same either way.
+      System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
     }
   }
 }

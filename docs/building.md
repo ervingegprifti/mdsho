@@ -50,6 +50,30 @@ set up.
 
 The tests never touch your real MDSHO data: they use temporary databases and open windows off screen.
 
+### Run the tests
+
+`dotnet test` runs the tests one at a time in one process (they share static state, such as the temporary database
+path), which takes about 10 minutes. `tools/test.ps1` builds once and runs the same tests in several processes at once,
+in about 3 minutes on a 4-core PC:
+
+```powershell
+.\tools\test.ps1                      # build, then run every test
+.\tools\test.ps1 -NoBuild -Area Sync  # only the classes whose names start with Sync (several: -Area Sync,Note)
+.\tools\test.ps1 -NoBuild -Filter "FullyQualifiedName~Backup"   # any dotnet test filter, on top of -Area
+```
+
+If Windows refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File .\tools\test.ps1` instead.
+
+- `-Jobs` sets how many test processes run at a time (default: half the processors, at most 4).
+- Each process shows its windows on a hidden desktop of its own (`tests/MDSHO.Tests/TestDesktop.cs`), so the processes
+  don't take the keyboard focus or the mouse from each other or from you. The few tests that need the real desktop are
+  marked `[Trait("Category", "Desktop")]` and run in one more process. Mark a new test like that if it passes with
+  `dotnet test` but fails in `tools/test.ps1`.
+- The script prints one line per batch and the names of the tests that failed; each batch's output and `.trx` file
+  are in `%TEMP%\MDSHO.TestRuns\<time>`. It keeps each class's time there too, to balance the next run's batches.
+
+While working, run the tests of the area you change (`-Area`, or `dotnet test --filter`); before a commit, run them all.
+
 ## Run from Visual Studio
 
 1. Open `MDSHO.slnx` in Visual Studio.

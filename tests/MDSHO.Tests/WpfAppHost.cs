@@ -11,7 +11,7 @@ namespace MDSHO.Tests {
 
   /// <summary>
   /// One long-lived STA thread that owns the WPF <see cref="Application"/> (there can be only one per process), so several
-  /// tests can build the real views. <see cref="Run"/> executes a test body on that thread and rethrows its failure.
+  /// tests can build the real views; on a desktop of its own when tools/test.ps1 runs the tests (see TestDesktop). <see cref="Run"/> executes a test body on that thread and rethrows its failure.
   /// </summary>
   internal static class WpfAppHost {
     private static readonly object gate = new object();
@@ -24,7 +24,8 @@ namespace MDSHO.Tests {
         }
         using (ManualResetEventSlim ready = new ManualResetEventSlim()) {
           Exception startFailure = null;
-          Thread thread = new Thread(() => {
+          // On a desktop of its own in tools/test.ps1, so its windows have the focus and the mouse to themselves.
+          TestDesktop.StartStaThread(() => {
             try {
               // Relative pack URIs (e.g. resources/logo.ico) resolve against the entry assembly, which is the test host here.
               typeof(Application).GetField("_resourceAssembly", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
@@ -44,9 +45,6 @@ namespace MDSHO.Tests {
               Dispatcher.Run();
             }
           });
-          thread.IsBackground = true;
-          thread.SetApartmentState(ApartmentState.STA);
-          thread.Start();
           ready.Wait();
           if (startFailure != null) {
             throw new Exception("WPF application setup failed: " + startFailure, startFailure);
