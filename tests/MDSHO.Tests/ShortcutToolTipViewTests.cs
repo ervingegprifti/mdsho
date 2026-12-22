@@ -299,7 +299,7 @@ namespace MDSHO.Tests {
           c.ProcessArguments = "-NoProfile -File \"C:\\Scripts\\backup.ps1\" -Target D:\\Backup -Verbose -LogFile D:\\Logs\\backup.log";
           return c;
         }, "Keeps pinging until closed.");
-        Pair("Note", () => Note(f, "Shopping list for the weekend at the market and the bakery\r\nmilk\r\nbread and butter"), "Not used: a note has no comment.");
+        Pair("Note", () => Note(f, "Shopping list for the weekend at the market and the bakery\r\nmilk\r\nbread and butter"), "Buy before Saturday.");
         Pair("Snippet", () => Snippet(f, "Kind regards,\r\nAlex"), "For mail");
         kinds.Add(("Empty snippet", Snippet(f, "")));
         kinds.Add(("Note of 14 lines", Note(f, Many(14))));

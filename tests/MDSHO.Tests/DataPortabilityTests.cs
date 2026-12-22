@@ -230,6 +230,19 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void Export_and_import_keep_a_note_comment() {
+      Panel panel = DataStore.Panels.GetAll().First();
+      Shortcut note = DataStore.Shortcuts.CreateNote(null, panel.ID);
+      DataStore.Shortcuts.UpdateNoteText(note.ID, "the note");
+      DataStore.Shortcuts.UpdateComment(note.ID, "the comment");
+      DataExporter.Export(Zip());
+      DataStore.Shortcuts.UpdateComment(note.ID, "");
+      DataImporter.Import(Zip(), ImportMode.Replace);
+      Shortcut back = DataStore.Shortcuts.GetAll().Single(s => s.IsNote == 1);
+      Assert.Equal(("the note", "the comment"), (back.NoteText, back.Comment));
+    }
+
+    [Fact]
     public void Replace_creates_backup_of_previous_data_first() {
       Seed();
       DataExporter.Export(Zip());
@@ -368,7 +381,7 @@ namespace MDSHO.Tests {
       Assert.Equal(2, m.Counts.Windows);
       Assert.Equal(1, m.Counts.Clones);
       Assert.Equal(7, m.Counts.Shortcuts);
-      Assert.Equal("2.3.1", m.AppVersion);
+      Assert.Equal("2.4.0", m.AppVersion);
       Assert.Equal(DateTimeKind.Utc, m.ExportedAtUtc.Kind);
     }
 

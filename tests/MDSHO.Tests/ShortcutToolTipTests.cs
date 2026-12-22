@@ -177,7 +177,7 @@ namespace MDSHO.Tests {
       ShortcutViewModel note = Note("milk");
       ShortcutViewModel clip = Snippet("");
       ShortcutViewModel group = Group();
-      foreach (ShortcutViewModel s in new[] { link, cmd, clip, group }) {
+      foreach (ShortcutViewModel s in new[] { link, cmd, note, clip, group }) {
         Assert.False(s.ShowCommentDivider);
         s.Comment = "Ask Sam first.";
         Assert.True(s.HasComment);
@@ -186,9 +186,8 @@ namespace MDSHO.Tests {
       Assert.True(link.ShowCommentDivider);
       Assert.True(cmd.ShowCommentDivider);
       Assert.True(clip.ShowCommentDivider);
+      Assert.True(note.ShowCommentDivider);
       Assert.False(group.ShowCommentDivider);
-      Assert.False(note.HasComment);
-      Assert.False(note.ShowCommentDivider);
     }
 
     [Fact]
