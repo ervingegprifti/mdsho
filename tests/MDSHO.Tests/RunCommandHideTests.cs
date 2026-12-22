@@ -520,5 +520,41 @@ namespace MDSHO.Tests {
         }
       });
     }
+
+    [Fact]
+    public void Nothing_moves_when_an_option_or_the_folder_changes() {
+      RunCommandWindowTests.WithCommand("cmd.exe", "/K ping localhost", f => {
+        RunCommandViewModel vm = new RunCommandViewModel(f.Command, false);
+        RunCommandWindow window = new RunCommandWindow(vm);
+        OffScreen(window);
+        window.Show();
+        try {
+          WpfAppHost.Pump();
+          CheckBox hide = Named<CheckBox>(window, "CheckHideConsole");
+          CheckBox admin = Named<CheckBox>(window, "CheckRunAsAdmin");
+          TextBox preview = Named<TextBox>(window, "TextPreview");
+          (Point, Point, double) Layout() {
+            WpfAppHost.Pump();
+            window.UpdateLayout();
+            return (hide.TranslatePoint(new Point(0, 0), window), admin.TranslatePoint(new Point(0, 0), window), preview.ActualHeight);
+          }
+          (Point, Point, double) before = Layout();
+          hide.IsChecked = true;
+          Assert.Equal(before, Layout());
+          admin.IsChecked = true;
+          Assert.Equal(before, Layout());
+          vm.WorkingFolder = @"C:\Windows";
+          Assert.Equal(before, Layout());
+          vm.WorkingFolder = "";
+          Assert.Equal(before, Layout());
+          hide.IsChecked = false;
+          admin.IsChecked = false;
+          Assert.Equal(before, Layout());
+        } finally {
+          if (window.IsLoaded) { window.Close(); }
+          WpfAppHost.Pump();
+        }
+      });
+    }
   }
 }
