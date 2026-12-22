@@ -240,7 +240,7 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `ReviewShown` | How many times the review prompt was shown: `1` or `2`. Without a row: never. Added in 1.13.0; the database version stays 17. |
 | `ReviewLastShown` | The local date (`yyyy-MM-dd`) the review prompt was last shown. Added in 1.13.0; the database version stays 17. |
 | `TextHistoryKeep` | **Text history: earlier versions to keep of each note, snippet and comment** (Settings > General): `0` to `50`; `0` keeps none. Without a row, or with a value that is not a number: `10`; a number outside 0 to 50 counts as the nearest. Added in version 24. |
-| `ReviewRated` | `Yes` after a rating in the Store dialog, or after Rate opened the Store page (the review prompt, the panel menu or About); the prompt then never shows. Added in 1.13.0; the database version stays 17. |
+| `ReviewRated` | `Yes` after a rating in the Store dialog, after Rate opened the Store page (the review prompt, the panel menu or About), or after **I already rated** in the prompt (from 2.5.2); the prompt then never shows. Added in 1.13.0; the database version stays 17. |
 | `DeviceId` | This PC's device ID for sync, a GUID made once (when the database is created or upgraded to version 27, or again if the row is lost). It is the `ChangedBy` and `DeletedBy` of the changes made here. Never exported, imported or synced. Added in version 27. |
 | `DeviceName` | This PC's name for sync (**This PC's name**, Settings > Sync). Without a row, or empty: the Windows computer name. Never exported, imported or synced. Added in version 27. |
 | `SyncFolder` | The sync folder (Settings > Sync). Belongs to this PC: never exported or synced. Added in version 27; used from 2.0.0. |

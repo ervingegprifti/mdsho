@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -135,6 +135,79 @@ namespace MDSHO.Tests {
           Click(Named<Button>(window, "ButtonRate"));
           Assert.False(visibleAtDialog);
           Assert.Equal(1, rating.Calls);
+          Assert.Equal("Yes", DataStore.AppSettings.Get(ReviewPrompt.RatedKey));
+        });
+      }
+    }
+
+    [Fact]
+    public void I_already_rated_is_a_focusable_link_on_the_left_with_Later_and_Rate_MDSHO_on_the_right() {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          ReviewWindow window = ShowOffScreen(new ReviewWindow(NewPrompt(fake.Services.StoreActions)));
+          try {
+            Grid footerContent = Named<Grid>(window, "FooterContent");
+            // A button (Enter and Space press it) drawn as a link.
+            Button already = Named<Button>(window, "ButtonAlreadyRated");
+            Button later = Named<Button>(window, "ButtonLater");
+            Button rate = Named<Button>(window, "ButtonRate");
+            Assert.Equal(0, Grid.GetColumn(already));
+            Assert.Equal(HorizontalAlignment.Left, already.HorizontalAlignment);
+            Assert.Equal(VerticalAlignment.Center, already.VerticalAlignment);
+            Assert.True(already.Focusable);
+            Assert.True(already.IsTabStop);
+            Assert.False(already.IsDefault);
+            Assert.False(already.IsCancel);
+            Assert.Same(window.FindResource("StyleLinkButton"), already.Style);
+            Assert.Equal(System.Windows.Input.Cursors.Hand, already.Cursor);
+            TextBlock text = Descendants(already).OfType<TextBlock>().Single();
+            Assert.Equal("I already rated", text.Text);
+            Assert.Equal(TextDecorationLocation.Underline, Assert.Single(text.TextDecorations).Location);
+            Assert.Same(window.FindResource("Theme.Link"), text.Foreground);
+            // Left edge of the footer; Later and Rate MDSHO stay on the right, Rate MDSHO at the right margin.
+            Assert.Equal(0, already.TranslatePoint(new Point(0, 0), footerContent).X, 1);
+            Assert.True(already.TranslatePoint(new Point(already.ActualWidth, 0), footerContent).X < later.TranslatePoint(new Point(0, 0), footerContent).X);
+            Assert.Equal((1, 2), (Grid.GetColumn(later), Grid.GetColumn(rate)));
+            Assert.Equal(footerContent.ActualWidth, rate.TranslatePoint(new Point(rate.ActualWidth, 0), footerContent).X, 1);
+            Assert.Equal(340, window.Width);
+            // Nothing clipped: each gets the width it asks for.
+            foreach (Button b in new[] { already, later, rate }) {
+              b.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+              double wants = b.DesiredSize.Width - b.Margin.Left - b.Margin.Right;
+              Assert.True(b.ActualWidth >= wants - 0.5, $"{b.Name} is clipped ({b.ActualWidth:0} of {wants:0})");
+            }
+          } finally {
+            if (window.IsLoaded) { window.Close(); }
+            WpfAppHost.Pump();
+          }
+        });
+      }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root) {
+      for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++) {
+        DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+        yield return child;
+        foreach (DependencyObject d in Descendants(child)) { yield return d; }
+      }
+    }
+
+    [Fact]
+    public void I_already_rated_records_it_and_closes_without_the_Store() {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          ReviewPromptTests.FakeStoreRating rating = new ReviewPromptTests.FakeStoreRating();
+          ReviewPromptTests.StoreHost host = new ReviewPromptTests.StoreHost();
+          ReviewWindow window = ShowOffScreen(new ReviewWindow(NewPrompt(new StoreActions(host, rating))));
+          bool closed = false;
+          window.Closed += (s, e) => closed = true;
+          Click(Named<Button>(window, "ButtonAlreadyRated"));
+          Assert.True(closed);
+          Assert.Equal(0, rating.Calls);
+          Assert.Empty(host.Launched);
+          Assert.Empty(fake.Launched);
           Assert.Equal("Yes", DataStore.AppSettings.Get(ReviewPrompt.RatedKey));
         });
       }
