@@ -10,6 +10,7 @@ using System.Windows.Input;
 using MDSHO.Common;
 using MDSHO.Core;
 using MDSHO.Data;
+using MDSHO.Editors;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
 using Xunit;
@@ -17,7 +18,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// Button comments: right-click a button or group → "Comment..." opens the Comment window; the comment shows in the
+  /// Button comments: right-click a button, group or note → "Comment..." opens the Comment window; the comment shows in the
   /// button's tooltip (below the target or command line, cut after 10 lines) and a small marker shows which buttons have one.
   /// </summary>
   public class CommentTests {
@@ -281,7 +282,9 @@ namespace MDSHO.Tests {
 
     // ---- Button view: menu item, tooltip and marker ----
 
-    private static void WithView(Fixture f, Action<PanelView, Button> check) {
+    private static void WithView(Fixture f, Action<PanelView, Button> check) => WithView(f, f.Command, check);
+
+    private static void WithView(Fixture f, ShortcutViewModel target, Action<PanelView, Button> check) {
       PanelView view = new PanelView(f.Win) { ShowActivated = false, Left = -10000, Top = -10000 };
       try {
         view.Show();
@@ -289,8 +292,8 @@ namespace MDSHO.Tests {
         f.Group.IsGroupExpanded = true;
         WpfAppHost.Pump();
         TreeView tree = (TreeView)view.FindName("TreeViewShortcuts");
-        TreeViewItem item = WpfAppHost.VisualDescendants<TreeViewItem>(tree).Single(i => i.DataContext == f.Command);
-        Button button = WpfAppHost.VisualDescendants<Button>(item).First(b => b.DataContext == f.Command);
+        TreeViewItem item = WpfAppHost.VisualDescendants<TreeViewItem>(tree).Single(i => i.DataContext == target);
+        Button button = WpfAppHost.VisualDescendants<Button>(item).First(b => b.DataContext == target);
         check(view, button);
       } finally {
         view.Close();
@@ -409,6 +412,78 @@ namespace MDSHO.Tests {
         tip.IsOpen = false;
         WpfAppHost.Pump();
       }));
+    }
+
+    // ---- Comments on notes ----
+
+    private static ShortcutViewModel AddNote(Fixture f) {
+      ShortcutViewModel note = ViewModelFactory.NewNoteShortcut(f.App, f.Group, null);
+      f.Group.Children.Add(note);
+      note.Name = "Checklist";
+      note.SaveNoteText("milk\r\neggs");
+      return note;
+    }
+
+    [Fact]
+    public void A_note_has_the_Comment_menu_item_and_shows_the_marker_with_a_comment() {
+      WithButtons(f => {
+        ShortcutViewModel note = AddNote(f);
+        WithView(f, note, (view, button) => {
+          MenuItem comment = button.ContextMenu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "Comment...");
+          Assert.Equal(Visibility.Visible, comment.Visibility);
+          Assert.True(note.EditCommentCommand.CanExecute(null));
+          TextBlock marker = WpfAppHost.VisualDescendants<TextBlock>(button).Single(t => t.Name == "TextCommentMarker");
+          Assert.Equal(Visibility.Collapsed, marker.Visibility);
+          note.SaveComment("Buy on Friday.");
+          WpfAppHost.Pump();
+          Assert.Equal(Visibility.Visible, marker.Visibility);
+        });
+      });
+    }
+
+    [Fact]
+    public void A_note_tooltip_shows_its_lines_then_the_comment_below_a_divider() {
+      WithButtons(f => {
+        ShortcutViewModel note = AddNote(f);
+        WithView(f, note, (view, button) => {
+          note.SaveComment("Buy on Friday.");
+          WpfAppHost.Pump();
+          ToolTip tip = Assert.IsType<ToolTip>(button.ToolTip);
+          tip.PlacementTarget = button;
+          tip.IsOpen = true;
+          WpfAppHost.Pump();
+          StackPanel panel = Assert.IsType<StackPanel>(tip.Content);
+          string Shown(TextBlock t) => string.Concat(t.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
+          ItemsControl lines = panel.Children.OfType<ItemsControl>().Single();
+          Assert.Equal(new[] { "milk", "eggs" }, WpfAppHost.VisualDescendants<TextBlock>(lines).Select(t => t.Text).ToArray());
+          Assert.Contains(panel.Children.OfType<Separator>(), s => s.Visibility == Visibility.Visible);
+          Assert.Contains(panel.Children.OfType<TextBlock>(), t => t.Visibility == Visibility.Visible && Shown(t) == "Comment: Buy on Friday.");
+          Assert.True(ToolTipService.GetIsEnabled(button));
+          tip.IsOpen = false;
+          WpfAppHost.Pump();
+        });
+      });
+    }
+
+    [Fact]
+    public void The_Comment_window_of_a_note_edits_the_comment_and_leaves_the_note_text() {
+      WithButtons(f => {
+        ShortcutViewModel note = AddNote(f);
+        note.SaveComment("old comment");
+        TextEditWindow window = TextEditWindow.ForComment(note);
+        Shown(window, () => {
+          Assert.False(window.IsNote);
+          Assert.Equal(f.Win.Appearance.Icons.Comment, Named<TextBlock>(window, "TextTitleIcon").Text);
+          Assert.Equal("old comment", window.Editor.Text);
+          Assert.IsType<TextBoxEditor>(window.Editor);
+          window.Editor.Text = "new comment";
+          Click(Named<Button>(window, "ButtonClose"));
+          Assert.False(window.IsVisible);
+        });
+        Assert.Equal(("milk\r\neggs", "new comment"), (DataStore.Shortcuts.Get(note.ID).NoteText, StoredComment(note.ID)));
+        Assert.Equal("new comment", note.Comment);
+        Assert.Equal("milk\r\neggs", note.NoteText);
+      });
     }
   }
 }

@@ -577,7 +577,7 @@ namespace MDSHO.Tests {
     // ---- Tooltip ----
 
     [Fact]
-    public void The_tooltip_shows_the_first_ten_lines_of_the_note_and_never_a_comment() {
+    public void The_tooltip_shows_the_first_ten_lines_of_the_note_then_its_comment() {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
         Assert.Null(note.ToolTipText);
@@ -589,10 +589,11 @@ namespace MDSHO.Tests {
         Assert.Equal("… 2 more lines", lines[10]);
         Assert.True(note.ToolTipLines[10].IsGrey);
         Assert.True(note.HasToolTip);
-        // Notes have no comments: even a stored comment never shows.
+        // A note's comment comes last, below a separator, like on other buttons.
         note.Comment = "Reviewed in May";
-        Assert.False(note.ShowCommentDivider);
-        Assert.False(note.HasComment);
+        Assert.True(note.ShowCommentDivider);
+        Assert.True(note.HasComment);
+        Assert.Equal("Reviewed in May", note.CommentPreview);
       });
     }
 
@@ -608,26 +609,27 @@ namespace MDSHO.Tests {
       });
     }
 
-    // ---- No comments on notes ----
+    // ---- Comments on notes ----
 
     [Fact]
-    public void Notes_do_not_offer_comments_but_other_buttons_do() {
+    public void Notes_offer_comments_like_other_buttons() {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
         ShortcutViewModel command = ViewModelFactory.NewProcessCommandShortcut(f.App, f.Group, null);
         f.Group.Children.Add(command);
-        Assert.False(note.ShowComment);
+        Assert.True(note.ShowComment);
         Assert.True(command.ShowComment);
         Assert.True(f.Group.ShowComment);
-        Assert.False(note.EditCommentCommand.CanExecute(null));
+        Assert.True(note.EditCommentCommand.CanExecute(null));
         Assert.True(command.EditCommentCommand.CanExecute(null));
       });
     }
 
     [Fact]
-    public void Edit_comment_on_a_note_opens_nothing() {
+    public void Comment_on_a_note_opens_the_comment_editor_and_not_the_note() {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
+        f.NotesOpened.Clear();
         Action<ShortcutViewModel> old = ShortcutViewModel.OpenCommentEditor;
         List<ShortcutViewModel> opened = new List<ShortcutViewModel>();
         ShortcutViewModel.OpenCommentEditor = s => opened.Add(s);
@@ -636,20 +638,63 @@ namespace MDSHO.Tests {
         } finally {
           ShortcutViewModel.OpenCommentEditor = old;
         }
-        Assert.Empty(opened);
+        Assert.Equal(new[] { note }, opened);
+        Assert.Empty(f.NotesOpened);
       });
     }
 
     [Fact]
-    public void A_note_never_shows_the_comment_marker_or_a_comment_in_its_tooltip() {
+    public void A_note_with_a_comment_shows_the_marker_and_the_comment_in_its_tooltip() {
       WithGroup(f => {
         ShortcutViewModel note = NewNoteInGroup(f);
         note.NoteText = "text";
-        note.Comment = "stored before";
-        Assert.False(note.HasComment);
-        Assert.Null(note.CommentPreview);
-        Assert.False(note.ShowCommentDivider);
+        note.Comment = "Ask Sam first.";
+        Assert.True(note.HasComment);
+        Assert.Equal("Ask Sam first.", note.CommentPreview);
+        Assert.True(note.ShowCommentDivider);
+        Assert.True(note.HasToolTip);
+        // The note's lines stay the part before the comment.
         Assert.Equal("text", note.ToolTipText);
+      });
+    }
+
+    [Fact]
+    public void An_empty_note_with_a_comment_shows_only_the_comment() {
+      WithGroup(f => {
+        ShortcutViewModel note = NewNoteInGroup(f);
+        note.Comment = "Ask Sam first.";
+        Assert.True(note.HasToolTip);
+        Assert.True(note.HasComment);
+        Assert.False(note.ShowCommentDivider);
+      });
+    }
+
+    [Fact]
+    public void A_note_comment_is_saved_apart_from_the_note_text() {
+      WithGroup(f => {
+        ShortcutViewModel note = NewNoteInGroup(f);
+        note.SaveNoteText("the note");
+        note.SaveComment("the comment");
+        Assert.Equal(("the note", "the comment"), (Stored(note.ID).NoteText, Stored(note.ID).Comment));
+        AppViewModel reloaded = ViewModelFactory.CreateAppViewModel();
+        ShortcutViewModel loaded = reloaded.Panels.SelectMany(w => w.RootShortcuts).SelectMany(s => s.Children).Single(s => s.ID == note.ID);
+        Assert.Equal(("the note", "the comment"), (loaded.NoteText, loaded.Comment));
+        Assert.True(loaded.HasComment);
+      });
+    }
+
+    [Fact]
+    public void Copy_and_paste_of_a_note_keeps_its_comment() {
+      WithGroup(f => {
+        ShortcutViewModel note = NewNoteInGroup(f);
+        note.NoteText = "copy me";
+        note.SaveComment("and me");
+        note.CopyShortcutCommand.Execute(null);
+        f.Group.PasteShortcutCommand.Execute(null);
+        List<ShortcutViewModel> notes = f.Group.Children.Where(s => s.IsNote).ToList();
+        Assert.Equal(2, notes.Count);
+        Assert.All(notes, n => Assert.Equal("and me", Stored(n.ID).Comment));
+        Assert.All(notes, n => Assert.True(n.HasComment));
       });
     }
 
@@ -1160,7 +1205,7 @@ namespace MDSHO.Tests {
           Assert.Equal(nameof(ShortcutViewModel.ShowComment), BindingOperations.GetBinding(comment, UIElement.VisibilityProperty).Path.Path);
           // The note's text is copied from its Note window.
           Assert.DoesNotContain(items, m => (m.Header as string) == "Copy note text");
-          Assert.Equal(new[] { "Edit note...", "-", "Rename", "-", "Mark", "?", "-", "Cut", "Copy", "Paste", "-", "Delete" }, VisibleMenuItems(button));
+          Assert.Equal(new[] { "Edit note...", "Comment...", "-", "Rename", "-", "Mark", "?", "-", "Cut", "Copy", "Paste", "-", "Delete" }, VisibleMenuItems(button));
         });
       });
     }

@@ -192,9 +192,9 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_note_menu_has_edit_note_first_and_no_comment() {
+    public void A_note_menu_has_edit_note_first_then_comment() {
       AssertMenu((app, win) => ViewModelFactory.NewNoteShortcut(app, null, win),
-        "Edit note...", "-", "Rename");
+        "Edit note...", "Comment...", "-", "Rename");
     }
 
     [Fact]

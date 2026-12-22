@@ -23,6 +23,12 @@ This page helps you keep short notes on a panel and open them in their own windo
 
 Hover over a note's button to see its first lines: up to 10, each cut to one row, then how many more lines there are.
 
+## Comment on a note
+
+Right-click the note's button and choose **Comment...**. The comment opens in its own small window, like the comment of
+any button, and saves itself as you type. A note with a comment shows the comment icon, and its tooltip shows the
+comment last, after the note's lines.
+
 ## Name a note
 
 1. Click the note's title in the note window, wait a moment, and click it again.
