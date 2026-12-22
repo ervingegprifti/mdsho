@@ -14,7 +14,8 @@ This page helps you write one command and reuse it for many servers, users or fo
 1. Right-click an empty part of the panel, or a group, and choose **New command**. The **Run command** window opens.
 2. Pick or type a **Program**, for example `cmd.exe`, or click **Browse...**.
 3. Type the **Arguments**, one command per line, for example `ping localhost`.
-4. Optionally set a **Working folder**, and tick **Keep window open after it runs** or **Run as administrator**.
+4. Optionally set a **Working folder**, and tick **Keep window open after it runs**, **Hide the console window** or
+   **Run as administrator**.
 5. Check the line under **Will run as**, then click **Test run** to try it without saving.
 6. Click **Save**.
 
@@ -23,6 +24,19 @@ bar for ready-made commands. Long lines run past the edge of the **Arguments** a
 scroll bar; click **Wrap text** in the title bar (left of **Examples**) to wrap both, and again to stop. Each command
 remembers it at once, also when you then click **Cancel**. **Copy command text** copies the command line as its
 tooltip shows it, and **Set name the same as value** names the button after it.
+
+### Hide the console window
+
+A console program such as `scrcpy.exe` opens a black console window next to its own window. Tick **Hide the console
+window** to run it with no console; its own windows still show. **Keep window open after it runs** is then unticked and
+greyed. **Will run as** ends with *Console window hidden*. The **Show an Android phone (scrcpy)** example uses it.
+
+- It works for programs Windows starts itself: `.exe`, `.com`, `.bat` and `.cmd`. A document, link or other file opens
+  as usual, as it makes no console.
+- With **Run as administrator** too, Windows starts the program with a hidden window. This may also hide the program's
+  own first window, so try it with **Test run**.
+- A program with no window of its own (a script, `ping`, a server) then runs unseen. It can only be stopped in Task
+  Manager, so use this only for programs you can close from their own window, or that end by themselves.
 
 ## Put values in a group's name
 

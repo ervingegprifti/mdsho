@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 34** (from 2.3.0). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 35** (from 2.5.0). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -85,6 +85,7 @@ belongs directly to a panel (`ParentMDSHOWindowID` set, `ParentShortcutID` NULL)
 | `ProcessRunAsAdmin` | INTEGER | NOT NULL | `0` | `1` = the run command starts as administrator (after the Windows prompt). Added in version 4. |
 | `ProcessWorkingFolder` | TEXT | NOT NULL | `''` | Folder the run command starts in; empty = none. Added in version 4. |
 | `ProcessWrapText` | INTEGER | NOT NULL | `0` | `1` = the Run command window wraps the command's arguments and Will run as (the wrap text button in its title bar); `0` = neither wraps. Added in version 31. |
+| `ProcessRunHidden` | INTEGER | NOT NULL | `0` | `1` = the run command starts with no console window (**Hide the console window**); a stored keep-open switch is then ignored. Added in version 35. |
 | `IsNote` | INTEGER | NOT NULL | `0` | `1` = a note button (its text is `NoteText`; no shortcut file). Added in version 7. |
 | `NoteText` | TEXT | NOT NULL | `''` | The text of a note button; empty for other buttons. Added in version 7. |
 | `NoteBorderColor` | TEXT | NOT NULL | `''` | Border colour of the note's window (`#AARRGGBB`); empty = MDSHO's own default colour. Added in version 10. |
@@ -390,6 +391,7 @@ that worked.
 | 32 | 2.2.19 | `Shortcuts.NoteShowMarks` (`INTEGER NOT NULL DEFAULT 0`): whether the note's window shows paragraph marks (a Note window feature only; snippet and comment windows have none). Synced like the other More options settings; copies keep it; exports and backups carry it (still export format 3); older exports import with marks off. The step also gives the Midnight colour preset's new title bar to notes and saved default colours (`DefaultColors`) that have all five Midnight colours: `NoteTitleBackgroundColor` / `TitleBackgroundColor` `#FF1B2A41` becomes `#FF4A5B78` (any letter case; other colours stay). It leaves `ChangedAt` as it is: every PC makes the same change when it upgrades, and a newer change record would let the whole row win over edits another PC has not synced yet. |
 | 33 | 2.2.23 | `NoteImages` table: the images pasted in notes, as PNG by hash (empty at first). A note's text names each image with a token (`U+FFFC` and the hash). |
 | 34 | 2.3.0 | Hotkey buttons: `Shortcuts.IsHotkey` and `HotkeyWhenClosed` (`INTEGER NOT NULL DEFAULT 0`), `HotkeyKeys`, `HotkeyApp`, `HotkeyWindowTitle` and `HotkeyAppPath` (`TEXT NOT NULL DEFAULT ''`). All but `HotkeyAppPath` are synced; the sync format stays 3, and an older MDSHO shows a synced hotkey as a plain button. Exports and backups carry all six (still export format 4); older exports import with no hotkeys. |
+| 35 | 2.5.0 | `Shortcuts.ProcessRunHidden` (`INTEGER NOT NULL DEFAULT 0`): whether a run command hides its console window. Synced; the sync format stays 3, and an older MDSHO runs the command with its console. Exports and backups carry it (still export format 4); older exports import with it off. |
 
 ### Backup before an upgrade
 

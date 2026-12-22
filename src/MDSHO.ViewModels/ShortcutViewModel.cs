@@ -233,6 +233,9 @@ namespace MDSHO.ViewModels {
     /// <summary>True when the Run command window wraps the arguments and Will run as; saved at once.</summary>
     [ObservableProperty]
     private bool processWrapText;
+    /// <summary>True when the run command hides its console window; saved at once.</summary>
+    [ObservableProperty]
+    private bool processRunHidden;
     private string processWorkingFolder = "";
     private ObservableCollection<ShortcutViewModel> shortcuts = new ObservableCollection<ShortcutViewModel>();
     private bool suppressParentSave;
@@ -446,8 +449,14 @@ namespace MDSHO.ViewModels {
     /// <summary>
     /// The start information of a run command: the arguments with the group values filled in and the lines joined for the
     /// program, "runas" when elevated, and the working folder (values filled in) only when one is set.
+    /// Hidden: the keep-open switch is dropped. A program Windows can start itself runs without the shell and with no
+    /// console (its own windows still show); as administrator the shell starts it with a hidden window; anything else
+    /// (a document, a link) opens through the shell as usual, as it makes no console.
     /// </summary>
-    public static ProcessStartInfo CreateRunCommandStartInfo(string fileName, string storedArguments, string workingFolder, bool runAsAdministrator, IReadOnlyList<GroupValueItem> groupValues) {
+    public static ProcessStartInfo CreateRunCommandStartInfo(string fileName, string storedArguments, string workingFolder, bool runAsAdministrator, IReadOnlyList<GroupValueItem> groupValues, bool hidden = false) {
+      if (hidden) {
+        storedArguments = RunCommandLine.ApplyKeepOpen(fileName, RunCommandLine.SplitKeepOpen(fileName, storedArguments, out _), false);
+      }
       ProcessStartInfo startInfo = new ProcessStartInfo {
         UseShellExecute = true,
         FileName = fileName,
@@ -455,6 +464,14 @@ namespace MDSHO.ViewModels {
       };
       if (runAsAdministrator) {
         startInfo.Verb = "runas";
+        if (hidden) {
+          startInfo.WindowStyle = ProcessWindowStyle.Hidden;
+        }
+      } else if (hidden && RunCommandLine.CanStartWithoutShell(fileName)) {
+        startInfo.UseShellExecute = false;
+        startInfo.CreateNoWindow = true;
+        // CreateProcess wants the bare path; .NET puts quotes around it again when needed.
+        startInfo.FileName = fileName.Trim().Trim('"');
       }
       if (!string.IsNullOrWhiteSpace(workingFolder)) {
         startInfo.WorkingDirectory = GroupValue.Fill(workingFolder.Trim(), groupValues);
@@ -463,12 +480,19 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>
     /// Starts a run command through <see cref="ProcessStarter"/>; a declined administrator prompt is ignored silently.
+    /// A hidden program not found without the shell is started again through the shell.
     /// A failure is logged with the program name only (never the arguments or working folder, which can hold passwords
     /// or server names, and which .NET copies into the exception message) and rethrown.
     /// </summary>
     public static void StartRunCommand(ProcessStartInfo startInfo) {
       try {
         ProcessStarter(startInfo);
+      } catch (System.ComponentModel.Win32Exception ex) when (!startInfo.UseShellExecute && ex.NativeErrorCode == 2) {
+        // Hidden, but not found without the shell (it doesn't look in App Paths): the shell finds it, with its console.
+        Common.AppLog.Information("Run command {Program} was not found without the shell; starting it through the shell", startInfo.FileName);
+        startInfo.UseShellExecute = true;
+        startInfo.CreateNoWindow = false;
+        StartRunCommand(startInfo);
       } catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled) {
         // The user said No to the UAC prompt: nothing to do.
         Common.AppLog.Information("Run command {Program} was not started: the administrator prompt was declined", startInfo.FileName);
@@ -731,7 +755,7 @@ namespace MDSHO.ViewModels {
     #endregion PROPERTIES
 
     /// <summary>Creates the view model of a shortcut from its stored values.</summary>
-    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null, bool isHotkey = false, HotkeyButton hotkey = null) {
+    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null, bool isHotkey = false, HotkeyButton hotkey = null, bool processRunHidden = false) {
       this.AppViewModel = appViewModel;
       this.ParentShortcut = parentShortcut;
       this.id = id;
@@ -751,6 +775,7 @@ namespace MDSHO.ViewModels {
       this.processRunAsAdmin = processRunAsAdmin;
       this.processWorkingFolder = processWorkingFolder ?? "";
       this.processWrapText = processWrapText;
+      this.processRunHidden = processRunHidden;
       this.isNote = isNote;
       this.noteText = noteText ?? "";
       this.isSnippet = isSnippet;
@@ -852,6 +877,8 @@ namespace MDSHO.ViewModels {
         DataStore.Shortcuts.UpdateProcessWorkingFolder(this.ID, this.ProcessWorkingFolder);
       } else if (e.PropertyName == nameof(this.ProcessWrapText)) {
         DataStore.Shortcuts.UpdateProcessWrapText(this.ID, this.ProcessWrapText);
+      } else if (e.PropertyName == nameof(this.ProcessRunHidden)) {
+        DataStore.Shortcuts.UpdateProcessRunHidden(this.ID, this.ProcessRunHidden);
       } else if (e.PropertyName == nameof(this.IsMarked)) {
         DataStore.Shortcuts.UpdateIsMarked(this.ID, this.IsMarked);
       } else if (e.PropertyName == nameof(this.MarkColor)) {
@@ -1404,7 +1431,7 @@ namespace MDSHO.ViewModels {
             }
             // Resolved now, so a renamed group takes effect at the next run.
             StartRunCommand(CreateRunCommandStartInfo(this.ProcessFileName, this.ProcessArguments, this.ProcessWorkingFolder,
-              runAsAdministrator || this.ProcessRunAsAdmin, this.ParentGroupValues));
+              runAsAdministrator || this.ProcessRunAsAdmin, this.ParentGroupValues, this.ProcessRunHidden));
             Opened?.Invoke();
           } else {
             string shortcutsPath = Common.Paths.GetShortcutFilePath(this.Guid, this.Ext);

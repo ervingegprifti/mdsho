@@ -91,6 +91,8 @@ namespace MDSHO.Core {
     void UpdateProcessWorkingFolder(long id, string processWorkingFolder);
     /// <summary>Saves whether the Run command window wraps the command's arguments and Will run as.</summary>
     void UpdateProcessWrapText(long id, bool processWrapText);
+    /// <summary>Saves whether a command shortcut hides its console window.</summary>
+    void UpdateProcessRunHidden(long id, bool processRunHidden);
   }
 
 }

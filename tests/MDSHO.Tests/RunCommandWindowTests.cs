@@ -752,7 +752,7 @@ namespace MDSHO.Tests {
           Assert.Equal(bar, BackgroundOf(window, "TitleBar"));
           Assert.Equal((Color)ColorConverter.ConvertFromString("#F4F3ED"), BackgroundOf(window, "Body"));
           ListBox list = Named<ListBox>(window, "ListExamples");
-          Assert.Equal(41, list.Items.Count);
+          Assert.Equal(42, list.Items.Count);
           Assert.Equal(new[] { "Command Prompt (cmd)", "PowerShell", "Explorer", "Git", "Docker", "Other" },
             list.Items.Groups.Cast<CollectionViewGroup>().Select(g => (string)g.Name).ToArray());
           Assert.True(Named<Button>(window, "ButtonUse").IsDefault);
