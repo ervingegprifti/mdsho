@@ -8,7 +8,6 @@
         Height="560"
         MinWidth="360"
         MinHeight="300"
-        Icon="/Resources/logo.ico"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"

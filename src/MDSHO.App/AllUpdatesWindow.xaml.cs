@@ -23,7 +23,7 @@ namespace MDSHO {
       this.Title += " DEBUG";
 #endif
       this.Height = Math.Min(this.Height, SystemParameters.WorkArea.Height);
-      UseIcons(new IconGlyphs(true));
+      WhatsNewWindow.UseIcons(this, this.TitleBar, new IconGlyphs(true));
       foreach (ChangelogVersion version in versions) {
         StackPanel heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, this.Versions.Children.Count == 0 ? 0 : 15, 0, 0) };
         heading.Children.Add(ChangeList.Text(version.Version.ToString(), 15, FontWeights.SemiBold, "Theme.TextStrong", new Thickness(0)));
@@ -47,11 +47,6 @@ namespace MDSHO {
       };
     }
 
-    private void UseIcons(IconGlyphs icons) {
-      this.TitleBar.Glyph = icons.MDSHO;
-      this.TitleBar.CloseGlyph = icons.Times;
-    }
-
     /// <summary>What's new in the menus: opens the list with the solid or outline <paramref name="icons"/>, or brings the open one to the front.</summary>
     public static void Open(IconGlyphs icons) {
       try {
@@ -64,7 +59,7 @@ namespace MDSHO {
           return;
         }
         AllUpdatesWindow window = new AllUpdatesWindow(AppChangelog.Read(), Changelog.ParseVersion(DataExporter.AppVersion()));
-        window.UseIcons(icons);
+        WhatsNewWindow.UseIcons(window, window.TitleBar, icons);
         ShowWindow(window);
       } catch (Exception ex) {
         ErrorDialog.ShowDialog(ex);

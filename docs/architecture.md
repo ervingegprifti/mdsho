@@ -405,7 +405,8 @@ others under their own name. Two windows show it, from 2.0.0 on:
 - **What's new** in the panel title menu (under **MDSHO**) and the tray menu (`AllUpdatesWindow`): every version, not modal,
   one window at a time.
 
-The menu icon is an asterisk of a text font (`IconGlyphs.WhatsNew`, `WhatsNewFont`), centred by `GlyphIcon.CentredShape`.
+The icon in the menus and in both title bars is an asterisk of a text font (`IconGlyphs.WhatsNew`, `WhatsNewFont`), centred by
+`GlyphIcon.CentredShape`.
 
 ## Review prompt
 

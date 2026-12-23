@@ -14,6 +14,9 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock x:Name="TextGlyph" Style="{StaticResource StyleTitleBarFontIcon}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.TextStrong}"
                            Text="{Binding Glyph, RelativeSource={RelativeSource AncestorType={x:Type controls:DialogTitleBar}}}"/>
+                <!--Instead of the glyph when the window gives a Shape (What's new)-->
+                <Path x:Name="PathGlyph" Visibility="Collapsed" Width="16" Height="16" Margin="12,0,0,0" VerticalAlignment="Center" Fill="{DynamicResource Theme.TextStrong}"
+                      Data="{Binding Shape, RelativeSource={RelativeSource AncestorType={x:Type controls:DialogTitleBar}}}"/>
                 <TextBlock x:Name="TextTitle" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Theme.TextStrong}" TextTrimming="CharacterEllipsis"
                            Text="{Binding Text, RelativeSource={RelativeSource AncestorType={x:Type controls:DialogTitleBar}}}"/>
             </StackPanel>

@@ -18,7 +18,7 @@ using Xunit;
 
 namespace MDSHO.Tests {
 
-  /// <summary>The two What's new windows: the popup after an update and the list of all updates, and their menu icon.</summary>
+  /// <summary>The two What's new windows: the popup after an update and the list of all updates, and their icon.</summary>
   public class WhatsNewWindowTests {
     private const string Log = "## [2.10.0]\n### Added\n- **Pins** on every panel.\n- Second.\n### Fixed\n- A fix.\n## [2.9.0]\n### Changed\n- Nine.\n";
 
@@ -90,7 +90,7 @@ namespace MDSHO.Tests {
         Assert.Equal(440, window.Width);
         Assert.True(WindowThemes.GetIsThemed(window));
         DialogTitleBar bar = Named<DialogTitleBar>(window, "TitleBar");
-        Assert.Equal(new IconGlyphs(true).MDSHO, bar.Glyph);
+        AssertAsterisk(window, new IconGlyphs(true));
         Assert.Equal(new IconGlyphs(true).Times, bar.CloseGlyph);
         TextBlock heading = Named<TextBlock>(window, "TextHeading");
         Assert.Equal("MDSHO was updated to 2.10.0", heading.Text);
@@ -327,7 +327,8 @@ namespace MDSHO.Tests {
             Assert.Single(shown);
             Assert.Equal(WindowState.Normal, shown[0].WindowState);
             DialogTitleBar bar = Named<DialogTitleBar>(shown[0], "TitleBar");
-            Assert.Equal((icons.MDSHO, icons.Times), (bar.Glyph, bar.CloseGlyph));
+            AssertAsterisk(shown[0], icons);
+            Assert.Equal(icons.Times, bar.CloseGlyph);
             shown[0].Close();
             WpfAppHost.Pump();
             AllUpdatesWindow.Open(icons);
@@ -339,6 +340,65 @@ namespace MDSHO.Tests {
           }
         });
       }
+    }
+
+    // ---- The title bar icon ----
+
+    /// <summary>The title bar and the window's own icon (taskbar, Alt+Tab) show the asterisk of <paramref name="icons"/>.</summary>
+    private static void AssertAsterisk(Window window, IconGlyphs icons) {
+      DialogTitleBar bar = Named<DialogTitleBar>(window, "TitleBar");
+      System.Windows.Shapes.Path icon = Named<System.Windows.Shapes.Path>(bar, "PathGlyph");
+      Assert.Equal(icons.WhatsNew, bar.Glyph);
+      Assert.Equal(Visibility.Visible, icon.Visibility);
+      Assert.Equal(Visibility.Collapsed, Named<TextBlock>(bar, "TextGlyph").Visibility);
+      Assert.Equal(GlyphIcon.CentredShape(icons.WhatsNew, IconGlyphs.WhatsNewFont).ToString(), icon.Data.ToString());
+      Assert.Equal(icons.WhatsNew, GlyphIcon.GlyphOf(window.Icon));
+    }
+
+    [Theory]
+    [InlineData(true, WindowThemeKind.Light)]
+    [InlineData(true, WindowThemeKind.Dark)]
+    [InlineData(false, WindowThemeKind.Light)]
+    [InlineData(false, WindowThemeKind.Dark)]
+    public void The_title_asterisk_is_centred_in_its_box_in_the_title_colour(bool popup, WindowThemeKind theme) {
+      Shown<Window>(() => popup ? new WhatsNewWindow(Update()) : List(), window => {
+        try {
+          WindowThemes.Apply(theme);
+          WpfAppHost.Pump();
+          DialogTitleBar bar = Named<DialogTitleBar>(window, "TitleBar");
+          System.Windows.Shapes.Path icon = Named<System.Windows.Shapes.Path>(bar, "PathGlyph");
+          TextBlock title = Named<TextBlock>(bar, "TextTitle");
+          Assert.Equal((16.0, 16.0), (icon.ActualWidth, icon.ActualHeight));
+          // The same box as the glyph of the other windows: 12 from the left, 8 before the title.
+          Assert.Equal(new Point(12, 8), icon.TranslatePoint(new Point(0, 0), bar));
+          Assert.Equal(36, title.TranslatePoint(new Point(0, 0), bar).X, 1);
+          Rect drawn = icon.RenderedGeometry.Bounds;
+          Assert.Equal(8, drawn.X + drawn.Width / 2, 2);
+          Assert.Equal(8, drawn.Y + drawn.Height / 2, 2);
+          Assert.Equal(14, Math.Max(drawn.Width, drawn.Height), 2);
+          Color strong = ((SolidColorBrush)window.FindResource("Theme.TextStrong")).Color;
+          Assert.Equal(strong, ((SolidColorBrush)icon.Fill).Color);
+          Assert.Equal(strong, ((SolidColorBrush)title.Foreground).Color);
+        } finally {
+          WindowThemes.Apply(WindowThemeKind.Light);
+        }
+      });
+    }
+
+    [Fact]
+    public void Other_title_bars_keep_their_glyph() {
+      WpfAppHost.Run(() => {
+        AboutWindow about = new AboutWindow();
+        Place(about);
+        DialogTitleBar bar = Named<DialogTitleBar>(about, "TitleBar");
+        TextBlock glyph = Named<TextBlock>(bar, "TextGlyph");
+        Assert.Equal((new IconGlyphs(true).Info, Visibility.Visible), (glyph.Text, glyph.Visibility));
+        Assert.Equal(new Point(12, 8), glyph.TranslatePoint(new Point(0, 0), bar));
+        Assert.Equal(36, Named<TextBlock>(bar, "TextTitle").TranslatePoint(new Point(0, 0), bar).X, 1);
+        Assert.Equal(Visibility.Collapsed, Named<System.Windows.Shapes.Path>(bar, "PathGlyph").Visibility);
+        about.Close();
+        WpfAppHost.Pump();
+      });
     }
 
     // ---- The menu icon ----

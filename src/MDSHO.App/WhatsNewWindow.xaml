@@ -6,7 +6,6 @@
         Title="What's new"
         Width="440"
         SizeToContent="Height"
-        Icon="/Resources/logo.ico"
         ResizeMode="NoResize"
         ShowActivated="False"
         WindowStyle="None"

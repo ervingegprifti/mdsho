@@ -107,9 +107,9 @@ namespace MDSHO.ViewModels {
     public const string HotkeyFont = "Segoe UI Semibold";
 
     /// <summary>
-    /// The What's new icon in the menus. For now an asterisk of <see cref="WhatsNewFont"/>: a heavy one in the solid set, one
-    /// with an open middle in the outline set. When the icon font gets an asterisk, return it here and make
-    /// <see cref="WhatsNewFont"/> null (the icon font); nothing else changes.
+    /// The What's new icon in the menus and in the title bars of its windows. For now an asterisk of
+    /// <see cref="WhatsNewFont"/>: a heavy one in the solid set, one with an open middle in the outline set. When the icon
+    /// font gets an asterisk, return it here and make <see cref="WhatsNewFont"/> null (the icon font); nothing else changes.
     /// </summary>
     public string WhatsNew { get { return this.SolidIcons ? "\u2731" : "\u2732"; } }
     /// <summary>The font of <see cref="WhatsNew"/>; null means the icon font.</summary>

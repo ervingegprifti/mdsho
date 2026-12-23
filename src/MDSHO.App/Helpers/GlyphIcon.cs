@@ -56,7 +56,7 @@ namespace MDSHO.Helpers {
     /// <see cref="CentredShape"/>. The caller owns (and disposes) the bitmap.
     /// </summary>
     public static System.Drawing.Bitmap ToBitmap(string glyph, int size, Color? color = null, string fontFamily = null) {
-      ImageSource image = fontFamily == null ? Create(glyph, color ?? MenuColor) : Centred(glyph, color ?? MenuColor, fontFamily);
+      ImageSource image = fontFamily == null ? Create(glyph, color ?? MenuColor) : CreateCentred(glyph, fontFamily, color ?? MenuColor);
       DrawingVisual visual = new DrawingVisual();
       using (DrawingContext dc = visual.RenderOpen()) {
         dc.DrawImage(image, new Rect(0, 0, size, size));
@@ -78,7 +78,7 @@ namespace MDSHO.Helpers {
     }
 
     /// <summary>
-    /// The shape of a text character used as a menu icon (the What's new asterisk), in a 16 x 16 box: centred and 14 high or
+    /// The shape of a text character used as an icon (the What's new asterisk), in a 16 x 16 box: centred and 14 high or
     /// wide, like the glyphs of the icon font. A text font puts its characters anywhere in the line, so the shape is moved.
     /// </summary>
     public static Geometry CentredShape(string glyph, string fontFamily) {
@@ -99,13 +99,15 @@ namespace MDSHO.Helpers {
       return centred;
     }
 
-    private static DrawingImage Centred(string glyph, Color color, string fontFamily) {
+    /// <summary>A frozen square image of <see cref="CentredShape"/>, in <paramref name="color"/> (dark by default).</summary>
+    public static ImageSource CreateCentred(string glyph, string fontFamily, Color? color = null) {
       DrawingGroup drawing = new DrawingGroup();
       // The transparent square keeps the image's bounds the whole box.
       drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
-      drawing.Children.Add(new GeometryDrawing(new SolidColorBrush(color), null, CentredShape(glyph, fontFamily)));
+      drawing.Children.Add(new GeometryDrawing(new SolidColorBrush(color ?? DefaultColor), null, CentredShape(glyph, fontFamily)));
       DrawingImage image = new DrawingImage(drawing);
       image.Freeze();
+      glyphs.AddOrUpdate(image, glyph);
       return image;
     }
 

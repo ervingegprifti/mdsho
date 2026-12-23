@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using MDSHO.Common;
+using MDSHO.Controls;
 using MDSHO.Helpers;
 using MDSHO.ViewModels;
 
@@ -32,9 +33,7 @@ namespace MDSHO {
       this.Title += " DEBUG";
 #endif
       this.MaxHeight = MostHeight;
-      IconGlyphs icons = new IconGlyphs(true);
-      this.TitleBar.Glyph = icons.MDSHO;
-      this.TitleBar.CloseGlyph = icons.Times;
+      UseIcons(this, this.TitleBar, new IconGlyphs(true));
       this.TextHeading.Text = "MDSHO was updated to " + update.To;
       this.TextSince.Text = "Changes since " + update.From + ":";
       this.Changes.Show(update.Groups, 6);
@@ -46,6 +45,14 @@ namespace MDSHO {
         Close();
         OpenAllUpdates();
       };
+    }
+
+    /// <summary>Gives a What's new window its icon, in the title bar and as the window's own icon, and its close glyph.</summary>
+    internal static void UseIcons(Window window, DialogTitleBar bar, IconGlyphs icons) {
+      window.Icon = GlyphIcon.CreateCentred(icons.WhatsNew, IconGlyphs.WhatsNewFont);
+      bar.Glyph = icons.WhatsNew;
+      bar.Shape = GlyphIcon.CentredShape(icons.WhatsNew, IconGlyphs.WhatsNewFont);
+      bar.CloseGlyph = icons.Times;
     }
 
     private void FocusOk(object sender, EventArgs e) {
