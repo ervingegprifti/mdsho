@@ -56,7 +56,7 @@ namespace MDSHO.Tests {
     }
 
     public static IEnumerable<object[]> AllWindows() {
-      foreach (string name in new[] { "Note", "Comment", "RunCommand", "Examples", "Settings", "Colours", "NoteColours", "About", "Error" }) {
+      foreach (string name in new[] { "Note", "Comment", "RunCommand", "Examples", "Settings", "Colours", "NoteColours", "About", "Error", "WhatsNew", "AllUpdates" }) {
         yield return new object[] { name };
       }
     }
@@ -71,6 +71,8 @@ namespace MDSHO.Tests {
         case "Colours": return new ColorsWindow(f.Win);
         case "NoteColours": return new ColorsWindow(f.Note);
         case "About": return new AboutWindow();
+        case "WhatsNew": return new WhatsNewWindow(new WhatsNewUpdate("2.5.3", "2.6.0", new List<MDSHO.Common.ChangeGroup>()));
+        case "AllUpdates": return new AllUpdatesWindow(new List<MDSHO.Common.ChangelogVersion>(), new Version(2, 6, 0));
         case "Error": return new ErrorWindow(new InvalidOperationException("Test error"));
         default: throw new ArgumentException(name);
       }
@@ -162,7 +164,7 @@ namespace MDSHO.Tests {
     // ---- MDSHO's own title bar on Settings, About and Error ----
 
     public static IEnumerable<object[]> DialogWindows() {
-      foreach (string name in new[] { "Settings", "Colours", "NoteColours", "About", "Error" }) {
+      foreach (string name in new[] { "Settings", "Colours", "NoteColours", "About", "Error", "WhatsNew", "AllUpdates" }) {
         yield return new object[] { name };
       }
     }

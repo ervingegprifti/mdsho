@@ -232,6 +232,7 @@ namespace MDSHO.Tests {
             ["Bring other windows to this screen"] = g => g.Desktop,
             ["Settings..."] = g => g.Settings,
             ["Browse app data"] = g => g.Folder,
+            ["What's new"] = g => g.WhatsNew,
             ["About"] = g => g.Info,
             ["Exit MDSHO"] = g => g.Times,
           };

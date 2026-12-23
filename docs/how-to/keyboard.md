@@ -46,7 +46,7 @@ The right-click menu of a button shows these keys next to Rename, Cut, Copy, Pas
 
 Alt+F opens the panel's title menu, the same menu as **More options** (•••) in the title bar or a right-click on the
 title. It starts with the items for **This panel**, then **All panels**, then **Settings...** and the **MDSHO** submenu
-(**Rate...**, **Share...**, **Support MDSHO...**, **Browse app data** and **About**), with **Delete panel...** (or
+(**Rate...**, **Share...**, **Support MDSHO...**, **Browse app data**, **What's new** and **About**), with **Delete panel...** (or
 **Close this clone** on a clone), then **Restart MDSHO** and **Exit MDSHO** last.
 
 ## Rename
@@ -73,7 +73,7 @@ Prompts, such as **Delete panel...**, work like a Windows message box:
 
 Delete panel... asks twice. The second time, No comes first, so a quick second click doesn't delete the panel.
 
-In **Settings**, **Colours** and **About**:
+In **Settings**, **Colours**, **What's new** and **About**:
 
 - Tab and Shift+Tab move between the controls; the focused button shows a blue ring.
 - In a group of options, such as **Window theme**, the arrow keys choose the option.

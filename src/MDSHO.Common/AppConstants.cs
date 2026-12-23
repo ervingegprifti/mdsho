@@ -14,6 +14,8 @@
 
     /// <summary>The MDSHO project on GitHub (source code, issues).</summary>
     public const string ProjectUrl = "https://github.com/ervingegprifti/mdsho";
+    /// <summary>The whole changelog on GitHub, for the versions What's new doesn't show.</summary>
+    public const string ChangelogUrl = ProjectUrl + "/blob/main/CHANGELOG.md";
     /// <summary>The home page of the MDSHO docs site (the user guide).</summary>
     public const string DocsUrl = "https://ervingegprifti.github.io/mdsho/";
     /// <summary>The MDSHO Privacy Policy on the docs site.</summary>

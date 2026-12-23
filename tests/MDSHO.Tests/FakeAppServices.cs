@@ -42,6 +42,8 @@ namespace MDSHO.Tests {
         () => new HashSet<long>(), result => { });
       // The review prompt never waits on a real timer or opens a window in tests.
       Services.Review = new ReviewPrompt(new FakeClock(), new ScreenSetupTests.FakeTimer(), () => false, p => { }, Services.StoreActions, false);
+      // The What's new popup never waits on a real timer or opens a window in tests.
+      Services.WhatsNew = new WhatsNewPrompt("0.0.0", new ScreenSetupTests.FakeTimer(), () => false, () => new List<ChangelogVersion>(), u => { });
       AppServices.Current = Services;
     }
 

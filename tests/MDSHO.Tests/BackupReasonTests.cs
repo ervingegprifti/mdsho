@@ -267,8 +267,13 @@ namespace MDSHO.Tests {
       int end = source.IndexOf("\n    }", begin, StringComparison.Ordinal);
       int backup = source.IndexOf("Backups.BackUpOnVersionChange();", begin, StringComparison.Ordinal);
       int upgrade = source.IndexOf(".Upgrade();", begin, StringComparison.Ordinal);
-      int remember = source.IndexOf("Backups.RememberAppVersion();", begin, StringComparison.Ordinal);
+      int remember = source.IndexOf("RememberVersion(AppServices.Current.Backups, AppServices.Current.WhatsNew);", begin, StringComparison.Ordinal);
       Assert.True(begin < backup && backup < upgrade && upgrade < remember && remember < end);
+      // What's new reads the old version before this one is saved over it.
+      int helper = source.IndexOf("void RememberVersion(", StringComparison.Ordinal);
+      int read = source.IndexOf("whatsNew.RecordUpdate(backups.LastAppVersion);", helper, StringComparison.Ordinal);
+      int save = source.IndexOf("backups.RememberAppVersion();", helper, StringComparison.Ordinal);
+      Assert.True(helper >= 0 && helper < read && read < save);
       Assert.DoesNotContain("BackUpBeforeUpgrade", source);
     }
 

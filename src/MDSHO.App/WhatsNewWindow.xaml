@@ -1,0 +1,56 @@
+<Window x:Class="MDSHO.WhatsNewWindow"
+        xmlns:controls="clr-namespace:MDSHO.Controls"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:MDSHO.Helpers"
+        Title="What's new"
+        Width="440"
+        SizeToContent="Height"
+        Icon="/Resources/logo.ico"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Template="{StaticResource RoundedWindowTemplate}"
+        BorderBrush="{DynamicResource Theme.WindowBorder}"
+        BorderThickness="1"
+        Background="{DynamicResource Theme.WindowBackground}"
+        UseLayoutRounding="True"
+        Foreground="{DynamicResource Theme.Text}"
+        helpers:WindowThemes.IsThemed="True"
+        helpers:DialogKeys.EscCloses="True">
+
+    <!--MDSHO's own title bar and rounded frame, like the review prompt-->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <!--Only the changes scroll, once the window has its greatest height-->
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <controls:DialogTitleBar x:Name="TitleBar" Grid.Row="0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
+
+        <StackPanel Grid.Row="1" Margin="26,26,26,12">
+            <TextBlock x:Name="TextHeading" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Theme.TextStrong}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="TextSince" Margin="0,4,0,0" Foreground="{DynamicResource Theme.TextSecondary}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="26,0">
+            <controls:ChangeList x:Name="Changes"/>
+        </ScrollViewer>
+
+        <!--Footer: All updates (a link) on the left, OK on the right-->
+        <Border x:Name="Footer" Grid.Row="3" Background="{DynamicResource Theme.WindowBackground}">
+            <Grid x:Name="FooterContent" Margin="26">
+                <Button x:Name="ButtonAllUpdates" Style="{StaticResource StyleLinkButton}" HorizontalAlignment="Left" Content="All updates"/>
+                <Button x:Name="ButtonOk" Style="{StaticResource StyleStrongButton}" HorizontalAlignment="Right" Content="OK" IsDefault="True"/>
+            </Grid>
+        </Border>
+    </Grid>
+
+</Window>

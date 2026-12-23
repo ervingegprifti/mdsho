@@ -30,4 +30,5 @@ dotnet test MDSHO.Cli.slnf
 
 - **Tests first.** Write a failing test, see it fail, then implement until it passes. Bug fixes need a regression test.
 - **Style.** Follow `.editorconfig`; keep changes focused. Source files use CRLF line endings (see `.gitattributes`).
-- Every user-visible change gets a line in `CHANGELOG.md`, under the version in progress.
+- Every user-visible change gets a line in `CHANGELOG.md`, under the version in progress. Users read it in the app
+  (**What's new**), so keep it short and simple, without technical words.

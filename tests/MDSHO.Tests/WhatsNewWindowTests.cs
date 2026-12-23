@@ -1,0 +1,492 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using MDSHO.Common;
+using MDSHO.Controls;
+using MDSHO.Data;
+using MDSHO.Helpers;
+using MDSHO.ViewModels;
+using Xunit;
+
+namespace MDSHO.Tests {
+
+  /// <summary>The two What's new windows: the popup after an update and the list of all updates, and their menu icon.</summary>
+  public class WhatsNewWindowTests {
+    private const string Log = "## [2.10.0]\n### Added\n- **Pins** on every panel.\n- Second.\n### Fixed\n- A fix.\n## [2.9.0]\n### Changed\n- Nine.\n";
+
+    private static WhatsNewUpdate Update(string log = Log, string from = "2.9.0", string to = "2.10.0") {
+      return new WhatsNewUpdate(from, to, Changelog.Since(Changelog.Parse(log), Version.Parse(from), Version.Parse(to)));
+    }
+
+    private static WhatsNewUpdate LongUpdate() {
+      return Update("## [2.10.0]\n### Added\n" + string.Concat(Enumerable.Range(1, 60).Select(i => "- Change number " + i + " that is long enough to need a second line in the popup window.\n")));
+    }
+
+    private static T Named<T>(FrameworkElement root, string name) where T : class {
+      return Assert.IsAssignableFrom<T>(root.FindName(name));
+    }
+
+    private static void Click(Button button) {
+      button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));
+      WpfAppHost.Pump();
+    }
+
+    private static void Place(Window window) {
+      window.WindowStartupLocation = WindowStartupLocation.Manual;
+      window.Left = window.Top = -10000;
+      window.ShowActivated = window.ShowInTaskbar = false;
+      window.Show();
+      WpfAppHost.Pump();
+    }
+
+    private static void Shown<T>(Func<T> create, Action<T> check) where T : Window {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          T window = create();
+          Place(window);
+          try {
+            check(window);
+          } finally {
+            if (window.IsVisible) { window.Close(); }
+            WpfAppHost.Pump();
+          }
+        });
+      }
+    }
+
+    private static AllUpdatesWindow List(string log = Log, string current = "2.10.0") {
+      return new AllUpdatesWindow(Changelog.Parse(log), Version.Parse(current));
+    }
+
+    private static string TextOf(TextBlock block) {
+      return new TextRange(block.ContentStart, block.ContentEnd).Text;
+    }
+
+    /// <summary>Every text of the changes, top to bottom.</summary>
+    private static string[] Texts(DependencyObject root) {
+      return WpfAppHost.VisualDescendants<TextBlock>(root).Select(TextOf).ToArray();
+    }
+
+    private static void PressEsc(Window window) {
+      window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Escape) { RoutedEvent = Keyboard.KeyDownEvent });
+      WpfAppHost.Pump();
+    }
+
+    // ---- The popup ----
+
+    [Fact]
+    public void The_popup_says_the_version_and_lists_the_changes_by_kind() {
+      Shown(() => new WhatsNewWindow(Update("## [2.10.0]\n### Added\n- **Pins** on every panel.\n### Fixed\n- A fix.\n## [2.9.0]\n### Changed\n- Nine.\n", "2.8.0")), window => {
+        Assert.StartsWith("What's new", window.Title);
+        Assert.Equal(440, window.Width);
+        Assert.True(WindowThemes.GetIsThemed(window));
+        DialogTitleBar bar = Named<DialogTitleBar>(window, "TitleBar");
+        Assert.Equal(new IconGlyphs(true).MDSHO, bar.Glyph);
+        Assert.Equal(new IconGlyphs(true).Times, bar.CloseGlyph);
+        TextBlock heading = Named<TextBlock>(window, "TextHeading");
+        Assert.Equal("MDSHO was updated to 2.10.0", heading.Text);
+        Assert.Equal((15.0, FontWeights.SemiBold), (heading.FontSize, heading.FontWeight));
+        Assert.Equal("Changes since 2.8.0:", Named<TextBlock>(window, "TextSince").Text);
+        Assert.Equal(new[] { "New", "Pins on every panel.", "Changed", "Nine.", "Fixed", "A fix." }, Texts(Named<FrameworkElement>(window, "Changes")));
+        // Bold stays bold.
+        TextBlock pins = WpfAppHost.VisualDescendants<TextBlock>(Named<FrameworkElement>(window, "Changes")).Single(t => TextOf(t).StartsWith("Pins"));
+        Assert.Equal(new[] { ("Pins", true), (" on every panel.", false) }, pins.Inlines.OfType<Run>().Select(r => (r.Text, r.FontWeight == FontWeights.Bold)));
+      });
+    }
+
+    [Fact]
+    public void The_popup_has_All_updates_on_the_left_and_a_strong_OK_on_the_right() {
+      Shown(() => new WhatsNewWindow(Update()), window => {
+        Button all = Named<Button>(window, "ButtonAllUpdates");
+        Button ok = Named<Button>(window, "ButtonOk");
+        Assert.Equal(("All updates", "OK"), (all.Content, ok.Content));
+        Assert.Same(window.FindResource("StyleLinkButton"), all.Style);
+        Assert.Same(window.FindResource("StyleStrongButton"), ok.Style);
+        Assert.True(ok.IsDefault);
+        Grid footer = Named<Grid>(window, "FooterContent");
+        Assert.Equal(new Thickness(26), footer.Margin);
+        Assert.Equal(26, ok.ActualHeight, 1);
+        Assert.Equal(0, all.TranslatePoint(new Point(0, 0), footer).X, 1);
+        Assert.Equal(footer.ActualWidth, ok.TranslatePoint(new Point(ok.ActualWidth, 0), footer).X, 1);
+      });
+    }
+
+    [Fact]
+    public void The_popup_does_not_take_the_focus() {
+      Shown(() => {
+        WhatsNewWindow window = new WhatsNewWindow(Update());
+        Assert.False(window.ShowActivated);
+        return window;
+      }, window => {
+        Assert.False(window.IsActive);
+        // OK gets the focus once the user goes to the window.
+        window.Activate();
+        WpfAppHost.Pump();
+        if (window.IsActive) { // Windows may refuse it on a desktop in use
+          Assert.True(Named<Button>(window, "ButtonOk").IsKeyboardFocused);
+        }
+      });
+    }
+
+    [Fact]
+    public void The_popup_leaves_the_keyboard_to_the_window_being_typed_in() {
+      Shown(() => new Window { Width = 200, Height = 100, Content = new TextBox() }, typing => {
+        typing.Activate();
+        TextBox box = (TextBox)typing.Content;
+        box.Focus();
+        WpfAppHost.Pump();
+        bool active = typing.IsActive; // Windows may refuse it on a desktop in use
+        WhatsNewWindow popup = new WhatsNewWindow(Update());
+        Place(popup);
+        Assert.False(popup.IsActive);
+        Assert.Equal(active, typing.IsActive);
+        Assert.Equal(active, box.IsKeyboardFocused);
+        popup.Close();
+      });
+    }
+
+    [Theory]
+    [InlineData("OK")]
+    [InlineData("Esc")]
+    [InlineData("X")]
+    public void OK_Esc_and_X_close_the_popup(string how) {
+      Shown(() => new WhatsNewWindow(Update()), window => {
+        if (how == "OK") { Click(Named<Button>(window, "ButtonOk")); }
+        if (how == "Esc") { PressEsc(window); }
+        if (how == "X") { Click(Named<Button>(Named<DialogTitleBar>(window, "TitleBar"), "ButtonClose")); }
+        Assert.False(window.IsVisible);
+      });
+    }
+
+    [Fact]
+    public void All_updates_closes_the_popup_and_opens_the_list() {
+      Action old = WhatsNewWindow.OpenAllUpdates;
+      int opened = 0;
+      WhatsNewWindow.OpenAllUpdates = () => opened++;
+      try {
+        Shown(() => new WhatsNewWindow(Update()), window => {
+          Click(Named<Button>(window, "ButtonAllUpdates"));
+          Assert.False(window.IsVisible);
+          Assert.Equal(1, opened);
+        });
+      } finally {
+        WhatsNewWindow.OpenAllUpdates = old;
+      }
+    }
+
+    [Fact]
+    public void A_short_popup_is_as_high_as_its_text_and_a_long_one_scrolls() {
+      double shortHeight = 0;
+      Shown(() => new WhatsNewWindow(Update()), window => {
+        shortHeight = window.ActualHeight;
+        Assert.Equal(0, Named<ScrollViewer>(window, "Scroller").ScrollableHeight);
+      });
+      Assert.InRange(shortHeight, 150, 400);
+      Shown(() => new WhatsNewWindow(LongUpdate()), window => {
+        Assert.InRange(window.ActualHeight, shortHeight, WhatsNewWindow.MostHeight);
+        Assert.True(Named<ScrollViewer>(window, "Scroller").ScrollableHeight > 100);
+        // The heading and the buttons stay in view.
+        Button ok = Named<Button>(window, "ButtonOk");
+        Assert.True(ok.TranslatePoint(new Point(0, ok.ActualHeight), window).Y <= window.ActualHeight - 20);
+      });
+    }
+
+    [Fact]
+    public void The_popup_opens_beside_the_panel_used_last_and_fits_a_small_screen() {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          PanelView panel = new PanelView(new AppViewModel().AddPanel("TEST", 100, 100));
+          Place(panel);
+          Func<Window> oldPanel = ReviewWindow.LastUsedPanel;
+          Action<WhatsNewWindow> oldShow = WhatsNewWindow.ShowWindow;
+          Func<Window, ScreenInfo> oldScreen = DialogPlacement.ScreenOf;
+          List<WhatsNewWindow> shown = new List<WhatsNewWindow>();
+          ReviewWindow.LastUsedPanel = () => panel;
+          WhatsNewWindow.ShowWindow = shown.Add;
+          DialogPlacement.ScreenOf = w => new ScreenInfo("S", new ScreenRect(0, 0, 1200, 750), new ScreenRect(0, 0, 1200, 700), 1.5, true);
+          try {
+            WhatsNewWindow.ShowFor(LongUpdate());
+            WhatsNewWindow window = Assert.Single(shown);
+            Assert.Same(panel, window.Owner);
+            Assert.True(window.MaxHeight <= 700 / 1.5);
+          } finally {
+            ReviewWindow.LastUsedPanel = oldPanel;
+            WhatsNewWindow.ShowWindow = oldShow;
+            DialogPlacement.ScreenOf = oldScreen;
+            panel.Close();
+            WpfAppHost.Pump();
+          }
+        });
+      }
+    }
+
+    [Fact]
+    public void The_review_prompt_and_the_popup_never_show_over_each_other() {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          Assert.False(WhatsNewWindow.IsDialogOpen());
+          WhatsNewWindow popup = new WhatsNewWindow(Update());
+          Place(popup);
+          Assert.True(ReviewWindow.IsDialogOpen());
+          popup.Close();
+          WpfAppHost.Pump();
+          Assert.False(ReviewWindow.IsDialogOpen());
+          ReviewWindow review = new ReviewWindow(fake.Services.Review);
+          Place(review);
+          Assert.True(WhatsNewWindow.IsDialogOpen());
+          review.Close();
+          WpfAppHost.Pump();
+          Assert.False(WhatsNewWindow.IsDialogOpen());
+        });
+      }
+    }
+
+    // ---- All updates ----
+
+    [Fact]
+    public void The_list_shows_every_version_newest_first_and_marks_this_one() {
+      Shown(() => List(), window => {
+        Assert.StartsWith("What's new", window.Title);
+        Assert.Equal(new[] { "2.10.0", "this version", "New", "Pins on every panel.", "Second.", "Fixed", "A fix.", "2.9.0", "Changed", "Nine." },
+          Texts(Named<FrameworkElement>(window, "Versions")));
+      });
+      Shown(() => List(current: "2.9.0"), window =>
+        Assert.Equal(new[] { "2.9.0", "this version" }, Texts(Named<FrameworkElement>(window, "Versions")).SkipWhile(t => t != "2.9.0").Take(2)));
+    }
+
+    [Fact]
+    public void The_app_changelog_starts_at_the_running_version_and_ends_at_2_0_0() {
+      IReadOnlyList<ChangelogVersion> versions = AppChangelog.Read();
+      Assert.Equal(DataExporter.AppVersion(), versions[0].Version.ToString());
+      Assert.Equal(new Version(2, 0, 0), versions[versions.Count - 1].Version);
+      Assert.Contains(versions[0].Groups.SelectMany(g => g.Items), i => i.Text.Length > 0);
+    }
+
+    [Fact]
+    public void The_list_scrolls_and_its_footer_has_the_GitHub_link_and_Close() {
+      Shown(() => new AllUpdatesWindow(AppChangelog.Read(), Version.Parse(DataExporter.AppVersion())), window => {
+        Assert.Equal(520, window.Width);
+        Assert.True(Named<ScrollViewer>(window, "Scroller").ScrollableHeight > 500);
+        Button older = Named<Button>(window, "ButtonOlder");
+        Button close = Named<Button>(window, "ButtonClose");
+        Assert.Equal(("Older updates on GitHub", "Close"), (older.Content, close.Content));
+        Assert.Same(window.FindResource("StyleLinkButton"), older.Style);
+        Assert.Same(window.FindResource("StyleStrongButton"), close.Style);
+        Assert.Equal(new Thickness(26), Named<Grid>(window, "FooterContent").Margin);
+        Assert.Equal(26, close.ActualHeight, 1);
+        Click(close);
+        Assert.False(window.IsVisible);
+      });
+      Shown(() => List(), window => {
+        PressEsc(window);
+        Assert.False(window.IsVisible);
+      });
+    }
+
+    [Fact]
+    public void Older_updates_opens_the_changelog_on_GitHub() {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          AllUpdatesWindow window = List();
+          Place(window);
+          Click(Named<Button>(window, "ButtonOlder"));
+          Assert.Equal("https://github.com/ervingegprifti/mdsho/blob/main/CHANGELOG.md", Assert.Single(fake.Started).FileName);
+          window.Close();
+          WpfAppHost.Pump();
+        });
+      }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Opening_the_list_twice_keeps_one_window_with_the_menus_icons(bool solid) {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          Action<AllUpdatesWindow> old = AllUpdatesWindow.ShowWindow;
+          List<AllUpdatesWindow> shown = new List<AllUpdatesWindow>();
+          AllUpdatesWindow.ShowWindow = w => { shown.Add(w); Place(w); };
+          try {
+            IconGlyphs icons = new IconGlyphs(solid);
+            AllUpdatesWindow.Open(icons);
+            shown[0].WindowState = WindowState.Minimized;
+            AllUpdatesWindow.Open(icons);
+            Assert.Single(shown);
+            Assert.Equal(WindowState.Normal, shown[0].WindowState);
+            DialogTitleBar bar = Named<DialogTitleBar>(shown[0], "TitleBar");
+            Assert.Equal((icons.MDSHO, icons.Times), (bar.Glyph, bar.CloseGlyph));
+            shown[0].Close();
+            WpfAppHost.Pump();
+            AllUpdatesWindow.Open(icons);
+            Assert.Equal(2, shown.Count);
+          } finally {
+            AllUpdatesWindow.ShowWindow = old;
+            foreach (AllUpdatesWindow w in shown.Where(w => w.IsVisible)) { w.Close(); }
+            WpfAppHost.Pump();
+          }
+        });
+      }
+    }
+
+    // ---- The menu icon ----
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_asterisk_is_centred_and_as_big_as_the_other_icons(bool solid) {
+      WpfAppHost.Run(() => {
+        string glyph = new IconGlyphs(solid).WhatsNew;
+        Assert.False(string.IsNullOrWhiteSpace(glyph));
+        Assert.NotEqual(glyph, new IconGlyphs(!solid).WhatsNew);
+        // The other icons are 14 px in the 16 px box.
+        Rect bounds = GlyphIcon.CentredShape(glyph, IconGlyphs.WhatsNewFont).Bounds;
+        Assert.Equal(8, bounds.X + bounds.Width / 2, 2);
+        Assert.Equal(8, bounds.Y + bounds.Height / 2, 2);
+        Assert.Equal(14, Math.Max(bounds.Width, bounds.Height), 2);
+        Assert.True(Math.Min(bounds.Width, bounds.Height) > 12);
+      });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_tray_draws_the_asterisk_centred_too(bool solid) {
+      WpfAppHost.Run(() => {
+        string glyph = new IconGlyphs(solid).WhatsNew;
+        using (System.Drawing.Bitmap bitmap = GlyphIcon.ToBitmap(glyph, 32, null, IconGlyphs.WhatsNewFont)) {
+          Assert.Equal(glyph, GlyphIcon.GlyphOf(bitmap));
+          List<(int X, int Y)> inked = (from x in Enumerable.Range(0, 32) from y in Enumerable.Range(0, 32) where bitmap.GetPixel(x, y).A > 60 select (x, y)).ToList();
+          Assert.NotEmpty(inked);
+          Assert.InRange(inked.Min(p => p.X) + inked.Max(p => p.X), 30, 32);
+          Assert.InRange(inked.Min(p => p.Y) + inked.Max(p => p.Y), 30, 32);
+          Assert.InRange(inked.Max(p => p.Y) - inked.Min(p => p.Y) + 1, 26, 30);
+        }
+      });
+    }
+
+    // ---- Pictures ----
+
+    /// <summary>
+    /// Saves pictures of both windows and both menus, light and dark, for review. Does nothing unless the
+    /// MDSHO_SCREENSHOT_DIR environment variable names an existing folder.
+    /// </summary>
+    [Fact]
+    public void Render_pictures_when_asked() {
+      string folder = Environment.GetEnvironmentVariable("MDSHO_SCREENSHOT_DIR");
+      if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) { return; }
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          object oldFont = Application.Current.Resources["IconFont"];
+          // Outside MDSHO.exe the icon font's application pack URI finds nothing; point it at the MDSHO assembly for the pictures only.
+          FontFamily iconFont = new FontFamily(new Uri("pack://application:,,,/MDSHO;component/"), "./Assets/Fonts/#MDSHOFont");
+          Application.Current.Resources["IconFont"] = iconFont;
+          Version current = Version.Parse(DataExporter.AppVersion());
+          IReadOnlyList<ChangelogVersion> log = AppChangelog.Read();
+          try {
+            foreach (WindowThemeKind theme in new[] { WindowThemeKind.Light, WindowThemeKind.Dark }) {
+              WindowThemes.Apply(theme);
+              string end = "-" + theme.ToString().ToLowerInvariant() + ".png";
+              foreach ((string name, string from) in new[] { ("popup-short", "2.5.3"), ("popup-middle", "2.4.0"), ("popup-long", "2.2.4") }) {
+                Picture(new WhatsNewWindow(new WhatsNewUpdate(from, current.ToString(), Changelog.Since(log, Version.Parse(from), current))), iconFont, Path.Combine(folder, name + end));
+              }
+              AllUpdatesWindow list = new AllUpdatesWindow(log, current);
+              Picture(list, iconFont, Path.Combine(folder, "all-updates" + end));
+              foreach (bool solid in new[] { true, false }) {
+                MenuPictures(solid, iconFont, folder, (solid ? "-solid" : "-outline") + end);
+              }
+            }
+          } finally {
+            Application.Current.Resources["IconFont"] = oldFont;
+            WindowThemes.Apply(WindowThemeKind.Light);
+            WpfAppHost.Pump();
+          }
+        });
+      }
+    }
+
+    private static void Picture(Window window, FontFamily iconFont, string path) {
+      Place(window);
+      try {
+        UseIconFont(window, iconFont);
+        Save((FrameworkElement)VisualTreeHelper.GetChild(window, 0), path);
+      } finally {
+        window.Close();
+        WpfAppHost.Pump();
+      }
+    }
+
+    private static void UseIconFont(DependencyObject root, FontFamily iconFont) {
+      foreach (TextBlock text in WpfAppHost.VisualDescendants<TextBlock>(root).Where(t => t.FontFamily.Source.Contains("MDSHOFont"))) {
+        text.FontFamily = iconFont;
+      }
+      foreach (Button button in WpfAppHost.VisualDescendants<Button>(root).Where(t => t.FontFamily.Source.Contains("MDSHOFont"))) {
+        button.FontFamily = iconFont;
+      }
+      WpfAppHost.Pump();
+    }
+
+    private static void MenuPictures(bool solid, FontFamily iconFont, string folder, string end) {
+      PanelViewModel panel = new AppViewModel().AddPanel("TEST", 100, 100);
+      panel.Appearance.Icons.SolidIcons = solid;
+      PanelView view = new PanelView(panel);
+      Place(view);
+      try {
+        ContextMenu menu = Named<FrameworkElement>(view, "GridHeader").ContextMenu;
+        menu.PlacementTarget = view;
+        menu.IsOpen = true;
+        WpfAppHost.Pump();
+        MenuItem mdsho = Named<MenuItem>(view, "MenuItemHeaderMdsho");
+        mdsho.IsSubmenuOpen = true;
+        WpfAppHost.Pump();
+        // The submenu fades in: wait until it is whole.
+        for (DateTime end2 = DateTime.UtcNow.AddMilliseconds(600); DateTime.UtcNow < end2;) { WpfAppHost.Pump(); System.Threading.Thread.Sleep(20); }
+        MenuItem about = Named<MenuItem>(view, "MenuItemHeaderAbout");
+        DependencyObject root = about;
+        while (VisualTreeHelper.GetParent(root) is DependencyObject parent) { root = parent; }
+        UseIconFont(root, iconFont);
+        Save((FrameworkElement)root, Path.Combine(folder, "title-menu" + end));
+        menu.IsOpen = false;
+        WpfAppHost.Pump();
+      } finally {
+        view.Close();
+        WpfAppHost.Pump();
+      }
+      using (System.Windows.Forms.ContextMenuStrip tray = App.CreateTrayMenu(null, () => new IconGlyphs(solid))) {
+        tray.CreateControl();
+        tray.PerformLayout();
+        using (System.Drawing.Bitmap bitmap = new System.Drawing.Bitmap(tray.Width, tray.Height)) {
+          tray.DrawToBitmap(bitmap, new System.Drawing.Rectangle(0, 0, tray.Width, tray.Height));
+          bitmap.Save(Path.Combine(folder, "tray-menu" + end), System.Drawing.Imaging.ImageFormat.Png);
+        }
+      }
+    }
+
+    // Twice the size, so small text and icons can be judged.
+    private static void Save(FrameworkElement element, string path) {
+      double width = element.ActualWidth, height = element.ActualHeight;
+      RenderTargetBitmap bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * 2), (int)Math.Ceiling(height * 2), 192, 192, PixelFormats.Pbgra32);
+      DrawingVisual visual = new DrawingVisual();
+      using (DrawingContext dc = visual.RenderOpen()) {
+        dc.DrawRectangle(new VisualBrush(element), null, new Rect(0, 0, width, height));
+      }
+      bitmap.Render(visual);
+      PngBitmapEncoder encoder = new PngBitmapEncoder();
+      encoder.Frames.Add(BitmapFrame.Create(bitmap));
+      using (FileStream fs = File.Create(path)) { encoder.Save(fs); }
+    }
+  }
+}

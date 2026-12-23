@@ -95,12 +95,25 @@ namespace MDSHO.Helpers {
     /// <summary>The one-time "Enjoying MDSHO?" prompt (off in the Debug build). Made on first use.</summary>
     public ReviewPrompt Review {
       get {
-        return this.review ??= new ReviewPrompt(System.TimeProvider.System, new DispatcherOneShotTimer(), () => ReviewWindow.IsDialogOpen(),
+        return this.review ??= new ReviewPrompt(System.TimeProvider.System, new DispatcherOneShotTimer(), ReviewMustWait,
           ReviewWindow.ShowFor, StoreActions, IsDebugBuild);
       }
       set { this.review = value; }
     }
     private ReviewPrompt review;
+    /// <summary>The What's new popup after an update. Made on first use.</summary>
+    public WhatsNewPrompt WhatsNew {
+      get {
+        return this.whatsNew ??= new WhatsNewPrompt(Data.DataExporter.AppVersion(), new DispatcherOneShotTimer(), () => WhatsNewWindow.IsDialogOpen(),
+          AppChangelog.Read, WhatsNewWindow.ShowFor);
+      }
+      set { this.whatsNew = value; }
+    }
+    private WhatsNewPrompt whatsNew;
+    /// <summary>True while the review prompt must wait: a dialog is open, or the What's new popup of an update comes first.</summary>
+    public bool ReviewMustWait() {
+      return WhatsNew.IsWaiting || ReviewWindow.IsDialogOpen();
+    }
 #if DEBUG
     private const bool IsDebugBuild = true;
 #else

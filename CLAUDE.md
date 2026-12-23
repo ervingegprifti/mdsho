@@ -30,6 +30,11 @@ a commit); a test that needs the real desktop gets `[Trait("Category", "Desktop"
 - No pull requests unless asked; the owner merges.
 - Commit first line under 72 characters; details in the body.
 
+## Changelog
+
+Users read `CHANGELOG.md` in the app (**What's new**), so write its items for everyone: short, simple, what they can now do
+or what no longer goes wrong, with the names seen on screen and no technical words. `ChangelogTests` checks the format.
+
 ## Version bump
 
 Change all of: `Directory.Build.props` (version and comment), `Package.appxmanifest` (`x.y.z.0`), `VersionTests.cs`,

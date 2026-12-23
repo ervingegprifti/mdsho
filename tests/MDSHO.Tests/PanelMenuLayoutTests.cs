@@ -109,12 +109,12 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void The_MDSHO_submenu_has_rate_share_support_then_browse_and_about() {
+    public void The_MDSHO_submenu_has_rate_share_support_then_browse_whats_new_and_about() {
       WithTitleMenu(false, false, (menu, view) => {
         MenuItem mdsho = (MenuItem)view.FindName("MenuItemHeaderMdsho");
         Assert.Same(menu, mdsho.Parent);
-        Assert.Equal(new[] { "Rate...", "Share...", "Support MDSHO...", "-", "Browse app data", "About" }, Visible(mdsho));
-        foreach (string name in new[] { "MenuItemHeaderRate", "MenuItemHeaderShare", "MenuItemHeaderSupport", "MenuItemHeaderBrowseAppData", "MenuItemHeaderAbout" }) {
+        Assert.Equal(new[] { "Rate...", "Share...", "Support MDSHO...", "-", "Browse app data", "What's new", "About" }, Visible(mdsho));
+        foreach (string name in new[] { "MenuItemHeaderRate", "MenuItemHeaderShare", "MenuItemHeaderSupport", "MenuItemHeaderBrowseAppData", "MenuItemHeaderWhatsNew", "MenuItemHeaderAbout" }) {
           Assert.Same(mdsho, ((MenuItem)view.FindName(name)).Parent);
         }
       });

@@ -11,7 +11,7 @@ namespace MDSHO.ViewModels {
       nameof(DockRight), nameof(Shortcuts), nameof(Shortcut), nameof(Plus), nameof(Delete), nameof(Cut), nameof(Copy),
       nameof(Paste), nameof(Send), nameof(Database), nameof(Command), nameof(Bookmark), nameof(Share), nameof(Star),
       nameof(Folder), nameof(Globe), nameof(Warning), nameof(Run), nameof(Wizard), nameof(Info), nameof(Desktop), nameof(Brush),
-      nameof(Comment), nameof(Note), nameof(PinOff), nameof(PinOn), nameof(Ok), nameof(WrapText), nameof(Heart), nameof(Snippet), nameof(Hotkey), nameof(Font), nameof(Time), nameof(More))]
+      nameof(Comment), nameof(Note), nameof(PinOff), nameof(PinOn), nameof(Ok), nameof(WrapText), nameof(Heart), nameof(Snippet), nameof(Hotkey), nameof(WhatsNew), nameof(Font), nameof(Time), nameof(More))]
     private bool solidIcons;
 
     /// <summary>Icon font character of the MDSHO logo.</summary>
@@ -105,6 +105,15 @@ namespace MDSHO.ViewModels {
     public string Hotkey { get { return "K"; } }
     /// <summary>The font of <see cref="Hotkey"/>: a text font while the icon is the letter K.</summary>
     public const string HotkeyFont = "Segoe UI Semibold";
+
+    /// <summary>
+    /// The What's new icon in the menus. For now an asterisk of <see cref="WhatsNewFont"/>: a heavy one in the solid set, one
+    /// with an open middle in the outline set. When the icon font gets an asterisk, return it here and make
+    /// <see cref="WhatsNewFont"/> null (the icon font); nothing else changes.
+    /// </summary>
+    public string WhatsNew { get { return this.SolidIcons ? "\u2731" : "\u2732"; } }
+    /// <summary>The font of <see cref="WhatsNew"/>; null means the icon font.</summary>
+    public const string WhatsNewFont = "Segoe UI Symbol";
 
     /// <summary>The font icon: the font button in the title bar of notes and the snippet editor (added in font v1.21).</summary>
     public string Font { get { return this.SolidIcons ? UnicodeText.FromHex("e95c") : UnicodeText.FromHex("e95d"); } }
