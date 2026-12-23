@@ -11,10 +11,10 @@ using MDSHO.ViewModels;
 
 namespace MDSHO {
 
-  /// <summary>The What's new list: every version from 2.0.0 on, newest first, with a link to the older ones on GitHub. Not modal; only one is open at a time.</summary>
+  /// <summary>The What's new list: every version from 2.0.0 on, newest first, with a link to the older ones on GitHub. Modal, like About; only one is open at a time.</summary>
   public partial class AllUpdatesWindow : Window {
     /// <summary>Shows the window. Tests replace it so no window opens.</summary>
-    public static Action<AllUpdatesWindow> ShowWindow = window => window.Show();
+    public static Action<AllUpdatesWindow> ShowWindow = window => ModalClickFeedback.ShowDialog(window);
 
     /// <summary>Creates the window for <paramref name="versions"/>; <paramref name="current"/> is marked "this version".</summary>
     public AllUpdatesWindow(IReadOnlyList<ChangelogVersion> versions, Version current) {
@@ -56,6 +56,10 @@ namespace MDSHO {
             open.WindowState = WindowState.Normal;
           }
           open.Activate();
+          // A dialog opened over the list (About from the tray) blocks it, so that dialog stays on top.
+          if (ModalClickFeedback.OpenDialog is Window top && top != open) {
+            top.Activate();
+          }
           return;
         }
         AllUpdatesWindow window = new AllUpdatesWindow(AppChangelog.Read(), Changelog.ParseVersion(DataExporter.AppVersion()));

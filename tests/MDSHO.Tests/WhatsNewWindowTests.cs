@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using MDSHO.Common;
 using MDSHO.Controls;
 using MDSHO.Data;
@@ -340,6 +343,192 @@ namespace MDSHO.Tests {
           }
         });
       }
+    }
+
+    // ---- The list is modal, the popup is not ----
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowEnabled(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint command);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int message, IntPtr wParam, IntPtr lParam);
+
+    private static IntPtr Handle(Window window) {
+      return new WindowInteropHelper(window).Handle;
+    }
+
+    private static List<AllUpdatesWindow> OpenLists() {
+      return Application.Current.Windows.OfType<AllUpdatesWindow>().Where(w => w.IsVisible).ToList();
+    }
+
+    /// <summary>
+    /// Runs <paramref name="show"/>, which may block in a modal loop, and <paramref name="inside"/> while its window is
+    /// open; then closes the <typeparamref name="T"/> windows, so a failed check never leaves the loop running.
+    /// </summary>
+    private static void While<T>(Action show, Action<T> inside) where T : Window {
+      Exception failed = null;
+      bool ran = false;
+      Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => {
+        try {
+          ran = true;
+          inside(Application.Current.Windows.OfType<T>().Single(w => w.IsVisible));
+        } catch (Exception ex) {
+          failed = ex;
+        } finally {
+          foreach (T window in Application.Current.Windows.OfType<T>().Where(w => w.IsVisible).ToList()) { window.Close(); }
+        }
+      }));
+      show();
+      Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle);
+      if (failed != null) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed).Throw(); }
+      Assert.True(ran);
+    }
+
+    private static void WithPanel(Action<PanelView> check) {
+      using (TempDb db = new TempDb())
+      using (FakeAppServices fake = new FakeAppServices()) {
+        WpfAppHost.Run(() => {
+          PanelView panel = new PanelView(new AppViewModel().AddPanel("TEST", 100, 100));
+          Place(panel);
+          try {
+            check(panel);
+          } finally {
+            panel.Close();
+            WpfAppHost.Pump();
+          }
+        });
+      }
+    }
+
+    [Theory]
+    [InlineData("panel menu")]
+    [InlineData("tray menu")]
+    [InlineData("popup")]
+    public void The_list_is_modal_and_shakes_from_every_place_it_opens(string from) {
+      WithPanel(panel => {
+        Action<Window> oldShake = ModalClickFeedback.Shake;
+        List<Window> shaken = new List<Window>();
+        ModalClickFeedback.Shake = shaken.Add;
+        WhatsNewWindow popup = null;
+        try {
+          While<AllUpdatesWindow>(() => {
+            if (from == "panel menu") { panel.ShowWhatsNew(new IconGlyphs(true)); }
+            if (from == "tray menu") {
+              using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
+                menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Single(i => i.Text == "What's new").PerformClick();
+              }
+            }
+            if (from == "popup") {
+              popup = new WhatsNewWindow(Update());
+              Place(popup);
+              Named<Button>(popup, "ButtonAllUpdates").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            }
+          }, list => {
+            Assert.Same(list, ModalClickFeedback.OpenDialog);
+            Assert.False(IsWindowEnabled(Handle(panel)));
+            Assert.True(IsWindowEnabled(Handle(list)));
+            Assert.False(popup?.IsVisible == true);
+            // What Windows sends for a click on the disabled panel: WM_SETCURSOR, HTERROR, WM_LBUTTONDOWN.
+            SendMessage(Handle(panel), 0x20, Handle(panel), new IntPtr(0x0201FFFE));
+            Assert.Contains(list, shaken);
+          });
+          Assert.True(IsWindowEnabled(Handle(panel)));
+          Assert.Null(ModalClickFeedback.OpenDialog);
+        } finally {
+          ModalClickFeedback.Shake = oldShake;
+        }
+      });
+    }
+
+    [Theory]
+    [InlineData("Esc")]
+    [InlineData("X")]
+    [InlineData("Close")]
+    public void Esc_X_and_Close_end_the_modal_list(string how) {
+      WithPanel(panel => While<AllUpdatesWindow>(() => AllUpdatesWindow.Open(new IconGlyphs(true)), list => {
+        Assert.False(IsWindowEnabled(Handle(panel)));
+        if (how == "Esc") { PressEsc(list); }
+        if (how == "X") { Click(Named<Button>(Named<DialogTitleBar>(list, "TitleBar"), "ButtonClose")); }
+        if (how == "Close") { Click(Named<Button>(list, "ButtonClose")); }
+        Assert.False(list.IsVisible);
+        Assert.True(IsWindowEnabled(Handle(panel)));
+      }));
+    }
+
+    [Fact]
+    public void Choosing_whats_new_while_the_list_is_open_opens_no_second_one() {
+      WithPanel(panel => While<AllUpdatesWindow>(() => AllUpdatesWindow.Open(new IconGlyphs(true)), list => {
+        list.WindowState = WindowState.Minimized;
+        AllUpdatesWindow.Open(new IconGlyphs(true));
+        Assert.Same(list, Assert.Single(OpenLists()));
+        Assert.Equal(WindowState.Normal, list.WindowState);
+        Assert.Same(list, ModalClickFeedback.OpenDialog);
+      }));
+    }
+
+    [Fact]
+    public void The_list_opens_over_another_dialog_like_About_does() {
+      WithPanel(panel => While<AboutWindow>(() => ModalClickFeedback.ShowDialog(new AboutWindow()), about => {
+        While<AllUpdatesWindow>(() => AllUpdatesWindow.Open(new IconGlyphs(true)), list => {
+          Assert.Same(list, ModalClickFeedback.OpenDialog);
+          Assert.False(IsWindowEnabled(Handle(about)));
+        });
+        // Closing the list goes back to the dialog under it.
+        Assert.Same(about, ModalClickFeedback.OpenDialog);
+        Assert.True(IsWindowEnabled(Handle(about)));
+        Assert.False(IsWindowEnabled(Handle(panel)));
+      }));
+    }
+
+    [Fact]
+    public void A_dialog_opened_over_the_list_stays_over_it() {
+      WithPanel(panel => While<AllUpdatesWindow>(() => AllUpdatesWindow.Open(new IconGlyphs(true)), list => {
+        While<AboutWindow>(() => ModalClickFeedback.ShowDialog(new AboutWindow()), about => {
+          AllUpdatesWindow.Open(new IconGlyphs(true));
+          WpfAppHost.Pump();
+          Assert.Single(OpenLists());
+          // The list can't be used under About, so it must not cover it.
+          List<IntPtr> above = new List<IntPtr>();
+          for (IntPtr h = GetWindow(Handle(list), 3); h != IntPtr.Zero; h = GetWindow(h, 3)) { above.Add(h); }
+          Assert.Contains(Handle(about), above);
+        });
+        Assert.Same(list, ModalClickFeedback.OpenDialog);
+      }));
+    }
+
+    [Fact]
+    public void The_list_stays_over_pinned_panels_like_About() {
+      WpfAppHost.Run(() => {
+        AboutWindow about = new AboutWindow();
+        AllUpdatesWindow list = List();
+        WhatsNewWindow popup = new WhatsNewWindow(Update());
+        Assert.True(about.Topmost);
+        Assert.True(list.Topmost);
+        Assert.False(popup.Topmost);
+        about.Close();
+        list.Close();
+        popup.Close();
+      });
+    }
+
+    [Fact]
+    public void The_popup_is_not_modal() {
+      WithPanel(panel => {
+        Func<Window> oldPanel = ReviewWindow.LastUsedPanel;
+        ReviewWindow.LastUsedPanel = () => panel;
+        try {
+          WhatsNewWindow.ShowFor(Update());
+          WhatsNewWindow popup = Application.Current.Windows.OfType<WhatsNewWindow>().Single(w => w.IsVisible);
+          Assert.Null(ModalClickFeedback.OpenDialog);
+          Assert.True(IsWindowEnabled(Handle(panel)));
+          popup.Close();
+        } finally {
+          ReviewWindow.LastUsedPanel = oldPanel;
+        }
+      });
     }
 
     // ---- The title bar icon ----

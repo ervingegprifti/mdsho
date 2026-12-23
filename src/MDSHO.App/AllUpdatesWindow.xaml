@@ -9,6 +9,7 @@
         MinWidth="360"
         MinHeight="300"
         ResizeMode="CanResize"
+        Topmost="True"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
