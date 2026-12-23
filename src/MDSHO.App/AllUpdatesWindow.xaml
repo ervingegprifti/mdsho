@@ -1,0 +1,54 @@
+<Window x:Class="MDSHO.AllUpdatesWindow"
+        xmlns:controls="clr-namespace:MDSHO.Controls"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:MDSHO.Helpers"
+        Title="What's new"
+        Width="520"
+        Height="560"
+        MinWidth="360"
+        MinHeight="300"
+        ResizeMode="CanResize"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Template="{StaticResource RoundedWindowTemplate}"
+        BorderBrush="{DynamicResource Theme.WindowBorder}"
+        BorderThickness="1"
+        Background="{DynamicResource Theme.WindowBackground}"
+        UseLayoutRounding="True"
+        Foreground="{DynamicResource Theme.Text}"
+        helpers:WindowThemes.IsThemed="True"
+        helpers:DialogKeys.EscCloses="True"
+        helpers:DialogKeys.FirstFocus="{Binding ElementName=Scroller}">
+
+    <!--MDSHO's own title bar and rounded frame, like About-->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <controls:DialogTitleBar x:Name="TitleBar" Grid.Row="0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
+
+        <!--Has the focus when the window opens, so the arrow keys and Page Down scroll. The scroll bar takes 12 of the 26 on the right-->
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="26,0,14,0" Focusable="True" FocusVisualStyle="{x:Null}"
+                      Background="{DynamicResource Theme.CardBackground}">
+            <StackPanel x:Name="Versions"/>
+        </ScrollViewer>
+
+        <!--Footer: Older updates on GitHub (a link) on the left, Close on the right-->
+        <Border x:Name="Footer" Grid.Row="2" Background="{DynamicResource Theme.WindowBackground}">
+            <Grid x:Name="FooterContent" Margin="26">
+                <Button x:Name="ButtonOlder" Style="{StaticResource StyleLinkButton}" HorizontalAlignment="Left" Content="Older updates on GitHub"/>
+                <Button x:Name="ButtonClose" Style="{StaticResource StyleStrongButton}" HorizontalAlignment="Right" Content="Close" IsDefault="True"/>
+            </Grid>
+        </Border>
+    </Grid>
+
+</Window>

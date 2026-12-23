@@ -76,7 +76,7 @@ namespace MDSHO.Tests {
         "Bring panels to front", "New panel", "-",
         "Bring panels to this screen", "Bring other windows to this screen", "Screen setups", "-",
         "Settings...", "Start with Windows", "-",
-        "Browse app data", "About", "Restart MDSHO", "Exit MDSHO"
+        "Browse app data", "What's new", "About", "Restart MDSHO", "Exit MDSHO"
       }, TrayLayout());
     }
 
@@ -240,7 +240,7 @@ namespace MDSHO.Tests {
         Assert.Equal(new[] { "Settings...", "MDSHO", "-" }, items.Skip(settings).Take(3).ToArray());
         Assert.Equal("Exit MDSHO", items.Last());
         MenuItem mdsho = Item(menu, "MenuItemHeaderMdsho");
-        Assert.Equal(new[] { "Rate...", "Share...", "Support MDSHO...", "-", "Browse app data", "About" }, mdsho.Items.Cast<object>().Select(Describe).ToArray());
+        Assert.Equal(new[] { "Rate...", "Share...", "Support MDSHO...", "-", "Browse app data", "What's new", "About" }, mdsho.Items.Cast<object>().Select(Describe).ToArray());
         // Export and Restore live in Settings > Backups now.
         Assert.DoesNotContain("Export data...", items);
         Assert.DoesNotContain("Import data...", items);
@@ -306,6 +306,39 @@ namespace MDSHO.Tests {
         Assert.NotNull(binding);
         Assert.Equal(iconPath, binding.ParentBinding.Path.Path);
         Assert.Equal(Application.Current.FindResource("StyleMenuItemFontIcon"), icon.Style);
+      });
+    }
+
+    [Fact]
+    public void Title_menu_whats_new_has_the_asterisk_and_opens_the_list_with_the_panels_icons() {
+      WithTitleMenu((menu, view) => {
+        MenuItem item = Item(menu, "MenuItemHeaderWhatsNew");
+        System.Windows.Shapes.Path icon = Assert.IsType<System.Windows.Shapes.Path>(item.Icon);
+        BindingExpression binding = BindingOperations.GetBindingExpression(icon, System.Windows.Shapes.Path.DataProperty);
+        Assert.Equal("Appearance.Icons.WhatsNew", binding.ParentBinding.Path.Path);
+        Assert.Equal(Application.Current.FindResource("StyleMenuItemWhatsNewIcon"), icon.Style);
+        IconGlyphs opened = null;
+        view.ShowWhatsNew = icons => opened = icons;
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Same(((PanelViewModel)view.DataContext).Appearance.Icons, opened);
+      });
+    }
+
+    [Fact]
+    public void Tray_whats_new_opens_the_list() {
+      WpfAppHost.Run(() => {
+        Action<AllUpdatesWindow> old = AllUpdatesWindow.ShowWindow;
+        AllUpdatesWindow shown = null;
+        AllUpdatesWindow.ShowWindow = w => shown = w;
+        try {
+          using (System.Windows.Forms.ContextMenuStrip menu = App.CreateTrayMenu(null)) {
+            menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Single(i => i.Text == "What's new").PerformClick();
+          }
+          Assert.NotNull(shown);
+        } finally {
+          AllUpdatesWindow.ShowWindow = old;
+          shown?.Close();
+        }
       });
     }
 

@@ -392,12 +392,31 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   `AppServices.Sync`'s setter moves it to the service the app
   starts after the panels opened.
 
+## What's new
+
+`CHANGELOG.md` is embedded in the app and read by `Changelog` (`src/MDSHO.Common/Changelog.cs`): Added shows as New, the
+others under their own name. Two windows show it, from 2.0.0 on:
+
+- **After an update** (`WhatsNewWindow`): every change since the old version. `App.RememberVersion` gives
+  `WhatsNewPrompt.RecordUpdate` the version that ran last, before `RememberAppVersion()` overwrites it, and it is kept in
+  `WhatsNewFrom` (Local) until the popup shows. `WhatsNewPrompt.Start` shows it 5 seconds after the panels open, without
+  taking the focus, or 5 seconds after that again while another MDSHO dialog is open. It doesn't show on a new install,
+  after a downgrade or when the old version isn't known. A failure is logged and tried again at the next start.
+- **What's new** in the panel title menu (under **MDSHO**) and the tray menu (`AllUpdatesWindow`): one section per
+  Major.Minor (`Changelog.Sections`), with the exact version beside each change. Modal like About, and topmost like it,
+  so a pinned panel can't hide it. Choosing it in the tray again brings the open one to the front; under another dialog,
+  that dialog stays on top.
+
+The icon in the menus and in both title bars is an asterisk of a text font (`IconGlyphs.WhatsNew`, `WhatsNewFont`), centred by
+`GlyphIcon.CentredShape`.
+
 ## Review prompt
 
 `src/MDSHO.ViewModels/ReviewPrompt.cs` decides when the one-time "Enjoying MDSHO?" window (`ReviewWindow`) shows:
 only for Microsoft Store installs (`Package.Current.SignatureKind == Store`; otherwise it logs why once and stays off),
 installed 14 days (from `ReviewFirstStart`), used on 7 different local days, a minute after start, and not while another
-MDSHO dialog is open (it tries again a minute later). A long run checks every hour, so new days count. Later or X on the
+MDSHO dialog is open (it tries again a minute later) or the What's new popup of an update still has to show. A long run
+checks every hour, so new days count. Later or X on the
 first showing asks again after 30 days; there are at most two showings. **I already rated** (`ReviewPrompt.AlreadyRated`)
 records `ReviewRated` without calling the Store, because MDSHO can't see a rating made in the Store itself; the prompt
 then never shows again. Off in the Debug build. It opens with

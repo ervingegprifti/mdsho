@@ -18,6 +18,9 @@ namespace MDSHO {
 		/// <summary>Opens the About window with this window's icons; the title menu's About and a double-click on the title icon use it. Tests replace it.</summary>
 		public Action<IconGlyphs> ShowAbout { get; set; } = icons => ((App)Application.Current).ShowAboutWindow(icons);
 
+		/// <summary>Opens the What's new list with this window's icons. Tests replace it.</summary>
+		public Action<IconGlyphs> ShowWhatsNew { get; set; } = AllUpdatesWindow.Open;
+
 		/// <summary>Restarts MDSHO from the title menu; tests replace it.</summary>
 		public Action RestartMdsho { get; set; } = () => ((App)Application.Current).RestartMdsho(silent: false);
 
@@ -267,6 +270,7 @@ namespace MDSHO {
 			this.MenuItemHeaderRate.Click += MenuItemHeaderRate_Click;
 			this.MenuItemHeaderShare.Click += MenuItemHeaderShare_Click;
 			this.MenuItemHeaderSupport.Click += MenuItemHeaderSupport_Click;
+			this.MenuItemHeaderWhatsNew.Click += MenuItemHeaderWhatsNew_Click;
 			this.MenuItemHeaderAbout.Click += MenuItemHeaderAbout_Click;
       this.MenuItemHeaderDeletePanel.Click += MenuItemHeaderDeletePanel_Click;
       this.MenuItemHeaderRestartMdsho.Click += MenuItemHeaderRestartMdsho_Click;
@@ -380,6 +384,13 @@ namespace MDSHO {
 		}
 		private void MenuItemHeaderSupport_Click(object sender, RoutedEventArgs e) {
 			_ = AppServices.Current.StoreActions.SupportAsync();
+		}
+		private void MenuItemHeaderWhatsNew_Click(object sender, RoutedEventArgs e) {
+			try {
+				this.ShowWhatsNew(((PanelViewModel)this.DataContext).Appearance.Icons);
+			} catch (Exception ex) {
+				ErrorDialog.ShowDialog(ex);
+			}
 		}
 		private void MenuItemHeaderAbout_Click(object sender, RoutedEventArgs e) {
 			OpenAbout();

@@ -52,10 +52,11 @@ namespace MDSHO.Helpers {
 
     /// <summary>
     /// A <paramref name="size"/> x <paramref name="size"/> pixel bitmap of <paramref name="glyph"/>, for WinForms menu
-    /// items. Uses the menu icon colour by default. The caller owns (and disposes) the bitmap.
+    /// items. Uses the menu icon colour by default; a <paramref name="fontFamily"/> other than the icon font draws
+    /// <see cref="CentredShape"/>. The caller owns (and disposes) the bitmap.
     /// </summary>
-    public static System.Drawing.Bitmap ToBitmap(string glyph, int size, Color? color = null) {
-      ImageSource image = Create(glyph, color ?? MenuColor);
+    public static System.Drawing.Bitmap ToBitmap(string glyph, int size, Color? color = null, string fontFamily = null) {
+      ImageSource image = fontFamily == null ? Create(glyph, color ?? MenuColor) : CreateCentred(glyph, fontFamily, color ?? MenuColor);
       DrawingVisual visual = new DrawingVisual();
       using (DrawingContext dc = visual.RenderOpen()) {
         dc.DrawImage(image, new Rect(0, 0, size, size));
@@ -74,6 +75,40 @@ namespace MDSHO.Helpers {
           return bitmap;
         }
       }
+    }
+
+    /// <summary>
+    /// The shape of a text character used as an icon (the What's new asterisk), in a 16 x 16 box: centred and 14 high or
+    /// wide, like the glyphs of the icon font. A text font puts its characters anywhere in the line, so the shape is moved.
+    /// </summary>
+    public static Geometry CentredShape(string glyph, string fontFamily) {
+      FormattedText text = new FormattedText(glyph ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+        new Typeface(fontFamily == null ? IconFontFamily() : new FontFamily(fontFamily), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), BoxSize, Brushes.Black, 1.0);
+      Geometry shape = text.BuildGeometry(new Point(0, 0));
+      Rect bounds = shape.Bounds;
+      if (bounds.IsEmpty) {
+        return Geometry.Empty;
+      }
+      double scale = 14 / Math.Max(bounds.Width, bounds.Height);
+      Matrix move = Matrix.Identity;
+      move.Translate(-(bounds.X + bounds.Width / 2), -(bounds.Y + bounds.Height / 2));
+      move.Scale(scale, scale);
+      move.Translate(8, 8);
+      Geometry centred = Geometry.Combine(Geometry.Empty, shape, GeometryCombineMode.Union, new MatrixTransform(move));
+      centred.Freeze();
+      return centred;
+    }
+
+    /// <summary>A frozen square image of <see cref="CentredShape"/>, in <paramref name="color"/> (dark by default).</summary>
+    public static ImageSource CreateCentred(string glyph, string fontFamily, Color? color = null) {
+      DrawingGroup drawing = new DrawingGroup();
+      // The transparent square keeps the image's bounds the whole box.
+      drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
+      drawing.Children.Add(new GeometryDrawing(new SolidColorBrush(color ?? DefaultColor), null, CentredShape(glyph, fontFamily)));
+      DrawingImage image = new DrawingImage(drawing);
+      image.Freeze();
+      glyphs.AddOrUpdate(image, glyph);
+      return image;
     }
 
     /// <summary>The glyph an image made here was drawn from; null for any other image.</summary>

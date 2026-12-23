@@ -234,6 +234,7 @@ belong to this PC: they are not exported and every import keeps them. Added in v
 | `BackupKeepInSyncPlace` | **Keep my backups here too** (Settings > Sync): `On` also writes each backup to this PC's `backups` folder in the sync place while sync is on. Without a row, or with any other value: off. Added with the Restore window; no new database version. |
 | `BackupLastSyncError` | Where and why the last copy to the sync place failed (for example `OneDrive: it can't be reached`), shown in red in Settings when the local backup worked; empty after a copy that worked. Added with the Restore window; no new database version. |
 | `LastAppVersion` | The MDSHO version that ran last on this PC (`2.2.16`), saved after each start; the backup at the next version change names it. Without a row: not known. Added in 2.2.16; the database version stays 30. |
+| `WhatsNewFrom` | The version MDSHO was updated from (`2.5.3`), from the first start after an update until the What's new popup has shown; then empty. Added in 2.6.0; the database version stays 35. |
 | `ReviewFirstStart` | The local date (`yyyy-MM-dd`) of the first start this PC recorded, for the review prompt. Added in 1.13.0; the database version stays 17. |
 | `ReviewDaysUsed` | On how many different local days MDSHO ran, for the review prompt. Added in 1.13.0; the database version stays 17. |
 | `ReviewLastDay` | The last local day counted in `ReviewDaysUsed` (`yyyy-MM-dd`). Added in 1.13.0; the database version stays 17. |

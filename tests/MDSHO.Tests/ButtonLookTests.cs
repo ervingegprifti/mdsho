@@ -109,6 +109,8 @@ namespace MDSHO.Tests {
     [InlineData("RunCommandExamplesWindow.xaml", "Footer")]
     [InlineData("RestoreWindow.xaml", "Footer")]
     [InlineData("ReviewWindow.xaml", "Footer")]
+    [InlineData("WhatsNewWindow.xaml", "Footer")]
+    [InlineData("AllUpdatesWindow.xaml", "Footer")]
     [InlineData("SettingsWindow.xaml", "Footer")]
     public void A_footer_has_the_window_colour_and_no_line(string file, string name) {
       string tag = Regex.Match(Xaml(file), "<Border x:Name=\"" + name + "\"[^>]*>").Value;
@@ -130,7 +132,7 @@ namespace MDSHO.Tests {
       }
       // Every button of the dialogs has one of the known styles, and none is painted over (that would switch off its hover and press).
       string[] known = { "StyleStrongButton", "StyleQuietButton", "StyleLinkButton", "StyleTitleBarButton", "StyleShortcutBox", "StylePreset" };
-      foreach (string window in new[] { "SettingsWindow", "ColorsWindow", "RunCommandWindow", "RunCommandExamplesWindow", "RestoreWindow", "ReviewWindow", "AboutWindow" }) {
+      foreach (string window in new[] { "SettingsWindow", "ColorsWindow", "RunCommandWindow", "RunCommandExamplesWindow", "RestoreWindow", "ReviewWindow", "AboutWindow", "WhatsNewWindow", "AllUpdatesWindow" }) {
         foreach (Match m in Regex.Matches(Xaml(window + ".xaml"), "<Button[\\s/][^>]*>")) {
           Assert.True(known.Any(k => m.Value.Contains("{StaticResource " + k + "}")), window + ": " + m.Value);
           Assert.DoesNotContain("Background=", m.Value);
@@ -140,6 +142,8 @@ namespace MDSHO.Tests {
 
     [Theory]
     [InlineData("ReviewWindow", "ButtonLater", "ButtonRate")]
+    [InlineData("WhatsNewWindow", null, "ButtonOk")]
+    [InlineData("AllUpdatesWindow", null, "ButtonClose")]
     [InlineData("RestoreWindow", "ButtonBrowse", "ButtonRestore")]
     [InlineData("RestoreWindow", "ButtonCancel", "ButtonRestore")]
     [InlineData("RunCommandWindow", "ButtonCancel", "ButtonSave")]

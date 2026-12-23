@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.6.2]
+
+### Changed
+
+- The **What's new** list is easier to read: small updates are grouped together.
+
+## [2.6.1]
+
+### Changed
+
+- The **What's new** list stays in front until you close it.
+
+## [2.6.0]
+
+### Added
+
+- **What's new** shows what changed after an update. Open it any time from the MDSHO menu.
+
 ## [2.5.3]
 
 ### Fixed
@@ -16,7 +34,7 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 
 ### Added
 
-- The **Enjoying MDSHO?** prompt has an **I already rated** link, so it stops asking if you rated in the Store.
+- Already rated MDSHO in the Store? Click **I already rated** in the **Enjoying MDSHO?** prompt and it stops asking.
 
 ## [2.5.1]
 
@@ -28,336 +46,297 @@ The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth par
 
 ### Added
 
-- Run commands can hide the console window: tick **Hide the console window** in the run command window, for
-  programs such as scrcpy that open their own window.
+- Run commands can hide the console window (the black text window): tick **Hide the console window** in the run
+  command window.
 
 ## [2.4.0]
 
 ### Added
 
-- Notes can have a comment, like other buttons: right-click a note and choose **Comment...**.
+- Notes can have a comment, like other buttons: right-click a note and choose **Comment...** to write it.
 
 ## [2.3.1]
 
 ### Changed
 
-- The hotkey window's **Test** button sends at once (when you let go of the mouse button) instead of after 3 seconds.
+- The **Test** button in the hotkey window sends the keys at once, not after 3 seconds.
 
 ### Fixed
 
-- Button text in MDSHO's windows is no longer cut off at the bottom (letters like y, g and p).
-- The hotkey window's Keys box is as high as the **Other keys** button next to it.
+- Button text in MDSHO's windows is no longer cut off at the bottom.
+- In the hotkey window, the **Keys** box is now as high as the button next to it.
 
 ## [2.3.0]
 
 ### Added
 
-- Hotkey buttons: **New hotkey** makes a button that sends a key combination, such as Alt+O, to an app you pick.
-  A double-click brings the app to the front and presses the keys there. If the app isn't open, MDSHO says so, or
-  starts it first if you choose that.
+- **New hotkey** makes a button that presses keys, such as Alt+O, in an app you choose. Double-click it: the app comes to
+  the front and gets the keys. If the app is closed, MDSHO tells you, or starts it if you chose that.
 
 ## [2.2.32]
 
 ### Changed
 
-- A clone panel shows the clone icon in its title bar instead of " (Clone)" after its name.
+- A clone panel shows a clone icon in its title bar instead of the word "(Clone)".
 
 ## [2.2.31]
 
 ### Added
 
-- Ctrl+D duplicates the line (or the selection) in a note, comment or snippet, as in Notepad++.
+- Press Ctrl+D in a note, comment or snippet to repeat the line you are on, or the selected text.
 
 ## [2.2.30]
 
 ### Fixed
 
-- With Wrap text off, a long line in a note is cut at the same place whether the scroll bar shows or not.
+- With **Wrap text** off, long lines in a note no longer end at a different place when the scroll bar shows.
 
 ## [2.2.29]
 
 ### Fixed
 
-- In a note, the last letters of a line no longer hide under the scroll bar when it shows.
+- In a note, the last letters of a line no longer hide under the scroll bar.
 
 ## [2.2.28]
 
 ### Fixed
 
-- Resizing a note with a picture could freeze the screen.
+- Resizing a note with a picture no longer freezes the screen.
 
 ## [2.2.27]
 
 ### Fixed
 
-- In a note, the caret shows where you click at once, not a moment later.
+- When you click in a note, you can see at once where you will type.
 - Resizing a note with pictures no longer freezes for a moment.
 
 ## [2.2.26]
 
 ### Fixed
 
-- Clicking a button with a long name no longer scrolls the panel sideways.
+- Clicking a button with a long name no longer moves the panel's content sideways.
 
 ## [2.2.25]
 
 ### Fixed
 
-- Bring panels to this screen also brings open note, comment and snippet windows.
+- **Bring panels to this screen** also brings your open notes, comments and snippets.
 
 ## [2.2.24]
 
 ### Fixed
 
 - Typing in a note, comment or snippet no longer pauses now and then while sync runs.
-- Clicking the padding right of a wrapped row, or beside an empty last line, puts the caret on that row.
+- Clicking in the empty space beside a line of text now puts you on that line.
 
 ## [2.2.23]
 
 ### Added
 
-- Paste pictures into a note: screenshots, copied images and image files show inline where you paste them.
-  Exports, backups and sync carry them. Database version 33; a PC with an older MDSHO stops syncing once a
-  synced note holds a picture.
+- Paste pictures into a note: screenshots, copied pictures and picture files. Backups and sync include them. Update MDSHO
+  on all your PCs: one with an older MDSHO stops syncing once a synced note has a picture.
 
 ## [2.2.22]
 
 ### Fixed
 
-- With paragraph marks on, the ¶ at the end of a note's longest line no longer gets cut off at the right edge.
+- With paragraph marks on, the ¶ at the end of a note's longest line is no longer cut off.
 
 ## [2.2.21]
 
 ### Changed
 
-- The Note window has a new text editor. It looks and works as before, but big notes open and scroll much
-  faster.
+- Big notes open and scroll much faster.
 
 ## [2.2.20]
 
 ### Fixed
 
-- Note, comment and snippet windows take tabs: **Tab** types a tab (**Ctrl+Tab** moves on), and pasted tabs
-  stay tabs instead of turning into spaces.
+- The **Tab** key works in notes, comments and snippets (**Ctrl+Tab** moves to the next control), and tabs you paste stay
+  tabs.
 
 ## [2.2.19]
 
 ### Added
 
-- A **Show paragraph marks** button (¶) in the Note window's title bar, also in its title menu. It shows
-  · for spaces, → for tabs, ¶ where you pressed Enter and ↵ where a long line wraps, in the title bar colour. Each
-  note keeps its own setting; it is off at first.
+- The **Show paragraph marks** button (¶) in a note's title bar shows the spaces, the tabs and where each line ends. It is
+  off at first, and each note remembers its own choice.
 
 ### Changed
 
-- The **Midnight** colours have a lighter title bar, so the marks show. Notes that use Midnight get it too.
+- The **Midnight** colours have a lighter title bar, also in notes that already use them.
 
 ## [2.2.18]
 
 ### Changed
 
-- Dialog buttons look like Claude's: the main button is black in Light and off-white in Dark; the others are
-  plain with a thin border.
-- Tooltips are near-black with white text and rounded corners, in both themes; long ones wrap.
-- The footer of every dialog has the window's own colour.
+- Buttons in MDSHO's windows have a new look: the main button is black in the Light theme and white in Dark, the others
+  have a thin border.
+- Tooltips are dark with white text and rounded corners, and long ones use more than one line.
+- The bottom part of MDSHO's windows has the same colour as the rest of the window.
 
 ## [2.2.17]
 
 ### Added
 
-- A **Wrap text** button in the title bar of the **Run command** window wraps **Arguments** and **Will run as**.
-  Each run command keeps its own setting; it is off at first.
+- The **Wrap text** button in the run command window shows long commands on several lines. It is off at first, and each run
+  command remembers its own choice.
 
 ### Changed
 
-- **Will run as** no longer wraps by default; long lines scroll sideways like **Arguments**.
+- **Will run as** now shows a long command on one line that you can scroll sideways, unless **Wrap text** is on.
 
 ## [2.2.16]
 
 ### Added
 
-- The **Restore** list has a **Reason** column: Daily, On exit, Manual, App update, App and DB update, or Before sync.
-- A backup is made at the first start of every new version, not only when the database changes.
+- The list of backups in **Restore** has a **Reason** column that says why each backup was made.
+- MDSHO makes a backup the first time you start each new version.
 
 ### Changed
 
-- In the **Restore** list, **PC** is now **Who**, and the window is bigger so every column shows in full.
-- Every backup of this PC counts toward **Backups to keep**, whatever its reason.
+- In the **Restore** list, **PC** is now called **Who**, and the window is bigger so everything fits.
+- **Backups to keep** now counts every backup of this PC, whatever its reason.
 
 ## [2.2.15]
 
 ### Added
 
-- A **Keep on top** pin in the title bar of every panel and clone, left of the dock buttons, also in the title menu under
-  **This panel**. Each panel and clone keeps its own setting over a restart, on this PC only (it is never synced). Notes
-  you open still show above pinned panels.
+- The **Keep on top** pin in a panel's title bar keeps that panel above your other windows. Each panel and clone remembers
+  its own choice, on this PC only.
 
 ### Changed
 
-- Buttons have one strong look for the button Enter presses and one quiet look for every other one, in every window and
-  in both themes. The panel title bar buttons show a tint of the title text colour on hover and press.
-- In every question the default button is the strong one and shows its focus ring at once. Yes/No questions default to
-  **No**.
-- The footer of the messages has the title bar's colour in the Light theme too.
-- Comment and snippet windows shake too when you click behind them, and a shaking dialog always ends where it started.
-- The sync dot's tooltip tells the times as of the moment it opens.
+- In every MDSHO window, the button that Enter presses now stands out from the others.
+- Yes/No questions start on **No**, so pressing Enter by accident changes nothing.
+- The title bar buttons of a panel change colour when you point at them or press them.
+- The bottom part of messages has the same colour as their title bar in the Light theme.
+- Comments and snippets also shake when you click behind them.
+- The times in the sync dot's tooltip are right when you point at it.
 
 ### Fixed
 
-- When a panel closes (for example because another PC deleted it), every dialog over it closes first, so MDSHO no longer
-  stays unclickable. Questions count as **No**, comments and snippets are saved, and typing that can't be saved is offered
-  with **Copy text**.
-- Adding or removing a note highlight no longer drops highlights in a colour that only a newer MDSHO knows.
+- MDSHO no longer stops reacting to clicks when a panel closes while one of its windows is open. What you were typing is
+  saved, or you can copy it.
+- Adding or removing a highlight in a note no longer removes highlights made with a newer MDSHO.
 
 ## [2.2.14]
 
 ### Added
 
-- The list of backups in **Settings** > **Backups** > **Restore...** shows the size of each backup.
+- The list of backups in **Settings** > **Backups** > **Restore...** shows how big each backup is.
 
 ## [2.2.13]
 
 ### Changed
 
-- The note's selected-text menu now shows the **Highlight selected text** colours first, followed by Cut, Copy and Paste.
+- When you right-click selected text in a note, the highlight colours come first, then Cut, Copy and Paste.
 
 ## [2.2.12]
 
 ### Added
 
-- **Restart MDSHO** in the panel title menu and the tray menu, just above **Exit MDSHO**. It asks first, then closes the
-  current instance and opens it again.
+- **Restart MDSHO** in the panel menu and the tray menu closes MDSHO and opens it again, after asking.
 
 ## [2.2.11]
 
 ### Added
 
-- Modal dialogs now shake briefly when you click an MDSHO window behind them, showing which window must be closed before
-  you can go on. The Windows sound still plays; the shake works with the sound off.
+- When a window must be closed first, it shakes if you click another MDSHO window behind it.
 
 ## [2.2.10]
 
 ### Fixed
 
-- When another PC deleted a panel while its Settings or Colours window was open, the dialog disappeared but kept its
-  modal loop running, leaving the other panels unclickable until MDSHO was restarted. The dialog now closes before its
-  panel, so the sync removes the panel cleanly.
+- Panels no longer stop reacting to clicks when another PC deletes a panel while its settings or colours are open.
 
 ## [2.2.9]
 
 ### Added
 
-- A seventh highlight colour for notes: **Galazio**, a see-through blue-green that stays distinct from blue.
+- A new highlight colour for notes: **Galazio**, a light blue-green.
 
 ### Changed
 
-- The **Mark** row's cyan is now **Galazio**, the same light blue-green as the note highlight. The row runs from warm
-  to cold: yellow, orange and red, then green yellow, green, Galazio, blue and blue violet from light to dark, with white
-  and black last.
+- The colours under **Mark** go from warm to cold, with white and black last. Cyan is now **Galazio**.
 
 ## [2.2.7]
 
 ### Changed
 
-- The sync dot stays in every panel's title bar: a hollow circle while sync is off, a steady dot while connected, fading
-  while a sync runs, and orange when something is wrong. Click it in any state to open Settings > Sync; the connected
-  dot no longer disappears.
+- The sync dot is always in a panel's title bar: hollow when sync is off, full when it is on, fading while it syncs and
+  orange when something is wrong. Click it to open the sync settings.
 
 ## [2.2.6]
 
 ### Changed
 
-- The sync dot now takes the colour of its panel's title instead of always being blue, so it no longer clashes with
-  the title. It is still orange when something is wrong.
+- The sync dot has the colour of the panel's title, so the two go together. It is still orange when something is wrong.
 
 ## [2.2.5]
 
 ### Added
 
-- **Sync through Google Drive or OneDrive** without their desktop apps: in Settings > Sync, choose **Sync through**,
-  then **Connect...** and sign in in your browser. MDSHO sees only its own files: a "MDSHO Sync" folder in Google Drive,
-  or its app folder in OneDrive. Every PC must use the same choice; a PC set to another one says so and changes nothing.
-- **Sync dot** a little after each panel's title: blue, fading away and back, while a sync runs longer than a second;
-  orange when something is wrong. Point at it for the status; click it to open Settings > Sync.
-- **Keep my backups here too** on the Sync page: each backup of this PC also goes to the sync place, so any PC can
-  restore it.
-- **Restore...** in Settings > Backups: one list of the backups of this PC and of the sync place, by date and PC, and
-  **Browse...** for any zip. It replaces Import data.
-- **Settings...** in the tray menu.
-- **Set name the same as value** for run commands: the button takes its command line as its name.
-- A sixth highlight colour for notes: purple.
-- Database version 29: export your data before installing.
+- **Sync with Google Drive or OneDrive** without installing their apps: in **Settings** > **Sync**, choose one under
+  **Sync through**, click **Connect...** and sign in. MDSHO sees only its own files there. Use the same choice on every PC.
+- The **sync dot** beside a panel's title shows when MDSHO is syncing, and turns orange when something is wrong. Point at
+  it to read more, or click it to open the sync settings.
+- **Keep my backups here too** on the Sync page also saves your backups in the place you sync with, so any of your PCs can
+  restore them.
+- **Restore...** in **Settings** > **Backups** lists all your backups by date and PC. **Browse...** opens any other backup
+  file.
+- **Settings...** is in the tray menu.
+- **Set name the same as value** gives a run command button its command as its name.
+- A new highlight colour for notes: purple.
 
 ### Changed
 
-- **Settings has no Apply button**: every change takes effect at once. Long messages show in the window's footer.
-  Every page has a label above each control; an (i) explains only what the label can't.
-- Settings has four pages: **General** (first, now with the screen and keyboard settings), **Appearance**, **Backups**
-  and **Sync**. Labels say what they do, for example **Open buttons with one click instead of two**.
-- **Icons**, **Open buttons with one click instead of two** and **Show app version in title** are for every panel on
-  this PC, no longer set per panel. Your first panel's choices are kept.
-- **Sync runs when something changes**, not on a timer: about 2 seconds after a change here, when another PC writes to
-  the sync folder, and for Google Drive and OneDrive at start, when the PC wakes or unlocks, and on Bring panels to
-  front. Nothing runs while all is quiet. When the sync place can't be reached it tries again, less and less often.
-- The Sync page says what it syncs: **Sync shortcuts between PCs**, **Keep this PC's shortcuts in sync with my other
-  PCs** and "Shortcuts synced today at 18:41.".
-- The Sync page starts syncing as soon as the place is ready (right after Connect, or after picking the folder). One
-  button switches between **Connect...** and **Disconnect**, OneDrive shows the account's email, and choosing another
-  place while syncing asks first. **Sync through** lists OneDrive first; a PC that already syncs through a folder keeps
-  Folder. **Sync now** is at the bottom with the status after it.
-- A big sync shows its percent, the time left and a bar under **Sync now** ("84 of 200 files"); a normal one shows
-  "Syncing" with moving dots.
-- Export data and Import data left the tray and panel menus: **Export...** and **Restore...** are in Settings > Backups.
-- A panel's title bar ends with **More options** (•••), which opens the title menu (Alt+F too). Clone to all screens
-  moved into that menu; a clone keeps its × button.
-- **Every menu is regrouped**: the items used most come first, related items sit together (some under a grey title),
-  settings come near the end and Delete or Exit last. The menus say **panel** where they said window, for example
-  **New panel**, **Rename panel** and **Delete panel...**. The panel menu splits into **This panel** and **All
-  panels**, with Rate, Share, Support, Browse app data and About in an **MDSHO** submenu. A button's menu starts with
-  its main action (Edit..., Comment..., Copy command text). **Colours...** and **Note colours...** are now **Change
-  colours...**; Copy ... to memory is now **Copy command text**, **Copy snippet text** or **Copy target**; Exit
-  application is now **Exit MDSHO**.
-- Disabled buttons are pale, so they don't look clickable.
-- The three dots of **More options** are never bold.
-- **One click to mark or highlight**: a button's menu shows the mark colours in a row under **Mark**, and a note's
-  text menu shows the highlight colours in a row under **Highlight selected text**, warm to cool. The empty first box
-  removes the mark or the highlight; the current one is outlined.
-- **Delete window** asks twice as before, but the second time **No** comes first, so a quick second click doesn't
-  delete the window.
+- **Update MDSHO on every PC you sync:** a PC with an older version can't sync with this one, and tells you so.
+- Settings are saved as soon as you change them. There is no **Apply** button any more.
+- Settings has four pages: **General**, **Appearance**, **Backups** and **Sync**, with clearer names. Point at an (i) to
+  read more about a setting.
+- **Icons**, **Open buttons with one click instead of two** and **Show app version in title** now count for every panel on
+  this PC. The choices of your first panel are kept.
+- Sync runs by itself soon after something changes. If it can't reach the place you sync with, it tries again later.
+- The Sync page is simpler: one button to connect or disconnect, and MDSHO starts syncing as soon as it can.
+- A big sync shows how far it is and how much time is left.
+- **Export...** and **Restore...** (before: **Import data**) are now in **Settings** > **Backups**, not in the menus.
+- **More options** (•••) at the end of a panel's title bar opens the panel's menu; Alt+F does too. **Clone to all screens**
+  is now in that menu.
+- All menus have a new order: the items you use most come first, and Delete or Exit last. MDSHO's windows on the desktop are
+  now called panels, and some items have clearer names, such as **Change colours...** and **Copy command text**.
+- Buttons you can't use at the moment look pale.
+- Mark a button or highlight text in a note with one click: the colours are now right in the menu. The empty box removes the
+  colour.
+- When you delete a panel, the second question has **No** first, so a quick second click doesn't delete it.
 
 ### Fixed
 
-- Scrolling a note with a long highlight no longer lags: only the lines on screen are measured and drawn.
-- MDSHO no longer closes when the sync folder disappears (a drive unplugged or a network share gone); it watches the
-  folder again once it is back.
-- Renaming this PC on the Sync page now reaches the other PCs.
-- A panel deleted on another PC now closes on this one too, and clicking a button that moved away no longer shows an
-  error.
-- A check for changes while a sync runs is no longer lost, and a sync problem no longer starts a sync on every change.
-- OneDrive now shows which account is connected.
-- **Connect...** can't start a second sign-in while one waits, and its errors show in the footer.
-- Sync writes a short line to the log for each sync and status change, to help find problems.
-- Sync is much faster: items and shortcut files go in a few pack files instead of one file each, and Google Drive and
-  OneDrive need one request per file. A first sync takes seconds instead of many minutes. Update every PC: the sync
-  files have a new format, and a PC with an older version says so.
+- Scrolling a note with a long highlight no longer lags.
+- MDSHO no longer closes when the folder you sync with disappears, for example when a drive is unplugged.
+- A new name for this PC on the Sync page now shows on your other PCs.
+- A panel deleted on another PC now closes on this one too.
+- Clicking a button that was moved on another PC no longer shows an error.
+- Changes made while a sync runs are no longer missed.
+- The Sync page shows which OneDrive account is connected.
+- You can no longer start signing in twice by clicking **Connect...** again.
+- Sync is much faster: the first one takes seconds instead of many minutes.
 
 ## [2.0.1]
 
 ### Changed
 
-- A panel that comes from another PC opens in the middle of the main screen, like a new panel; several at once are
-  shifted a little from each other. Database version stays 28.
+- A panel that comes from another PC opens in the middle of the main screen. Several at once don't cover each other.
 
 ## [2.0.0]
 
 ### Added
 
-- **Sync** between your PCs through a folder they all reach (Google Drive or OneDrive for desktop, Dropbox, a network
-  drive). Turn it on in Settings on the new **Sync** page. Panels, groups, buttons, notes, comments and snippets sync,
-  with their text and colours; window places and each PC's settings stay on that PC. A backup is made first.
-- When two PCs changed the same text, the newer one wins and the other goes into **Text history**, marked with the PC
-  it came from. Open notes show changes at once; a note you're typing in is never changed under you.
-- Database version 28: export your data before installing.
+- **Sync** keeps your panels, buttons, notes, comments and snippets the same on all your PCs, through a folder they can all
+  reach, such as OneDrive or Dropbox. Turn it on in **Settings** > **Sync**. Where panels are on the screen, and each PC's
+  settings, stay on that PC. MDSHO makes a backup first.
+- If you change the same text on two PCs, the newer text stays and the other one goes to **Text history**. MDSHO never
+  changes a note while you type in it.
 
 ## [1.30.0]
 

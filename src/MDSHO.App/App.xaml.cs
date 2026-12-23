@@ -146,6 +146,7 @@ namespace MDSHO
         StartBackups();
         StartSync();
         DeleteUnusedShortcutFiles();
+        StartWhatsNew();
         StartReviewPrompt();
         CreateContextMenu();
       } catch (Exception ex) {
@@ -238,8 +239,7 @@ namespace MDSHO
           AppMessages.AskDatabaseRecovery,
           () => AppServices.Current.Backups.LatestBackup());
         if (started) {
-          // So the next start knows the version it updates from.
-          AppServices.Current.Backups.RememberAppVersion();
+          RememberVersion(AppServices.Current.Backups, AppServices.Current.WhatsNew);
         }
         return started;
       } catch (Exception ex) {
@@ -247,6 +247,13 @@ namespace MDSHO
         ErrorDialog.ShowDialog(ex);
         return false;
       }
+    }
+
+    /// <summary>After the database opened: keeps the version MDSHO was updated from for What's new, then saves this one as the last one run.</summary>
+    public static void RememberVersion(BackupService backups, WhatsNewPrompt whatsNew) {
+      whatsNew.RecordUpdate(backups.LastAppVersion);
+      // So the next start knows the version it updates from.
+      backups.RememberAppVersion();
     }
 
     private void SetWindows() {
@@ -486,6 +493,15 @@ namespace MDSHO
       }
     }
 
+    /// <summary>At startup, before the review prompt: a few seconds later, shows What's new when MDSHO was updated.</summary>
+    private static void StartWhatsNew() {
+      try {
+        AppServices.Current.WhatsNew.Start();
+      } catch (Exception ex) {
+        Common.AppLog.Error(ex, "What's new could not be started");
+      }
+    }
+
     /// <summary>At startup: counts today and, a minute later, may show the "Enjoying MDSHO?" prompt.</summary>
     private static void StartReviewPrompt() {
       try {
@@ -612,26 +628,27 @@ namespace MDSHO
       return first?.Appearance?.Icons ?? new IconGlyphs(true);
     }
     /// <summary>The font icon of each tray menu item, by its text. Start with Windows has none: Windows draws its check mark in the icon spot.</summary>
-    private static readonly (string Text, Func<IconGlyphs, string> Glyph)[] TrayIcons = {
-      ("New panel", g => g.Plus),
-      ("Bring panels to this screen", g => g.Desktop),
-      ("Bring other windows to this screen", g => g.Desktop),
-      ("Settings...", g => g.Settings),
-      ("Browse app data", g => g.Folder),
-      ("About", g => g.Info),
-      ("Exit MDSHO", g => g.Times),
+    private static readonly (string Text, Func<IconGlyphs, string> Glyph, string Font)[] TrayIcons = {
+      ("New panel", g => g.Plus, null),
+      ("Bring panels to this screen", g => g.Desktop, null),
+      ("Bring other windows to this screen", g => g.Desktop, null),
+      ("Settings...", g => g.Settings, null),
+      ("Browse app data", g => g.Folder, null),
+      ("What's new", g => g.WhatsNew, IconGlyphs.WhatsNewFont),
+      ("About", g => g.Info, null),
+      ("Exit MDSHO", g => g.Times, null),
     };
     /// <summary>Draws the tray menu's icons again from <paramref name="icons"/> (solid or outline); items already showing the right glyph are left alone.</summary>
     public static void UpdateTrayIcons(System.Windows.Forms.ContextMenuStrip menu, IconGlyphs icons) {
       icons ??= new IconGlyphs(true);
-      foreach ((string text, Func<IconGlyphs, string> glyphOf) in TrayIcons) {
+      foreach ((string text, Func<IconGlyphs, string> glyphOf, string font) in TrayIcons) {
         System.Windows.Forms.ToolStripItem item = menu.Items.Cast<System.Windows.Forms.ToolStripItem>().Single(i => i.Text == text);
         string glyph = glyphOf(icons);
         if (item.Image != null && Helpers.GlyphIcon.GlyphOf(item.Image) == glyph) {
           continue;
         }
         System.Drawing.Image old = item.Image;
-        item.Image = Helpers.GlyphIcon.ToBitmap(glyph, menu.ImageScalingSize.Height, TrayIconColor());
+        item.Image = Helpers.GlyphIcon.ToBitmap(glyph, menu.ImageScalingSize.Height, TrayIconColor(), font);
         old?.Dispose();
       }
     }
@@ -686,6 +703,7 @@ namespace MDSHO
       menu.Items.Add(autoStartMenuItem);
       menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
       menu.Items.Add("Browse app data").Click += (s, e) => BrowseAppData();
+      menu.Items.Add("What's new").Click += (s, e) => AllUpdatesWindow.Open(icons());
       System.Windows.Forms.ToolStripItem aboutMenuItem = menu.Items.Add("About");
       aboutMenuItem.Click += (s, e) => app.ShowAboutWindow();
       menu.Items.Add("Restart MDSHO").Click += (s, e) => app.RestartMdsho(silent: false);

@@ -286,6 +286,11 @@
                                         <TextBlock Text="{Binding Appearance.Icons.Folder}" Style="{StaticResource StyleMenuItemFontIcon}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem x:Name="MenuItemHeaderWhatsNew" Header="What's new">
+                                    <MenuItem.Icon>
+                                        <Path Data="{Binding Appearance.Icons.WhatsNew, Converter={StaticResource WhatsNewShape}}" Style="{StaticResource StyleMenuItemWhatsNewIcon}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem x:Name="MenuItemHeaderAbout" Header="About">
                                     <MenuItem.Icon>
                                         <TextBlock Text="{Binding Appearance.Icons.Info}" Style="{StaticResource StyleMenuItemFontIcon}"/>
