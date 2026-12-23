@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Shapes;
@@ -12,11 +14,26 @@ namespace MDSHO.Controls {
 
     /// <summary>Shows <paramref name="groups"/>; the first title starts <paramref name="topGap"/> below what is above it.</summary>
     public void Show(IReadOnlyList<ChangeGroup> groups, double topGap) {
+      Show(groups, topGap, 11, 6, false);
+    }
+
+    /// <summary>Shows <paramref name="groups"/> a little closer together, with the exact version on the right of each change.</summary>
+    public void ShowWithVersions(IReadOnlyList<ChangeGroup> groups) {
+      Show(groups, 12, 5, 7, true);
+    }
+
+    private void Show(IReadOnlyList<ChangeGroup> groups, double topGap, double groupGap, double titleGap, bool withVersions) {
       this.Children.Clear();
       foreach (ChangeGroup group in groups) {
-        this.Children.Add(Text(group.Kind.ToString(), 12, FontWeights.SemiBold, "Theme.TextSecondary", new Thickness(0, this.Children.Count == 0 ? topGap : 11, 0, 6)));
+        TextBlock title = Text(group.Kind.ToString(), 12, FontWeights.SemiBold, "Theme.TextSecondary", new Thickness(0, this.Children.Count == 0 ? topGap : groupGap, 0, titleGap));
+        AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level2);
+        this.Children.Add(title);
         foreach (ChangeItem item in group.Items) {
-          this.Children.Add(Bullet(item));
+          Grid row = Bullet(item);
+          if (withVersions) {
+            AddVersion(row, item);
+          }
+          this.Children.Add(row);
         }
       }
     }
@@ -43,6 +60,23 @@ namespace MDSHO.Controls {
       row.Children.Add(dot);
       row.Children.Add(text);
       return row;
+    }
+
+    // The version in small on the change's first line. A screen reader reads it with the change, not by itself.
+    private static void AddVersion(Grid row, ChangeItem item) {
+      row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+      TextBlock version = new SilentText { Text = item.Version.ToString(), FontSize = 11, LineHeight = 17, Margin = new Thickness(14, 1, 0, -1), VerticalAlignment = VerticalAlignment.Top };
+      version.SetResourceReference(TextBlock.ForegroundProperty, "Theme.TextSecondary");
+      Grid.SetColumn(version, 2);
+      row.Children.Add(version);
+      AutomationProperties.SetName(row.Children[1], item.Text + " Version " + item.Version);
+    }
+
+    /// <summary>A text screen readers skip.</summary>
+    private sealed class SilentText : TextBlock {
+      protected override AutomationPeer OnCreateAutomationPeer() {
+        return null;
+      }
     }
   }
 }

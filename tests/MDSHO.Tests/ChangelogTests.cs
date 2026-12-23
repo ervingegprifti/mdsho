@@ -75,7 +75,46 @@ namespace MDSHO.Tests {
       Assert.Equal(new[] { "New: Sync." }, Texts(Changelog.Since(versions, new Version(1, 0, 0), new Version(2, 0, 0))));
     }
 
+    [Fact]
+    public void Every_change_knows_its_version() {
+      Assert.Equal(new[] { "2.10.0", "2.10.0", "2.10.0", "2.9.0", "2.9.0", "1.30.0" },
+        Changelog.Parse(Sample).SelectMany(v => v.Groups).SelectMany(g => g.Items).Select(i => i.Version?.ToString()));
+    }
+
+    [Fact]
+    public void Patch_versions_are_merged_into_one_section_per_minor_version() {
+      IReadOnlyList<ChangelogSection> sections = Changelog.Sections(Changelog.Parse(
+        "## [2.9.0]\n### Fixed\n- F90.\n### Added\n- A90.\n## [2.10.0]\n### Added\n- A100.\n## [2.9.10]\n### Added\n- A910 a.\n- A910 b.\n## [2.9.2]\n### Added\n- A92.\n### Changed\n- C92.\n"));
+      // 2.10 comes before 2.9 and 2.9.10 before 2.9.2, whatever the order in the file.
+      Assert.Equal(new[] { "2.10", "2.9" }, sections.Select(s => s.Name));
+      Assert.Equal(new[] { "New: A100. 2.10.0" }, WithVersions(sections[0]));
+      Assert.Equal(new[] { "New: A910 a. 2.9.10", "New: A910 b. 2.9.10", "New: A92. 2.9.2", "New: A90. 2.9.0", "Changed: C92. 2.9.2", "Fixed: F90. 2.9.0" }, WithVersions(sections[1]));
+      Assert.Empty(Changelog.Sections(new List<ChangelogVersion>()));
+    }
+
+    private static string[] WithVersions(ChangelogSection section) {
+      return section.Groups.SelectMany(g => g.Items.Select(i => g.Kind + ": " + i.Text + " " + i.Version)).ToArray();
+    }
+
+    [Fact]
+    public void A_section_has_the_versions_of_its_minor_version() {
+      ChangelogSection section = new ChangelogSection(2, 6, new List<ChangeGroup>());
+      Assert.True(section.Has(new Version(2, 6, 1)));
+      Assert.False(section.Has(new Version(2, 5, 1)));
+      Assert.False(section.Has(new Version(3, 6, 1)));
+      Assert.False(section.Has(null));
+    }
+
     // ---- The real file ----
+
+    [Fact]
+    public void The_sections_of_the_real_file_hold_every_change_once() {
+      List<ChangelogVersion> versions = Changelog.Parse(RealFile()).Where(v => v.Version >= Changelog.Oldest).ToList();
+      IReadOnlyList<ChangelogSection> sections = Changelog.Sections(versions);
+      Assert.Equal(versions.Select(v => v.Version.Major + "." + v.Version.Minor).Distinct(), sections.Select(s => s.Name));
+      Assert.Equal(versions.SelectMany(v => v.Groups.SelectMany(g => g.Items.Select(i => v.Version + g.Kind.ToString() + i.Text))).OrderBy(t => t, StringComparer.Ordinal),
+        sections.SelectMany(s => s.Groups.SelectMany(g => g.Items.Select(i => i.Version + g.Kind.ToString() + i.Text))).OrderBy(t => t, StringComparer.Ordinal));
+    }
 
     [Fact]
     public void The_real_changelog_reads_and_its_top_version_is_the_app_version() {

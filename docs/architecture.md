@@ -402,9 +402,10 @@ others under their own name. Two windows show it, from 2.0.0 on:
   `WhatsNewFrom` (Local) until the popup shows. `WhatsNewPrompt.Start` shows it 5 seconds after the panels open, without
   taking the focus, or 5 seconds after that again while another MDSHO dialog is open. It doesn't show on a new install,
   after a downgrade or when the old version isn't known. A failure is logged and tried again at the next start.
-- **What's new** in the panel title menu (under **MDSHO**) and the tray menu (`AllUpdatesWindow`): every version. Modal
-  like About, and topmost like it, so a pinned panel can't hide it. Choosing it in the tray again brings the open one to
-  the front; under another dialog, that dialog stays on top.
+- **What's new** in the panel title menu (under **MDSHO**) and the tray menu (`AllUpdatesWindow`): one section per
+  Major.Minor (`Changelog.Sections`), with the exact version beside each change. Modal like About, and topmost like it,
+  so a pinned panel can't hide it. Choosing it in the tray again brings the open one to the front; under another dialog,
+  that dialog stays on top.
 
 The icon in the menus and in both title bars is an asterisk of a text font (`IconGlyphs.WhatsNew`, `WhatsNewFont`), centred by
 `GlyphIcon.CentredShape`.

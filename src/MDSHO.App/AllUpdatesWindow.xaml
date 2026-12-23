@@ -36,8 +36,8 @@
         </Grid.RowDefinitions>
         <controls:DialogTitleBar x:Name="TitleBar" Grid.Row="0" Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
 
-        <!--Has the focus when the window opens, so the arrow keys and Page Down scroll-->
-        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="26,26,26,19" Focusable="True" FocusVisualStyle="{x:Null}"
+        <!--Has the focus when the window opens, so the arrow keys and Page Down scroll. The scroll bar takes 12 of the 26 on the right-->
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="26,0,14,0" Focusable="True" FocusVisualStyle="{x:Null}"
                       Background="{DynamicResource Theme.CardBackground}">
             <StackPanel x:Name="Versions"/>
         </ScrollViewer>

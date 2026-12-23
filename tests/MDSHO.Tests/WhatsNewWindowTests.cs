@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
@@ -258,14 +261,98 @@ namespace MDSHO.Tests {
     // ---- All updates ----
 
     [Fact]
-    public void The_list_shows_every_version_newest_first_and_marks_this_one() {
-      Shown(() => List(), window => {
+    public void The_list_has_one_section_per_minor_version_with_each_changes_exact_version() {
+      Shown(() => List(Patches, "2.9.3"), window => {
         Assert.StartsWith("What's new", window.Title);
-        Assert.Equal(new[] { "2.10.0", "this version", "New", "Pins on every panel.", "Second.", "Fixed", "A fix.", "2.9.0", "Changed", "Nine." },
+        Assert.Equal(new[] { "2.10", "New", "Ten.", "2.10.0",
+          "2.9\u2003you have 2.9.3", "New", "Pins on every panel.", "2.9.3", "Older.", "2.9.0", "Fixed", "A long fix that needs more than one line in the window, also when the window has its first width, so it wraps.", "2.9.3" },
           Texts(Named<FrameworkElement>(window, "Versions")));
+        TextBlock heading = Block(window, "2.10");
+        Assert.Equal((22.0, FontWeights.SemiBold), (heading.Inlines.OfType<Run>().First().FontSize, heading.Inlines.OfType<Run>().First().FontWeight));
+        Run have = Block(window, "2.9\u2003you have 2.9.3").Inlines.OfType<Run>().Last();
+        Assert.Equal((12.0, FontWeights.Normal, "you have 2.9.3"), (have.FontSize, have.FontWeight, have.Text));
+        Assert.Equal(((SolidColorBrush)window.FindResource("Theme.TextSecondary")).Color, ((SolidColorBrush)have.Foreground).Color);
       });
-      Shown(() => List(current: "2.9.0"), window =>
-        Assert.Equal(new[] { "2.9.0", "this version" }, Texts(Named<FrameworkElement>(window, "Versions")).SkipWhile(t => t != "2.9.0").Take(2)));
+    }
+
+    private const string Patches = "## [2.10.0]\n### Added\n- Ten.\n## [2.9.3]\n### Added\n- **Pins** on every panel.\n### Fixed\n"
+      + "- A long fix that needs more than one line in the window, also when the window has its first width, so it wraps.\n## [2.9.0]\n### Added\n- Older.\n";
+
+    private static TextBlock Block(Window window, string text) {
+      return WpfAppHost.VisualDescendants<TextBlock>(Named<FrameworkElement>(window, "Versions")).First(t => TextOf(t) == text);
+    }
+
+    [Theory]
+    [InlineData(520)]
+    [InlineData(360)]
+    public void The_versions_line_up_on_the_right_and_the_text_wraps_before_them(double width) {
+      Shown(() => List(Patches, "2.9.3"), window => {
+        window.Width = width;
+        WpfAppHost.Pump();
+        StackPanel list = Named<StackPanel>(window, "Versions");
+        List<TextBlock> blocks = WpfAppHost.VisualDescendants<TextBlock>(list).ToList();
+        List<TextBlock> versions = blocks.Where(t => Regex.IsMatch(TextOf(t), @"^\d+\.\d+\.\d+$")).ToList();
+        Assert.Equal(4, versions.Count);
+        foreach (TextBlock version in versions) {
+          TextBlock text = blocks[blocks.IndexOf(version) - 1];
+          Point left = version.TranslatePoint(new Point(0, 0), list);
+          Assert.Equal(list.ActualWidth, left.X + version.ActualWidth, 0);
+          // On the first line, 14 to the right of the text.
+          Assert.InRange(left.Y - text.TranslatePoint(new Point(0, 0), list).Y, 0, 1);
+          Assert.True(text.TranslatePoint(new Point(text.ActualWidth, 0), list).X <= left.X - 13.5);
+          Assert.Equal((11.0, 17.0), (version.FontSize, version.ActualHeight));
+          Assert.Equal(((SolidColorBrush)window.FindResource("Theme.TextSecondary")).Color, ((SolidColorBrush)version.Foreground).Color);
+        }
+        Assert.True(blocks[blocks.IndexOf(versions.Last()) - 1].ActualHeight >= 34); // it wraps
+        Assert.Equal(0, Named<ScrollViewer>(window, "Scroller").ScrollableWidth);
+      });
+    }
+
+    [Fact]
+    public void The_versions_end_where_the_Close_button_ends_and_share_the_texts_baseline() {
+      Shown(() => new AllUpdatesWindow(AppChangelog.Read(), Version.Parse(DataExporter.AppVersion())), window => {
+        List<TextBlock> blocks = WpfAppHost.VisualDescendants<TextBlock>(Named<StackPanel>(window, "Versions")).ToList();
+        TextBlock version = blocks.First(t => Regex.IsMatch(TextOf(t), @"^\d+\.\d+\.\d+$"));
+        Button close = Named<Button>(window, "ButtonClose");
+        Assert.Equal(close.TranslatePoint(new Point(close.ActualWidth, 0), window).X, version.TranslatePoint(new Point(version.ActualWidth, 0), window).X, 0);
+        // Of a wrapped text WPF gives the baseline of the last line, so this takes a change of one line.
+        version = blocks.Where((t, i) => i > 0 && Regex.IsMatch(TextOf(t), @"^\d+\.\d+\.\d+$") && blocks[i - 1].ActualHeight < 20).First();
+        TextBlock text = blocks[blocks.IndexOf(version) - 1];
+        double Baseline(TextBlock t) => t.TranslatePoint(new Point(0, t.BaselineOffset), window).Y;
+        Assert.InRange(Baseline(version) - Baseline(text), -0.5, 0.5);
+      });
+    }
+
+    [Fact]
+    public void A_thin_line_is_between_the_sections_only() {
+      Shown(() => List(Patches), window => {
+        List<Border> sections = Named<StackPanel>(window, "Versions").Children.OfType<Border>().ToList();
+        Assert.Equal(new[] { new Thickness(0), new Thickness(0, 1, 0, 0) }, sections.Select(s => s.BorderThickness));
+        Assert.Equal(((SolidColorBrush)window.FindResource("Theme.MenuSeparator")).Color, ((SolidColorBrush)sections[1].BorderBrush).Color);
+      });
+    }
+
+    [Fact]
+    public void A_screen_reader_reads_a_change_and_its_version_together() {
+      Shown(() => List(Patches, "2.9.3"), window => {
+        TextBlock change = Block(window, "Pins on every panel.");
+        Assert.Equal("Pins on every panel. Version 2.9.3", UIElementAutomationPeer.CreatePeerForElement(change).GetName());
+        // Not read a second time by itself.
+        Assert.Null(UIElementAutomationPeer.CreatePeerForElement(Block(window, "2.9.3")));
+        Assert.Equal(AutomationHeadingLevel.Level1, AutomationProperties.GetHeadingLevel(Block(window, "2.10")));
+        Assert.Equal(AutomationHeadingLevel.Level2, AutomationProperties.GetHeadingLevel(Block(window, "Fixed")));
+      });
+    }
+
+    [Fact]
+    public void The_popup_shows_no_version_beside_its_changes() {
+      Shown(() => new WhatsNewWindow(Update(Patches, "2.8.0")), window => {
+        string[] texts = Texts(Named<FrameworkElement>(window, "Changes"));
+        Assert.Contains("Older.", texts);
+        Assert.DoesNotContain(texts, t => Regex.IsMatch(t, @"^\d"));
+        TextBlock change = WpfAppHost.VisualDescendants<TextBlock>(Named<FrameworkElement>(window, "Changes")).First(t => TextOf(t) == "Older.");
+        Assert.Equal("Older.", UIElementAutomationPeer.CreatePeerForElement(change).GetName());
+      });
     }
 
     [Fact]
@@ -654,6 +741,12 @@ namespace MDSHO.Tests {
               }
               AllUpdatesWindow list = new AllUpdatesWindow(log, current);
               Picture(list, iconFont, Path.Combine(folder, "all-updates" + end));
+              Picture(new AllUpdatesWindow(log, current), iconFont, Path.Combine(folder, "all-updates-2.2" + end), window => {
+                FrameworkElement section = Named<StackPanel>(window, "Versions").Children.OfType<FrameworkElement>()
+                  .First(s => WpfAppHost.VisualDescendants<TextBlock>(s).Any(t => TextOf(t) == "2.2"));
+                Named<ScrollViewer>(window, "Scroller").ScrollToVerticalOffset(section.TranslatePoint(new Point(0, 0), Named<StackPanel>(window, "Versions")).Y - 60);
+              });
+              Picture(new AllUpdatesWindow(log, current) { Width = 360 }, iconFont, Path.Combine(folder, "all-updates-narrow" + end));
               foreach (bool solid in new[] { true, false }) {
                 MenuPictures(solid, iconFont, folder, (solid ? "-solid" : "-outline") + end);
               }
@@ -667,9 +760,10 @@ namespace MDSHO.Tests {
       }
     }
 
-    private static void Picture(Window window, FontFamily iconFont, string path) {
+    private static void Picture(Window window, FontFamily iconFont, string path, Action<Window> before = null) {
       Place(window);
       try {
+        before?.Invoke(window);
         UseIconFont(window, iconFont);
         Save((FrameworkElement)VisualTreeHelper.GetChild(window, 0), path);
       } finally {

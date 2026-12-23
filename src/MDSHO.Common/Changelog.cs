@@ -22,6 +22,9 @@ namespace MDSHO.Common {
   public sealed record ChangeItem(IReadOnlyList<ChangeSpan> Spans) {
     /// <summary>The plain text.</summary>
     public string Text => string.Concat(Spans.Select(s => s.Text));
+
+    /// <summary>The version the change came with.</summary>
+    public Version Version { get; init; }
   }
 
   /// <summary>The changes of one kind.</summary>
@@ -29,6 +32,15 @@ namespace MDSHO.Common {
 
   /// <summary>One version of the changelog and its changes, grouped in the order of <see cref="ChangeKind"/>.</summary>
   public sealed record ChangelogVersion(Version Version, IReadOnlyList<ChangeGroup> Groups);
+
+  /// <summary>The changes of all versions with one Major.Minor, such as 2.5.0 to 2.5.3; each item has its exact version.</summary>
+  public sealed record ChangelogSection(int Major, int Minor, IReadOnlyList<ChangeGroup> Groups) {
+    /// <summary>"2.5".</summary>
+    public string Name => Major + "." + Minor;
+
+    /// <summary>True when <paramref name="version"/> is one of this section's.</summary>
+    public bool Has(Version version) => version != null && version.Major == Major && version.Minor == Minor;
+  }
 
   /// <summary>
   /// Reads CHANGELOG.md for What's new: "## [2.6.0]" headings, "### Added/Changed/Fixed" groups and "- " items, which may
@@ -85,8 +97,16 @@ namespace MDSHO.Common {
     /// than <see cref="Oldest"/>, merged into one list per kind.
     /// </summary>
     public static IReadOnlyList<ChangeGroup> Since(IReadOnlyList<ChangelogVersion> versions, Version from, Version to) {
-      return Group(versions.Where(v => v.Version > from && v.Version <= to && v.Version >= Oldest).OrderByDescending(v => v.Version)
-        .SelectMany(v => v.Groups).SelectMany(g => g.Items.Select(i => (g.Kind, i))));
+      return Merge(versions.Where(v => v.Version > from && v.Version <= to && v.Version >= Oldest));
+    }
+
+    /// <summary>
+    /// The versions as one section per Major.Minor, newest first. In each kind the newest version's changes come first, then
+    /// the order of the file.
+    /// </summary>
+    public static IReadOnlyList<ChangelogSection> Sections(IReadOnlyList<ChangelogVersion> versions) {
+      return versions.GroupBy(v => (v.Version.Major, v.Version.Minor)).OrderByDescending(g => g.Key)
+        .Select(g => new ChangelogSection(g.Key.Major, g.Key.Minor, Merge(g))).ToList();
     }
 
     /// <summary>Reads "2.6.0" (a fourth part is dropped); null when it is not a version.</summary>
@@ -97,8 +117,14 @@ namespace MDSHO.Common {
     // Gives the last version its changes, now that they are all read.
     private static void FinishVersion(List<ChangelogVersion> versions, List<(ChangeKind Kind, string Text)> changes) {
       if (changes != null) {
-        versions[versions.Count - 1] = versions[versions.Count - 1] with { Groups = Group(changes.Select(c => (c.Kind, new ChangeItem(Spans(c.Text, false))))) };
+        ChangelogVersion last = versions[versions.Count - 1];
+        versions[versions.Count - 1] = last with { Groups = Group(changes.Select(c => (c.Kind, new ChangeItem(Spans(c.Text, false)) { Version = last.Version }))) };
       }
+    }
+
+    // One list per kind, the newest version's changes first.
+    private static List<ChangeGroup> Merge(IEnumerable<ChangelogVersion> versions) {
+      return Group(versions.OrderByDescending(v => v.Version).SelectMany(v => v.Groups).SelectMany(g => g.Items.Select(i => (g.Kind, i))));
     }
 
     private static List<ChangeGroup> Group(IEnumerable<(ChangeKind Kind, ChangeItem Item)> changes) {
