@@ -107,6 +107,8 @@ namespace MDSHO {
 			fade.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0.05, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1200))) {
 				EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
 			});
+			// A few steps a second: at full speed it slows typing in a note while a round runs.
+			System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(fade, 5);
 			fade.Freeze();
 			return fade;
 		}

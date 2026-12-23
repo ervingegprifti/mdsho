@@ -29,6 +29,7 @@ namespace MDSHO.ViewModels {
     private readonly Action changed;
     private readonly IOneShotTimer timer;
     private readonly Action<Action> toUi;
+    private int updateWaits;
     private SyncDot dot = SyncDot.Off;
     private string toolTip = "";
     private SyncState problem;
@@ -40,7 +41,15 @@ namespace MDSHO.ViewModels {
     public SyncIndicator(SyncService sync, IOneShotTimer timer, Action<Action> toUi) {
       this.timer = timer ?? throw new ArgumentNullException(nameof(timer));
       this.toUi = toUi ?? throw new ArgumentNullException(nameof(toUi));
-      this.changed = () => this.toUi(Update);
+      this.changed = () => {
+        // One update waits at a time: a round can report many times at once.
+        if (System.Threading.Interlocked.Exchange(ref this.updateWaits, 1) == 0) {
+          this.toUi(() => {
+            System.Threading.Interlocked.Exchange(ref this.updateWaits, 0);
+            Update();
+          });
+        }
+      };
       Follow(sync);
     }
 
@@ -104,7 +113,7 @@ namespace MDSHO.ViewModels {
     }
 
     private void Update() {
-      if (!this.sync.IsOn) {
+      if (this.sync.State == SyncState.Off) {
         StopWaiting();
         TellToolTip();
         Dot = SyncDot.Off;
@@ -135,7 +144,7 @@ namespace MDSHO.ViewModels {
         this.waiting = true;
         this.timer.Start(Delay, () => {
           this.waiting = false;
-          if (this.sync.IsOn && this.sync.State == SyncState.Syncing) {
+          if (this.sync.State == SyncState.Syncing) {
             TellToolTip();
             Dot = SyncDot.Syncing;
           }

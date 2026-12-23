@@ -122,8 +122,9 @@ namespace MDSHO.ViewModels {
     private string newerPc;
     private string kind = SyncKinds.Folder;
     private string otherKind;
-    // The running round's progress: items done and in all, and when the first one was done.
+    // The running round's progress: items done and in all, and the first report: how many and when.
     private int progressDone;
+    private int progressFirst;
     private int progressTotal;
     private DateTimeOffset progressStart;
     private int shownPercent = -1;
@@ -282,7 +283,7 @@ namespace MDSHO.ViewModels {
         }
         SyncSettings.SetAccount(kind, account);
         AppLog.Information("Connected to {Kind}", name);
-        Changed?.Invoke();
+        TellChanged();
         return new SyncConnect { Ok = true, Account = account };
       } catch (CloudSignInException ex) {
         AppLog.Warning(ex, "Signing in to {Kind} did not work", name);
@@ -318,7 +319,7 @@ namespace MDSHO.ViewModels {
       } catch (Exception ex) {
         AppLog.Warning(ex, "Disconnecting from {Kind} did not finish", SyncKinds.DisplayName(kind));
       }
-      Changed?.Invoke();
+      TellChanged();
     }
 
     /// <summary>Whether a folder exists (Directory.Exists; tests replace it).</summary>
@@ -348,8 +349,37 @@ namespace MDSHO.ViewModels {
       }
     }
 
-    /// <summary>Where sync stands.</summary>
-    public SyncState State => !IsOn ? SyncState.Off : this.state == SyncState.Off ? SyncState.Syncing : this.state;
+    // What the status shows from the settings. Read when the status changes (mostly on the round's thread), not when it
+    // is shown: a read waits while the database is in use, and typing in a note would wait with it.
+    private volatile bool statusRead;
+    private DateTimeOffset? lastSync;
+    private string statusFolder = "";
+
+    private void ReadStatus() {
+      _ = IsOn;
+      try {
+        this.lastSync = SyncSettings.LastTime;
+        this.statusFolder = SyncSettings.Folder;
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "The sync status could not be read");
+      }
+      this.statusRead = true;
+    }
+
+    private void TellChanged() {
+      ReadStatus();
+      Changed?.Invoke();
+    }
+
+    /// <summary>Where sync stands. Like the rest of the status, from memory (see <see cref="ReadStatus"/>).</summary>
+    public SyncState State {
+      get {
+        if (!this.statusRead) {
+          ReadStatus();
+        }
+        return !this.knownOn ? SyncState.Off : this.state == SyncState.Off ? SyncState.Syncing : this.state;
+      }
+    }
 
     #region RUNNING
     /// <summary>Syncs now when on, then listens for changes: saves here and the sync folder.</summary>
@@ -467,7 +497,8 @@ namespace MDSHO.ViewModels {
           whyText = string.Join(", ", this.waitWhy);
           this.waitWhy.Clear();
         }
-        Due(f, whyText);
+        // The timer ends on the window's thread; the check reads the database.
+        this.runInBackground(() => Due(f, whyText));
       });
     }
 
@@ -585,7 +616,7 @@ namespace MDSHO.ViewModels {
           lock (this.flags) {
             this.retryArmed = false;
           }
-          Due(true, "retry");
+          this.runInBackground(() => Due(true, "retry"));
         });
         return;
       }
@@ -665,7 +696,7 @@ namespace MDSHO.ViewModels {
           }
           this.state = SyncState.Syncing;
           ResetProgress();
-          Changed?.Invoke();
+          TellChanged();
           this.kind = SyncSettings.Kind;
           string folder = SyncSettings.Folder;
           ISyncStore store = StoreFor?.Invoke(this.kind, folder);
@@ -708,7 +739,7 @@ namespace MDSHO.ViewModels {
         System.Threading.Monitor.Exit(this.gate);
       }
       LogRound(why, took.ElapsedMilliseconds, result);
-      Changed?.Invoke();
+      TellChanged();
       AfterRound();
     }
 
@@ -758,6 +789,7 @@ namespace MDSHO.ViewModels {
     private void OnProgress(int done, int total) {
       if (this.progressDone == 0) {
         this.progressStart = this.clock.GetUtcNow();
+        this.progressFirst = done;
       }
       this.progressDone = done;
       this.progressTotal = total;
@@ -818,7 +850,7 @@ namespace MDSHO.ViewModels {
       SyncSettings.BackupNotice = backup;
       AppLog.Information("Sync turned on through {Kind} {Folder}; backup {Backup}", SyncKinds.DisplayName(kind), kind == SyncKinds.Folder ? folder : "", backup);
       this.state = SyncState.Syncing;
-      Changed?.Invoke();
+      TellChanged();
       // Kept in the sync place too when the user asked (in the background, like every copy there).
       this.backups?.CopyToSyncPlace(backup);
       Watch();
@@ -834,7 +866,7 @@ namespace MDSHO.ViewModels {
       this.loggedState = null;
       Watch();
       AppLog.Information("Sync turned off");
-      Changed?.Invoke();
+      TellChanged();
     }
 
     /// <summary>Once after joining: "A backup ... was made first. Restore... on the Backups page puts it back."; then null.</summary>
@@ -876,7 +908,7 @@ namespace MDSHO.ViewModels {
       get {
         switch (State) {
           case SyncState.Unreachable:
-            return this.kind == SyncKinds.Folder ? "The sync folder can't be reached: " + SyncSettings.Folder + ". Is the drive running? Your changes are kept and sync later."
+            return this.kind == SyncKinds.Folder ? "The sync folder can't be reached: " + this.statusFolder + ". Is the drive running? Your changes are kept and sync later."
               : SyncKinds.DisplayName(this.kind) + " can't be reached: no connection, or this PC is signed out. Your changes are kept and sync later.";
           case SyncState.OtherKind:
             return "This sync " + (this.kind == SyncKinds.Folder ? "folder" : "place") + " is used by a " + SyncKinds.DisplayName(this.otherKind)
@@ -902,7 +934,7 @@ namespace MDSHO.ViewModels {
     /// <summary>How long the running round still takes, from its speed so far; null until it has run 2 seconds.</summary>
     public TimeSpan? TimeLeft {
       get {
-        int done = this.progressDone - 1;
+        int done = this.progressDone - this.progressFirst;
         TimeSpan ran = this.clock.GetUtcNow() - this.progressStart;
         if (done <= 0 || ran < TimeSpan.FromSeconds(2)) {
           return null;
@@ -925,7 +957,10 @@ namespace MDSHO.ViewModels {
 
     // "just now", "2 minutes ago", "today at 08:41", "yesterday at 08:41" or "on 15 Nov 2026 at 08:41"; null when never.
     private string LastSyncText() {
-      DateTimeOffset? last = SyncSettings.LastTime;
+      if (!this.statusRead) {
+        ReadStatus();
+      }
+      DateTimeOffset? last = this.lastSync;
       if (last == null) {
         return null;
       }

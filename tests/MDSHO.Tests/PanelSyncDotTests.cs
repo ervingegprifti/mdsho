@@ -92,10 +92,10 @@ namespace MDSHO.Tests {
     public void The_tooltip_is_built_when_it_opens() {
       FakeClock clock = new FakeClock();
       WithPanel(o => new SyncResult { FolderReachable = true }, (sync, timer, view) => {
+        SyncSettings.LastTime = clock.Now;
         sync.SyncNow();
         WpfAppHost.Pump();
         FrameworkElement border = Named<FrameworkElement>(view, "BorderSyncDot");
-        SyncSettings.LastTime = clock.Now;
         clock.Now = clock.Now.AddMinutes(5);
         border.RaiseEvent((ToolTipEventArgs)Activator.CreateInstance(typeof(ToolTipEventArgs),
           System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { true }, null));
@@ -195,6 +195,8 @@ namespace MDSHO.Tests {
       Assert.Equal(System.Windows.Media.Animation.RepeatBehavior.Forever, fade.RepeatBehavior);
       Assert.InRange(fade.Duration.TimeSpan.TotalMilliseconds, 1300, 1500);
       Assert.True(fade.IsFrozen);
+      // A few steps a second: at full speed it slows typing in a note while a round runs.
+      Assert.Equal(5, System.Windows.Media.Animation.Timeline.GetDesiredFrameRate(fade));
       // Full at once at the start of each cycle...
       Assert.Equal(2, frames.Length);
       Assert.IsType<System.Windows.Media.Animation.DiscreteDoubleKeyFrame>(frames[0]);

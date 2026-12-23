@@ -164,7 +164,8 @@ namespace MDSHO.Tests {
         SyncSettings.Save(true, folder);
         int runs = 0;
         FakeClock clock = new FakeClock();
-        SyncService sync = new SyncService(clock, "2.0.1", timer, action => { runs++; action(); }, null, null, null) {
+        SyncService sync = new SyncService(clock, "2.0.1", timer, action => action(), null, null, null, null,
+          options => { runs++; return SyncEngine.Run(options); }) {
           ChangeDelay = TimeSpan.FromSeconds(1)
         };
         sync.Start();

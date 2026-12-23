@@ -59,6 +59,25 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void The_end_of_the_wait_reads_nothing_on_the_window_thread() {
+      // The timer ends on the window's thread: a read there waits while the database is in use, and typing with it.
+      SyncSettings.Save(true, folder);
+      Queue<Action> background = new Queue<Action>();
+      service = new SyncService(clock, "2.5.3", timer, background.Enqueue, null, () => new HashSet<long>(), result => { }, null,
+        options => { rounds++; return SyncEngine.Run(options); }) { FolderWatcher = watcher, RetryTimer = retryTimer };
+      void Work() { while (background.Count > 0) { background.Dequeue()(); } }
+      service.Start();
+      Work();
+      Assert.Equal(1, rounds);
+      Change();
+      long before = ConnectionFactory.OpenCount;
+      timer.Fire();
+      Assert.Equal(0, ConnectionFactory.OpenCount - before);
+      Work();
+      Assert.Equal(2, rounds);
+    }
+
+    [Fact]
     public void Clearing_the_save_listeners_leaves_none() {
       // TempDb clears them when a test ends, so a service a test left running hears nothing in the next test.
       int heard = 0;

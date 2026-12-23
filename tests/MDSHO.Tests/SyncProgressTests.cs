@@ -38,16 +38,15 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Writing_counts_each_file_up_to_the_total() {
+    public void Writing_counts_the_items_and_reports_once_per_file_written() {
       Notes(a, 30);
       List<(int Done, int Total)> calls = Watch(a);
       a.Sync();
       Assert.NotEmpty(calls);
-      // The first panel and 30 notes at least; every file once, in order.
+      // The first panel and 30 notes at least, all in one file (a pack): one report, not one per item.
       Assert.True(calls.Last().Total >= 31);
       Assert.Equal(calls.Last().Total, calls.Last().Done);
-      Assert.Equal(Enumerable.Range(1, calls.Count).ToArray(), calls.Select(c => c.Done).ToArray());
-      Assert.All(calls, c => Assert.Equal(calls.Last().Total, c.Total));
+      Assert.Single(calls);
     }
 
     [Fact]
