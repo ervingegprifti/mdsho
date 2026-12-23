@@ -273,6 +273,21 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void The_time_left_counts_from_the_first_report_also_when_that_was_many_items() {
+      SyncSettings.Save(true, folder);
+      string status = null;
+      SyncService sync = Reporting((s, progress) => {
+        progress(100, 400);
+        clock.Now = clock.Now.AddSeconds(60);
+        // 100 items in a minute, 200 to go.
+        progress(200, 400);
+        status = s.StatusText;
+      });
+      sync.SyncNow();
+      Assert.Equal("Syncing 50%, about 2 minutes left.", status);
+    }
+
+    [Fact]
     public void A_problem_after_a_good_round_says_when_it_last_synced() {
       SyncSettings.Save(true, folder);
       bool reachable = true;

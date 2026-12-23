@@ -162,8 +162,8 @@ namespace MDSHO.Tests {
         return new SyncResult { FolderReachable = reachable };
       });
       dot = Indicator(sync);
-      sync.SyncNow();
       SyncSettings.LastTime = clock.Now;
+      sync.SyncNow();
       Assert.Equal("Shortcuts synced just now. Click for Sync settings.", dot.ToolTip);
       clock.Now = clock.Now.AddMinutes(5);
       Assert.Equal("Shortcuts synced 5 minutes ago. Click for Sync settings.", dot.ToolTip);
@@ -175,6 +175,58 @@ namespace MDSHO.Tests {
       // Also while it tries again with the problem's words.
       sync.SyncNow();
       Assert.StartsWith("Can't sync. Shortcuts last synced 10 minutes ago. The sync folder can't be reached: ", during);
+    }
+
+    [Fact]
+    public void Many_reports_wait_as_one_update_on_the_window_thread() {
+      SyncSettings.Save(true, folder);
+      Queue<Action> ui = new Queue<Action>();
+      int waiting = -1;
+      SyncService sync = Service(o => {
+        while (ui.Count > 0) { ui.Dequeue()(); }
+        for (int i = 1; i <= 100; i++) { o.Progress(i, 100); }
+        waiting = ui.Count;
+        // An update that ran makes room for the next one.
+        ui.Dequeue()();
+        o.Progress(50, 100);
+        Assert.Single(ui);
+        return new SyncResult { FolderReachable = true };
+      });
+      SyncIndicator dot = new SyncIndicator(sync, dotTimer, ui.Enqueue);
+      sync.SyncNow();
+      Assert.Equal(1, waiting);
+      while (ui.Count > 0) { ui.Dequeue()(); }
+      Assert.Equal(SyncDot.Connected, dot.Dot);
+      Assert.StartsWith("Shortcuts synced", dot.ToolTip);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_update_reads_nothing_from_the_database(bool reachable) {
+      // A read on the window's thread waits while a save or a round uses the database, and typing waits with it.
+      SyncSettings.Save(true, folder);
+      Queue<Action> ui = new Queue<Action>();
+      SyncIndicator dot = null;
+      long opened = 0;
+      void Drain() {
+        long before = ConnectionFactory.OpenCount;
+        while (ui.Count > 0) { ui.Dequeue()(); }
+        Assert.NotEmpty(dot.ToolTip);
+        opened += ConnectionFactory.OpenCount - before;
+      }
+      SyncService sync = Service(o => {
+        Drain();
+        dotTimer.Fire();
+        o.Progress(30, 100);
+        Drain();
+        return new SyncResult { FolderReachable = reachable };
+      });
+      dot = new SyncIndicator(sync, dotTimer, ui.Enqueue);
+      sync.SyncNow();
+      Drain();
+      Assert.Equal(reachable ? SyncDot.Connected : SyncDot.Problem, dot.Dot);
+      Assert.Equal(0, opened);
     }
 
     [Fact]

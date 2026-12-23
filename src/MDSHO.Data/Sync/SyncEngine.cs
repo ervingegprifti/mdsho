@@ -278,8 +278,8 @@ namespace MDSHO.Data {
       }
 
       // One file read or written.
-      private void Step() {
-        this.done++;
+      private void Step(int items = 1) {
+        this.done += items;
         this.o.Progress?.Invoke(this.done, this.total);
       }
 
@@ -1231,9 +1231,7 @@ namespace MDSHO.Data {
         this.total += toWrite.Sum(p => p.Count);
         foreach ((string hash, byte[] bytes, int count) in toWrite) {
           SyncFolder.WritePack(this.store, this.me, bytes);
-          for (int i = 0; i < count; i++) {
-            Step();
-          }
+          Step(count);
         }
         return toWrite.Count;
       }

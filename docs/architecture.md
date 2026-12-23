@@ -383,10 +383,12 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   at `SyncOptions.NewPanelPlace` (the app passes `SyncService.CentreOf` the primary screen, like New panel), each next
   one in the round 30 px right and down; without it, at 100, 100.
 - **Progress and the sync dot**: a round calls `SyncOptions.Progress` (items done, items in all) after each item it
-  reads or writes (the items and shortcut files in each pack it writes); `SyncService` turns that into the percent,
+  reads and each pack it writes; `SyncService` turns that into the percent,
   "84 of 200 items" and the time left for rounds of more than `BigRound` (20) items. `SyncIndicator` (`src/MDSHO.ViewModels/SyncIndicator.cs`) gives every panel's title bar its dot:
   hollow while sync is off, filled while connected, fading after a round has run a second, orange on a problem.
-  Its tooltip is built when it opens, so "5 minutes ago" is never old.
+  Its tooltip is built when it opens, so "5 minutes ago" is never old. Nothing here may hold up the window's thread, or
+  typing in a note stalls: the status comes from memory (`SyncService.ReadStatus` reads it when it changes), the check
+  after a save runs in the background, only one dot update waits at a time, and the fade takes 5 steps a second.
   `AppServices.Sync`'s setter moves it to the service the app
   starts after the panels opened.
 
