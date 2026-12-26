@@ -13,7 +13,7 @@ using MDSHO.ViewModels;
 namespace MDSHO {
 
   /// <summary>
-  /// Redacted words...: the list of one note's redacted words, open beside the note while it stays usable. The words are
+  /// Redacted words...: the list of one note's redacted words, modal, beside the note. The words are
   /// bars here too until ● beside Word shows them, here and in the note. One list per note (see
   /// <see cref="TextEditWindow.OpenRedactedWords"/>).
   /// </summary>

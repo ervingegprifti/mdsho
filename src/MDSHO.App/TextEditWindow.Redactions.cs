@@ -269,7 +269,7 @@ namespace MDSHO {
     /// <summary>The open list of this note's redacted words, or null.</summary>
     public RedactedWordsWindow WordsWindow { get; private set; }
 
-    /// <summary>Opens the list beside the note, or brings it to the front. It closes and minimises with the note.</summary>
+    /// <summary>Opens the list beside the note, modal like Note colours, so it is always clear which note it belongs to.</summary>
     public void OpenRedactedWords() {
       if (this.kind != TextKind.Note) {
         return;
@@ -287,7 +287,7 @@ namespace MDSHO {
         CoverWhenLeft(list);
         DialogPlacement.BesideWindow(list, this, NoteColoursGap);
         this.WordsWindow = list;
-        list.Show();
+        ModalClickFeedback.ShowDialog(list);
       } catch (Exception ex) {
         this.WordsWindow = null;
         ErrorDialog.ShowDialog(ex);

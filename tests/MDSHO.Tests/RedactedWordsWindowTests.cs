@@ -71,6 +71,23 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void The_list_is_modal_and_belongs_to_its_note() {
+      RedactionBarTests.InNote(Text, "Falcon", (window, editor) => {
+        List<Window> modal = new List<Window>();
+        MDSHO.Helpers.ModalClickFeedback.ShowDialogCore = w => {
+          modal.Add(w);
+          Assert.Same(w, window.WordsWindow);
+          Assert.Same(window, w.Owner);
+          w.Close();
+          return false;
+        };
+        window.OpenRedactedWords();
+        Assert.IsType<RedactedWordsWindow>(Assert.Single(modal));
+        Assert.Null(window.WordsWindow);
+      });
+    }
+
+    [Fact]
     public void One_list_per_note_that_closes_with_it_and_follows_its_name() {
       RedactedWordsWindow opened = null;
       InList("Falcon", (window, list) => {

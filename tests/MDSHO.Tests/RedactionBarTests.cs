@@ -49,7 +49,17 @@ namespace MDSHO.Tests {
         window.Shortcut.AddRedactions(words);
         window = TextEditWindow.ForNote(window.Shortcut);
         before?.Invoke(window);
-        LiveHighlightTests.Shown(window, () => check(window, Assert.IsType<AvalonNoteEditor>(window.Editor)));
+        Func<Window, bool?> old = MDSHO.Helpers.ModalClickFeedback.ShowDialogCore;
+        // The list of redacted words is modal; here it must not block.
+        MDSHO.Helpers.ModalClickFeedback.ShowDialogCore = w => {
+          w.Show();
+          return null;
+        };
+        try {
+          LiveHighlightTests.Shown(window, () => check(window, Assert.IsType<AvalonNoteEditor>(window.Editor)));
+        } finally {
+          MDSHO.Helpers.ModalClickFeedback.ShowDialogCore = old;
+        }
       });
     }
 
