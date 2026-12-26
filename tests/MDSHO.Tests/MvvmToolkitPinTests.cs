@@ -111,7 +111,7 @@ namespace MDSHO.Tests {
       Assert.Empty(raised);
       s.ProcessWorkingFolder = @"C:\Work";
       // The folder also refreshes the group-value error (and so the tooltip).
-      Assert.Equal(new[] { nameof(s.ProcessWorkingFolder), nameof(s.RunCommandError), nameof(s.HasToolTip), nameof(s.ShowCommentDivider), nameof(s.HasRunCommandError) }, raised);
+      Assert.Equal(new[] { nameof(s.ProcessWorkingFolder), nameof(s.RunCommandError), nameof(s.HasToolTip), nameof(s.ShowCommentDivider), nameof(s.ToolTipCommandError), nameof(s.ShowToolTipCommandError), nameof(s.HasRunCommandError) }, raised);
       Assert.Equal(@"C:\Work", Row(s).ProcessWorkingFolder);
       s.ProcessWorkingFolder = null;
       Assert.Equal("", s.ProcessWorkingFolder);
@@ -272,7 +272,7 @@ namespace MDSHO.Tests {
         "NewGroupShortcutCommand", "NewHotkeyShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand" }, Commands(typeof(PanelViewModel)));
       Assert.Equal(new[] { "CancelEditCommand", "CommitEditCommand", "CopyCommandTextCommand", "CopyShortcutCommand", "CopySnippetTextCommand", "CopyTargetCommand", "CutShortcutCommand",
         "DeleteShortcutCommand", "EditCommentCommand", "EditHotkeyCommand", "EditNoteCommand", "EditRunCommandCommand", "EditSnippetCommand", "MarkShortcutCommand", "NewGroupShortcutCommand", "NewHotkeyShortcutCommand", "NewNoteShortcutCommand", "NewProcessCommandShortcutCommand", "NewSnippetShortcutCommand", "PasteShortcutCommand",
-        "RenameCommand", "SetNameTheSameAsTargetCommand", "SetNameTheSameAsValueCommand" }, Commands(typeof(ShortcutViewModel)));
+        "RenameCommand", "SetNameTheSameAsTargetCommand", "SetNameTheSameAsValueCommand", "ToggleNameBlurCommand" }, Commands(typeof(ShortcutViewModel)));
       Assert.Equal(new[] { "TestRunCommand" }, Commands(typeof(RunCommandViewModel)));
     }
 

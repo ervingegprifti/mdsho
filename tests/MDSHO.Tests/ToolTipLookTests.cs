@@ -107,7 +107,7 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void The_run_command_error_in_a_panel_tooltip_uses_the_tooltip_error_colour_and_ErrorBrush_is_gone() {
-      Assert.Contains("Foreground=\"{DynamicResource Theme.ToolTipErrorText}\"", Regex.Match(AppFile("PanelView.xaml"), "<TextBlock Text=\"\\{Binding RunCommandError\\}\"[^>]*>").Value);
+      Assert.Contains("Foreground=\"{DynamicResource Theme.ToolTipErrorText}\"", Regex.Match(AppFile("PanelView.xaml"), "<TextBlock Text=\"\\{Binding ToolTipCommandError\\}\"[^>]*>").Value);
       string folder = Path.Combine(ThirdPartyNoticesTests.RepoRoot(), "src", "MDSHO.App");
       foreach (string file in Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories).Where(f => (f.EndsWith(".xaml") || f.EndsWith(".cs")) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))) {
         Assert.DoesNotContain("ErrorBrush", File.ReadAllText(file));
