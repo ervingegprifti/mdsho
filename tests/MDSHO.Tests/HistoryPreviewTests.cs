@@ -112,6 +112,27 @@ namespace MDSHO.Tests {
       });
     }
 
+    [Fact]
+    public void A_block_selection_stays_and_still_types_on_every_line() {
+      InWindow("note", Current, new[] { Older }, window => {
+        AvalonNoteEditor editor = (AvalonNoteEditor)window.Editor;
+        editor.WrapText = false;
+        WpfAppHost.Pump();
+        NoteBlockSelectionTests.AltDrag(editor, 0, 0, 2, 2);
+        Assert.Equal((3, "mi\r\neg\r\nbr"), (editor.BlockRows, editor.SelectedText));
+        object before = State(window);
+        MenuItem history = OpenHistory(window);
+        TextMenuPreviewTests.KeyTo(Date(history, Older));
+        Assert.Equal(Older, Shown(window));
+        Assert.Equal(0, window.HistoryPreview.BlockRows);
+        Close(window);
+        Assert.Equal(before, State(window));
+        Assert.Equal((3, "mi\r\neg\r\nbr"), (editor.BlockRows, editor.SelectedText));
+        RawKeys.Type(editor.InputElement, "-");
+        Assert.Equal("-lk\r\n-gs\r\n-ead", editor.Text);
+      });
+    }
+
     [Theory]
     [MemberData(nameof(EditorKinds.Every), MemberType = typeof(EditorKinds))]
     public void The_scroll_place_and_the_selection_stay_as_they_were(string kind) {

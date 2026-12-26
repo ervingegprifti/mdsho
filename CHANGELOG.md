@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.9.0]
+
+### Added
+
+- Select a block of text in a note: turn **Wrap text** off, hold Alt and drag. Or hold Alt+Shift and press the arrow keys.
+- What you type goes on every line of the block. You can also delete, copy, cut and paste a block.
+- **Text history** shows each earlier text while you point at its date. Click to put it back; move away and nothing changes.
+
+### Changed
+
+- The **Text history** menu is shorter: it shows only the date and time, and the PC a text came from.
+
 ## [2.8.1]
 
 ### Changed
