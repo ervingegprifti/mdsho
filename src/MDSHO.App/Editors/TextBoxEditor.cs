@@ -62,6 +62,13 @@ namespace MDSHO.Editors {
 
     public void SelectAll() => this.box.SelectAll();
 
+    // Only a note has block selections.
+    public int BlockRows => 0;
+
+    public void EndBlock() { }
+
+    public bool DuplicateBlock() => false;
+
     public event EventHandler SelectionChanged;
 
     public event EventHandler<EditorTextChangedEventArgs> TextChanged;

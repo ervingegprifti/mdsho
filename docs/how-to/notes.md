@@ -145,6 +145,24 @@ Click **Wrap text** to fit long lines to the window's width.
 **Tab** types a tab, also in snippet and comment windows; **Ctrl+Tab** moves to the next control.
 **Ctrl+D** duplicates the line the caret is on, or the selected text (a picture on the line comes along too).
 
+## Select a block of text
+
+With **Wrap text** off, you can select the same part of several lines, as in Notepad++:
+
+1. Hold **Alt** and drag over the text, or hold **Alt+Shift** and press the arrow keys. Alt+Shift with a click selects
+   from the caret to the click.
+2. Type, and it goes on every line of the block. Delete and Backspace work on every line too. A block of no width types
+   on every line. Ctrl+Z takes it all back.
+3. Copy or cut takes only the block. Paste puts it back as a block at the caret: the rest of each line moves right, short
+   lines get spaces, and new lines are added at the end when needed.
+
+One line of text pasted into a block goes on every line of it. A block over several lines also works with **Ctrl+D** (it goes
+again to its right) and **Redact selected text** (the text on each line is a word of its own), but it can't be highlighted.
+Blocks can be copied between a note, Notepad++ and Visual Studio; other apps get the text, one line for each row.
+
+A click, an arrow key or Esc ends the block. With **Wrap text** on, Alt changes nothing and a copied block is pasted as
+normal text. Comments and snippets have no blocks.
+
 ## See spaces, tabs and line ends
 
 Click **Show paragraph marks** (¶, left of **Wrap text**) to see the characters you can't otherwise see: `·` for each

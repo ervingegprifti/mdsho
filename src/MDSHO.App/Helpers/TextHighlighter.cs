@@ -148,7 +148,7 @@ namespace MDSHO.Helpers {
 
     // Finds the matches of the selected text again.
     private void Update() {
-      string selected = this.editor.SelectedText;
+      string selected = this.editor.SelectedPiece();
       if (!TextMatches.IsSearchable(selected)) {
         this.LiveMatches = None;
         this.MatchCount = 0;

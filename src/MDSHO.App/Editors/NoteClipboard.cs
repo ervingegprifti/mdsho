@@ -18,6 +18,45 @@ namespace MDSHO.Editors {
     /// <summary>The clipboard format of a note's text with its images.</summary>
     public const string Format = "MDSHO.NoteText";
 
+    /// <summary>Visual Studio's mark for a copied block, which Notepad++ uses too.</summary>
+    public const string VisualStudioBlock = "MSDEVColumnSelect";
+
+    /// <summary>Notepad++'s other mark for a copied block, from Borland's editors: one byte, <see cref="BorlandColumn"/>.</summary>
+    public const string BorlandBlock = "Borland IDE Block Type";
+
+    /// <summary>The byte that says the text is a block.</summary>
+    public const byte BorlandColumn = 2;
+
+    /// <summary>MDSHO's own mark for a copied block: its text then has one line for each row, and nothing after the last.</summary>
+    public const string BlockFormat = "MDSHO.NoteBlock";
+
+    /// <summary>Marks a copied text as a block, for MDSHO, Visual Studio and Notepad++; its rows are the lines of the text.</summary>
+    public static void MarkAsBlock(DataObject data) {
+      data.SetData(BlockFormat, "1");
+      // Only that it is there counts.
+      data.SetData(VisualStudioBlock, new MemoryStream(new byte[] { 0 }));
+      data.SetData(BorlandBlock, new MemoryStream(new[] { BorlandColumn }));
+    }
+
+    /// <summary>True when the text on the clipboard was copied as a block, in a note, Visual Studio, Notepad++ or a like editor.</summary>
+    public static bool IsBlock(IDataObject data) {
+      try {
+        return data != null && (data.GetDataPresent(BlockFormat) || data.GetDataPresent(VisualStudioBlock)
+          || (data.GetDataPresent(BorlandBlock) && data.GetData(BorlandBlock) is MemoryStream kind && kind.ReadByte() == BorlandColumn));
+      } catch (System.Runtime.InteropServices.ExternalException) {
+        return false;
+      }
+    }
+
+    /// <summary>The rows of a copied block. Other editors end the last one with a line end too.</summary>
+    public static IReadOnlyList<string> RowsOf(IDataObject data, string text) {
+      List<string> rows = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None).ToList();
+      if (rows.Count > 1 && rows[rows.Count - 1].Length == 0 && !data.GetDataPresent(BlockFormat)) {
+        rows.RemoveAt(rows.Count - 1);
+      }
+      return rows;
+    }
+
     /// <summary>The data for a selection, or null for one without images (plain text is enough then).</summary>
     public static DataObject Make(string selected, Func<string, NoteImage> lookup) {
       DataObject data = new DataObject();

@@ -76,11 +76,15 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>Runs <paramref name="action"/> with Shift held for this thread (the real keyboard is untouched).</summary>
-    public static void WithShift(Action action) {
+    public static void WithShift(Action action) => WithKeys(false, true, action);
+
+    /// <summary>Runs <paramref name="action"/> with Alt (and Shift) held for this thread (the real keyboard is untouched).</summary>
+    public static void WithKeys(bool alt, bool shift, Action action) {
       byte[] keys = new byte[256];
       GetKeyboardState(keys);
       byte[] saved = (byte[])keys.Clone();
-      keys[0x10] = keys[0xA0] = 0x80;
+      keys[0x10] = keys[0xA0] = (byte)(shift ? 0x80 : 0);
+      keys[0x12] = keys[0xA4] = (byte)(alt ? 0x80 : 0);
       SetKeyboardState(keys);
       try {
         action();
