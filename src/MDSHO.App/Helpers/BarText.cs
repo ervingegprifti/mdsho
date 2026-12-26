@@ -10,7 +10,7 @@ using MDSHO.Core;
 namespace MDSHO.Helpers {
 
   /// <summary>
-  /// One line of a note's text outside the note (the panel tooltip, Text history): a text block that draws a bar for
+  /// One line of a note's text outside the note (the panel tooltip): a text block that draws a bar for
   /// each covered word (see <see cref="NoteRedactions.Cover"/>), in the colour of its text.
   /// </summary>
   public static class BarText {

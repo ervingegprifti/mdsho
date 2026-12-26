@@ -1173,9 +1173,11 @@ namespace MDSHO {
         button.SetResourceReference(ForegroundProperty, "Theme.TextStrong");
       }
       this.Body.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty, "Theme.WindowBackground");
-      this.editor.UseThemeColors("Theme.WindowBackground", "Theme.Text");
+      UseThemeColours(this.editor);
       Helpers.WindowThemes.SetIsThemed(this, true);
     }
+
+    private static void UseThemeColours(INoteEditor text) => text.UseThemeColors("Theme.WindowBackground", "Theme.Text");
 
     /// <summary>The window follows the note's five colours live: border, title bar, title text and buttons, background, text.</summary>
     private void UseNoteColours() {
@@ -1193,7 +1195,13 @@ namespace MDSHO {
       }
       SetBinding(BackgroundProperty, Bind(nameof(NoteColors.BackgroundColor)));
       this.Body.SetBinding(System.Windows.Controls.Panel.BackgroundProperty, Bind(nameof(NoteColors.BackgroundColor)));
-      this.editor.BindColors(Bind(nameof(NoteColors.BackgroundColor)), Bind(nameof(NoteColors.TextColor)));
+      BindNoteColours(this.editor);
+    }
+
+    private void BindNoteColours(INoteEditor text) {
+      Converters.HexToBrushConverter toBrush = new Converters.HexToBrushConverter();
+      text.BindColors(new System.Windows.Data.Binding(nameof(NoteColors.BackgroundColor)) { Source = this.shortcut.NoteColors, Converter = toBrush },
+        new System.Windows.Data.Binding(nameof(NoteColors.TextColor)) { Source = this.shortcut.NoteColors, Converter = toBrush });
     }
 
     /// <summary>A comment and a snippet have the window theme's colours and close in their title bar; they save by themselves.</summary>
@@ -1365,19 +1373,19 @@ namespace MDSHO {
       return item;
     }
 
-    // ---- Preview in the Text size and Font menus ----
+    // ---- Preview in the Text size, Font and Text history menus ----
 
-    // What a size or font item shows while it is highlighted.
+    // What a size, font or date item shows while it is highlighted.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Windows.Controls.MenuItem, Action> previews = new();
 
-    // The item whose size or font the text shows now; null when it shows its own.
+    // The item whose size, font or text shows now; null when the window shows its own.
     private System.Windows.Controls.MenuItem previewItem;
 
     private static readonly DependencyPropertyDescriptor IsHighlightedDescriptor =
       DependencyPropertyDescriptor.FromProperty(System.Windows.Controls.MenuItem.IsHighlightedProperty, typeof(System.Windows.Controls.MenuItem));
 
-    // While the menu is open, a highlighted size or font item (mouse or arrow keys) shows on the text. Leaving it, or
-    // closing the menu, puts the text's own size and font back; a click has saved the new one by then.
+    // While the menu is open, a highlighted size, font or date item (mouse or arrow keys) shows in the window. Leaving it,
+    // or closing the menu, puts the window's own size, font and text back; a click has saved the new one by then.
     private void WatchPreviews(System.Windows.Controls.ContextMenu menu) {
       List<(System.Windows.Controls.MenuItem Item, EventHandler Handler)> watched = new();
       foreach (System.Windows.Controls.MenuItem item in MenuItems(menu)) {
@@ -1394,11 +1402,13 @@ namespace MDSHO {
           watched.Add((item, handler));
         }
       }
+      this.historyMenuOpen = true;
       DependencyPropertyDescriptor isOpen = DependencyPropertyDescriptor.FromProperty(System.Windows.Controls.ContextMenu.IsOpenProperty, typeof(System.Windows.Controls.ContextMenu));
       EventHandler closed = null;
       closed = (s, e) => {
         if (!menu.IsOpen) {
           isOpen.RemoveValueChanged(menu, closed);
+          this.historyMenuOpen = false;
           foreach ((System.Windows.Controls.MenuItem item, EventHandler handler) in watched) {
             IsHighlightedDescriptor.RemoveValueChanged(item, handler);
           }
@@ -1428,9 +1438,10 @@ namespace MDSHO {
       this.highlighter?.QueueDraw();
     }
 
-    // The text shows its own size and font again.
+    // The window shows its own size, font and text again.
     private void EndPreview() {
       this.previewItem = null;
+      WantHistory(null);
       this.editor.FontSize = NoteWindowPlace.ToDips(this.textPoints);
       ApplyFont();
     }
@@ -1491,13 +1502,17 @@ namespace MDSHO {
         OnHistoryChange(before, text, e.RemovedLength);
       };
       // Leaving the window ends the run of edits: focus moves away, it is minimised or closed, or MDSHO exits.
-      this.Deactivated += (s, e) => KeepHistoryOnLeave();
+      this.Deactivated += (s, e) => {
+        EndHistoryPreview();
+        KeepHistoryOnLeave();
+      };
       this.StateChanged += (s, e) => {
         if (this.WindowState == WindowState.Minimized) {
           KeepHistoryOnLeave();
         }
       };
       this.Closing += (s, e) => {
+        EndHistoryPreview();
         KeepHistoryOnLeave();
         this.lastPick = null;
       };
@@ -1592,22 +1607,23 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// The history menu: a small "Text history" label, Now (ticked) with its first line, a separator, the copies newest
-    /// first ("Today 14:05:09  ·  first line"), then a separator and Clear history... (greyed out when there are none).
+    /// The history menu: a small "Text history" label, Now (ticked), a separator, the times of the copies, newest first
+    /// ("Today 14:05:09"), then a separator and Clear history... (greyed out when there are none). While a time is
+    /// highlighted, its text shows in the window (see <see cref="HistoryPreview"/>).
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildHistoryMenu() {
       System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
       menu.Items.Add(new System.Windows.Controls.MenuItem { Header = "Text history", Tag = "Header", IsEnabled = false, FontSize = 11 });
       DateTime now = Now();
-      string first = TextHistory.FirstLine(CoveredText(TextToSave()));
-      menu.Items.Add(HistoryItem(first.Length == 0 ? "Now" : "Now  ·  " + first, "Now"));
-      ((System.Windows.Controls.MenuItem)menu.Items[1]).IsChecked = true;
+      menu.Items.Add(new System.Windows.Controls.MenuItem { Header = "Now", Tag = "Now", IsChecked = true });
       menu.Items.Add(new System.Windows.Controls.Separator());
       IReadOnlyList<HistoryEntry> rows = new List<HistoryEntry>();
       TryHistory(() => rows = this.shortcut.History(HistoryField));
       foreach (HistoryEntry row in rows) {
-        System.Windows.Controls.MenuItem item = HistoryItem(TextHistory.MenuLine(row.KeptAt, CoveredText(row.Text), now, row.FromPc), row);
+        // An underscore in a PC's name is not a menu key.
+        System.Windows.Controls.MenuItem item = new System.Windows.Controls.MenuItem { Header = TextHistory.MenuLine(row.KeptAt, now, row.FromPc).Replace("_", "__"), Tag = row };
         item.Click += (s, e) => PickHistory(row);
+        this.previews.AddOrUpdate(item, () => WantHistory(row));
         menu.Items.Add(item);
       }
       if (rows.Count > 0) {

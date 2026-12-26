@@ -83,8 +83,8 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_history_menu_says_which_PC_a_text_came_from() {
       DateTime now = new DateTime(2026, 11, 21, 15, 0, 0);
-      Assert.Equal("Today 14:05:00  ·  from Work PC  ·  Buy milk", TextHistory.MenuLine("2026-11-21T14:05:00", "Buy milk", now, "Work PC"));
-      Assert.Equal("Today 14:05:00  ·  Buy milk", TextHistory.MenuLine("2026-11-21T14:05:00", "Buy milk", now, ""));
+      Assert.Equal("Today 14:05:00  ·  from Work PC", TextHistory.MenuLine("2026-11-21T14:05:00", now, "Work PC"));
+      Assert.Equal("Today 14:05:00", TextHistory.MenuLine("2026-11-21T14:05:00", now, ""));
     }
   }
 }

@@ -51,7 +51,7 @@ The button is named after the page or link title when the browser gives one, oth
 - **Move** a button: drag it, or use **Cut** and **Paste** from its right-click menu.
 - **Comment** on a button, group or note: right-click it and choose **Comment...**. The comment shows last in its tooltip, after **Comment:**. It saves itself
   while you type and when you close the window. The title bar has **Text size**, **Font**, **Wrap text** and **More options** (⋯), whose menu has
-  **Text history** (the earlier versions of the comment, to put one back), like a note.
+  **Text history** (the earlier versions of the comment: point at a date to see one, click it to put it back), like a note.
 - **Blur** a name others should not see: right-click the button, group or panel title and choose **Blur**. See
   [Blur names](look.md#blur-names).
 - **Delete** a button: right-click it and choose **Delete**. The file it opens is not deleted.

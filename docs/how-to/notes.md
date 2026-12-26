@@ -47,8 +47,8 @@ drag and undo treat it like a letter. Copied text with pictures keeps them when 
 Other apps get the text without the pictures, or the picture itself when you copy just one picture.
 
 A picture can be up to 10 MB, and all the pictures in one note up to 50 MB. A picture wider or taller than 4,096
-pixels is made smaller. Only notes take pictures: comments and snippets stay plain text. The button's hover and
-**Text history** show a picture as **[image]**. Exports, backups and sync carry the pictures. A PC with an older
+pixels is made smaller. Only notes take pictures: comments and snippets stay plain text. The button's hover
+shows a picture as **[image]**. Exports, backups and sync carry the pictures. A PC with an older
 MDSHO stops reading this PC once a synced note holds a picture, and its sync status says another PC has a newer
 MDSHO. Update MDSHO on every PC to keep them in step.
 
@@ -85,8 +85,8 @@ When others can see your screen, you can cover names, numbers or other words in 
 2. Right-click it and choose **Redact selected text**.
 
 A bar covers the text everywhere in that note, whatever the case and also inside other words, and when you type it
-again. A bar counts as one character for the arrow keys, Backspace and Delete. The button's tooltip and **Text history**
-show bars too, and screen readers say "redacted".
+again. A bar counts as one character for the arrow keys, Backspace and Delete. The button's tooltip and an
+earlier text in **Text history** show bars too, and screen readers say "redacted".
 
 > This only covers words on the screen. The text is saved as it is, and Copy gives the real words. Exports, backups and
 > the sync files hold the real words too.
@@ -169,7 +169,10 @@ one change removes a lot (half the text or more).
 
 1. Click **More options** (⋯) in the note's title bar and point to **Text history**.
 2. The newest version is at the top. Each shows when it was kept (**Today 14:05:09**, **Yesterday 18:30:00**,
-   **19 Nov 16:44:00**) and its first line, with **…** when the line goes on and **↵** when more lines follow. Pick one.
+   **19 Nov 16:44:00**), and the PC it came from when another PC sent it.
+3. Point at a date, or go to it with the arrow keys, to see that text in the note, from the first place that differs.
+   Nothing changes yet: move away or press Esc and your own text is back as it was. **Now** shows it too.
+4. Click a date to put its text back.
 
 The note shows that text and saves it. The text you had is kept first, so you can pick it back. Picking never drops
 an earlier version: you can step through them all one by one, and each keeps its time and place in the list (only the

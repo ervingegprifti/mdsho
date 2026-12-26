@@ -11,8 +11,6 @@ namespace MDSHO.Core {
   public static class TextHistory {
     /// <summary>A single edit that removes at least this many characters keeps a copy at once.</summary>
     public const int BigRemovalLength = 200;
-    /// <summary>How many characters of the first line the menu shows.</summary>
-    public const int FirstLineLength = 40;
 
     private const string StampFormat = "yyyy-MM-dd'T'HH:mm:ss";
 
@@ -51,46 +49,32 @@ namespace MDSHO.Core {
       return time.Year == now.Year ? time.ToString("d MMM HH:mm:ss", en) : time.ToString("d MMM yyyy HH:mm:ss", en);
     }
 
-    /// <summary>A copy in the menu: its time and its first line, "(empty)" for an empty text.</summary>
-    public static string MenuLine(string keptAt, string text, DateTime now) {
-      return MenuLine(keptAt, text, now, "");
-    }
-
-    /// <summary>Like <see cref="MenuLine(string, string, DateTime)"/>, with "from PC" after the time for a text another PC sent.</summary>
-    public static string MenuLine(string keptAt, string text, DateTime now, string fromPc) {
-      string first = FirstLine(text);
-      if (first.Length == 0) {
-        first = "(empty)";
-      }
-      if (!string.IsNullOrWhiteSpace(fromPc)) {
-        first = "from " + fromPc.Trim() + "  ·  " + first;
-      }
+    /// <summary>A copy in the menu: only when it was kept, with "from PC" after it for a text another PC sent.</summary>
+    public static string MenuLine(string keptAt, DateTime now, string fromPc) {
       string when = TimeLabel(keptAt, now);
-      return when.Length == 0 ? first : when + "  ·  " + first;
+      if (when.Length == 0) {
+        when = "Unknown time";
+      }
+      return string.IsNullOrWhiteSpace(fromPc) ? when : when + "  ·  from " + fromPc.Trim();
     }
-
-    /// <summary>"↵" (U+21B5) after the first line when more lines follow.</summary>
-    public const string MoreLines = "\u21B5";
 
     /// <summary>
-    /// The first line that isn't blank, trimmed: a short line as it is; a longer line cut to its first
-    /// <see cref="FirstLineLength"/> characters (spaces at the cut trimmed) then "…", so "…" only ever means the line was
-    /// cut; when more lines follow, a space and "↵" after that. Empty for no text.
+    /// Where an earlier text first differs from the current one, as a place in the earlier text (its end when it only
+    /// stops sooner); -1 for the same text. Never inside a line end, an emoji or an image.
     /// </summary>
-    public static string FirstLine(string text) {
-      string[] lines = NoteImageText.AsWords(text).Split('\n');
-      for (int i = 0; i < lines.Length; i++) {
-        string line = lines[i].Trim();
-        if (line.Length == 0) {
-          continue;
-        }
-        if (line.Length > FirstLineLength) {
-          line = line.Substring(0, FirstLineLength).TrimEnd() + "…";
-        }
-        bool more = lines.Skip(i + 1).Any(l => !string.IsNullOrWhiteSpace(l));
-        return more ? line + " " + MoreLines : line;
+    public static int FirstDifference(string current, string earlier) {
+      current ??= "";
+      earlier ??= "";
+      int at = current.AsSpan().CommonPrefixLength(earlier);
+      if (at == current.Length && at == earlier.Length) {
+        return -1;
       }
-      return "";
+      if (at > 0 && at < earlier.Length
+        && ((earlier[at - 1] == '\r' && earlier[at] == '\n') || (char.IsHighSurrogate(earlier[at - 1]) && char.IsLowSurrogate(earlier[at])))) {
+        return at - 1;
+      }
+      int image = at == 0 ? -1 : earlier.LastIndexOf(NoteImageText.Marker, at - 1, Math.Min(at, NoteImageText.TokenLength - 1));
+      return image >= 0 && NoteImageText.IsTokenAt(earlier, image) ? image : at;
     }
   }
 }

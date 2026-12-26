@@ -50,64 +50,35 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_menu_line_is_the_time_and_the_first_line() {
+    public void A_menu_line_is_only_the_time() {
       DateTime now = new DateTime(2026, 11, 21, 15, 0, 0);
-      Assert.Equal("Today 14:05:00  ·  Buy milk ↵", TextHistory.MenuLine("2026-11-21T14:05:00", "\r\nBuy milk\r\neggs", now));
-      Assert.Equal("Yesterday 18:30:00  ·  (empty)", TextHistory.MenuLine("2026-11-20T18:30:00", "  \r\n", now));
-      Assert.Equal("(empty)", TextHistory.MenuLine("", "", now));
-      Assert.Equal("Buy milk", TextHistory.MenuLine("bad", "Buy milk", now));
+      Assert.Equal("Today 14:05:00", TextHistory.MenuLine("2026-11-21T14:05:00", now, ""));
+      Assert.Equal("Yesterday 18:30:00", TextHistory.MenuLine("2026-11-20T18:30:00", now, null));
+      // A time that can't be read still gives the item a name.
+      Assert.Equal("Unknown time", TextHistory.MenuLine("bad", now, ""));
+      Assert.Equal("Unknown time  ·  from Work PC", TextHistory.MenuLine("", now, "Work PC"));
     }
 
-    // The first line rules (1.22.2): the first non-blank line, trimmed. A long line keeps its first 40 characters then
-    // "…" with no space ("…" only ever means the line was cut); more lines after it add a space and "↵" (U+21B5).
-    private static readonly string X40 = new string('x', 40);
-
-    [Fact]
-    public void One_short_line_shows_as_it_is() {
-      Assert.Equal("ABC", TextHistory.FirstLine("ABC"));
-      Assert.Equal("Shopping list", TextHistory.FirstLine("  Shopping list  "));
-      Assert.Equal("Shopping list", TextHistory.FirstLine("Shopping list\r\n  \r\n"));
-      Assert.Equal(X40, TextHistory.FirstLine(X40));
-    }
-
-    [Fact]
-    public void One_long_line_keeps_40_characters_then_dots_with_no_space() {
-      Assert.Equal(X40 + "…", TextHistory.FirstLine(new string('x', 60)));
-      Assert.Equal(X40 + "…", TextHistory.FirstLine(X40 + "y"));
-    }
-
-    [Fact]
-    public void Spaces_at_the_cut_are_trimmed() {
-      Assert.Equal(new string('x', 37) + "…", TextHistory.FirstLine(new string('x', 37) + "     more words"));
-      Assert.Equal(new string('x', 37) + "… ↵", TextHistory.FirstLine(new string('x', 37) + "     more words\nnext"));
+    [Theory]
+    [InlineData("abc", "abc", -1)]
+    [InlineData("", "", -1)]
+    [InlineData(null, "a", 0)]
+    [InlineData("abc", "abX", 2)]
+    [InlineData("abc", "ab", 2)]
+    [InlineData("ab", "abc", 2)]
+    [InlineData("abc", "", 0)]
+    // Never between the two characters of a line end or of an emoji.
+    [InlineData("a\r\nb", "a\rb", 2)]
+    [InlineData("a\rb", "a\r\nb", 1)]
+    [InlineData("a\uD83D\uDE00", "a\uD83D\uDE01", 1)]
+    public void The_first_difference_is_a_place_in_the_earlier_text(string current, string earlier, int expected) {
+      Assert.Equal(expected, TextHistory.FirstDifference(current, earlier));
     }
 
     [Fact]
-    public void More_lines_after_a_short_line_add_a_space_and_the_enter_symbol() {
-      Assert.Equal("\u21B5", "↵");
-      Assert.Equal("tre ↵", TextHistory.FirstLine("tre\nkater"));
-      Assert.Equal("ABC ↵", TextHistory.FirstLine("ABC\nSSS\nDDD"));
-      Assert.Equal("Shopping list ↵", TextHistory.FirstLine("Shopping list\r\nmilk\r\neggs"));
-      Assert.Equal(X40 + " ↵", TextHistory.FirstLine(X40 + "\nmore"));
-    }
-
-    [Fact]
-    public void More_lines_after_a_long_line_cut_it_with_dots_then_add_a_space_and_the_enter_symbol() {
-      Assert.Equal(X40 + "… ↵", TextHistory.FirstLine(new string('x', 60) + "\r\nmore"));
-    }
-
-    [Fact]
-    public void Leading_blank_lines_are_skipped() {
-      Assert.Equal("milk ↵", TextHistory.FirstLine("\r\n  \r\n  milk  \r\neggs"));
-      Assert.Equal("milk", TextHistory.FirstLine("\n\t\n  milk  \n  \n"));
-    }
-
-    [Fact]
-    public void No_text_is_empty() {
-      Assert.Equal("", TextHistory.FirstLine(""));
-      Assert.Equal("", TextHistory.FirstLine(null));
-      Assert.Equal("", TextHistory.FirstLine(" \r\n\t "));
-      Assert.Equal("a ↵", TextHistory.FirstLine("a\nb"));
+    public void Another_picture_differs_from_its_start() {
+      string one = NoteImageText.Token(new string('a', 64)), other = NoteImageText.Token(new string('a', 63) + "b");
+      Assert.Equal(3, TextHistory.FirstDifference("abc" + one, "abc" + other));
     }
 
     [Fact]

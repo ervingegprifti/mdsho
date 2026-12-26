@@ -538,6 +538,15 @@ at once. The parts:
   `DarkTrayMenuRenderer` and light icons in Dark, and the Windows look in Light. Tooltips have their own look in both themes (see Buttons).
 - `WindowThemeAppTests` fails if a themed window gets a hard-coded colour.
 
+## Text history preview
+
+While a date in the **Text history** menu is highlighted, `TextEditWindow.HistoryPreview.cs` shows that text in a second
+editor laid over the window's own (the same kind of editor, with its own highlights and paragraph marks, no mouse and no
+keyboard). The window's editor keeps its text, cursor, selection, scroll place and undo steps, only out of sight, so the
+save timer, a sync, closing and exit never see the earlier text. The layer is made at the first date, used again for the
+next ones and removed when the menu closes. It shows after the waiting mouse moves and keys, so moving fast over
+the dates loads only the last text, and it scrolls to `TextHistory.FirstDifference`.
+
 ## Settings window
 
 `src/MDSHO.App/SettingsWindow.xaml` has a list of pages on the left (`ListSettingsPages`: Appearance, General,

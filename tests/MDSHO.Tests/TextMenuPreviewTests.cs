@@ -65,7 +65,7 @@ namespace MDSHO.Tests {
 
     // Arrow keys onto an item: it takes the keyboard focus and is highlighted. (A raised MouseEnter doesn't highlight a
     // submenu item in the test host.)
-    private static void KeyTo(MenuItem item) {
+    internal static void KeyTo(MenuItem item) {
       item.Focus();
       WpfAppHost.Pump();
       Assert.True(item.IsHighlighted, item.Header + " is not highlighted");
@@ -76,12 +76,12 @@ namespace MDSHO.Tests {
       WpfAppHost.Pump();
     }
 
-    private static void Click(MenuItem item) {
+    internal static void Click(MenuItem item) {
       item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
       WpfAppHost.Pump();
     }
 
-    private static void CloseMenu(ContextMenu menu) {
+    internal static void CloseMenu(ContextMenu menu) {
       menu.IsOpen = false;
       WpfAppHost.Pump();
     }
@@ -106,7 +106,7 @@ namespace MDSHO.Tests {
     }
 
     // The Text size or Font submenu of More options, open.
-    private static MenuItem OpenSubmenu(TextEditWindow window, string tag) {
+    internal static MenuItem OpenSubmenu(TextEditWindow window, string tag) {
       window.OpenMoreMenu();
       WpfAppHost.Pump();
       MenuItem sub = window.TitleMenu.Items.OfType<MenuItem>().Single(i => i.Tag as string == tag);
