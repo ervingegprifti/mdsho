@@ -57,7 +57,9 @@ Microsoft.Extensions.Hosting and Serilog.Extensions.Logging (MDSHO.App). They ar
 
 `App.OnStartup` (`src/MDSHO.App/App.xaml.cs`) is the one place where MDSHO is put together:
 
-1. The single-instance check runs first; a second copy shows "MDSHO seems to be running already" and exits.
+1. The single-instance check runs first (`SingleInstance` in MDSHO.Common); a second copy shows "MDSHO seems to be
+   running already" and exits. When the running copy has said that it is closing, the second one waits for it (up to
+   65 s) and then starts.
 2. The log file's Serilog logger is created (see [Logging](#logging)).
 3. `AppHost.Build` (`src/MDSHO.App/AppHost.cs`) builds a .NET Generic Host with an empty builder (no configuration
    files, no console or event log output). It registers, as single instances: the SQLite data store and its three
@@ -72,6 +74,13 @@ Microsoft.Extensions.Hosting and Serilog.Extensions.Logging (MDSHO.App). They ar
    shortcut file writer.
 5. The database is upgraded (a database from a newer MDSHO stops startup with "Please update MDSHO"), the app view
    model is resolved and the saved windows open through the `WindowFactory`.
+
+**Exit** (`App.ExitMdshoCore`) saves the open notes and asks about any that can't be saved; staying is still possible
+there. Then MDSHO tells a second copy that it is closing, hides every window, removes the tray icon and runs the rest as
+`ExitSteps` (MDSHO.ViewModels) off the UI thread: the backup first, then the last sync. `ExitFlow` shows `ClosingWindow`
+("Closing MDSHO..." and the step) only when that takes more than 1 s, without taking the focus, and ends MDSHO after
+60 s whatever a step does. At Windows sign-out or shutdown (`SessionEnding`) the same steps run before MDSHO answers
+Windows, without that window. The log has the time of each step and of the whole exit.
 
 `App.OnExit` logs the exit, closes the log file and disposes the host, releases the single-instance lock and, after an
 import, starts MDSHO again.
@@ -257,7 +266,8 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
   `DataExporter.DataHash()` (a SHA-256 of data.json and the shortcut files, without the export time) changed.
 - On exit (Exit, and Windows sign-out or shutdown through `SessionEnding`), after open notes are saved, `App` calls
   `RunOnExit()`: a backup when backups are on and the hash changed, whatever the last one's age. It runs on the way out,
-  shares the lock, and a failure is only logged and saved for Settings.
+  only on this PC (the sync place gets it at the next start), shares the lock, and a failure is only logged and saved for
+  Settings.
 - Files are `MDSHO-backup-<PC>-<tag>-yyyy-MM-dd-HHmmss.zip`. The tag says why, so a cloud copy shows it without a
   download; `BackupFiles` makes and reads the names, and the Restore window's Reason column shows the text:
 
@@ -293,9 +303,10 @@ API: a OneDrive or Google Drive folder gives a cloud copy. The manifest also hol
 - **Keep my backups in the sync place** (`BackupKeepInSyncPlace`, Local, off by default): while sync is on, every backup
   (daily, on exit, Back up now, before sync) is also written through the sync store (`SyncService.CurrentStore()`) to
   `<device id>/backups/<name>` in the sync place, and this PC's backups there, of every reason, are kept to the same
-  count. The
-  copy runs in the background (at exit, within the 5-second limit); the place must answer within 5 seconds and the copy
-  finish within 2 minutes, or it is given up. A failure keeps the local backup and is saved as `BackupLastSyncError`
+  count. The copy runs in the background, never at exit: the place must answer within 5 seconds and the copy finish
+  within 2 minutes, or it is given up. `CopyMissing` compares this PC's backup folder with the place and copies what is
+  missing or has another size, within the newest that are kept, so nothing has to remember what waits. It runs after
+  each backup and at start, which is when the exit backup goes, and every hour after a copy that failed. A failure keeps the local backup and is saved as `BackupLastSyncError`
   ("saved on this PC, but not in OneDrive: ..."). Sync ignores the `backups` folder (it reads only `index.json`,
   `packs`, `items` and `blobs`), so backups don't change `SyncIndex.CurrentFormat`.
 
@@ -376,7 +387,9 @@ From 2.1.0 the place can also be Google Drive or OneDrive, reached over their AP
   front: `SyncEngine.OthersStamp` lists the PCs and reads each index's version from its metadata (`ISyncFileVersions`,
   nothing downloaded) and a round runs only when it differs from the last round's (during a round: one more after it).
   A round that can't reach the sync place tries again after `FirstRetry` (30 s), doubling up to `LongestRetry` (15 min),
-  on `RetryTimer`, apart from the change wait; a save meanwhile waits for that retry. The exit round and
+  on `RetryTimer`, apart from the change wait; a save meanwhile waits for that retry. The exit round
+  (`RunOnExit`) is skipped when `ChangeStamp` says that everything was sent; a round that is only reading is stopped
+  (`SyncStop`, checked before each pack and before the index), so the sync place always stays whole. The exit round and
   the folder check when turning on give up after `WaitLimit` (5 s), so a hanging folder never blocks closing. Turning on makes a
   backup first (`BackupService.BackUpForSync`, kept like the other backups). The app hands a round's result to
   `AppViewModel.ApplySync`, which opens, closes and rebuilds the panels it changed. A panel new to this PC is inserted

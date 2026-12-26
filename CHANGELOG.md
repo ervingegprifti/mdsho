@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.8.1]
+
+### Changed
+
+- **Exit MDSHO** is much faster: your panels and notes go away at once. If MDSHO still has something to finish, a small window says what it is doing.
+- With **Keep my backups here too**, the backup made when you exit is copied to your sync place the next time MDSHO starts, so you don't wait for it.
+
+### Fixed
+
+- MDSHO no longer looks frozen while it closes, even when your sync folder or cloud drive is slow.
+- If you start MDSHO again while it is still closing, it waits a moment and then opens.
+
 ## [2.8.0]
 
 ### Added
