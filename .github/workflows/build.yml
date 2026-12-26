@@ -50,5 +50,7 @@ jobs:
         if: steps.changes.outputs.code == 'true'
 
       # The opt-in real-database test is skipped unless its environment variable is set.
-      - run: dotnet test MDSHO.Cli.slnf -c Release --no-build
+      # Several test processes: with every test in one, Windows ran out of room for windows here (Win32 error 1816).
+      - run: .\tools\test.ps1 -NoBuild
         if: steps.changes.outputs.code == 'true'
+        shell: powershell

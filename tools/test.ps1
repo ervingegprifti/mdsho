@@ -88,6 +88,7 @@ function Start-Batch($batch) {
   $env:MDSHO_TESTS_SOFTWARE_RENDERING = '1'
   $arguments = "test `"$dll`" --nologo --filter `"$($batch.Filter)`" --logger `"trx;LogFileName=$($batch.Name).trx`" --results-directory `"$out`""
   $batch.Process = Start-Process dotnet -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput $txt -RedirectStandardError "$txt.err"
+  $null = $batch.Process.Handle # without this, ExitCode stays empty
   $batch.Output = $txt
   $batch.Trx = Join-Path $out "$($batch.Name).trx"
   $batch.Started = $watch.Elapsed
@@ -109,6 +110,8 @@ function Wait-Batches($list, [int] $width) {
         $batch.Seconds = [int] ($watch.Elapsed - $batch.Started).TotalSeconds
         $summary = Select-String -Path $batch.Output -Pattern '^(Passed|Failed)!.*$' | Select-Object -Last 1
         $batch.Summary = if ($summary) { $summary.Line } elseif ((Select-String -Path $batch.Output -Pattern 'No test matches' -Quiet)) { 'No tests.' } else { 'Did not finish.' }
+        # A crashed test process still prints "Passed!" for the tests before the crash; only its exit code tells.
+        if ($batch.Process.ExitCode -ne 0 -and $batch.Summary -notmatch '^Failed!') { $batch.Summary = "Crashed. $($batch.Summary)" }
         Write-Host ("{0,-8} {1,4} s  {2}" -f $batch.Name, $batch.Seconds, $batch.Summary)
       }
     }
@@ -144,6 +147,8 @@ if ($bad) {
   Write-Host "FAILED: $(@($failed).Count) failed of $total tests, in $([int] $watch.Elapsed.TotalSeconds) s." -ForegroundColor Red
   $failed | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
   $bad | Where-Object { $_.Summary -notmatch '^Failed!' } | ForEach-Object { Write-Host "  $($_.Name): $($_.Summary) See $($_.Output)" -ForegroundColor Red }
+  # On GitHub the result files are gone after the run, so the log gets them.
+  if ($env:GITHUB_ACTIONS) { $bad | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.Output, "$($_.Output).err" | Write-Host } }
   exit 1
 }
 Write-Host "Passed: $total tests in $([int] $watch.Elapsed.TotalSeconds) s." -ForegroundColor Green
