@@ -251,10 +251,40 @@ namespace MDSHO.ViewModels {
 
 
 
+    /// <summary>True when the title is blurred, and every name inside that is not shown by itself.</summary>
+    public bool IsNameBlurred => this.appearance.IsNameBlurred;
+    /// <summary>
+    /// Blur or Unblur on the panel (a clone's is its panel's): its title and every name in it. Names shown by themselves
+    /// follow the panel again; names blurred by themselves stay blurred. The database first, then memory.
+    /// </summary>
+    public void SetNameBlurred(bool blurred) {
+      SetNamesBlurred(new[] { this }, blurred);
+    }
+    /// <summary>Blur or Unblur on several panels, all or none.</summary>
+    internal static void SetNamesBlurred(IReadOnlyList<PanelViewModel> panels, bool blurred) {
+      long own = blurred ? NameBlurs.Blurred : NameBlurs.NotSet;
+      List<ShortcutViewModel> shown = panels.SelectMany(p => p.RootShortcuts).SelectMany(s => s.ShownInside(true)).ToList();
+      using (ITransactionScope tx = DataStore.BeginTransaction()) {
+        foreach (PanelViewModel panel in panels) {
+          DataStore.Panels.UpdateNameBlur(panel.Appearance.ParentWindowID, own);
+        }
+        ShortcutViewModel.SaveFollowing(shown);
+        tx.Commit();
+      }
+      shown.ForEach(s => s.SetNameBlurInMemory(NameBlurs.NotSet));
+      foreach (PanelViewModel panel in panels) {
+        panel.Appearance.NameBlur = own;
+        panel.RootShortcuts.ToList().ForEach(s => s.RaiseNameBlurChanged());
+      }
+    }
+
     #region EVENTS
     private void Appearance_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e) {
       if (e.PropertyName == nameof(this.Appearance.Title) || e.PropertyName == nameof(this.Appearance.ShowVersionInTitle)) {
         OnPropertyChanged(nameof(this.TitleDisplay)); // So to refresh the Title View with the new change.
+      }
+      if (e.PropertyName == nameof(this.Appearance.IsNameBlurred)) {
+        OnPropertyChanged(nameof(this.IsNameBlurred));
       }
       // PanelAppearance is shared between the panel and its clones. Only the panel (not a clone) saves it, so it is saved once and against the panel row ID (MDSHOWindows table).
       // For a clone this.ID is the clones table ID and must not be used with the Panels repository update methods.

@@ -47,6 +47,8 @@ namespace MDSHO.Core {
     void UpdateWidthHeightScreenDeviceName(long id, long width, long height, string screenDeviceName);
     /// <summary>Saves the pin (Keep on top).</summary>
     void UpdateIsTopmost(long id, bool isTopmost);
+    /// <summary>Saves whether the panel's names are blurred (see <see cref="NameBlurs"/>).</summary>
+    void UpdateNameBlur(long id, long nameBlur);
   }
 
 }

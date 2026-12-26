@@ -56,8 +56,16 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>Creates a new panel in the database, adds its view model to Panels and returns it.</summary>
     public PanelViewModel AddPanel(string screenDeviceName, long left, long top) {
-      // Create the new MDSHO window into the database.
-      Panel panelRecord = DataStore.Panels.Create(screenDeviceName, left, top);
+      // Create the new MDSHO window into the database. While every panel is blurred, a new one is too.
+      Panel panelRecord;
+      using (ITransactionScope tx = DataStore.BeginTransaction()) {
+        panelRecord = DataStore.Panels.Create(screenDeviceName, left, top);
+        if (this.AreAllPanelsBlurred) {
+          panelRecord.NameBlur = NameBlurs.Blurred;
+          DataStore.Panels.UpdateNameBlur(panelRecord.ID, panelRecord.NameBlur);
+        }
+        tx.Commit();
+      }
       // Get the view model for the newly created MDSHO window.
       PanelViewModel panel = ViewModelFactory.PanelToViewModel(this, panelRecord);
       // Add the view model into the AppViewModel Windows list.
@@ -187,6 +195,7 @@ namespace MDSHO.ViewModels {
       a.TitleBackgroundColor = MDSHO.Common.ColorConversions.NormalizeHex(record.TitleBackgroundColor);
       a.TitleTextColor = MDSHO.Common.ColorConversions.NormalizeHex(record.TitleTextColor);
       a.Notes = record.Notes;
+      a.NameBlur = record.NameBlur;
       List<ShortcutViewModel> before = Tree(window.RootShortcuts);
       ObservableCollection<ShortcutViewModel> fresh = ViewModelFactory.RootShortcutsToViewModels(this, record.RootShortcuts);
       HashSet<long> still = new HashSet<long>();
@@ -205,6 +214,11 @@ namespace MDSHO.ViewModels {
         }
       }
     }
+
+    /// <summary>True when every panel is blurred.</summary>
+    public bool AreAllPanelsBlurred => this.Panels.Count > 0 && this.Panels.All(p => p.IsNameBlurred);
+    /// <summary>Blur or Unblur on every panel.</summary>
+    public void SetAllPanelsBlurred(bool blurred) => PanelViewModel.SetNamesBlurred(this.Panels.ToList(), blurred);
 
     /// <summary>Number of panels (clones not counted).</summary>
     public int CountPanels() {

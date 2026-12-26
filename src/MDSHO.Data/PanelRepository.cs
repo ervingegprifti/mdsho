@@ -10,10 +10,10 @@ namespace MDSHO.Data {
     private const string InsertSql = @"
       INSERT INTO MDSHOWindows (
         ID, Title, ScreenDeviceName, Left, Top, Width, Height, BorderColor, BackgroundColor, TextColor,
-        TitleBackgroundColor, TitleTextColor, Notes, IsTopmost, SyncId, SortKey, ChangedAt, ChangedBy)
+        TitleBackgroundColor, TitleTextColor, Notes, IsTopmost, NameBlur, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @Title, @ScreenDeviceName, @Left, @Top, @Width, @Height, @BorderColor, @BackgroundColor, @TextColor,
-        @TitleBackgroundColor, @TitleTextColor, @Notes, @IsTopmost, @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
+        @TitleBackgroundColor, @TitleTextColor, @Notes, @IsTopmost, @NameBlur, @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
 
     /// <summary>The order of the panels: by sort key, then SyncId.</summary>
     private const string Order = "SortKey ASC, SyncId ASC";
@@ -22,7 +22,7 @@ namespace MDSHO.Data {
       UPDATE MDSHOWindows SET
         Title = @Title, ScreenDeviceName = @ScreenDeviceName, Left = @Left, Top = @Top, Width = @Width, Height = @Height,
         BorderColor = @BorderColor, BackgroundColor = @BackgroundColor, TextColor = @TextColor,
-        TitleBackgroundColor = @TitleBackgroundColor, TitleTextColor = @TitleTextColor, Notes = @Notes, IsTopmost = @IsTopmost,
+        TitleBackgroundColor = @TitleBackgroundColor, TitleTextColor = @TitleTextColor, Notes = @Notes, IsTopmost = @IsTopmost, NameBlur = @NameBlur,
         SortKey = CASE WHEN COALESCE(@SortKey, '') = '' THEN SortKey ELSE @SortKey END
       WHERE ID = @ID";
 
@@ -173,6 +173,9 @@ namespace MDSHO.Data {
     }
     public void UpdateIsTopmost(long id, bool isTopmost) {
       Run("UPDATE MDSHOWindows SET IsTopmost = @isTopmost WHERE ID = @id;", new { id, isTopmost });
+    }
+    public void UpdateNameBlur(long id, long nameBlur) {
+      Run("UPDATE MDSHOWindows SET NameBlur = @nameBlur WHERE ID = @id;", new { id, nameBlur });
     }
     #endregion PARTIAL UPDATES
   }

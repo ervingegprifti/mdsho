@@ -24,6 +24,8 @@ namespace MDSHO.Core {
     public long Height { get; set; }
     /// <summary>True when the panel stays on top of other apps on this PC (the pin in its title bar).</summary>
     public bool IsTopmost { get; set; }
+    /// <summary>Whether the panel's title and names are blurred on this PC (see <see cref="NameBlurs"/>).</summary>
+    public long NameBlur { get; set; }
     /// <summary>Border colour as #AARRGGBB text.</summary>
     public string BorderColor { get; set; }
     /// <summary>Panel background colour as #AARRGGBB text.</summary>

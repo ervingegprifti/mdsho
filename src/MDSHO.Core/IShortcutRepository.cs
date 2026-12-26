@@ -76,6 +76,8 @@ namespace MDSHO.Core {
     void UpdateNoteRedactions(long id, string redactions);
     /// <summary>Saves whether a note's bars are all the same length.</summary>
     void UpdateNoteSameLengthBars(long id, bool sameLength);
+    /// <summary>Saves whether the name is blurred (see <see cref="NameBlurs"/>).</summary>
+    void UpdateNameBlur(long id, long nameBlur);
     /// <summary>Saves the More options settings of the note's or snippet's text, or of the comment.</summary>
     void UpdateViewOptions(long id, bool comment, TextViewOptions options);
     /// <summary>Saves the five colours of a note's window (empty = the default colour).</summary>

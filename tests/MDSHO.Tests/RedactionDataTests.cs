@@ -149,7 +149,7 @@ namespace MDSHO.Tests {
       db.DropSyncTriggers();
       db.Exec("ALTER TABLE Shortcuts DROP COLUMN NoteRedactions; ALTER TABLE Shortcuts DROP COLUMN NoteSameLengthBars; PRAGMA user_version = 35;");
       DataStore.Upgrade();
-      Assert.Equal(36, db.Scalar("PRAGMA user_version"));
+      Assert.Equal(AppConstants.DatabaseVersion, db.Scalar("PRAGMA user_version"));
       Shortcut row = DataStore.Shortcuts.Get(note.ID);
       Assert.Equal((Text, "", 1L, changedAt), (row.NoteText, row.NoteRedactions, row.NoteSameLengthBars, row.ChangedAt));
       Assert.Single(Directory.GetFiles(db.Folder, "test.sqlite3.bak-v35-*"));
@@ -165,7 +165,6 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_database_page_lists_version_36_and_both_columns() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 36**", page);
       Assert.Contains("| 36 | 2.7.0 |", page);
       Assert.Contains("| `NoteRedactions` | TEXT | NOT NULL | `''` |", page);
       Assert.Contains("| `NoteSameLengthBars` | INTEGER | NOT NULL | `1` |", page);

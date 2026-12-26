@@ -588,6 +588,51 @@ namespace MDSHO.ViewModels {
         return commandLine.Length == 0 ? null : commandLine;
       }
     }
+    /// <summary>Its own blur value (see <see cref="NameBlurs"/>).</summary>
+    public long NameBlur => this.nameBlur;
+    private long nameBlur;
+    /// <summary>True when the name is blurred, by itself or by a group or the panel it is in.</summary>
+    public bool IsNameBlurred => NameBlurs.IsBlurred(this.nameBlur, this.IsParentBlurred);
+    // The group it is in, else its panel.
+    private bool IsParentBlurred => this.parentShortcut != null ? this.parentShortcut.IsNameBlurred : this.ParentPanel?.IsNameBlurred == true;
+    /// <summary>
+    /// Blur or Unblur on the button, or on the group and every name in it. Names shown by themselves inside follow the
+    /// group again; names blurred by themselves stay blurred. The database first, then memory.
+    /// </summary>
+    public void SetNameBlurred(bool blurred) {
+      long own = blurred ? NameBlurs.Blurred : this.IsParentBlurred ? NameBlurs.Shown : NameBlurs.NotSet;
+      List<ShortcutViewModel> shown = this.ShownInside(false).ToList();
+      using (ITransactionScope tx = DataStore.BeginTransaction()) {
+        DataStore.Shortcuts.UpdateNameBlur(this.ID, own);
+        SaveFollowing(shown);
+        tx.Commit();
+      }
+      shown.ForEach(s => s.SetNameBlurInMemory(NameBlurs.NotSet));
+      SetNameBlurInMemory(own);
+      RaiseNameBlurChanged();
+    }
+    // The buttons inside (and this one) that are shown by themselves.
+    internal IEnumerable<ShortcutViewModel> ShownInside(bool withThis) {
+      IEnumerable<ShortcutViewModel> inside = this.shortcuts.SelectMany(s => s.ShownInside(true));
+      return withThis && this.nameBlur == NameBlurs.Shown ? inside.Prepend(this) : inside;
+    }
+    internal static void SaveFollowing(IEnumerable<ShortcutViewModel> buttons) {
+      foreach (ShortcutViewModel button in buttons) {
+        DataStore.Shortcuts.UpdateNameBlur(button.ID, NameBlurs.NotSet);
+      }
+    }
+    /// <summary>The own blur value the button gets in another group or panel (exactly one of the two).</summary>
+    internal long NameBlurAt(ShortcutViewModel newParentShortcut, PanelViewModel newParentPanel) =>
+      NameBlurs.AfterMove(this.nameBlur, this.IsNameBlurred, newParentShortcut != null ? newParentShortcut.IsNameBlurred : newParentPanel.IsNameBlurred);
+    /// <summary>Takes a value that is saved already, without telling the views (<see cref="RaiseNameBlurChanged"/> does).</summary>
+    internal void SetNameBlurInMemory(long value) => this.nameBlur = value;
+    /// <summary>Tells the views of this button and of everything in it to look at the blur again.</summary>
+    internal void RaiseNameBlurChanged() {
+      OnPropertyChanged(nameof(this.IsNameBlurred));
+      foreach (ShortcutViewModel child in this.shortcuts.ToList()) {
+        child.RaiseNameBlurChanged();
+      }
+    }
     // The values above depend on the parent group's name, the parent itself and the command fields.
     private void RaiseCommandLineChanged() {
       OnPropertyChanged(nameof(this.ResolvedProcessArguments));
