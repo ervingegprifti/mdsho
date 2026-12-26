@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -42,6 +43,9 @@ namespace MDSHO.Editors {
 
     /// <summary>The text changed, by typing or by setting it.</summary>
     event EventHandler<EditorTextChangedEventArgs> TextChanged;
+
+    /// <summary>The parts of the text covered by a bar (redacted words) in the lines from one place to another, in order.</summary>
+    IReadOnlyList<(int Start, int Length)> Covered(int first, int end);
 
     // ---- Undo ----
 

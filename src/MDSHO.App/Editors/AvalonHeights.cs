@@ -27,17 +27,20 @@ namespace MDSHO.Editors {
     private readonly TextView view;
     private readonly Action<VisualLine> laidOut;
     private readonly Func<Action> hold;
+    private readonly Func<DocumentLine, IEnumerable<(int Start, int Length, double Width)>> bars;
     private readonly Queue<DocumentLine> changed = new Queue<DocumentLine>();
     // The next line of a pass over all lines; null when none is under way.
     private DocumentLine next;
     private bool all;
     private bool queued;
 
-    public AvalonHeights(NoteTextEditor box, Action<VisualLine> laidOut, Func<Action> hold) {
+    public AvalonHeights(NoteTextEditor box, Action<VisualLine> laidOut, Func<Action> hold,
+        Func<DocumentLine, IEnumerable<(int Start, int Length, double Width)>> bars) {
       this.box = box;
       this.view = box.View;
       this.laidOut = laidOut;
       this.hold = hold;
+      this.bars = bars;
     }
 
     /// <summary>Every line's height may have changed (the text was opened, or the font, width or wrapping changed).</summary>
@@ -99,7 +102,7 @@ namespace MDSHO.Editors {
       showAgain = this.hold();
 
       this.box.View.UseTextBoxTabs();
-      Fit fit = new Fit(this.box, this.view);
+      Fit fit = new Fit(this.box, this.view, this.bars);
       Stopwatch time = Stopwatch.StartNew();
       int built = 0;
       while (built < MostPerTurn && time.ElapsedMilliseconds < milliseconds && Take() is DocumentLine line) {
@@ -166,8 +169,10 @@ namespace MDSHO.Editors {
       private readonly double size;
       private readonly double room;
       private readonly bool wraps;
+      private readonly Func<DocumentLine, IEnumerable<(int Start, int Length, double Width)>> bars;
 
-      public Fit(TextEditor box, TextView view) {
+      public Fit(TextEditor box, TextView view, Func<DocumentLine, IEnumerable<(int Start, int Length, double Width)>> bars) {
+        this.bars = bars;
         this.document = box.Document;
         this.size = box.FontSize;
         this.wraps = box.WordWrap;
@@ -181,7 +186,19 @@ namespace MDSHO.Editors {
           return false;
         }
         double width = 0, tab = 4 * this.size;
+        using IEnumerator<(int Start, int Length, double Width)> bar = this.bars(line).GetEnumerator();
+        bool more = bar.MoveNext();
         for (int i = line.Offset; i < line.EndOffset; i++) {
+          if (more && i == bar.Current.Start) {
+            // A bar over a redacted word.
+            width += bar.Current.Width;
+            i += bar.Current.Length - 1;
+            more = bar.MoveNext();
+            if (this.wraps && width > this.room) {
+              return false;
+            }
+            continue;
+          }
           char c = this.document.GetCharAt(i);
           if (c == '\t') {
             width = (Math.Floor(width / tab) + 1) * tab;

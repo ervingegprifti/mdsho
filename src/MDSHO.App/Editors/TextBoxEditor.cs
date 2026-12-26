@@ -135,6 +135,9 @@ namespace MDSHO.Editors {
 
     public event EventHandler LayoutChanged;
 
+    // Only a note has redacted words.
+    public System.Collections.Generic.IReadOnlyList<(int Start, int Length)> Covered(int first, int end) => Array.Empty<(int, int)>();
+
     public event EventHandler ColorsChanged;
 
     // ---- Lines and places ----

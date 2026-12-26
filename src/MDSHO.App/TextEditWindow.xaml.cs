@@ -110,6 +110,8 @@ namespace MDSHO {
       shortcut.PropertyChanged += nameChanged;
       this.Closed += (s, e) => shortcut.PropertyChanged -= nameChanged;
       this.editor = kind == TextKind.Note ? UseNoteEditor() : new TextBoxEditor(this.TextComment);
+      // Before the text, so a redacted word never shows.
+      UseRedactions();
       this.editor.Text = StoredText() ?? "";
       System.Windows.Automation.AutomationProperties.SetName(this.editor.Element,
         kind == TextKind.Note ? "Note" : kind == TextKind.Snippet ? "Snippet" : "Comment");
@@ -284,7 +286,8 @@ namespace MDSHO {
     /// <summary>
     /// The title menu (More options), only the items that apply, in groups: Text history (the history list); Font (the font
     /// list), Text size (the sizes), Change colours... (a note); Wrap text, Show paragraph marks (a note), Highlight current line, Keep on top (a note); a grey
-    /// Highlights title over Whole words only, Matching case only and Clear all (a note; greyed out without highlights); Close.
+    /// Highlights title over Whole words only, Matching case only and Clear all (a note; greyed out without highlights); a grey
+    /// Redaction title over Show redacted words, All bars the same length and Redacted words... (a note); Close.
     /// The on/off items have a tick while on. Every group keeps at least one item, so no separators are doubled.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTitleMenu() {
@@ -330,6 +333,8 @@ namespace MDSHO {
         System.Windows.Controls.MenuItem clear = TitleItem("Clear all", "ClearHighlights", this.icons.Delete, ClearHighlights);
         clear.IsEnabled = NoteHighlights.Parse(this.shortcut.NoteHighlights).Count > 0;
         menu.Items.Add(clear);
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        AddRedactionGroup(menu);
       }
       menu.Items.Add(new System.Windows.Controls.Separator());
       menu.Items.Add(TitleItem("Close", "Close", this.icons.Times, Close));
@@ -479,13 +484,19 @@ namespace MDSHO {
       this.Closed += (s, e) => this.shortcut.PropertyChanged -= changed;
       this.editor.Element.ContextMenu = BuildTextMenu();
       // Built again each time, so it shows the selection's colour and what can be removed.
-      this.editor.Element.ContextMenuOpening += (s, e) => this.editor.Element.ContextMenu = BuildTextMenu();
+      this.editor.Element.ContextMenuOpening += (s, e) => {
+        if (e.CursorLeft < 0) {
+          // From the keyboard, not at the mouse.
+          this.TextMenuAt = null;
+        }
+        this.editor.Element.ContextMenu = BuildTextMenu();
+      };
     }
 
     /// <summary>
     /// A note's text menu: a grey title over one row of boxes: an empty box (Remove highlight: the saved term selected or
     /// around the caret) and the seven colours (they need a selection of at least 2 letters; the selection's colour is
-    /// outlined), then Cut, Copy and Paste. One click picks. Null for a comment or snippet.
+    /// outlined), then the redaction items, then Cut, Copy and Paste. One click picks. Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {
       if (this.kind != TextKind.Note) {
@@ -512,6 +523,8 @@ namespace MDSHO {
       };
       System.Windows.Automation.AutomationProperties.SetName(rowItem, "Highlight colours");
       menu.Items.Add(rowItem);
+      menu.Items.Add(new System.Windows.Controls.Separator());
+      AddRedactionItems(menu);
       menu.Items.Add(new System.Windows.Controls.Separator());
       menu.Items.Add(CommandItem("Cut", ApplicationCommands.Cut, this.icons.Cut));
       menu.Items.Add(CommandItem("Copy", ApplicationCommands.Copy, this.icons.Copy));
