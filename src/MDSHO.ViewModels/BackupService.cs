@@ -17,8 +17,9 @@ namespace MDSHO.ViewModels {
   /// backups are on, the last one is 24 hours old or more, and the data changed. Also at exit, Back up now, each app version
   /// change and joining sync; the file name says why. Keeps the last N backups of this PC, whatever the reason. Settings
   /// are in AppSettings, on this PC only. A failure is logged and saved for Settings, never shown in a popup.
-  /// With "keep my backups in the sync place" on and sync on, each backup is also copied, in the background, to this PC's
-  /// area of the sync place (a folder, Google Drive or OneDrive) under backups/, keeping the same number there.
+  /// With "keep my backups in the sync place" on and sync on, the backups are also copied, in the background, to this PC's
+  /// area of the sync place (a folder, Google Drive or OneDrive) under backups/, keeping the same number there. Each time
+  /// the ones missing there are copied, so the exit backup, and a copy that failed, go at the next start.
   /// </summary>
   public sealed class BackupService {
     /// <summary>AppSettings key: "On" or "Off". No row means on.</summary>
@@ -211,7 +212,12 @@ namespace MDSHO.ViewModels {
     /// <summary>Checks now, then every hour, each check in the background.</summary>
     public void Start() {
       this.running = true;
-      this.runInBackground(() => RunIfDue());
+      this.runInBackground(() => {
+        // A backup made now takes the missing ones along.
+        if (!RunIfDue()) {
+          CopyMissing(null, Folder, Keep);
+        }
+      });
       Arm();
     }
 
@@ -226,7 +232,11 @@ namespace MDSHO.ViewModels {
         if (!this.running) {
           return;
         }
-        this.runInBackground(() => RunIfDue());
+        this.runInBackground(() => {
+          if (!RunIfDue() && this.copyFailed) {
+            CopyMissing(null, Folder, Keep);
+          }
+        });
         Arm();
       });
     }
@@ -241,7 +251,8 @@ namespace MDSHO.ViewModels {
 
     /// <summary>
     /// When MDSHO exits (or Windows signs out): writes a backup when backups are on and the data changed since the last
-    /// one, whatever its age. Returns true when a file was written. Never throws: a failure is saved for Settings and logged.
+    /// one, whatever its age. Its copy in the sync place waits for the next start, so exit never waits for that place.
+    /// Returns true when a file was written. Never throws: a failure is saved for Settings and logged.
     /// </summary>
     public bool RunOnExit() {
       return RunIfChanged(false);
@@ -266,10 +277,7 @@ namespace MDSHO.ViewModels {
           int keep = Keep;
           string path = Write(folder, keep, hash, dailyOnly ? BackupReason.Daily : BackupReason.OnExit);
           if (dailyOnly) {
-            CopyToSyncPlace(path, keep);
-          } else {
-            // At exit there is no later: copy now, within the time limit for a place that hangs.
-            CopyNow(path, keep, SyncPlaceReachLimit);
+            CopyToSyncPlace(path, folder, keep);
           }
           return true;
         } catch (Exception ex) {
@@ -286,7 +294,7 @@ namespace MDSHO.ViewModels {
         folder ??= Folder;
         try {
           int count = ValidKeep(keep ?? Keep);
-          CopyToSyncPlace(Write(folder, count, DataExporter.DataHash(), BackupReason.Manual), count);
+          CopyToSyncPlace(Write(folder, count, DataExporter.DataHash(), BackupReason.Manual), folder, count);
           return true;
         } catch (Exception ex) {
           Failed(ex, folder);
@@ -402,52 +410,103 @@ namespace MDSHO.ViewModels {
 
     #region SYNC PLACE
     /// <summary>
-    /// Copies a backup to this PC's backups folder in the sync place, in the background, when the setting and sync are on.
-    /// A failure is logged and shown in Settings; the local backup stays.
+    /// Copies a backup, and the others missing there, to this PC's backups folder in the sync place, in the background, when
+    /// the setting and sync are on. A failure is logged and shown in Settings; the local backup stays.
     /// </summary>
     public void CopyToSyncPlace(string path) {
-      CopyToSyncPlace(path, Keep);
+      if (path != null) {
+        CopyToSyncPlace(path, Path.GetDirectoryName(path), Keep);
+      }
     }
 
-    private void CopyToSyncPlace(string path, int keep) {
-      if (path == null || !KeepInSyncPlace || SyncStore?.Invoke() == null) {
+    private void CopyToSyncPlace(string path, string folder, int keep) {
+      if (!KeepInSyncPlace || SyncStore?.Invoke() == null) {
         return;
       }
-      this.runInBackground(() => CopyNow(path, keep, SyncPlaceCopyLimit));
+      this.runInBackground(() => CopyMissing(Path.GetFileName(path), folder, keep));
     }
 
-    // The copy itself: the place must answer within SyncPlaceReachLimit, the copy and keeping within the limit given.
-    private void CopyNow(string path, int keep, TimeSpan limit) {
-      string where = "the sync place";
-      try {
-        if (path == null || !KeepInSyncPlace) {
-          return;
-        }
-        ISyncStore store = SyncStore?.Invoke();
-        if (store == null) {
-          return;
-        }
-        where = store.Kind == SyncKinds.Folder ? "the sync folder" : SyncKinds.DisplayName(store.Kind);
-        string device = DeviceIdentity.Id;
-        string name = Path.GetFileName(path);
-        byte[] bytes = File.ReadAllBytes(path);
-        if (!Within(() => store.IsReachable(), SyncPlaceReachLimit)) {
-          throw new SyncStoreException("The sync place can't be reached.");
-        }
-        Within(() => {
-          store.Write(device, SyncPlaceFolder + "/" + name, bytes);
-          DeleteOldInSyncPlace(store, device, keep);
-          return true;
-        }, limit);
-        DataStore.AppSettings.Set(LastSyncErrorKey, "");
-        AppLog.Information("Backup kept in {Where}: {Name}", where, name);
-      } catch (Exception ex) {
-        string reason = ex is TimeoutException ? "it did not answer in time" : ex is SyncStoreException ? "it can't be reached" : FailureReason(ex, where);
-        AppLog.Warning(ex, "The backup could not be kept in {Where}: {Reason}", where, reason);
+    // One copy at a time: a second one finds what the first one copied.
+    private readonly object copying = new object();
+    // The last copy did not work: the hourly check tries again.
+    private volatile bool copyFailed;
+
+    // Copies this PC's backups that are missing in the sync place, or are there with another size (a copy that was cut
+    // off), oldest first; one that would be deleted there at once is left out. The backup just made (or null) goes also
+    // when automatic backups are off. The place must answer within SyncPlaceReachLimit, each copy finish within
+    // SyncPlaceCopyLimit.
+    private void CopyMissing(string made, string folder, int keep) {
+      lock (this.copying) {
+        string where = "the sync place";
         try {
-          DataStore.AppSettings.Set(LastSyncErrorKey, where + ": " + reason);
-        } catch (Exception saveEx) {
-          AppLog.Warning(saveEx, "The backup failure could not be saved");
+          bool all = IsOn;
+          if (!KeepInSyncPlace || (made == null && !all)) {
+            return;
+          }
+          ISyncStore store = SyncStore?.Invoke();
+          if (store == null) {
+            return;
+          }
+          string[] mine = !Directory.Exists(folder) ? Array.Empty<string>() : BackupFiles.OfOldestFirst(this.pc, Directory.GetFiles(folder).Select(Path.GetFileName))
+            .Where(n => all || string.Equals(n, made, StringComparison.OrdinalIgnoreCase)).ToArray();
+          if (mine.Length == 0) {
+            return;
+          }
+          where = store.Kind == SyncKinds.Folder ? "the sync folder" : SyncKinds.DisplayName(store.Kind);
+          if (!Within(() => store.IsReachable(), SyncPlaceReachLimit)) {
+            throw new SyncStoreException("The sync place can't be reached.");
+          }
+          string device = DeviceIdentity.Id;
+          string kind = null;
+          IReadOnlyList<SyncStoreFile> there = null;
+          Within(() => {
+            kind = SyncMarker.ReadKind(store);
+            there = store.List(device, SyncPlaceFolder);
+            return true;
+          }, SyncPlaceCopyLimit);
+          if (kind != null && kind != store.Kind) {
+            // Another kind of sync uses this place (sync says so in Settings): nothing is written there.
+            return;
+          }
+          Dictionary<string, long?> sizes = new Dictionary<string, long?>(StringComparer.OrdinalIgnoreCase);
+          foreach (SyncStoreFile file in there) {
+            sizes[file.Name] = file.Size;
+          }
+          HashSet<string> kept = BackupFiles.OfOldestFirst(this.pc, sizes.Keys.Union(mine, StringComparer.OrdinalIgnoreCase)).TakeLast(keep)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+          bool copied = false;
+          foreach (string name in mine.Where(kept.Contains)) {
+            FileInfo file = new FileInfo(Path.Combine(folder, name));
+            if (!file.Exists || (sizes.TryGetValue(name, out long? size) && (size == null || size == file.Length))) {
+              continue;
+            }
+            byte[] bytes = File.ReadAllBytes(file.FullName);
+            Within(() => {
+              store.Write(device, SyncPlaceFolder + "/" + name, bytes);
+              return true;
+            }, SyncPlaceCopyLimit);
+            copied = true;
+            AppLog.Information("Backup kept in {Where}: {Name}", where, name);
+          }
+          if (copied) {
+            Within(() => {
+              DeleteOldInSyncPlace(store, device, keep);
+              return true;
+            }, SyncPlaceCopyLimit);
+          }
+          this.copyFailed = false;
+          if (!string.IsNullOrEmpty(Read(LastSyncErrorKey))) {
+            DataStore.AppSettings.Set(LastSyncErrorKey, "");
+          }
+        } catch (Exception ex) {
+          this.copyFailed = true;
+          string reason = ex is TimeoutException ? "it did not answer in time" : ex is SyncStoreException ? "it can't be reached" : FailureReason(ex, where);
+          AppLog.Warning(ex, "The backup could not be kept in {Where}: {Reason}", where, reason);
+          try {
+            DataStore.AppSettings.Set(LastSyncErrorKey, where + ": " + reason);
+          } catch (Exception saveEx) {
+            AppLog.Warning(saveEx, "The backup failure could not be saved");
+          }
         }
       }
       Changed?.Invoke();

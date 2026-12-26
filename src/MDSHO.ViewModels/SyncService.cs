@@ -96,8 +96,11 @@ namespace MDSHO.ViewModels {
     private readonly Func<SyncPanelPlace> newPanelPlace;
     private readonly object gate = new object();
     private bool running;
-    // The change stamp after the last round that reached the sync place: a newer one means something here waits.
-    private string lastStamp;
+    // The change stamp of what the last round that reached the sync place sent: another one means something here waits.
+    private volatile string lastStamp;
+    // Set when MDSHO exits: no other round starts, and the running one can be stopped.
+    private volatile bool exiting;
+    private volatile SyncStop roundStop;
     // What the other PCs had written when the last good round started (OthersStampOf).
     private string othersStamp;
     // The rounds StartRound runs: one at a time, and one more after it when something came in meanwhile.
@@ -639,25 +642,62 @@ namespace MDSHO.ViewModels {
     }
 
     /// <summary>
-    /// When MDSHO closes: a last round, waiting at most <see cref="WaitLimit"/>, also for a round already running. Past
-    /// that it is skipped and logged; the changes go at the next start. Never throws.
+    /// When MDSHO closes: sends the changes made since the last round that reached the sync place, or tries to when that
+    /// isn't known. It waits at most <see cref="WaitLimit"/>, also for a round already running; past that it gives up and
+    /// the changes go at the next start. With nothing to send it doesn't sync, and a running round is stopped, not waited
+    /// for. No other round starts after this. Never throws.
     /// </summary>
-    public void RunOnExit() {
+    /// <param name="sending">Called when there may be something to send, before it is sent.</param>
+    /// <param name="open">The buttons with unsaved typing; null reads them (which may wait for the window's thread).</param>
+    public void RunOnExit(Action sending = null, ISet<long> open = null) {
+      this.exiting = true;
       try {
         if (!IsOn) {
           return;
         }
-        // Read here (the UI thread at exit), so the round never waits for this thread.
-        ISet<long> open = OpenWindows();
-        if (open == null) {
+        if (!HasUnsent()) {
+          AppLog.Information("Sync at exit: nothing to send");
+          StopRound();
           return;
         }
-        System.Threading.Tasks.Task round = System.Threading.Tasks.Task.Run(() => Round(open, WaitLimit, "exit"));
+        sending?.Invoke();
+        // Read before the round, so the round never waits for this thread.
+        open ??= OpenWindows();
+        if (open == null) {
+          StopRound();
+          return;
+        }
+        System.Threading.Tasks.Task round = System.Threading.Tasks.Task.Run(() => Round(open, WaitLimit, ExitWhy));
         if (!round.Wait(WaitLimit)) {
           AppLog.Warning(null, "The sync at exit took longer than {Seconds} s and was skipped; the changes go at the next start", WaitLimit.TotalSeconds);
+          StopRound();
         }
       } catch (Exception ex) {
         AppLog.Error(ex, "The sync at exit failed");
+      }
+    }
+
+    private const string ExitWhy = "exit";
+
+    // True when something here was not sent yet, or that isn't known.
+    private bool HasUnsent() {
+      try {
+        return this.lastStamp == null || SyncEngine.ChangeStamp() != this.lastStamp;
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "What was not sent yet could not be read");
+        return true;
+      }
+    }
+
+    // MDSHO closes without waiting for the running round, except while it saves the other PCs' changes here (quick).
+    private void StopRound() {
+      SyncStop stop = this.roundStop;
+      if (stop == null) {
+        return;
+      }
+      stop.Ask();
+      if (!stop.WaitSaved(WaitLimit)) {
+        AppLog.Warning(null, "MDSHO closes while a sync round still saves changes from other PCs");
       }
     }
 
@@ -685,8 +725,18 @@ namespace MDSHO.ViewModels {
         AppLog.Warning(null, "A sync round is still running; this one is skipped");
         return;
       }
+      SyncStop stop = new SyncStop();
+      this.roundStop = stop;
+      // Once MDSHO exits only its own round runs, and not when the round it waited for sent everything. Read after
+      // roundStop is set, so exit either finds this round or this round finds the exit.
+      if (this.exiting && (why != ExitWhy || !HasUnsent())) {
+        this.roundStop = null;
+        System.Threading.Monitor.Exit(this.gate);
+        return;
+      }
       bool wasInRound = inRound;
       inRound = true;
+      SyncState before = this.state;
       System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew();
       SyncResult result = null;
       try {
@@ -712,10 +762,16 @@ namespace MDSHO.ViewModels {
             NowMs = () => this.clock.GetUtcNow().ToUnixTimeMilliseconds(),
             FixLink = this.fixLink,
             NewPanelPlace = this.newPanelPlace,
-            Progress = OnProgress
+            Progress = OnProgress,
+            Stop = stop
           });
+          if (result.Stopped) {
+            this.state = before;
+            AppLog.Information("Sync round ({Why}) stopped: MDSHO is closing", why);
+            return;
+          }
           if (result.FolderReachable) {
-            this.lastStamp = SyncEngine.ChangeStamp();
+            this.lastStamp = result.SentStamp ?? SyncEngine.ChangeStamp();
             this.othersStamp = others;
           }
           this.peers = result.Peers.ToList();
@@ -736,6 +792,7 @@ namespace MDSHO.ViewModels {
       } finally {
         ResetProgress();
         inRound = wasInRound;
+        this.roundStop = null;
         System.Threading.Monitor.Exit(this.gate);
       }
       LogRound(why, took.ElapsedMilliseconds, result);

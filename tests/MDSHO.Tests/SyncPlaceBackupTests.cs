@@ -126,12 +126,150 @@ namespace MDSHO.Tests {
       Assert.Single(Files(MySyncBackups));
     }
 
+    // ---- The copy of the exit backup waits for the next start ----
+
+    // The next start of MDSHO: a new service on the same data.
+    private BackupService NextStart(Action<Action> runInBackground = null) {
+      BackupService next = new BackupService(clock, "HOMEPC", profile, "2.8.1", timer, runInBackground ?? (action => action())) { SyncStore = sync.CurrentStore };
+      next.Start();
+      return next;
+    }
+
     [Fact]
-    public void A_backup_on_exit_is_copied_too() {
+    public void A_backup_on_exit_never_touches_the_sync_place_and_shows_no_error() {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      Assert.True(backups.RunOnExit());
+      Assert.Single(Files(backups.Folder));
+      Assert.Empty(cloud.Calls);
+      Assert.Null(backups.LastErrorText);
+    }
+
+    [Fact]
+    public void The_next_start_copies_the_exit_backup() {
       SyncOnWithFolder();
       backups.KeepInSyncPlace = true;
       Assert.True(backups.RunOnExit());
-      Assert.Single(Files(MySyncBackups));
+      Assert.Null(NextStart().LastErrorText);
+      Assert.Equal(Files(backups.Folder), Files(MySyncBackups));
+    }
+
+    [Fact]
+    public void The_copy_at_start_runs_in_the_background() {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      Assert.True(backups.RunOnExit());
+      List<Action> waiting = new List<Action>();
+      NextStart(waiting.Add);
+      Assert.Empty(cloud.Calls);
+      for (int i = 0; i < waiting.Count; i++) {
+        waiting[i]();
+      }
+      Assert.Contains(cloud.Calls, c => c.StartsWith("write"));
+    }
+
+    [Fact]
+    public void The_next_start_catches_up_after_a_copy_that_failed_and_clears_its_error() {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      cloud.Offline = true;
+      Assert.True(backups.BackUpNow());
+      Assert.NotNull(backups.LastErrorText);
+      cloud.Offline = false;
+      BackupService next = NextStart();
+      string name = Files(backups.Folder).Single();
+      Assert.NotNull(cloud.Peek(DeviceIdentity.Id + "/backups/" + name));
+      Assert.Null(next.LastErrorText);
+    }
+
+    [Fact]
+    public void A_copy_that_was_cut_off_is_made_again() {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      cloud.HalfUploadNext = true;
+      Assert.True(backups.BackUpNow());
+      NextStart();
+      string name = Files(backups.Folder).Single();
+      Assert.Equal(File.ReadAllBytes(Path.Combine(backups.Folder, name)), cloud.Peek(DeviceIdentity.Id + "/backups/" + name));
+    }
+
+    [Fact]
+    public void A_backup_that_is_there_already_is_not_copied_again() {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      Assert.True(backups.BackUpNow());
+      cloud.Calls.Clear();
+      NextStart();
+      Assert.DoesNotContain(cloud.Calls, c => c.StartsWith("write") || c.StartsWith("delete"));
+    }
+
+    [Fact]
+    public void Catching_up_keeps_to_the_number_of_backups_to_keep() {
+      SyncOnWithFolder();
+      backups.KeepInSyncPlace = true;
+      backups.Save(true, backups.Folder, 3);
+      Directory.CreateDirectory(MySyncBackups);
+      for (int day = 1; day <= 3; day++) {
+        File.WriteAllText(Path.Combine(MySyncBackups, "MDSHO-backup-HOMEPC-daily-2026-01-0" + day + "-000000.zip"), "x");
+      }
+      // Older than everything there: it would be deleted at once, so it isn't copied.
+      Directory.CreateDirectory(backups.Folder);
+      File.WriteAllText(Path.Combine(backups.Folder, "MDSHO-backup-HOMEPC-daily-2025-01-01-000000.zip"), "x");
+      // Another PC that shares the backup folder copies its own.
+      File.WriteAllText(Path.Combine(backups.Folder, "MDSHO-backup-WORKPC-daily-2026-01-09-000000.zip"), "x");
+      Assert.True(backups.RunOnExit());
+      NextStart();
+      string[] there = Files(MySyncBackups);
+      Assert.Equal(3, there.Length);
+      Assert.Contains(there, n => n.Contains("-exit-"));
+      Assert.DoesNotContain(there, n => n.Contains("2025") || n.Contains("WORKPC") || n.Contains("2026-01-01"));
+    }
+
+    [Theory]
+    [InlineData("backups off")]
+    [InlineData("not kept there")]
+    [InlineData("sync off")]
+    public void Nothing_is_copied_at_start_when_a_setting_says_no(string why) {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      Assert.True(backups.RunOnExit());
+      if (why == "backups off") {
+        backups.Save(false, backups.Folder, 10);
+      } else if (why == "not kept there") {
+        backups.KeepInSyncPlace = false;
+      } else {
+        SyncSettings.Save(false, "");
+      }
+      NextStart();
+      Assert.Empty(cloud.Calls);
+    }
+
+    [Fact]
+    public void Nothing_is_copied_to_a_place_another_kind_of_sync_uses() {
+      FakeCloudStore cloud = SyncOnWithCloud(SyncKinds.GoogleDrive);
+      cloud.Put(SyncMarker.FileName, System.Text.Encoding.UTF8.GetBytes("{\"kind\": \"OneDrive\"}"));
+      backups.KeepInSyncPlace = true;
+      Assert.True(backups.RunOnExit());
+      NextStart();
+      Assert.DoesNotContain(cloud.Calls, c => c.StartsWith("write"));
+    }
+
+    [Fact]
+    public void A_copy_that_fails_at_start_is_tried_again_an_hour_later() {
+      FakeCloudStore cloud = SyncOnWithCloud();
+      backups.KeepInSyncPlace = true;
+      Assert.True(backups.RunOnExit());
+      cloud.Offline = true;
+      BackupService next = NextStart();
+      Assert.Contains("OneDrive", next.LastErrorText);
+      cloud.Offline = false;
+      timer.Fire();
+      Assert.Null(next.LastErrorText);
+      Assert.Contains(cloud.Calls, c => c.StartsWith("write"));
+      // All is there now: the next hour asks nothing.
+      cloud.Calls.Clear();
+      timer.Fire();
+      Assert.Empty(cloud.Calls);
     }
 
     [Fact]

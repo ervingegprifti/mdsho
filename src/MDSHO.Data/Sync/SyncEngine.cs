@@ -42,6 +42,8 @@ namespace MDSHO.Data {
     /// packs to write are known.
     /// </summary>
     public Action<int, int> Progress { get; set; }
+    /// <summary>Lets MDSHO stop the round when it exits, or null.</summary>
+    public SyncStop Stop { get; set; }
     /// <summary>The format the round writes: tests set 1 to act as MDSHO 2.2.3 and older (one file per item).</summary>
     internal int WriteFormat { get; set; } = SyncIndex.CurrentFormat;
     /// <summary>Columns the round doesn't know, neither written nor read: tests set them to act as an older MDSHO.</summary>
@@ -99,6 +101,13 @@ namespace MDSHO.Data {
     public string OtherKind { get; set; }
     /// <summary>Panels (row IDs) whose look or buttons changed.</summary>
     public HashSet<long> ChangedPanels { get; } = new HashSet<long>();
+    /// <summary>True when the round was stopped (<see cref="SyncStop"/>) before it finished: the next round does the rest.</summary>
+    public bool Stopped { get; set; }
+    /// <summary>
+    /// The change stamp of the data this PC sent (<see cref="SyncEngine.ChangeStamp"/>), read together with that data, so a
+    /// change saved later in the round is not taken as sent. Null when the round did not get that far.
+    /// </summary>
+    public string SentStamp { get; set; }
     /// <summary>Why the folder could not be reached, or null.</summary>
     public Exception Error { get; set; }
     /// <summary>
@@ -176,6 +185,8 @@ namespace MDSHO.Data {
       try {
         Round round = new Round(options, store, result);
         round.Run();
+      } catch (SyncStoppedException) {
+        result.Stopped = true;
       } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
         AppLog.Warning(ex, "Sync could not reach {Kind} {Folder}", SyncKinds.DisplayName(store.Kind), options.Folder);
         result.FolderReachable = false;
@@ -256,6 +267,7 @@ namespace MDSHO.Data {
       }
 
       public void Run() {
+        this.o.Stop?.ThrowIfAsked();
         // One kind per sync: a location another kind of sync uses is left alone.
         string kind = SyncMarker.Claim(this.store);
         if (kind != this.store.Kind) {
@@ -279,7 +291,15 @@ namespace MDSHO.Data {
           }
         }
         ReadOthers();
-        Merge();
+        if (this.incoming.Count > 0) {
+          this.o.Stop?.EnterSaving();
+          try {
+            Merge();
+          } finally {
+            this.o.Stop?.LeaveSaving();
+          }
+        }
+        this.o.Stop?.ThrowIfAsked();
         WriteOwn();
         SyncSettings.LastTime = DateTimeOffset.FromUnixTimeMilliseconds(this.now);
       }
@@ -302,6 +322,7 @@ namespace MDSHO.Data {
       private void ReadOthers() {
         List<Work> work = new List<Work>();
         foreach (string device in SyncFolder.OtherDevices(this.store, this.me)) {
+          this.o.Stop?.ThrowIfAsked();
           SyncIndexRead read = SyncFolder.ReadIndex(this.store, device);
           if (read.State == SyncIndexState.Missing) {
             continue;
@@ -343,6 +364,7 @@ namespace MDSHO.Data {
           long last = w.Last;
           bool complete = true;
           foreach (KeyValuePair<string, SyncIndexItem> e in w.Items) {
+            this.o.Stop?.ThrowIfAsked();
             SyncItem item = LoadItem(device, index, e.Key, e.Value);
             Step();
             if (item == null) {
@@ -586,9 +608,6 @@ namespace MDSHO.Data {
 
       #region MERGING
       private void Merge() {
-        if (this.incoming.Count == 0) {
-          return;
-        }
         using (ITransactionScope tx = new UnitOfWork()) {
           foreach (KeyValuePair<string, byte[]> image in this.images) {
             (int width, int height) = NoteImage.SizeOf(image.Value);
@@ -1183,6 +1202,7 @@ namespace MDSHO.Data {
         Local local;
         using (ITransactionScope tx = new UnitOfWork()) {
           local = ReadLocal();
+          this.result.SentStamp = ChangeStamp();
           tx.Commit();
         }
         long seq = Math.Max(this.prev?.Seq ?? 0, SyncSettings.Seq) + 1;
@@ -1240,6 +1260,7 @@ namespace MDSHO.Data {
           return;
         }
         int written = format < 2 ? WriteItemFiles(items, files) : WritePacks(index, items, files);
+        this.o.Stop?.ThrowIfAsked();
         SyncFolder.WriteIndex(this.store, this.me, index, format);
         if (format >= 2 && this.prev != null && this.prev.Format < 2) {
           // The first round in packs: index.prev.json in packs too, so the one-file-per-item files can go now.
@@ -1309,6 +1330,7 @@ namespace MDSHO.Data {
 
         this.total += toWrite.Sum(p => p.Count);
         foreach ((string hash, byte[] bytes, int count) in toWrite) {
+          this.o.Stop?.ThrowIfAsked();
           SyncFolder.WritePack(this.store, this.me, bytes);
           Step(count);
         }
