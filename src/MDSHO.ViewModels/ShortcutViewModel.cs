@@ -755,7 +755,7 @@ namespace MDSHO.ViewModels {
     #endregion PROPERTIES
 
     /// <summary>Creates the view model of a shortcut from its stored values.</summary>
-    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null, bool isHotkey = false, HotkeyButton hotkey = null, bool processRunHidden = false) {
+    public ShortcutViewModel(AppViewModel appViewModel, ShortcutViewModel parentShortcut, long id, long? parentWindowID, string name, string target, string ext, string guid, bool isGroup, bool isGroupExpanded, string comment, bool isMarked, string markColor, bool isProcessCommand, string processFileName, string processArguments, bool processRunAsAdmin = false, string processWorkingFolder = "", bool processWrapText = false, bool isNote = false, string noteText = "", NoteColors noteColors = null, bool isSnippet = false, string snippetText = "", string textFont = NoteFonts.Default, string commentFont = NoteFonts.Default, long commentFontSize = 0, long textFontSize = 0, string noteHighlights = "", TextViewOptions textViewOptions = null, TextViewOptions commentViewOptions = null, bool isHotkey = false, HotkeyButton hotkey = null, bool processRunHidden = false, string noteRedactions = "", bool sameLengthBars = true) {
       this.AppViewModel = appViewModel;
       this.ParentShortcut = parentShortcut;
       this.id = id;
@@ -787,6 +787,9 @@ namespace MDSHO.ViewModels {
       this.commentFontSize = commentFontSize;
       this.textFontSize = textFontSize;
       this.noteHighlights = noteHighlights ?? "";
+      this.noteRedactions = noteRedactions ?? "";
+      this.redactedWords = MDSHO.Core.NoteRedactions.Parse(this.noteRedactions);
+      this.sameLengthBars = sameLengthBars;
       this.textViewOptions = textViewOptions ?? TextViewOptions.Default;
       this.commentViewOptions = commentViewOptions ?? TextViewOptions.Default;
       this.NoteColors = noteColors ?? new NoteColors();
@@ -1106,6 +1109,49 @@ namespace MDSHO.ViewModels {
       if (stored != this.noteHighlights) {
         this.noteHighlights = stored;
         OnPropertyChanged(nameof(NoteHighlights));
+      }
+    }
+    private string noteRedactions = "";
+    private IReadOnlyList<string> redactedWords = Array.Empty<string>();
+    private bool sameLengthBars = true;
+    /// <summary>A note's redacted words as stored (see <see cref="MDSHO.Core.NoteRedactions"/>); "" for none.</summary>
+    public string NoteRedactions => this.noteRedactions;
+    /// <summary>A note's redacted words, in the order they were added.</summary>
+    public IReadOnlyList<string> RedactedWords => this.redactedWords;
+    /// <summary>True when the bars over a note's redacted words are all the same length.</summary>
+    public bool SameLengthBars => this.sameLengthBars;
+    /// <summary>Redacts the selected or typed text: one word (or phrase) per line.</summary>
+    public void AddRedactions(string text) => ChangeRedactions(stored => MDSHO.Core.NoteRedactions.With(stored, text));
+    /// <summary>Takes a word off the redacted ones.</summary>
+    public void RemoveRedaction(string word) => ChangeRedactions(stored => MDSHO.Core.NoteRedactions.Without(stored, word));
+    /// <summary>Takes every redacted word off.</summary>
+    public void ClearRedactions() => ChangeRedactions(stored => "");
+    // Starts from the saved list, so words that sync brought since are not lost.
+    private void ChangeRedactions(Func<string, string> change) {
+      string next = change(DataStore.Shortcuts.Get(this.ID)?.NoteRedactions ?? this.noteRedactions);
+      DataStore.Shortcuts.UpdateNoteRedactions(this.ID, next);
+      ShowRedactions(next);
+    }
+    /// <summary>Takes a list that is saved already.</summary>
+    public void ShowRedactions(string stored) {
+      stored ??= "";
+      if (stored != this.noteRedactions) {
+        this.noteRedactions = stored;
+        this.redactedWords = MDSHO.Core.NoteRedactions.Parse(stored);
+        OnPropertyChanged(nameof(NoteRedactions));
+        OnPropertyChanged(nameof(RedactedWords));
+      }
+    }
+    /// <summary>Saves whether a note's bars are all the same length.</summary>
+    public void SaveSameLengthBars(bool sameLength) {
+      DataStore.Shortcuts.UpdateNoteSameLengthBars(this.ID, sameLength);
+      ShowSameLengthBars(sameLength);
+    }
+    /// <summary>Takes a bar length that is saved already.</summary>
+    public void ShowSameLengthBars(bool sameLength) {
+      if (sameLength != this.sameLengthBars) {
+        this.sameLengthBars = sameLength;
+        OnPropertyChanged(nameof(SameLengthBars));
       }
     }
     private TextViewOptions textViewOptions = TextViewOptions.Default;

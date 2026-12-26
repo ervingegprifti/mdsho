@@ -113,6 +113,8 @@ namespace MDSHO.ViewModels {
         commentFontSize: shortcutRecord.CommentFontSize,
         textFontSize: shortcutRecord.TextFontSize,
         noteHighlights: shortcutRecord.NoteHighlights,
+        noteRedactions: shortcutRecord.NoteRedactions,
+        sameLengthBars: shortcutRecord.NoteSameLengthBars != 0,
         textViewOptions: new TextViewOptions(shortcutRecord.TextCurrentLine == 1, shortcutRecord.TextWholeWords == 1, shortcutRecord.TextMatchCase == 1, shortcutRecord.TextWrapText == 1, shortcutRecord.NoteShowMarks == 1),
         commentViewOptions: new TextViewOptions(shortcutRecord.CommentCurrentLine == 1, shortcutRecord.CommentWholeWords == 1, shortcutRecord.CommentMatchCase == 1, shortcutRecord.CommentWrapText == 1),
         isHotkey: shortcutRecord.IsHotkey == 1,
@@ -265,6 +267,8 @@ namespace MDSHO.ViewModels {
       template.CommentFontSize = shortcut.CommentFontSize;
       template.TextFontSize = shortcut.TextFontSize;
       template.NoteHighlights = shortcut.NoteHighlights;
+      template.NoteRedactions = shortcut.NoteRedactions;
+      template.NoteSameLengthBars = shortcut.SameLengthBars ? 1 : 0;
       template.TextCurrentLine = shortcut.TextViewOptions.CurrentLine ? 1 : 0;
       template.TextWholeWords = shortcut.TextViewOptions.WholeWords ? 1 : 0;
       template.TextMatchCase = shortcut.TextViewOptions.MatchCase ? 1 : 0;

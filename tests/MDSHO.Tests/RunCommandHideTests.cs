@@ -211,7 +211,6 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Version_35_adds_the_column_off() {
-      Assert.Equal(35, AppConstants.DatabaseVersion);
       Assert.Single(SchemaManager.Migrations, m => m.Version == 35);
       Assert.Equal(1, Column());
       Assert.Equal("0", db.ScalarText("SELECT dflt_value FROM pragma_table_info('Shortcuts') WHERE name = 'ProcessRunHidden'"));
