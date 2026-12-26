@@ -162,6 +162,15 @@ namespace MDSHO.Tests {
       Assert.Equal(SyncScope.Synced, SyncFields.Of("Shortcuts", column)?.Scope);
     }
 
+    [Fact]
+    public void The_database_page_lists_version_36_and_both_columns() {
+      string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
+      Assert.Contains("**database version 36**", page);
+      Assert.Contains("| 36 | 2.7.0 |", page);
+      Assert.Contains("| `NoteRedactions` | TEXT | NOT NULL | `''` |", page);
+      Assert.Contains("| `NoteSameLengthBars` | INTEGER | NOT NULL | `1` |", page);
+    }
+
     private static string ReadEntry(ZipArchive archive, string name) {
       using (StreamReader reader = new StreamReader(archive.GetEntry(name).Open())) {
         return reader.ReadToEnd();

@@ -300,6 +300,49 @@ namespace MDSHO.Tests {
       });
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_frame_is_whole_also_at_the_start_of_a_line_and_on_the_first_line(bool solid) {
+      RedactionBarTests.InNote("Falcon starts in March.", "Falcon", (window, editor) => {
+        if (solid) {
+          window.OpenRedactedWords(); // the list has the keyboard while its rows are pointed at
+          WpfAppHost.Pump();
+          window.FrameWord("Falcon");
+        } else {
+          window.ToggleShowRedacted();
+        }
+        WpfAppHost.Pump();
+        FrameworkElement element = editor.Element;
+        System.Windows.Media.Imaging.RenderTargetBitmap picture = new System.Windows.Media.Imaging.RenderTargetBitmap(
+          (int)element.ActualWidth, (int)element.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        picture.Render(element);
+        Rect start = editor.GetRectFromCharacterIndex(0), after = editor.GetRectFromCharacterIndex(6);
+        int left = (int)start.X, right = (int)after.X, top = (int)start.Y, bottom = (int)start.Bottom;
+        int most = solid ? bottom - top - 6 : (bottom - top) / 3;
+        Assert.InRange(Blue(picture, left - 3, left + 2, top + 2, bottom - 2, rows: true), most, 99);
+        Assert.InRange(Blue(picture, right - 2, right + 4, top + 2, bottom - 2, rows: true), most, 99);
+        int across = solid ? right - left - 6 : (right - left) / 3;
+        Assert.InRange(Blue(picture, left + 2, right - 2, top - 3, top + 2, rows: false), across, 999);
+        Assert.InRange(Blue(picture, left + 2, right - 2, bottom - 3, bottom + 3, rows: false), across, 999);
+      });
+    }
+
+    // How many rows (or columns) of an area have the blue of the frames.
+    private static int Blue(System.Windows.Media.Imaging.BitmapSource picture, int x1, int x2, int y1, int y2, bool rows) {
+      System.Collections.Generic.HashSet<int> found = new System.Collections.Generic.HashSet<int>();
+      byte[] pixel = new byte[4];
+      for (int y = Math.Max(0, y1); y <= y2; y++) {
+        for (int x = Math.Max(0, x1); x <= x2; x++) {
+          picture.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+          if (pixel[0] - pixel[2] > 100) {
+            found.Add(rows ? y : x);
+          }
+        }
+      }
+      return found.Count;
+    }
+
     [Fact]
     public void Uncovered_words_have_dashed_frames_and_the_word_under_the_mouse_in_the_list_a_solid_one() {
       RedactionBarTests.InNote(Text, "Falcon\nAnna Keller", (window, editor) => {

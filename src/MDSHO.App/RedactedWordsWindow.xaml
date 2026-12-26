@@ -81,7 +81,7 @@
                              Background="{DynamicResource Theme.InputBackground}" Foreground="{DynamicResource Theme.InputText}"
                              CaretBrush="{DynamicResource Theme.InputText}" BorderBrush="{DynamicResource Theme.TextBoxBorder}"/>
                 <TextBox x:Name="BoxPlain" Height="26" Padding="3,0" VerticalContentAlignment="Center" MaxLength="1000" Visibility="Collapsed"/>
-                <Button x:Name="ButtonAdd" Grid.Column="1" Style="{StaticResource StyleStrongButton}" Content="Add" Height="26" Margin="6,0,0,0" IsDefault="True" IsEnabled="False"/>
+                <Button x:Name="ButtonAdd" Grid.Column="1" Style="{StaticResource StyleQuietButton}" Content="Add" Height="26" Margin="6,0,0,0" IsDefault="True" IsEnabled="False"/>
             </Grid>
             <TextBlock x:Name="TextAdd" DockPanel.Dock="Bottom" Margin="0,12,0,3" Text="Add a word (shows as dots)"/>
 

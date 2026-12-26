@@ -356,9 +356,8 @@ namespace MDSHO.Tests {
     // ---- Docs ----
 
     [Fact]
-    public void The_database_page_lists_version_35_and_the_column() {
+    public void The_database_page_has_version_35_and_the_column() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 35**", page);
       Assert.Contains("| 35 | 2.5.0 |", page);
       Assert.Contains("| `ProcessRunHidden` | INTEGER | NOT NULL | `0` |", page);
     }

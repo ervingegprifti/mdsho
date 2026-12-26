@@ -42,7 +42,7 @@ the PC wakes from sleep, when you unlock Windows and when you use **Bring panels
 downloads nothing else when nothing changed. MDSHO does not sync on a timer.
 
 **What is copied:** your panels, groups and buttons with their names, targets, arguments, colours and order; your notes,
-comments and snippets with their text and highlights; the shortcut files behind your buttons; and each PC's ID, name and
+comments and snippets with their text, highlights and redacted words; the shortcut files behind your buttons; and each PC's ID, name and
 MDSHO version. Paths in your user folder are stored without your Windows user name (as `%USERPROFILE%`).
 
 **What is not copied:** where your windows are on screen, panel clones, your settings, text history and log files.

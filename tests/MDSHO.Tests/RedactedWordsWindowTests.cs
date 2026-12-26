@@ -92,6 +92,20 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void The_bar_in_the_title_is_level_with_the_text_and_Add_is_a_quiet_button() {
+      InList("Falcon", (window, list) => {
+        MDSHO.Controls.DialogTitleBar bar = Part<MDSHO.Controls.DialogTitleBar>(list, "TitleBar");
+        System.Windows.Shapes.Path icon = (System.Windows.Shapes.Path)bar.FindName("PathGlyph");
+        Assert.True(icon.IsVisible);
+        Rect shape = icon.Data.Bounds;
+        Assert.Equal(new Size(14, 10), shape.Size);
+        double middle = icon.TranslatePoint(new Point(0, shape.Y + shape.Height / 2), bar).Y;
+        Assert.InRange(middle, bar.ActualHeight / 2, bar.ActualHeight / 2 + 1);
+        Assert.Same(list.FindResource("StyleQuietButton"), Part<Button>(list, "ButtonAdd").Style);
+      });
+    }
+
+    [Fact]
     public void The_dot_beside_Word_shows_and_hides_the_words_here_and_in_the_note() {
       InList("Falcon\nAnna Keller", (window, list) => {
         Button toggle = Part<Button>(list, "ButtonShow");

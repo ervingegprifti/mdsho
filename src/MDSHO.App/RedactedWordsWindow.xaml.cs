@@ -35,8 +35,8 @@ namespace MDSHO {
     public RedactedWordsWindow(TextEditWindow note) {
       this.note = note ?? throw new ArgumentNullException(nameof(note));
       InitializeComponent();
-      this.TitleBar.Glyph = TextEditWindow.RedactIcon;
-      this.TitleBar.TextGlyph.FontFamily = new System.Windows.Media.FontFamily("Segoe UI Symbol");
+      // The ▬ of the menus as a shape: as a character it sits below the middle of the bar.
+      this.TitleBar.Shape = new System.Windows.Media.RectangleGeometry(new Rect(1, 4, 14, 10));
       this.TitleBar.CloseGlyph = this.icons.Times;
       this.TitleBar.Rest = " - Redacted words";
       this.CrossAll.Text = this.icons.Times;

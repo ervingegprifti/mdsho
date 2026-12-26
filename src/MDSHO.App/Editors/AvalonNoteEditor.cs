@@ -103,7 +103,7 @@ namespace MDSHO.Editors {
       this.view.ElementGenerators.Add(this.bars);
       this.box.Covered = Covered;
       TextBoxSelection.Use(this.area);
-      this.view.BackgroundRenderers.Add(new RedactionFrames(FramesIn));
+      this.frames = new RedactionFrames(this.view, FramesIn);
       this.images.Room = PictureRoom;
       this.view.SizeChanged += (s, e) => {
         if (e.WidthChanged) {
@@ -292,6 +292,7 @@ namespace MDSHO.Editors {
     public System.Collections.Generic.IReadOnlyList<(int Start, int Length)> Covered(int first, int end) => this.bars.Between(first, end, this.bars.Words, covered: true);
 
     private string framedWord;
+    private readonly RedactionFrames frames;
 
     /// <summary>The word whose bars have a frame now (the one under the mouse in the list); null for none.</summary>
     public string FramedWord {
@@ -299,7 +300,7 @@ namespace MDSHO.Editors {
       set {
         if (this.framedWord != value) {
           this.framedWord = value;
-          this.view.InvalidateLayer(KnownLayer.Background);
+          this.frames.InvalidateVisual();
         }
       }
     }
@@ -877,6 +878,7 @@ namespace MDSHO.Editors {
     private void Redraw() {
       this.view.Redraw();
       this.view.InvalidateLayer(KnownLayer.Background);
+      this.frames.InvalidateVisual();
     }
 
     private static Brush Frozen(Brush brush) {

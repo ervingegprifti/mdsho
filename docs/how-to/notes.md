@@ -77,14 +77,46 @@ To take a colour off, right-click the coloured word and click the empty first bo
 plain: copying it, exports of the text and the button's tooltip don't change. Exports and backups keep the colours.
 To take all the colours off at once, click **More options** (⋯) and choose **Clear all** under **Highlights**.
 
+## Hide words with a bar
+
+When others can see your screen, you can cover names, numbers or other words in a note.
+
+1. Select the text (at least 2 letters) in the note.
+2. Right-click it and choose **Redact selected text**.
+
+A bar covers the text everywhere in that note, whatever the case and also inside other words, and when you type it
+again. A bar counts as one character for the arrow keys, Backspace and Delete. The button's tooltip and **Text history**
+show bars too, and screen readers say "redacted".
+
+> This only covers words on the screen. The text is saved as it is, and Copy gives the real words. Exports, backups and
+> the sync files hold the real words too.
+
+To see the words for a while, click **More options** (⋯) and choose **Show redacted words**; they get a dashed frame.
+They are covered again when you go to another window, minimise or close the note, or choose **Hide redacted words** in
+the right-click menu. A note always opens covered.
+
+To take a bar off, right-click it and choose **Remove redaction**. MDSHO asks first, without naming the word.
+
+**Redacted words...** in both menus opens the list of this note's words:
+
+- **●** beside **Word** shows the words, here and in the note; **○** covers them again.
+- **Places** tells how many times each word is in the note. Point at a row to see its bars framed in the note.
+- **✕** takes a word off the list, and **All ✕** all of them.
+- Type a word at the bottom and click **Add** to cover it. It shows as dots while the words are covered.
+
+**All bars the same length** in **More options** is on, so a bar doesn't tell how long its word is. Turn it off to give
+each bar the length of its word. Each note keeps its own list and choice, also in copies, exports, backups and sync.
+
 ## More options
 
 Click **More options** (⋯, just left of the close button) for the note's menu. It has every command of the title bar
 and the ones you need less often, in groups: **Text history**; **Font**, **Text size**, **Change colours...**;
 **Wrap text**, **Show paragraph marks**, **Highlight current line**, **Keep on top**; under **Highlights**, **Whole words only**,
-**Matching case only** and **Clear all**; and **Close**. A right-click on the title bar or Alt+F opens the same menu. The items you turn on and off have a tick while
+**Matching case only** and **Clear all**; under **Redaction**, **Show redacted words**, **All bars the same length** and
+**Redacted words...**; and **Close**. A right-click on the title bar or Alt+F opens the same menu. The items you turn on and off have a tick while
 on, and each note keeps its own choices.
-Comments and snippets have the same menu without **Change colours...**, **Show paragraph marks**, **Keep on top** and **Clear all**.
+Comments and snippets have the same menu without **Change colours...**, **Show paragraph marks**, **Keep on top**, **Clear all** and the
+**Redaction** group.
 A comment keeps its choices apart from its note or snippet.
 
 ## Choose what lights up
