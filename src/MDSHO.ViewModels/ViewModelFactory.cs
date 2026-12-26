@@ -42,7 +42,7 @@ namespace MDSHO.ViewModels {
         textColor: ColorConversions.NormalizeHex(panelRecord.TextColor),
         titleBackgroundColor: ColorConversions.NormalizeHex(panelRecord.TitleBackgroundColor),
         titleTextColor: ColorConversions.NormalizeHex(panelRecord.TitleTextColor),
-        notes: panelRecord.Notes);
+        notes: panelRecord.Notes) { NameBlur = panelRecord.NameBlur };
 
       PanelViewModel panel = new PanelViewModel(
         appViewModel: appViewModel,
@@ -120,6 +120,7 @@ namespace MDSHO.ViewModels {
         isHotkey: shortcutRecord.IsHotkey == 1,
         hotkey: new HotkeyButton(shortcutRecord.HotkeyKeys ?? "", shortcutRecord.HotkeyApp ?? "", shortcutRecord.HotkeyWindowTitle ?? "",
           shortcutRecord.HotkeyWhenClosed == 1 ? HotkeyWhenClosed.StartIt : HotkeyWhenClosed.TellMe, shortcutRecord.HotkeyAppPath ?? ""));
+      shortcut.SetNameBlurInMemory(shortcutRecord.NameBlur);
       foreach (Shortcut childRecord in shortcutRecord.Shortcuts) {
         ShortcutViewModel child = ShortcutToViewModel(appViewModel: appViewModel, parentShortcut: shortcut, shortcutRecord: childRecord);
         shortcut.Children.Add(child);
@@ -141,10 +142,14 @@ namespace MDSHO.ViewModels {
     #region DEEP CLONE
     /// <summary>Copies a shortcut (and all its children) into the database and returns the view model of the copy. The caller owns the transaction.</summary>
     public static ShortcutViewModel DeepCloneShortcut(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, Action<string> fileCreated = null) {
-      Shortcut copyRecord = CreateShortcutCopy(shortcut, parentShortcut, parentPanel, fileCreated);
+      return DeepCloneShortcut(shortcut, parentShortcut, parentPanel, null, fileCreated);
+    }
+    // The copy of a name that is blurred stays blurred; what is inside a group keeps its own values.
+    private static ShortcutViewModel DeepCloneShortcut(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, long? nameBlur, Action<string> fileCreated) {
+      Shortcut copyRecord = CreateShortcutCopy(shortcut, parentShortcut, parentPanel, fileCreated, nameBlur);
       ShortcutViewModel copy = ShortcutToViewModel(shortcut.AppViewModel, parentShortcut, copyRecord);
       foreach (ShortcutViewModel child in shortcut.Children) {
-        ShortcutViewModel childCopy = DeepCloneShortcut(child, copy, null, fileCreated);
+        ShortcutViewModel childCopy = DeepCloneShortcut(child, copy, null, child.NameBlur, fileCreated);
         copy.Children.Add(childCopy);
       }
       return copy;
@@ -222,7 +227,7 @@ namespace MDSHO.ViewModels {
 
     #region NEW
     /// <summary>Inserts a copy of a shortcut (new GUID, last position) under a group or panel and copies its file; the caller owns the transaction.</summary>
-    public static Shortcut CreateShortcutCopy(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, Action<string> fileCreated = null) {
+    public static Shortcut CreateShortcutCopy(ShortcutViewModel shortcut, ShortcutViewModel parentShortcut, PanelViewModel parentPanel, Action<string> fileCreated = null, long? nameBlur = null) {
       RequireOneParent(parentShortcut, parentPanel);
       long? parentShortcutID = parentShortcut?.ID;
       long? parentWindowID = parentPanel?.ID;
@@ -278,6 +283,7 @@ namespace MDSHO.ViewModels {
       template.CommentMatchCase = shortcut.CommentViewOptions.MatchCase ? 1 : 0;
       template.CommentWrapText = shortcut.CommentViewOptions.WrapText ? 1 : 0;
       template.NoteShowMarks = shortcut.TextViewOptions.ShowMarks ? 1 : 0;
+      template.NameBlur = nameBlur ?? shortcut.NameBlurAt(parentShortcut, parentPanel);
       // A copied button starts with no text history.
       Shortcut savedRecord = DataStore.Shortcuts.Append(template);
       // Copy the physical file after the insert, so a failed insert (rollback) never leaves an orphan file behind.
@@ -416,6 +422,13 @@ namespace MDSHO.ViewModels {
         }
       }
       bool setParent = (newParentShortcut == null) != (newParentPanel == null);
+      // A blurred name that would show at its new place gets a blur of its own. A reorder in the same list changes nothing.
+      Dictionary<ShortcutViewModel, long> blurs = new Dictionary<ShortcutViewModel, long>();
+      if (setParent) {
+        foreach (ShortcutViewModel m in moved.Where(m => m.ParentShortcut != newParentShortcut || m.ParentWindowID != newParentPanel?.ID)) {
+          blurs[m] = m.NameBlurAt(newParentShortcut, newParentPanel);
+        }
+      }
       List<ShortcutViewModel> toAdd;
       try {
         using (var tx = DataStore.BeginTransaction()) {
@@ -428,6 +441,9 @@ namespace MDSHO.ViewModels {
           if (setParent) {
             foreach (ShortcutViewModel m in moved) {
               DataStore.Shortcuts.UpdateParentShortcutIDAndParentWindowID(m.ID, newParentShortcut?.ID, newParentPanel?.ID);
+            }
+            foreach (KeyValuePair<ShortcutViewModel, long> blur in blurs.Where(b => b.Value != b.Key.NameBlur)) {
+              DataStore.Shortcuts.UpdateNameBlur(blur.Key.ID, blur.Value);
             }
           }
           DataStore.Shortcuts.UpdatePositions(finalDest.OfType<ShortcutViewModel>().Select(s => s.ID));
@@ -443,7 +459,19 @@ namespace MDSHO.ViewModels {
         }
         throw;
       }
-      // Committed: apply the in-memory changes (none of them writes to the database).
+      // Committed: apply the in-memory changes (none of them writes to the database). The blur and the parent first, so
+      // the row drawn at the new place never shows a blurred name.
+      foreach (KeyValuePair<ShortcutViewModel, long> blur in blurs) {
+        blur.Key.SetNameBlurInMemory(blur.Value);
+      }
+      if (setParent) {
+        foreach (ShortcutViewModel m in moved) {
+          m.SetParentInMemory(newParentShortcut, newParentPanel?.ID);
+        }
+      }
+      foreach (ShortcutViewModel m in blurs.Keys) {
+        m.RaiseNameBlurChanged();
+      }
       foreach (ShortcutViewModel m in removals) {
         sourceList.Remove(m);
       }
@@ -451,13 +479,9 @@ namespace MDSHO.ViewModels {
       foreach (ShortcutViewModel vm in toAdd) {
         destinationList.Insert(insertAt++, vm);
       }
-      if (setParent) {
-        foreach (ShortcutViewModel m in moved) {
-          m.SetParentInMemory(newParentShortcut, newParentPanel?.ID);
-        }
-      }
       // A move can change where a cut group may be pasted (not into itself or its own children).
       moved.FirstOrDefault()?.AppViewModel?.NotifyPasteTargetsChanged();
+      moved.FirstOrDefault()?.AppViewModel?.TellNameBlursChanged();
     }
     #endregion Update Shortcuts Position
 

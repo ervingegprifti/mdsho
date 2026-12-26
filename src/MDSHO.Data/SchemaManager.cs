@@ -36,6 +36,7 @@ namespace MDSHO.Data {
           TitleTextColor TEXT NOT NULL,
           Notes TEXT NOT NULL,
           IsTopmost INTEGER NOT NULL DEFAULT 0,
+          NameBlur INTEGER NOT NULL DEFAULT 0,
           SyncId TEXT NOT NULL DEFAULT '',
           SortKey TEXT NOT NULL DEFAULT '',
           ChangedAt INTEGER NOT NULL DEFAULT 0,
@@ -97,6 +98,7 @@ namespace MDSHO.Data {
           CommentMatchCase INTEGER NOT NULL DEFAULT 0,
           CommentWrapText INTEGER NOT NULL DEFAULT 0,
           NoteShowMarks INTEGER NOT NULL DEFAULT 0,
+          NameBlur INTEGER NOT NULL DEFAULT 0,
           IsHotkey INTEGER NOT NULL DEFAULT 0,
           HotkeyKeys TEXT NOT NULL DEFAULT '',
           HotkeyApp TEXT NOT NULL DEFAULT '',
@@ -558,6 +560,13 @@ namespace MDSHO.Data {
         }
         if (!ColumnExists(conn, "Shortcuts", "NoteSameLengthBars")) {
           Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN NoteSameLengthBars INTEGER NOT NULL DEFAULT 1;");
+        }
+      }),
+      new DbMigration(37, "Blurred names: MDSHOWindows.NameBlur and Shortcuts.NameBlur (not set)", conn => {
+        foreach (string table in new[] { "MDSHOWindows", "Shortcuts" }) {
+          if (!ColumnExists(conn, table, "NameBlur")) {
+            Execute(conn, "ALTER TABLE " + table + " ADD COLUMN NameBlur INTEGER NOT NULL DEFAULT 0;");
+          }
         }
       })
     };

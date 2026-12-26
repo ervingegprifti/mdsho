@@ -24,6 +24,9 @@
                       Data="{Binding Shape, RelativeSource={RelativeSource AncestorType={x:Type controls:DialogTitleBar}}}"/>
                 <TextBlock x:Name="TextTitle" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Theme.TextStrong}" TextTrimming="CharacterEllipsis"
                            Text="{Binding Text, RelativeSource={RelativeSource AncestorType={x:Type controls:DialogTitleBar}}}"/>
+                <!--In place of a blurred name-->
+                <controls:BlurredName x:Name="TextTitleBlur" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="14" Visibility="Collapsed"
+                                      Foreground="{DynamicResource Theme.TextStrong}" AutomationProperties.Name="Blurred name"/>
                 <!--Always whole; only the text before it is shortened-->
                 <TextBlock x:Name="TextRest" Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Theme.TextStrong}" xml:space="preserve"
                            Text="{Binding Rest, RelativeSource={RelativeSource AncestorType={x:Type controls:DialogTitleBar}}}"/>

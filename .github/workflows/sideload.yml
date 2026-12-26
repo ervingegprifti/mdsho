@@ -86,7 +86,8 @@ jobs:
 
       - run: dotnet build MDSHO.Cli.slnf -c Release --no-restore
 
-      - run: dotnet test MDSHO.Cli.slnf -c Release --no-build
+      - run: .\tools\test.ps1 -NoBuild
+        shell: powershell
 
       - name: Prepare the signing certificate
         env:

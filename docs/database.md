@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 36** (from 2.7.0). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 37** (from 2.8.0). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -38,6 +38,7 @@ One row per panel (MDSHO window).
 | `TitleTextColor` | TEXT | NOT NULL | | Header text color. |
 | `Notes` | TEXT | NOT NULL | | Free notes about the panel (kept, but the current app has no field to edit them). |
 | `IsTopmost` | INTEGER | NOT NULL | `0` | `1` = the panel stays on top of other apps (the pin in its title bar). Local: never synced. Added in version 30. |
+| `NameBlur` | INTEGER | NOT NULL | `0` | `1` = the panel is blurred: its title and every name in it that has no value of its own. Only the screen changes, the names here stay as they are. Local: never synced. Added in version 37. |
 | `SyncId` | TEXT | NOT NULL | `''` | The fixed ID that names the panel on every PC, a GUID such as `3f2b8c1e-...`. Made when the row is added and never changed; a copy gets a new one, a move keeps it. Unique among the panels with a SyncId. Added in version 27. |
 | `SortKey` | TEXT | NOT NULL | `''` | Order of the panels. A text key (digits `0-9`, `A-Z`, `a-z`) compared byte by byte, then by `SyncId` when two keys are equal. A new or moved panel gets a key between its neighbours, so the others keep theirs (see [Sort keys](#sort-keys)). Added in version 27. |
 | `ChangedAt` | INTEGER | NOT NULL | `0` | When a synced column of the panel last changed: UTC milliseconds since 1970. A local column (see [Synced and local](#synced-and-local)) doesn't count, and saving the same value again doesn't either. Kept by database triggers. Added in version 27. |
@@ -111,6 +112,7 @@ belongs directly to a panel (`ParentMDSHOWindowID` set, `ParentShortcutID` NULL)
 | `CommentMatchCase` | INTEGER | NOT NULL | `0` | Like `TextMatchCase`, for the comment. Added in version 26. |
 | `CommentWrapText` | INTEGER | NOT NULL | `0` | `1` = the comment's text wraps. Added in version 26. |
 | `NoteShowMarks` | INTEGER | NOT NULL | `0` | `1` = the note's window shows paragraph marks (**Show paragraph marks**: `·` for a space, `→` for a tab, `¶` at the end of a typed line, `↵` where Wrap text breaks a line), drawn in the title bar's colour over the text, never in it. Only the Note window has paragraph marks: snippets and comments have none, so their rows keep `0`. Added in version 32. |
+| `NameBlur` | INTEGER | NOT NULL | `0` | Whether the button's or group's name is blurred: `0` = like the group or panel it is in, `1` = blurred, `2` = shown although its group or panel is blurred. The nearest value that is set counts. Local: never synced, and not a change of the button. A button that sync moves here out of a blurred place gets `1`. Added in version 37. |
 | `IsHotkey` | INTEGER | NOT NULL | `0` | `1` = a hotkey button: a double-click sends `HotkeyKeys` to the app `HotkeyApp` (no shortcut file). Added in version 34. |
 | `HotkeyKeys` | TEXT | NOT NULL | `''` | The keys a hotkey sends, as modifiers and one key joined by `+` (`Alt+O`, `Ctrl+Shift+F13`, `Win+Print Screen`); empty = none yet. Added in version 34. |
 | `HotkeyApp` | TEXT | NOT NULL | `''` | The app a hotkey sends to, by program name (`scrcpy.exe`), the same on every PC; empty = none yet. Added in version 34. |
@@ -400,6 +402,7 @@ that worked.
 | 34 | 2.3.0 | Hotkey buttons: `Shortcuts.IsHotkey` and `HotkeyWhenClosed` (`INTEGER NOT NULL DEFAULT 0`), `HotkeyKeys`, `HotkeyApp`, `HotkeyWindowTitle` and `HotkeyAppPath` (`TEXT NOT NULL DEFAULT ''`). All but `HotkeyAppPath` are synced; the sync format stays 3, and an older MDSHO shows a synced hotkey as a plain button. Exports and backups carry all six (still export format 4); older exports import with no hotkeys. |
 | 35 | 2.5.0 | `Shortcuts.ProcessRunHidden` (`INTEGER NOT NULL DEFAULT 0`): whether a run command hides its console window. Synced; the sync format stays 3, and an older MDSHO runs the command with its console. Exports and backups carry it (still export format 4); older exports import with it off. |
 | 36 | 2.7.0 | `Shortcuts.NoteRedactions` (`TEXT NOT NULL DEFAULT ''`) and `NoteSameLengthBars` (`INTEGER NOT NULL DEFAULT 1`): the redacted words of each note and whether their bars have one length. Synced; the sync format stays 3, and an older MDSHO shows the words uncovered but doesn't empty the list on the other PCs. Exports and backups carry both (still export format 4); older exports import with no redacted words. |
+| 37 | 2.8.0 | `MDSHOWindows.NameBlur` and `Shortcuts.NameBlur` (`INTEGER NOT NULL DEFAULT 0`): whether a panel's, group's or button's name is blurred on this PC. Never synced. Exports and backups carry both (still export format 4); older exports import with every name shown. |
 
 ### Backup before an upgrade
 

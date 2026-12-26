@@ -174,7 +174,7 @@ namespace MDSHO.Tests {
       WithTitleMenu((menu, view) => {
         List<string> items = menu.Items.Cast<object>().Select(Describe).ToList();
         int all = items.IndexOf("All panels");
-        Assert.Equal(new[] { "All panels", "New panel", "Bring panels to this screen", "Bring other windows to this screen", "-" },
+        Assert.Equal(new[] { "All panels", "New panel", "Blur", "Bring panels to this screen", "Bring other windows to this screen" },
           items.Skip(all).Take(5).ToArray());
       });
     }

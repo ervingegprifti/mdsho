@@ -55,7 +55,7 @@ namespace MDSHO.Tests {
               Button button = WpfAppHost.VisualDescendants<Button>(item).First(b => b.DataContext == item.DataContext);
               StackPanel panel = (StackPanel)((ToolTip)button.ToolTip).Content;
               panel.DataContext = button.DataContext;
-              return panel.Children.OfType<TextBlock>().SingleOrDefault(t => System.Windows.Data.BindingOperations.GetBindingExpression(t, TextBlock.TextProperty)?.ParentBinding.Path.Path == "RunCommandError" && t.Visibility == System.Windows.Visibility.Visible);
+              return panel.Children.OfType<TextBlock>().SingleOrDefault(t => System.Windows.Data.BindingOperations.GetBindingExpression(t, TextBlock.TextProperty)?.ParentBinding.Path.Path == "ToolTipCommandError" && t.Visibility == System.Windows.Visibility.Visible);
             };
 
             Assert.Equal("cmd.exe /K ping SRV01", toolTipOf("Ping"));

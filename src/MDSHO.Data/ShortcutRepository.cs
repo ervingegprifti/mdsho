@@ -13,7 +13,7 @@ namespace MDSHO.Data {
       NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
       CommentFont, CommentFontSize, TextFontSize, NoteHighlights, NoteRedactions, NoteSameLengthBars,
       TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-      NoteShowMarks, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy";
+      NoteShowMarks, NameBlur, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy";
 
     /// <summary>The order of siblings: by sort key, then SyncId.</summary>
     internal const string Order = "SortKey ASC, SyncId ASC";
@@ -25,14 +25,14 @@ namespace MDSHO.Data {
         NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
         CommentFont, CommentFontSize, TextFontSize, NoteHighlights, NoteRedactions, NoteSameLengthBars,
         TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
-        NoteShowMarks, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy)
+        NoteShowMarks, NameBlur, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @ParentShortcutID, @ParentWindowID, @Name, @Target, @Ext, @Guid, @IsGroup, @IsGroupExpanded, @Comment, @IsMarked,
         @MarkColor, @IsProcessCommand, @ProcessFileName, @ProcessArguments, @ProcessRunAsAdmin, COALESCE(@ProcessWorkingFolder, ''), @ProcessWrapText, @ProcessRunHidden, @IsNote, COALESCE(@NoteText, ''),
         COALESCE(@NoteBorderColor, ''), COALESCE(@NoteTitleBackgroundColor, ''), COALESCE(@NoteTitleTextColor, ''), COALESCE(@NoteBackgroundColor, ''), COALESCE(@NoteTextColor, ''), @IsSnippet, COALESCE(@SnippetText, ''), COALESCE(@TextFont, 'Courier New'),
         COALESCE(@CommentFont, 'Courier New'), @CommentFontSize, @TextFontSize, COALESCE(@NoteHighlights, ''), COALESCE(@NoteRedactions, ''), @NoteSameLengthBars,
         @TextCurrentLine, @TextWholeWords, @TextMatchCase, @TextWrapText, @CommentCurrentLine, @CommentWholeWords, @CommentMatchCase, @CommentWrapText,
-        @NoteShowMarks,
+        @NoteShowMarks, @NameBlur,
         @IsHotkey, COALESCE(@HotkeyKeys, ''), COALESCE(@HotkeyApp, ''), COALESCE(@HotkeyWindowTitle, ''), @HotkeyWhenClosed, COALESCE(@HotkeyAppPath, ''),
         @SyncId, @SortKey, @ChangedAt, COALESCE(@ChangedBy, ''))";
 
@@ -49,7 +49,7 @@ namespace MDSHO.Data {
         NoteRedactions = COALESCE(@NoteRedactions, ''), NoteSameLengthBars = @NoteSameLengthBars,
         TextCurrentLine = @TextCurrentLine, TextWholeWords = @TextWholeWords, TextMatchCase = @TextMatchCase, TextWrapText = @TextWrapText,
         CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText,
-        NoteShowMarks = @NoteShowMarks,
+        NoteShowMarks = @NoteShowMarks, NameBlur = @NameBlur,
         IsHotkey = @IsHotkey, HotkeyKeys = COALESCE(@HotkeyKeys, ''), HotkeyApp = COALESCE(@HotkeyApp, ''), HotkeyWindowTitle = COALESCE(@HotkeyWindowTitle, ''),
         HotkeyWhenClosed = @HotkeyWhenClosed, HotkeyAppPath = COALESCE(@HotkeyAppPath, '')
       WHERE ID = @ID";
@@ -143,6 +143,7 @@ namespace MDSHO.Data {
         copy.CommentMatchCase = template.CommentMatchCase;
         copy.CommentWrapText = template.CommentWrapText;
         copy.NoteShowMarks = template.NoteShowMarks;
+        copy.NameBlur = template.NameBlur;
         return Get(Add(copy));
       });
     }
@@ -260,6 +261,10 @@ namespace MDSHO.Data {
 
     public void UpdateNoteSameLengthBars(long id, bool sameLength) {
       Run("UPDATE Shortcuts SET NoteSameLengthBars = @sameLength WHERE ID = @id;", new { id, sameLength });
+    }
+
+    public void UpdateNameBlur(long id, long nameBlur) {
+      Run("UPDATE Shortcuts SET NameBlur = @nameBlur WHERE ID = @id;", new { id, nameBlur });
     }
 
     public void UpdateViewOptions(long id, bool comment, TextViewOptions options) {

@@ -118,6 +118,8 @@ namespace MDSHO.Core {
     public long CommentWrapText { get; set; }
     /// <summary>1 when the note's window shows paragraph marks (· space, → tab, ¶ line end, ↵ wrapped line); only notes have them.</summary>
     public long NoteShowMarks { get; set; }
+    /// <summary>Whether the name is blurred on this PC (see <see cref="NameBlurs"/>).</summary>
+    public long NameBlur { get; set; }
     /// <summary>The fixed ID that names this button on every PC (a GUID); it never changes. Empty in older export files.</summary>
     public string SyncId { get; set; } = "";
     /// <summary>When a synced field last changed: UTC milliseconds since 1970 (0 in older export files).</summary>

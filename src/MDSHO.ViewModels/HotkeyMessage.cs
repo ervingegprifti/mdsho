@@ -21,18 +21,22 @@ namespace MDSHO.ViewModels {
       Text = text;
     }
 
+    /// <summary>The name in quotes, or "this button" for null (a blurred name).</summary>
+    internal static string Named(string name) => name == null ? "this button" : "\"" + name + "\"";
+
     /// <summary>The message for an outcome, or null when there is nothing to say (sent, or already sending).</summary>
     /// <param name="outcome">What the send did.</param>
     /// <param name="button">The hotkey's settings.</param>
-    /// <param name="name">The button's name.</param>
+    /// <param name="name">The button's name, or null while it is blurred: the text then says "this button".</param>
     /// <param name="singleClick">True in a panel set to Single click to open: the text says "click".</param>
     public static HotkeyMessage For(HotkeyOutcome outcome, HotkeyButton button, string name, bool singleClick) {
       string app = AppNames.Display(button?.AppName);
       string keys = KeyCombo.TryParse(button?.Keys, out KeyCombo combo) ? combo.DisplayText : "the keys";
       string click = singleClick ? "click" : "double-click";
+      string named = Named(name);
       switch (outcome) {
         case HotkeyOutcome.NotOpen:
-          return new HotkeyMessage(app + " is not open", "Open " + app + ", then " + click + " \"" + name + "\" again.");
+          return new HotkeyMessage(app + " is not open", "Open " + app + ", then " + click + " " + named + " again.");
         case HotkeyOutcome.NotInFront:
           return new HotkeyMessage("Couldn't bring " + app + " to the front",
             "Windows kept another window in front, so the keys were not sent. " + (singleClick ? "Click" : "Double-click") + " the button again.");
@@ -52,13 +56,13 @@ namespace MDSHO.ViewModels {
           return new HotkeyMessage("Windows doesn't let apps send " + keys + ".", "Press " + keys + " yourself.");
         case HotkeyOutcome.KeysHeld:
           return new HotkeyMessage("Keys are still held down",
-            "Let go of all keys, then " + click + " \"" + name + "\" again. The keys were not sent.");
+            "Let go of all keys, then " + click + " " + named + " again. The keys were not sent.");
         case HotkeyOutcome.SendFailed:
           return new HotkeyMessage("Couldn't send the keys", "Windows did not take the keys. Try again.");
         case HotkeyOutcome.NoKeys:
-          return new HotkeyMessage("No keys to send", "Right-click \"" + name + "\", choose Edit hotkey..., and press the keys to send.");
+          return new HotkeyMessage("No keys to send", "Right-click " + named + ", choose Edit hotkey..., and press the keys to send.");
         case HotkeyOutcome.NoApp:
-          return new HotkeyMessage("No app to send the keys to", "Right-click \"" + name + "\", choose Edit hotkey..., and pick the app.");
+          return new HotkeyMessage("No app to send the keys to", "Right-click " + named + ", choose Edit hotkey..., and pick the app.");
         default:
           return null;
       }

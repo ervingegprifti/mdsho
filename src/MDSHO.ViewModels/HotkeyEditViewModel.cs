@@ -264,6 +264,9 @@ namespace MDSHO.ViewModels {
       return new HotkeyButton(this.Keys?.Text ?? "", this.appName, this.titleFilter, this.whenClosed, this.appPath);
     }
 
+    /// <summary>The hotkey button this window edits.</summary>
+    public ShortcutViewModel Shortcut => this.shortcut;
+
     /// <summary>True when something was changed since the window opened.</summary>
     public bool HasChanges => this.opened != (this.name, Current());
 
@@ -308,7 +311,7 @@ namespace MDSHO.ViewModels {
       this.IsTesting = true;
       try {
         HotkeyResult result = await ShortcutViewModel.SendHotkey(current);
-        HotkeyMessage message = HotkeyMessage.For(result.Outcome, current, this.name, false);
+        HotkeyMessage message = HotkeyMessage.For(result.Outcome, current, this.shortcut.IsNameBlurred ? null : this.name, false);
         if (message != null) {
           using (this.shortcut.PanelIcons()) {
             Dialogs.ShowInfo(HotkeyMessage.Caption, message.Heading, message.Text);
@@ -317,7 +320,7 @@ namespace MDSHO.ViewModels {
       } catch (Exception ex) {
         AppLog.Warning(ex, "A hotkey test could not send its keys");
         using (this.shortcut.PanelIcons()) {
-          Dialogs.ShowError(this.name, HotkeyMessage.CouldNotSendText, HotkeyMessage.TryAgainText);
+          Dialogs.ShowError(this.shortcut.IsNameBlurred ? ShortcutViewModel.BlurredCaption : this.name, HotkeyMessage.CouldNotSendText, HotkeyMessage.TryAgainText);
         }
       } finally {
         this.IsTesting = false;

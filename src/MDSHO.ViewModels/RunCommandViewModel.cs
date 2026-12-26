@@ -2,6 +2,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
+using System.Linq;
 using MDSHO.Core;
 using MDSHO.Data;
 
@@ -123,6 +124,18 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>The values of the command's group, for the values line.</summary>
     public IReadOnlyList<GroupValueItem> GroupValues { get; }
+    /// <summary>
+    /// The values as the window shows them: only their numbers while the group's name is blurred, since they are part of it.
+    /// </summary>
+    public IReadOnlyList<GroupValueItem> ShownGroupValues => this.HidesValues ? this.GroupValues.Select(v => new GroupValueItem(v.Number, null, "")).ToList() : this.GroupValues;
+    private bool HidesValues => (this.shortcut.InPanel ?? this.shortcut).ParentShortcut?.IsNameBlurred == true;
+    /// <summary>Shows or hides the values again after a blur changed.</summary>
+    public void RefreshShownValues() {
+      OnPropertyChanged(nameof(this.ShownGroupValues));
+      OnPropertyChanged(nameof(this.Preview));
+    }
+    /// <summary>The run command this window edits.</summary>
+    public ShortcutViewModel Shortcut => this.shortcut;
     /// <summary>True when the group has values; otherwise the window shows <see cref="NoGroupValuesText"/>.</summary>
     public bool HasGroupValues => this.GroupValues.Count > 0;
     /// <summary>The text before the values.</summary>
@@ -161,10 +174,10 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>
     /// The "Will run as" text: the final command line with the group values filled in (left unfilled while there is an
-    /// error), plus the folder and administrator lines.
+    /// error, and while the group's name is blurred), plus the folder and administrator lines.
     /// </summary>
     public string Preview {
-      get { return RunCommandLine.Describe(this.program, this.StoredArguments, this.HasError ? null : this.GroupValues, this.workingFolder, this.runAsAdministrator, this.hideConsole); }
+      get { return RunCommandLine.Describe(this.program, this.StoredArguments, this.HasError || this.HidesValues ? null : this.GroupValues, this.workingFolder, this.runAsAdministrator, this.hideConsole); }
     }
     /// <summary>The programs offered in the Program list.</summary>
     public IReadOnlyList<RunCommandProgram> Programs { get { return RunCommandLine.KnownPrograms; } }

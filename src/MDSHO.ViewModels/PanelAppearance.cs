@@ -29,6 +29,12 @@ namespace MDSHO.ViewModels {
     /// <summary>Free notes about the panel.</summary>
     [ObservableProperty]
     private string notes;
+    /// <summary>Whether the panel's names are blurred on this PC (see <see cref="MDSHO.Core.NameBlurs"/>), saved by the panel.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNameBlurred))]
+    private long nameBlur;
+    /// <summary>True when the panel is blurred.</summary>
+    public bool IsNameBlurred => MDSHO.Core.NameBlurs.IsBlurred(this.nameBlur, false);
     // Used only without an AppViewModel.
     private readonly GlobalLook ownLook = new GlobalLook();
 

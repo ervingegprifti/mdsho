@@ -62,7 +62,7 @@ namespace MDSHO {
     public SettingsWindow(PanelViewModel panel) {
       InitializeComponent();
       PanelAppearance a = panel.Appearance;
-      this.Title = "Settings: " + a.Title + Common.LabOptions.Current.TitleSuffix;
+      this.Title = (a.IsNameBlurred ? "Settings" : "Settings: " + a.Title) + Common.LabOptions.Current.TitleSuffix;
 #if DEBUG
       this.Title += " DEBUG";
 #endif

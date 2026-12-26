@@ -14,6 +14,7 @@ namespace MDSHO {
   /// </summary>
   public partial class RunCommandWindow : Window, ICloseWithOwner {
     private readonly RunCommandViewModel viewModel;
+    private readonly NameTitle nameTitle;
     private readonly TitleRename titleRename;
 
     /// <summary>What a double click on the title text does: maximise or restore, like the title bar. Tests replace it.</summary>
@@ -28,11 +29,12 @@ namespace MDSHO {
       this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
       this.DataContext = viewModel;
       // The title is the command's name; a rename from it is kept in the window until Save.
-      ShowTitle();
+      this.nameTitle = new NameTitle(this, this.TextTitle, this.TextTitleBlur, viewModel.Shortcut, "Run command", () => this.viewModel.Name, TitleSuffix);
+      this.nameTitle.Shown += viewModel.RefreshShownValues;
       viewModel.PropertyChanged += (s, e) => {
-        if (e.PropertyName == nameof(RunCommandViewModel.Name)) { ShowTitle(); }
+        if (e.PropertyName == nameof(RunCommandViewModel.Name)) { this.nameTitle.Show(); }
       };
-      this.titleRename = new TitleRename(this, this.TextTitle, this.TextTitleEdit, RenameTitleToolTip,
+      this.titleRename = new TitleRename(this, this.TextTitle, this.nameTitle, this.TextTitleEdit, RenameTitleToolTip,
         () => this.viewModel.Name, name => this.viewModel.Name = name,
         () => { if (this.IsActive) { this.ComboProgram.Focus(); } },
         () => (this.TitleDoubleClick ?? (() => TitleRename.ToggleMaximize(this)))());
@@ -105,7 +107,7 @@ namespace MDSHO {
     public bool CloseWithOwner() {
       EndRenameTitle(save: true);
       if (!this.Saved && this.viewModel.HasChanges && !TextEditWindow.IsExiting) {
-        UnsavedText.Tell("Run command", "The changes to '" + this.viewModel.Name + "' were not saved, because the panel was closed.", this.viewModel.AsText, this.viewModel.Icons.SolidIcons);
+        UnsavedText.Tell("Run command", "The changes to " + this.nameTitle.InText(this.viewModel.Name) + " were not saved, because the panel was closed.", this.viewModel.AsText, this.viewModel.Icons.SolidIcons);
       }
       Close();
       return true;
@@ -175,12 +177,11 @@ namespace MDSHO {
     /// <summary>The Examples popup opens at this share of the Run command window's width and height.</summary>
     public const double ExamplesSizeRatio = 0.8;
 
-    private void ShowTitle() {
-      this.Title = this.viewModel.Name;
 #if DEBUG
-      this.Title += " DEBUG";
+    private const string TitleSuffix = " DEBUG";
+#else
+    private const string TitleSuffix = "";
 #endif
-    }
 
     private void ButtonSave_Click(object sender, RoutedEventArgs e) {
       // A name still being typed in the title counts.

@@ -25,6 +25,9 @@ apart in OneDrive or Google Drive too.
 
 To see them, click **More options** (•••) in a panel's title bar and choose **Settings...**, choose **Backups** and click **Open** next to the folder.
 
+> Backups and exports hold the real names of [blurred](look.md#blur-names) buttons, groups and panels, and also which ones
+> are blurred.
+
 ## Change the backup settings
 
 1. Click **More options** (•••) in a panel's title bar and choose **Settings...**, then choose **Backups**.

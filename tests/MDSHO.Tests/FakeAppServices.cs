@@ -96,8 +96,8 @@ namespace MDSHO.Tests {
       AppServices.Current = new FakeAppServices().Services;
       // tools/test.ps1 asks for software rendering: showing a window with GPU rendering waits about 130 ms for its render
       // target, in software a few ms. Layout, input and RenderTargetBitmap pictures are the same either way. Plain
-      // dotnet test (and CI) keeps the default: one process of software windows crashed the CI test host with
-      // "Not enough quota is available" (Win32 error 1816).
+      // dotnet test keeps the default. With every test in one process, the test host on GitHub has crashed either way
+      // with "Not enough quota is available" (Win32 error 1816), so GitHub runs tools/test.ps1.
       if (Environment.GetEnvironmentVariable("MDSHO_TESTS_SOFTWARE_RENDERING") == "1") {
         System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
       }

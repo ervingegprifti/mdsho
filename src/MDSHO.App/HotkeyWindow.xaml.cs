@@ -17,6 +17,7 @@ namespace MDSHO {
   /// what to do when the app isn't open. Nothing is saved until Save; Cancel, the X button and Esc close it without saving.
   /// </summary>
   public partial class HotkeyWindow : Window, ICloseWithOwner {
+    private readonly NameTitle nameTitle;
     private readonly TitleRename titleRename;
     private bool showingApp;
 
@@ -37,13 +38,13 @@ namespace MDSHO {
       InitializeComponent();
       this.ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
       this.DataContext = viewModel;
-      ShowTitle();
+      this.nameTitle = new NameTitle(this, this.TextTitle, this.TextTitleBlur, viewModel.Shortcut, "Hotkey", () => this.ViewModel.Name, TitleSuffix);
       ShowApp();
       viewModel.PropertyChanged += (s, e) => {
-        if (e.PropertyName == nameof(HotkeyEditViewModel.Name)) { ShowTitle(); }
+        if (e.PropertyName == nameof(HotkeyEditViewModel.Name)) { this.nameTitle.Show(); }
         if (e.PropertyName == nameof(HotkeyEditViewModel.AppName)) { ShowApp(); }
       };
-      this.titleRename = new TitleRename(this, this.TextTitle, this.TextTitleEdit, RenameTitleToolTip,
+      this.titleRename = new TitleRename(this, this.TextTitle, this.nameTitle, this.TextTitleEdit, RenameTitleToolTip,
         () => this.ViewModel.Name, name => this.ViewModel.Name = name,
         () => { if (this.IsActive) { this.KeysBox.Focus(); } },
         () => TitleRename.ToggleMaximize(this));
@@ -116,7 +117,7 @@ namespace MDSHO {
     public bool CloseWithOwner() {
       this.titleRename.End(save: true);
       if (!this.Saved && this.ViewModel.HasChanges && !TextEditWindow.IsExiting) {
-        UnsavedText.Tell("Hotkey", "The changes to '" + this.ViewModel.Name + "' were not saved, because the panel was closed.", this.ViewModel.AsText, this.ViewModel.Icons.SolidIcons);
+        UnsavedText.Tell("Hotkey", "The changes to " + this.nameTitle.InText(this.ViewModel.Name) + " were not saved, because the panel was closed.", this.ViewModel.AsText, this.ViewModel.Icons.SolidIcons);
       }
       Close();
       return true;
@@ -158,12 +159,11 @@ namespace MDSHO {
       return menu;
     }
 
-    private void ShowTitle() {
-      this.Title = this.ViewModel.Name;
 #if DEBUG
-      this.Title += " DEBUG";
+    private const string TitleSuffix = " DEBUG";
+#else
+    private const string TitleSuffix = "";
 #endif
-    }
 
     // The box shows the app's name; choosing it in code must not count as the user choosing a running app.
     private void ShowApp() {

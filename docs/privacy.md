@@ -45,7 +45,7 @@ downloads nothing else when nothing changed. MDSHO does not sync on a timer.
 comments and snippets with their text, highlights and redacted words; the shortcut files behind your buttons; and each PC's ID, name and
 MDSHO version. Paths in your user folder are stored without your Windows user name (as `%USERPROFILE%`).
 
-**What is not copied:** where your windows are on screen, panel clones, your settings, text history and log files.
+**What is not copied:** where your windows are on screen, which names are blurred (the names themselves are copied), panel clones, your settings, text history and log files.
 They stay on each PC. Backups stay on each PC too, unless you tick **Keep my backups here too** on the Sync page: then
 each backup (a `.zip` with all your panels, buttons, notes and shortcut files) also goes to that PC's place in the sync
 location, where your other PCs can restore it.

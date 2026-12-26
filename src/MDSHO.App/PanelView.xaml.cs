@@ -91,10 +91,7 @@ namespace MDSHO {
 
 		// The dot's left margin is the title text's width (its padding adds the gap); a long title pushes it out of view.
 		private void PlaceSyncDot() {
-			if (this.EditableTextBlockHeaderTitle.Template?.FindName("PART_Display", this.EditableTextBlockHeaderTitle) is not TextBlock text) {
-				return;
-			}
-			double left = text.DesiredSize.Width;
+			double left = this.EditableTextBlockHeaderTitle.DisplayWidth;
 			if (this.BorderSyncDot.Margin.Left != left) {
 				this.BorderSyncDot.Margin = new Thickness(left, 0, 0, 0);
 			}
@@ -260,6 +257,8 @@ namespace MDSHO {
       this.MenuItemHeaderChangeColours.Click += (s, e) => ShowChangeColours();
       this.MenuItemHeaderCloneToAllScreens.Click += MenuItemHeaderCloneToAllScreens_Click;
       this.MenuItemHeaderRenamePanel.Click += MenuItemHeaderRenamePanel_Click;
+      this.MenuItemHeaderBlurPanel.Click += MenuItemHeaderBlurPanel_Click;
+      this.MenuItemHeaderBlurAllPanels.Click += MenuItemHeaderBlurAllPanels_Click;
       this.MenuItemHeaderNewPanel.Click += MenuItemHeaderNewPanel_Click;
 			this.MenuItemHeaderDockLeft.Click += MenuItemHeaderDockLeft_Click;
       this.MenuItemHeaderDockRight.Click += MenuItemHeaderDockRight_Click;
@@ -294,6 +293,8 @@ namespace MDSHO {
     public void UpdateHeaderMenuItems() {
 			PanelViewModel panel = (PanelViewModel)this.DataContext;
 			if (panel != null) {
+				this.MenuItemHeaderBlurPanel.Header = panel.BlurMenuText;
+				this.MenuItemHeaderBlurAllPanels.Header = panel.AppViewModel.BlurAllMenuText;
 				this.MenuItemHeaderKeepOnTop.IsChecked = panel.IsTopmost;
 				this.MenuItemHeaderKeepOnTop.Icon = panel.IsTopmost ? null // the tick takes its place
 					: new TextBlock { Text = panel.Appearance.Icons.PinOff, Style = (Style)FindResource("StyleMenuItemFontIcon") };
@@ -714,6 +715,26 @@ namespace MDSHO {
 		#endregion RENAME WINDOW TITLE
 
 
+		#region BLUR NAMES
+		private void MenuItemHeaderBlurPanel_Click(object sender, RoutedEventArgs e) {
+			try {
+				PanelViewModel panel = (PanelViewModel)this.DataContext;
+				panel.SetNameBlurred(!panel.IsNameBlurred);
+			} catch (Exception ex) {
+				ErrorDialog.ShowDialog(ex);
+			}
+		}
+		private void MenuItemHeaderBlurAllPanels_Click(object sender, RoutedEventArgs e) {
+			try {
+				AppViewModel app = ((PanelViewModel)this.DataContext).AppViewModel;
+				app.SetAllPanelsBlurred(!app.AreAllPanelsBlurred);
+			} catch (Exception ex) {
+				ErrorDialog.ShowDialog(ex);
+			}
+		}
+		#endregion BLUR NAMES
+
+
 		#region KEYBOARD SHORTCUTS
 		private bool keyboardWired;
 		private void TreeViewShortcuts_PreviewKeyDown(object sender, KeyEventArgs e) {
@@ -796,12 +817,12 @@ namespace MDSHO {
 					// A button of a panel no longer in the app (a stale view) has no owning panel: nothing to rename.
 					if (shortcut.OwningPanel is PanelViewModel owning && !owning.Appearance.SingleClickToOpen) {
 						target = shortcut;
-						canRename = shortcut.IsSelected && !shortcut.IsEditing;
+						canRename = MayRenameByClicks(shortcut);
 					}
 					break;
 				}
 				if (d == this.EditableTextBlockHeaderTitle) {
-					if (window != null && !window.IsEditingTitle && IsOnTitleText(e)) {
+					if (window != null && MayRenameByClicks(window) && IsOnTitleText(e)) {
 						target = window;
 						canRename = true;
 					}
@@ -814,6 +835,13 @@ namespace MDSHO {
 				this.slowClick.Press(target, at.X, at.Y, canRename);
 			}
 		}
+
+		// Never a blurred name: the edit box would show it. F2 and Rename in the menu still open it.
+		private static bool MayRenameByClicks(object target) => target switch {
+			ShortcutViewModel shortcut => shortcut.IsSelected && !shortcut.IsEditing && !shortcut.IsNameBlurred,
+			PanelViewModel panel => !panel.IsEditingTitle && !panel.IsNameBlurred,
+			_ => false
+		};
 
 		// The title box spans its column; only a click on the text itself counts.
 		private bool IsOnTitleText(MouseButtonEventArgs e) {
@@ -834,10 +862,10 @@ namespace MDSHO {
 			try {
 				if (!this.IsActive) { return; }
 				if (target is ShortcutViewModel shortcut) {
-					if (shortcut.IsSelected && !shortcut.IsEditing && !shortcut.OwningPanel.Appearance.SingleClickToOpen) {
+					if (MayRenameByClicks(shortcut) && !shortcut.OwningPanel.Appearance.SingleClickToOpen) {
 						shortcut.RenameCommand.Execute(null);
 					}
-				} else if (target is PanelViewModel window && !window.IsEditingTitle) {
+				} else if (target is PanelViewModel window && MayRenameByClicks(window)) {
 					window.BeginEditTitle();
 				}
 			} catch (Exception ex) {

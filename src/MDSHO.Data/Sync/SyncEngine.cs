@@ -595,7 +595,11 @@ namespace MDSHO.Data {
             DataStore.NoteImages.Add(image.Value, width, height);
           }
           Local local = ReadLocal();
+          NameBlurGuard blurs = new NameBlurGuard();
           bool changed = Apply(local);
+          if (changed) {
+            blurs.KeepBlurred(this.result.AddedPanels);
+          }
           tx.Commit();
           this.result.Applied = changed;
         }
