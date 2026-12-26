@@ -87,6 +87,7 @@ namespace MDSHO.Tests {
       InWindow(kind, Current, new[] { Older, Oldest }, window => {
         window.Editor.Select(6, 4);
         WpfAppHost.Pump();
+        int parts = LiveHighlightTests.Named<Grid>(window, "Body").Children.Count;
         object before = State(window);
         MenuItem history = OpenHistory(window);
         Assert.Null(window.HistoryPreview);
@@ -107,7 +108,7 @@ namespace MDSHO.Tests {
         Assert.Null(window.HistoryPreview);
         Assert.Equal(before, State(window));
         // Nothing of it stays in the window.
-        Assert.Equal(4, LiveHighlightTests.Named<Grid>(window, "Body").Children.Count);
+        Assert.Equal(parts, LiveHighlightTests.Named<Grid>(window, "Body").Children.Count);
       });
     }
 
