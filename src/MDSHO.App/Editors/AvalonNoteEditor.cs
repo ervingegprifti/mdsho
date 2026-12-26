@@ -24,7 +24,7 @@ namespace MDSHO.Editors {
   /// An <see cref="INoteEditor"/> over AvalonEdit, for the Note window. AvalonEdit is a code editor, so most of this
   /// makes it look and behave like the text box a note had before (and a comment and a snippet still have).
   /// </summary>
-  public sealed class AvalonNoteEditor : INoteEditor {
+  public sealed partial class AvalonNoteEditor : INoteEditor {
     private static readonly ICommand[] CodeCommands = typeof(AvalonEditCommands).GetMembers(BindingFlags.Static | BindingFlags.Public)
       .Select(m => (m as PropertyInfo)?.GetValue(null) ?? (m as FieldInfo)?.GetValue(null)).OfType<ICommand>().ToArray();
 
@@ -46,7 +46,7 @@ namespace MDSHO.Editors {
     // The place last scrolled to, and where that left the view; null after nothing was.
     private (int Index, Vector Offset)? shown;
     private string text = "";
-    private (int Start, int Length) reportedSelection;
+    private (int Start, int Length, BlockSelection Block) reportedSelection;
     private bool changed;
     private int removed;
     private bool selectionMoved;
@@ -102,7 +102,7 @@ namespace MDSHO.Editors {
       this.bars = new RedactionBarGenerator(this.box, () => this.Typeface, () => PictureRoom(), InShownSelection);
       this.view.ElementGenerators.Add(this.bars);
       this.box.Covered = Covered;
-      TextBoxSelection.Use(this.area);
+      TextBoxSelection.Use(this.area, SpaceWidth);
       this.frames = new RedactionFrames(this.view, FramesIn);
       this.images.Room = PictureRoom;
       this.view.SizeChanged += (s, e) => {
@@ -111,6 +111,7 @@ namespace MDSHO.Editors {
           double room = PictureRoom();
           if (room != this.pictureRoom) {
             this.pictureRoom = room;
+            this.layoutNumber++;
             if (this.Text.IndexOf(NoteImageText.Marker) >= 0) {
               this.view.Redraw();
             }
@@ -122,8 +123,10 @@ namespace MDSHO.Editors {
 
       WatchDocument();
       WatchSelection();
+      UseBlockKeys();
       UseTextBoxKeys();
       UseTextBoxClipboard();
+      UseBlockMouse();
       UseTextBoxMouse();
 
       // UI Automation finds the part with the keyboard under the editor's own name and id.
@@ -135,6 +138,7 @@ namespace MDSHO.Editors {
       this.box.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) => this.ViewChanged?.Invoke(this, EventArgs.Empty)));
       this.box.SizeChanged += (s, e) => this.ViewChanged?.Invoke(this, EventArgs.Empty);
       Watch((s, e) => {
+        this.layoutNumber++;
         this.rows.Reset();
         this.view.Redraw();
         this.heights.All();
@@ -185,18 +189,23 @@ namespace MDSHO.Editors {
     }
 
     public int CaretIndex {
-      get => this.box.SelectionStart;
+      get => this.SelectionStart;
       set => Select(value, 0);
     }
 
-    public int SelectionStart => this.box.SelectionStart;
+    public int SelectionStart => Block?.SurroundingSegment.Offset ?? this.box.SelectionStart;
 
-    public int SelectionLength => this.box.SelectionLength;
+    public int SelectionLength => Block?.SurroundingSegment.Length ?? this.box.SelectionLength;
 
     public string SelectedText {
-      get => this.box.SelectedText;
+      get => Block?.GetText() ?? this.box.SelectedText;
       set {
         string next = value ?? "";
+        if (Block != null) {
+          int end = ReplaceBlockAtTop(next);
+          this.box.Select(end - next.Length, next.Length);
+          return;
+        }
         int start = this.box.SelectionStart;
         this.typingRun = false;
         using (this.box.Document.RunUpdate()) {
@@ -247,6 +256,7 @@ namespace MDSHO.Editors {
 
     /// <summary>Draws the images again, looking up those that were missing.</summary>
     public void ImagesChanged() {
+      this.layoutNumber++;
       this.images.ForgetMissing();
       this.rows.Reset();
       this.view.Redraw();
@@ -326,6 +336,7 @@ namespace MDSHO.Editors {
     }
 
     private void BarsChanged() {
+      this.layoutNumber++;
       this.typingRun = false;
       LeaveBars();
       this.rows.Reset();
@@ -336,6 +347,15 @@ namespace MDSHO.Editors {
 
     // A change of the text or of the words can leave the caret or an end of the selection inside a bar.
     private void LeaveBars() {
+      if (Block != null) {
+        // An undo brings back the block there was, but the text can wrap now.
+        if (this.box.WordWrap) {
+          EndBlock();
+        } else {
+          LeaveBarsWithBlock();
+        }
+        return;
+      }
       int start = this.box.SelectionStart, end = start + this.box.SelectionLength;
       int to = this.bars.PastBar(end), from = start == end ? to : this.bars.BeforeBar(start);
       if (from != start || to != end) {
@@ -345,7 +365,8 @@ namespace MDSHO.Editors {
     }
 
     private bool InShownSelection(int start, int length) {
-      return this.selectionShown && start >= this.box.SelectionStart && start + length <= this.box.SelectionStart + this.box.SelectionLength;
+      return this.selectionShown && !this.area.Selection.IsEmpty
+        && this.area.Selection.Segments.Any(s => start >= s.StartOffset && start + length <= s.EndOffset);
     }
 
     public event EventHandler SelectionChanged;
@@ -374,7 +395,10 @@ namespace MDSHO.Editors {
 
     private void WatchSelection() {
       this.area.SelectionChanged += (s, e) => {
-        if (this.selectionColorsDue && !this.area.Selection.IsEmpty) {
+        if (Block != null && !this.box.Document.IsInUpdate) {
+          LeaveBars();
+        }
+        if (this.selectionColorsDue && HasSelection) {
           UseColors();
         }
         ReportSelection();
@@ -399,7 +423,7 @@ namespace MDSHO.Editors {
       }
       if (this.selectionMoved) {
         this.selectionMoved = false;
-        (int, int) now = (this.box.SelectionStart, this.box.SelectionLength);
+        (int, int, BlockSelection) now = (this.SelectionStart, this.SelectionLength, Block);
         if (now != this.reportedSelection) {
           this.reportedSelection = now;
           this.SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -434,6 +458,13 @@ namespace MDSHO.Editors {
     private void UseTextBoxKeys() {
       // Letters typed one after the other undo in one step.
       this.area.TextEntering += (s, e) => {
+        if (Block != null) {
+          if (e.Text.Length > 0) {
+            TypeInBlock(e.Text, letters: true);
+          }
+          e.Handled = true;
+          return;
+        }
         if (SelectedLineEnd() > 0) {
           TypeBeforeLineEnd(e.Text);
           e.Handled = true;
@@ -465,8 +496,8 @@ namespace MDSHO.Editors {
       Replace(EditingCommands.TabForward, () => this.area.PerformTextInput("\t"));
       Replace(EditingCommands.TabBackward, () => this.area.PerformTextInput("\t"));
       // Enter always ends a line as Windows does, whatever the rest of the text uses, with no indent.
-      Replace(EditingCommands.EnterParagraphBreak, () => Insert("\r\n"));
-      Replace(EditingCommands.EnterLineBreak, () => Insert("\r\n"));
+      Replace(EditingCommands.EnterParagraphBreak, EnterLine);
+      Replace(EditingCommands.EnterLineBreak, EnterLine);
       // AvalonEdit's Home stops at the indent, and its word keys at other places.
       Replace(EditingCommands.MoveToLineStart, () => MoveTo(RowStart(), false));
       Replace(EditingCommands.SelectToLineStart, () => MoveTo(RowStart(), true));
@@ -475,9 +506,18 @@ namespace MDSHO.Editors {
       Replace(EditingCommands.SelectRightByWord, () => MoveTo(TextBoxWords.Next(this.Text, MovingEnd()), true));
       Replace(EditingCommands.MoveLeftByWord, () => MoveTo(TextBoxWords.Previous(this.Text, MovingEnd()), false));
       Replace(EditingCommands.SelectLeftByWord, () => MoveTo(TextBoxWords.Previous(this.Text, MovingEnd()), true));
-      Replace(EditingCommands.DeleteNextWord, () => DeleteTo(TextBoxWords.Next(this.Text, this.box.SelectionStart)));
-      Replace(EditingCommands.DeletePreviousWord, () => DeleteTo(TextBoxWords.Previous(this.Text, this.box.SelectionStart)));
+      Replace(EditingCommands.DeleteNextWord, () => DeleteWord(back: false));
+      Replace(EditingCommands.DeletePreviousWord, () => DeleteWord(back: true));
+      InBlock(EditingCommands.Delete, () => DeleteInBlock(back: false, word: false));
+      InBlock(ApplicationCommands.Delete, () => DeleteInBlock(back: false, word: false));
+      InBlock(EditingCommands.Backspace, () => DeleteInBlock(back: true, word: false));
       RemoveCodeEditorCommands();
+    }
+
+    // One new line; with a block at the end of it that moved, and its text stays.
+    private void EnterLine() {
+      EndBlock();
+      Insert("\r\n");
     }
 
     // The length of the line end the selection ends with, or 0.
@@ -528,6 +568,16 @@ namespace MDSHO.Editors {
 
     // Replaces the selection (or inserts at the caret) as an undo step of its own.
     private void Insert(string value) {
+      if (Block != null) {
+        if (value.IndexOfAny(LineEnds) < 0) {
+          TypeInBlock(value, letters: false);
+        } else {
+          int end = ReplaceBlockAtTop(value);
+          this.box.Select(end, 0);
+          ScrollIntoView(end);
+        }
+        return;
+      }
       int start = this.box.SelectionStart;
       this.typingRun = false;
       using (this.box.Document.RunUpdate()) {
@@ -535,6 +585,14 @@ namespace MDSHO.Editors {
         this.box.Select(start + value.Length, 0);
       }
       ScrollIntoView(start + value.Length);
+    }
+
+    private void DeleteWord(bool back) {
+      if (Block != null) {
+        DeleteInBlock(back, word: true);
+      } else {
+        DeleteTo(back ? TextBoxWords.Previous(this.Text, this.box.SelectionStart) : TextBoxWords.Next(this.Text, this.box.SelectionStart));
+      }
     }
 
     private void DeleteTo(int other) {
@@ -633,14 +691,18 @@ namespace MDSHO.Editors {
     }
 
     private bool CopySelection() {
-      if (this.box.SelectionLength == 0) {
+      if (this.area.Selection.IsEmpty) {
         return false;
       }
-      DataObject data = NoteClipboard.Make(this.box.SelectedText, this.images.Lookup);
+      string selected = this.SelectedText;
+      DataObject data = NoteClipboard.Make(selected, this.images.Lookup);
       if (data == null) {
         data = new DataObject();
-        data.SetData(DataFormats.UnicodeText, this.box.SelectedText);
-        data.SetData(DataFormats.Text, this.box.SelectedText);
+        data.SetData(DataFormats.UnicodeText, selected);
+        data.SetData(DataFormats.Text, selected);
+      }
+      if (this.BlockRows > 1) {
+        NoteClipboard.MarkAsBlock(data);
       }
       try {
         this.ClipboardTarget(data);
@@ -657,7 +719,7 @@ namespace MDSHO.Editors {
       string copied = NoteClipboard.Read(data, KeepImage);
       if (copied != null) {
         if (copied.Length > 0) {
-          Insert(copied);
+          PasteText(data, copied);
         }
         return;
       }
@@ -665,11 +727,20 @@ namespace MDSHO.Editors {
       if (pasted != null) {
         pasted = NoteImageText.Clean(pasted);
         if (pasted.Length > 0) {
-          Insert(pasted);
+          PasteText(data, pasted);
         }
         return;
       }
       PastePictures(data);
+    }
+
+    // A copied block goes in as a block, but not where lines wrap: a column is nothing there.
+    private void PasteText(IDataObject data, string pasted) {
+      if (!this.box.WordWrap && NoteClipboard.IsBlock(data)) {
+        PasteBlock(NoteClipboard.RowsOf(data, pasted));
+      } else {
+        Insert(pasted);
+      }
     }
 
     // What the clipboard holds; null when another program holds it.
@@ -782,7 +853,8 @@ namespace MDSHO.Editors {
         this.typingRun = false;
         Point at = e.GetPosition(this.box);
         int index = GetCharacterIndexFromPoint(at, false);
-        if (index < 0 || index < this.box.SelectionStart || index >= this.box.SelectionStart + this.box.SelectionLength) {
+        if (Block != null ? !InBlock(at)
+          : index < 0 || index < this.box.SelectionStart || index >= this.box.SelectionStart + this.box.SelectionLength) {
           this.area.Focus();
           Select(this.CaretAt(at), 0);
         }
@@ -819,7 +891,7 @@ namespace MDSHO.Editors {
       if (!this.area.IsKeyboardFocused) {
         return;
       }
-      if (this.box.SelectionLength > 0) {
+      if (HasSelection) {
         this.area.Caret.Hide();
       } else {
         RestartBlink();
@@ -867,8 +939,11 @@ namespace MDSHO.Editors {
     // selection they don't show: then they wait until there is one, so getting or losing the keyboard doesn't lag.
     private bool selectionColorsDue;
 
+    // A block of no width shows too, as a line on each of its rows.
+    private bool HasSelection => !this.area.Selection.IsEmpty || Block != null;
+
     private void UseSelectionColors() {
-      if (this.area.Selection.IsEmpty) {
+      if (!HasSelection) {
         this.selectionColorsDue = true;
         return;
       }
@@ -901,6 +976,9 @@ namespace MDSHO.Editors {
     public bool WrapText {
       get => this.box.WordWrap;
       set {
+        if (value) {
+          EndBlock();
+        }
         this.box.WordWrap = value;
         this.box.HorizontalScrollBarVisibility = value ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
       }
@@ -1192,12 +1270,17 @@ namespace MDSHO.Editors {
 
     // As little as needed to show a place, as a text box scrolls to its caret.
     private void ScrollIntoView(int index) {
+      ScrollIntoView(index, () => InDocument(Math.Min(index, this.box.Document.TextLength), false));
+    }
+
+    // The same for a place that can be right of its line's end; index is the nearest one in the text.
+    private void ScrollIntoView(int index, Func<Rect> place) {
       if (!this.box.IsLoaded || !Ready()) {
         return;
       }
       // Twice, since laying out lines for the first time can move the place.
       for (int pass = 0; pass < 3; pass++) {
-        Rect at = InDocument(Math.Min(index, this.box.Document.TextLength), false);
+        Rect at = place();
         Vector now = this.view.ScrollOffset;
         double top = at.Top < now.Y ? at.Top : at.Bottom > now.Y + this.view.ActualHeight ? at.Bottom - this.view.ActualHeight : now.Y;
         double left = this.box.WordWrap ? 0

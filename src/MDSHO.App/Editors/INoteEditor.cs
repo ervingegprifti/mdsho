@@ -38,6 +38,19 @@ namespace MDSHO.Editors {
 
     void SelectAll();
 
+    /// <summary>
+    /// How many lines the block (vertical) selection is over; 0 for an ordinary one. With a block,
+    /// <see cref="SelectedText"/> is only the text in the block, one line for each of its lines, while
+    /// <see cref="SelectionStart"/> and <see cref="SelectionLength"/> go from its first character to its last.
+    /// </summary>
+    int BlockRows { get; }
+
+    /// <summary>Ends a block selection, with the caret at the end of the block that moved. Does nothing without one.</summary>
+    void EndBlock();
+
+    /// <summary>Puts the text of the block again right of it and selects the copy; false when there is no text in a block.</summary>
+    bool DuplicateBlock();
+
     /// <summary>The caret moved or the selection changed.</summary>
     event EventHandler SelectionChanged;
 

@@ -510,12 +510,12 @@ namespace MDSHO {
       menu.Items.Add(new System.Windows.Controls.MenuItem {
         Header = "Highlight selected text", Tag = "HighlightTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold
       });
-      string selected = this.editor.SelectedText;
+      string selected = this.editor.SelectedPiece();
       bool searchable = TextMatches.IsSearchable(selected);
       SavedHighlight current = searchable ? NoteHighlights.Find(this.shortcut.NoteHighlights, selected) : null;
       System.Windows.Controls.StackPanel row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
       System.Windows.Input.KeyboardNavigation.SetDirectionalNavigation(row, System.Windows.Input.KeyboardNavigationMode.Cycle);
-      bool removable = NoteHighlights.TermAt(this.editor.Text, this.shortcut.NoteHighlights, this.editor.SelectionStart, this.editor.SelectionLength, this.highlighter.Options) != null;
+      bool removable = HighlightHere() != null;
       row.Children.Add(ColorBox("RemoveHighlight", "Remove highlight", null, removable, false, RemoveHighlight));
       foreach (string color in HighlightColors.All) {
         string picked = color;
@@ -576,16 +576,20 @@ namespace MDSHO {
 
     /// <summary>Saves the selected text as a highlight in this colour (a saved term changes colour); it colours every match.</summary>
     public void PickHighlight(string color) {
-      string selected = this.editor.SelectedText;
+      string selected = this.editor.SelectedPiece();
       if (this.kind != TextKind.Note || !TextMatches.IsSearchable(selected)) {
         return;
       }
       SaveHighlights(NoteHighlights.With(this.shortcut.NoteHighlights, selected, color));
     }
 
+    // The saved highlight that is selected or around the caret; none for a block over several lines.
+    private SavedHighlight HighlightHere() => this.editor.BlockRows > 1 ? null
+      : NoteHighlights.TermAt(this.editor.Text, this.shortcut.NoteHighlights, this.editor.SelectionStart, this.editor.SelectionLength, this.highlighter.Options);
+
     /// <summary>Removes the saved highlight whose term is selected, or whose match is around the caret.</summary>
     public void RemoveHighlight() {
-      SavedHighlight term = NoteHighlights.TermAt(this.editor.Text, this.shortcut.NoteHighlights, this.editor.SelectionStart, this.editor.SelectionLength, this.highlighter.Options);
+      SavedHighlight term = HighlightHere();
       if (this.kind == TextKind.Note && term != null) {
         SaveHighlights(NoteHighlights.Without(this.shortcut.NoteHighlights, term.Term));
       }
@@ -2112,6 +2116,10 @@ namespace MDSHO {
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e) {
       if (this.titleRename != null && this.titleRename.HandleKey(e)) {
         // Enter saved the new name, Esc kept the old one; neither closes or saves the window.
+      } else if (e.Key == Key.Escape && this.editor.BlockRows > 0) {
+        // The first Esc ends a block selection.
+        e.Handled = true;
+        this.editor.EndBlock();
       } else if (e.Key == Key.Escape) {
         e.Handled = true;
         Close();

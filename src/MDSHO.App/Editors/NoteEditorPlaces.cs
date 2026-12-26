@@ -6,6 +6,9 @@ namespace MDSHO.Editors {
   /// <summary>Places in the text of any <see cref="INoteEditor"/>, worked out from its lines and rectangles.</summary>
   public static class NoteEditorPlaces {
 
+    /// <summary>The selected text to look for in the text; "" for a block over several lines, which is no piece of the text.</summary>
+    public static string SelectedPiece(this INoteEditor editor) => editor.BlockRows > 1 ? "" : editor.SelectedText;
+
     /// <summary>The characters of the lines on screen: [first, end).</summary>
     public static (int First, int End) VisibleRange(this INoteEditor editor) {
       int firstLine = editor.GetFirstVisibleLineIndex();

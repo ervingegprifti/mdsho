@@ -87,5 +87,8 @@ In **Settings**, **Colours**, **What's new** and **About**:
 - In a note, Esc closes the note. It is already saved.
 - In a comment or the snippet editor, Esc or Ctrl+Enter closes the window. What you typed is already saved.
 - Ctrl+D duplicates the line the caret is on (it goes again below), or the selected text. Ctrl+Z takes it back.
+- In a note with **Wrap text** off, Alt+Shift and the arrow keys (or Home, End, Page Up and Page Down) select a block:
+  the same part of several lines. So does Alt with a drag of the mouse. Esc ends the block; the next Esc closes the note.
+  See [Select a block of text](notes.md#select-a-block-of-text).
 - Alt+F opens the **More options** menu (Text history, Wrap text, Font and more) of a note, comment or snippet.
   Shift+F10 or the Menu key opens the menu of the text (in a note, the highlight colours first, then redaction, then Cut, Copy, Paste).

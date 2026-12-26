@@ -518,6 +518,23 @@ Settings). The parts:
   [Database](database.md#screensetups)): on this PC only and not exported. An import that replaces the data keeps the
   setups but deletes their places; the setting is exported and set by such an import.
 
+## Block selection in a note
+
+`AvalonNoteEditor.Blocks.cs` (in `src/MDSHO.App/Editors/`) adds the block (vertical) selection of the Note window: the
+mouse, the keys, and every change of the text a block makes. AvalonEdit's own rectangular selection stays off: it
+counts the room past a line's end in the tab width, which is a text box's here, and in a font of uneven letter widths it
+types at another place on each line.
+
+- `BlockSelection` is an AvalonEdit `Selection` that keeps the part of each line by itself, as places in the text (and
+  spaces past its end). Selecting works these out from two distances from the left; typing then moves each on its own.
+- A picture and a redaction bar are one step of the layout, so a side is never inside one.
+- Any change of the text but the block's own ends it. AvalonEdit's undo sets the block of before again.
+- `INoteEditor.BlockRows` tells the window and its helpers there is a block. `SelectedText` is then its text only;
+  what searches for the selected text uses `SelectedPiece()`, which is "" for a block over several lines.
+- The clipboard has the text with one line per row and three marks that it is a block (`NoteClipboard.MarkAsBlock`):
+  MDSHO's own, `MSDEVColumnSelect` (Visual Studio and Notepad++; only that it is there counts) and
+  `Borland IDE Block Type` (Notepad++; one byte, 2). Any of them makes a paste a block.
+
 ## Window theme
 
 **Window theme** in Settings (Same as Windows, Light or Dark) changes MDSHO's own windows and menus: Settings, Colours

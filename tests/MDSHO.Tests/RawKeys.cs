@@ -29,6 +29,28 @@ namespace MDSHO.Tests {
       }
     }
 
+    /// <summary>
+    /// Presses a key at <paramref name="target"/> with Alt held (and Shift with <paramref name="shift"/>): Windows calls
+    /// it a system key. True when something used it.
+    /// </summary>
+    public static bool PressWithAlt(UIElement target, Key key, bool shift) {
+      Focus(target);
+      bool used = false;
+      RawMouse.WithKeys(alt: true, shift, () => used = System(target, key, Keyboard.PreviewKeyDownEvent));
+      return used;
+    }
+
+    /// <summary>Lets go of Alt at <paramref name="target"/>; true when something used that, so Windows opens no menu.</summary>
+    public static bool ReleaseAlt(UIElement target) => System(target, Key.LeftAlt, Keyboard.PreviewKeyUpEvent);
+
+    private static bool System(UIElement target, Key key, RoutedEvent what) {
+      KeyEventArgs args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target), Environment.TickCount, key) { RoutedEvent = what };
+      typeof(KeyEventArgs).GetMethod("MarkSystem", global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.NonPublic).Invoke(args, null);
+      bool used = InputManager.Current.ProcessInput(args);
+      WpfAppHost.Pump();
+      return used;
+    }
+
     /// <summary>Types text into <paramref name="target"/>, as the keyboard does after the keys are turned into letters.</summary>
     public static void Type(UIElement target, string text) {
       Focus(target);
