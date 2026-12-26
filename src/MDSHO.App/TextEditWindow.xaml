@@ -1,6 +1,7 @@
 ﻿<Window x:Class="MDSHO.TextEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:MDSHO.Controls"
         Title="Comment"
         Width="420"
         Height="150"
@@ -62,6 +63,9 @@
                     <TextBlock x:Name="TextTitleIcon" Grid.Column="0" Style="{StaticResource StyleTitleBarFontIcon}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#FF333333"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="TextTitle" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="#FF333333" TextTrimming="CharacterEllipsis"/>
+                        <!--In place of a blurred name-->
+                        <controls:BlurredName x:Name="TextTitleBlur" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="14" Visibility="Collapsed"
+                                              Foreground="{Binding Foreground, ElementName=TextTitle}" AutomationProperties.Name="Blurred name"/>
                         <!--A note's title is renamed here: click the title text twice slowly; a double click maximises (Rename and F2 in the panel rename the button). Enter or leaving saves, Esc cancels.-->
                         <TextBox x:Name="TextTitleEdit" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="14" MinWidth="160" Padding="1,0"
                                  Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Note title"/>

@@ -21,7 +21,7 @@ namespace MDSHO.Core {
     /// <summary>The token a click inserts: <c>{=name}</c> for a named value, else <c>{=1}</c>.</summary>
     public string Token => this.Name != null ? "{=" + this.Name + "}" : NumberToken;
     /// <summary>What the values line shows, e.g. <c>{=1} SRV01</c> or <c>{=2} {=user} admin</c>.</summary>
-    public string Label => this.Name != null ? NumberToken + " {=" + this.Name + "} " + this.Value : NumberToken + " " + this.Value;
+    public string Label => this.Name != null ? NumberToken + " {=" + this.Name + "} " + this.Value : (NumberToken + " " + this.Value).TrimEnd();
     private string NumberToken => "{=" + this.Number + "}";
   }
 

@@ -33,7 +33,7 @@ namespace MDSHO {
     public ColorsWindow(PanelViewModel panel) {
       PanelAppearance a = panel.Appearance;
       Init(panel, a.Icons);
-      this.Title = "Window colours: " + a.Title;
+      this.Title = a.IsNameBlurred ? "Window colours" : "Window colours: " + a.Title;
       SetTitle();
       this.ButtonDefaultColours.Click += (s, e) => a.ResetColorsToDefaults();
       this.ButtonSetAsDefault.Click += (s, e) => a.SaveColorsAsDefaults();
@@ -73,7 +73,7 @@ namespace MDSHO {
     /// <summary>Creates the window as "Note colours" for a note.</summary>
     public ColorsWindow(ShortcutViewModel note) {
       Init(new NoteColorsTarget(note), note.OwningPanel?.Appearance?.Icons ?? new IconGlyphs(true));
-      this.Title = "Note colours: " + note.Name;
+      this.Title = note.IsNameBlurred ? "Note colours" : "Note colours: " + note.Name;
       SetTitle();
       this.LabelAppearanceHeading.Content = "Note colours";
       this.ButtonDefaultColours.Click += (s, e) => note.NoteColors.ResetToDefaults();

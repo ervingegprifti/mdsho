@@ -41,12 +41,8 @@ namespace MDSHO {
       this.TitleBar.Rest = " - Redacted words";
       this.CrossAll.Text = this.icons.Times;
       ShowTitle();
-      PropertyChangedEventHandler renamed = (s, e) => {
-        if (e.PropertyName == nameof(ShortcutViewModel.Name)) {
-          ShowTitle();
-        }
-      };
-      note.Shortcut.PropertyChanged += renamed;
+      // The note's title follows a rename and Blur first.
+      note.NameTitle.Shown += ShowTitle;
       EventHandler<Editors.EditorTextChangedEventArgs> typed = (s, e) => {
         this.countTimer.Stop();
         this.countTimer.Start();
@@ -55,7 +51,7 @@ namespace MDSHO {
       this.countTimer.Tick += (s, e) => CountPlaces();
       this.Closed += (s, e) => {
         this.countTimer.Stop();
-        note.Shortcut.PropertyChanged -= renamed;
+        note.NameTitle.Shown -= ShowTitle;
         note.Editor.TextChanged -= typed;
       };
       // The header keeps clear of the scroll bar, so its columns stay above those of the rows.
@@ -82,8 +78,11 @@ namespace MDSHO {
     }
 
     private void ShowTitle() {
-      this.TitleBar.Text = this.note.Shortcut.Name;
-      this.Title = this.TitleBar.Text + this.TitleBar.Rest;
+      bool blurred = this.note.NameTitle.IsBlurred;
+      this.TitleBar.Text = blurred ? "" : this.note.Shortcut.Name;
+      this.TitleBar.TextTitleBlur.Shape = MDSHO.Core.NameBlurs.ShapeOf(this.note.Shortcut.ID);
+      this.TitleBar.TextTitleBlur.Visibility = blurred ? Visibility.Visible : Visibility.Collapsed;
+      this.Title = blurred ? "Redacted words" : this.TitleBar.Text + this.TitleBar.Rest;
     }
 
     // ---- The rows ----

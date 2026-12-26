@@ -481,6 +481,7 @@ namespace MDSHO.ViewModels {
       }
       // A move can change where a cut group may be pasted (not into itself or its own children).
       moved.FirstOrDefault()?.AppViewModel?.NotifyPasteTargetsChanged();
+      moved.FirstOrDefault()?.AppViewModel?.TellNameBlursChanged();
     }
     #endregion Update Shortcuts Position
 

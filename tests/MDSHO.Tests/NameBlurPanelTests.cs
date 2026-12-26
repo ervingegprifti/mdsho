@@ -48,7 +48,8 @@ namespace MDSHO.Tests {
     // Two panels; the first has a group with a note and a command, and a link, a snippet and a hotkey. Every name and text has the secret.
     private static void With(Action<Fixture> before, Action<Fixture> check) {
       WpfAppHost.Run(() => {
-        using (TempDb db = new TempDb()) {
+        using (TempDb db = new TempDb())
+        using (LogCapture log = new LogCapture()) {
           Fixture f = new Fixture();
           f.One = f.App.AddPanel("TEST", 0, 0);
           f.Two = f.App.AddPanel("TEST", 0, 0);
@@ -71,6 +72,7 @@ namespace MDSHO.Tests {
             f.View.Show();
             WpfAppHost.Pump();
             check(f);
+            Assert.DoesNotContain(Secret, log.AllText);
           } finally {
             f.View.Close();
             WpfAppHost.Pump();

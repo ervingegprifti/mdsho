@@ -17,6 +17,7 @@ namespace MDSHO.Helpers {
   internal sealed class TitleRename {
     private readonly Window window;
     private readonly TextBlock title;
+    private readonly NameTitle shownTitle;
     private readonly TextBox edit;
     private readonly Func<string> getName;
     private readonly Action<string> setName;
@@ -27,21 +28,25 @@ namespace MDSHO.Helpers {
 
     /// <param name="window">The window whose title is renamed.</param>
     /// <param name="title">The title text.</param>
+    /// <param name="shownTitle">Shows the name or its blurred shape. A blurred name is never renamed by clicks: the box would show it.</param>
     /// <param name="edit">The edit box shown in place of the title (collapsed until a rename starts).</param>
     /// <param name="toolTip">The title's tooltip.</param>
     /// <param name="getName">The current name.</param>
     /// <param name="setName">Takes a changed, non-blank name.</param>
     /// <param name="afterEnd">Runs when the edit box closes, e.g. to give the focus back to the window's main field.</param>
     /// <param name="doubleClick">Runs on a double click on the title text; null maximises or restores the window.</param>
-    public TitleRename(Window window, TextBlock title, TextBox edit, string toolTip, Func<string> getName, Action<string> setName, Action afterEnd, Action doubleClick = null) {
+    public TitleRename(Window window, TextBlock title, NameTitle shownTitle, TextBox edit, string toolTip, Func<string> getName, Action<string> setName, Action afterEnd, Action doubleClick = null) {
       this.window = window;
       this.title = title;
+      this.shownTitle = shownTitle;
+      shownTitle.IsRenaming = () => IsRenaming;
+      shownTitle.Shown += () => { if (shownTitle.IsBlurred) { this.slowClick?.Cancel(); } };
       this.edit = edit;
       this.getName = getName;
       this.setName = setName;
       this.afterEnd = afterEnd;
       this.doubleClick = doubleClick ?? (() => ToggleMaximize(window));
-      this.slowClick = SlowClicks.Create(_ => Begin());
+      this.slowClick = SlowClicks.Create(_ => { if (!shownTitle.IsBlurred) { Begin(); } });
       System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(title, true);
       title.ToolTip = toolTip;
       title.MouseLeftButtonDown += Title_MouseLeftButtonDown;
@@ -63,8 +68,8 @@ namespace MDSHO.Helpers {
       this.slowClick.Cancel();
       if (IsRenaming) { return; }
       this.edit.Text = this.getName() ?? "";
-      this.title.Visibility = Visibility.Collapsed;
       this.edit.Visibility = Visibility.Visible;
+      this.shownTitle.Show();
       // Deferred so it runs after the window has been shown or activated.
       this.window.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
         if (IsRenaming) {
@@ -79,10 +84,11 @@ namespace MDSHO.Helpers {
       if (!IsRenaming) { return; }
       string name = this.edit.Text ?? "";
       this.edit.Visibility = Visibility.Collapsed;
-      this.title.Visibility = Visibility.Visible;
+      this.edit.Text = "";
       if (save && !string.IsNullOrWhiteSpace(name) && name != this.getName()) {
         this.setName(name);
       }
+      this.shownTitle.Show();
       this.afterEnd?.Invoke();
     }
 
@@ -100,7 +106,7 @@ namespace MDSHO.Helpers {
     private void Title_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
       e.Handled = true;
       Point at = e.GetPosition(this.window);
-      this.slowClick.Press(this.title, at.X, at.Y, !IsRenaming);
+      this.slowClick.Press(this.title, at.X, at.Y, !IsRenaming && !this.shownTitle.IsBlurred);
       if (e.ClickCount == 2) {
         this.dragStart = null;
         if (!IsRenaming) { this.doubleClick(); }

@@ -103,9 +103,9 @@ namespace MDSHO {
       this.kind = kind;
       this.icons = shortcut.OwningPanel?.Appearance?.Icons ?? new IconGlyphs(true);
       // Just the button's name: the icon already says whether it is a note or a comment. It follows renames while open.
-      ShowTitle();
+      this.nameTitle = new NameTitle(this, this.TextTitle, this.TextTitleBlur, shortcut, KindTitle, () => this.shortcut.Name);
       System.ComponentModel.PropertyChangedEventHandler nameChanged = (s, e) => {
-        if (e.PropertyName == nameof(ShortcutViewModel.Name)) { ShowTitle(); }
+        if (e.PropertyName == nameof(ShortcutViewModel.Name)) { this.nameTitle.Show(); }
       };
       shortcut.PropertyChanged += nameChanged;
       this.Closed += (s, e) => shortcut.PropertyChanged -= nameChanged;
@@ -450,10 +450,13 @@ namespace MDSHO {
     // Show paragraph marks (a note's button and title menu), saved with the button at once.
     private void ToggleShowMarks() => SaveViewOptions(ShownViewOptions with { ShowMarks = !this.IsShowMarks });
 
-    private void ShowTitle() {
-      this.Title = this.shortcut.Name;
-      this.TextTitle.Text = this.Title;
-    }
+    private readonly NameTitle nameTitle;
+
+    /// <summary>Shows the name in the title, or its blurred shape.</summary>
+    internal NameTitle NameTitle => this.nameTitle;
+
+    // The name for the list of texts that could not be saved.
+    private string NameInList => this.nameTitle.IsBlurred ? "(blurred name)" : string.IsNullOrWhiteSpace(this.shortcut.Name) ? "(no name)" : this.shortcut.Name;
 
     // ---- Highlights ----
 
@@ -635,7 +638,7 @@ namespace MDSHO {
 
     /// <summary>A note or snippet is renamed from its title (see <see cref="TitleRename"/>); the new name is saved at once.</summary>
     private void UseRenamableTitle(string toolTip) {
-      this.titleRename = new TitleRename(this, this.TextTitle, this.TextTitleEdit, toolTip,
+      this.titleRename = new TitleRename(this, this.TextTitle, this.nameTitle, this.TextTitleEdit, toolTip,
         () => this.shortcut.Name, name => this.shortcut.Name = name,
         () => { if (this.IsActive) { this.editor.Focus(); } },
         () => (this.TitleDoubleClick ?? (() => TitleRename.ToggleMaximize(this)))());
@@ -1044,7 +1047,7 @@ namespace MDSHO {
       foreach (TextEditWindow window in openTextWindows.ToList()) {
         window.noteSaveTimer.Stop();
         if (!window.discarded && window.SaveText() != null) {
-          failed.Add(string.IsNullOrWhiteSpace(window.shortcut.Name) ? "(no name)" : window.shortcut.Name);
+          failed.Add(window.NameInList);
         }
       }
       foreach (TextEditWindow window in openNoteWindows.ToList()) {
@@ -1053,7 +1056,7 @@ namespace MDSHO {
         }
         window.noteSaveTimer.Stop();
         if (window.SaveText() != null) {
-          failed.Add(string.IsNullOrWhiteSpace(window.shortcut.Name) ? "(no name)" : window.shortcut.Name);
+          failed.Add(window.NameInList);
         }
         try {
           window.SaveNotePlace(isOpen: true);
@@ -1228,6 +1231,7 @@ namespace MDSHO {
 
     // "note", "snippet" or "comment", for messages.
     private string KindWord => this.kind == TextKind.Note ? "note" : this.kind == TextKind.Snippet ? "snippet" : "comment";
+    private string KindTitle => char.ToUpperInvariant(KindWord[0]) + KindWord.Substring(1);
 
     // The saved text this window edits.
     private string StoredText() {
@@ -2024,7 +2028,7 @@ namespace MDSHO {
       this.asking = true;
       try {
         using (Dialogs.UseIcons(this.icons.SolidIcons)) {
-          close = Dialogs.Confirm(question, char.ToUpperInvariant(KindWord[0]) + KindWord.Substring(1) + " not saved");
+          close = Dialogs.Confirm(question, KindTitle + " not saved");
         }
       } finally {
         this.asking = false;
@@ -2062,7 +2066,7 @@ namespace MDSHO {
       string reason = error != null ? ": " + error.Message : IsButtonGone() ? ", because the button was deleted." : null;
       if (reason != null) {
         string name = string.IsNullOrWhiteSpace(this.shortcut.Name) ? "(no name)" : this.shortcut.Name;
-        UnsavedText.Tell(char.ToUpperInvariant(KindWord[0]) + KindWord.Substring(1), "The " + KindWord + " of '" + name + "' could not be saved" + reason, text, this.icons.SolidIcons);
+        UnsavedText.Tell(KindTitle, "The " + KindWord + " of " + this.nameTitle.InText(name) + " could not be saved" + reason, text, this.icons.SolidIcons);
       }
     }
 

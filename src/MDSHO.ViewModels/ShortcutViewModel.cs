@@ -616,6 +616,11 @@ namespace MDSHO.ViewModels {
     public string NameShown => this.IsNameBlurred ? "" : this.Name;
     /// <summary>What a screen reader says: the name, or only the kind while it is blurred ("Blurred note").</summary>
     public string SpokenName => this.IsNameBlurred ? "Blurred " + this.KindText : this.Name;
+    /// <summary>The title of an error message about a button with a blurred name.</summary>
+    public const string BlurredCaption = "This button";
+    private string ErrorCaption => this.IsNameBlurred ? BlurredCaption : this.Name;
+    // Messages say "this button" for null.
+    private string NameInMessage => this.IsNameBlurred ? null : this.Name;
     private string KindText => this.isGroup ? "group" : this.isNote ? "note" : this.isSnippet ? "snippet" : this.isHotkey ? "hotkey" : this.isProcessCommand ? "command" : "button";
     /// <summary>The blurred shape shown instead of the name, or -1 while it shows.</summary>
     public int BlurShape => this.IsNameBlurred ? NameBlurs.ShapeOf(this.id) : -1;
@@ -642,6 +647,7 @@ namespace MDSHO.ViewModels {
       shown.ForEach(s => s.SetNameBlurInMemory(NameBlurs.NotSet));
       SetNameBlurInMemory(own);
       RaiseNameBlurChanged();
+      this.AppViewModel?.TellNameBlursChanged();
     }
     // The buttons inside (and this one) that are shown by themselves.
     internal IEnumerable<ShortcutViewModel> ShownInside(bool withThis) {
@@ -1120,7 +1126,7 @@ namespace MDSHO.ViewModels {
       } catch (Exception ex) {
         Common.AppLog.Warning(ex, "A hotkey could not send its keys");
         using (PanelIcons()) {
-          Dialogs.ShowError(this.Name, HotkeyMessage.CouldNotSendText, HotkeyMessage.TryAgainText);
+          Dialogs.ShowError(this.ErrorCaption, HotkeyMessage.CouldNotSendText, HotkeyMessage.TryAgainText);
         }
         return;
       }
@@ -1129,7 +1135,7 @@ namespace MDSHO.ViewModels {
         DataStore.Shortcuts.UpdateHotkeyAppPath(this.ID, seen);
         SetHotkey(this.hotkey with { AppPath = seen });
       }
-      HotkeyMessage message = HotkeyMessage.For(result.Outcome, this.hotkey, this.Name, singleClick);
+      HotkeyMessage message = HotkeyMessage.For(result.Outcome, this.hotkey, this.NameInMessage, singleClick);
       if (message != null) {
         using (PanelIcons()) {
           Dialogs.ShowInfo(HotkeyMessage.Caption, message.Heading, message.Text);
@@ -1239,6 +1245,8 @@ namespace MDSHO.ViewModels {
     }
     // The same button in the panel, when sync built it again while this one's note is open.
     private List<ShortcutViewModel> Others() => this.AppViewModel?.FindButtons(this.ID).Where(s => s != this).ToList() ?? new List<ShortcutViewModel>();
+    /// <summary>This button as the panel has it now (sync can have built it again), or null when it is in no panel.</summary>
+    public ShortcutViewModel InPanel => this.AppViewModel?.FindButtons(this.ID).FirstOrDefault();
     /// <summary>Takes a list that is saved already.</summary>
     public void ShowRedactions(string stored) {
       stored ??= "";
@@ -1392,11 +1400,11 @@ namespace MDSHO.ViewModels {
         // The type only: a message could hold the value.
         Common.AppLog.Warning(null, "A snippet could not paste: {ErrorType}", ex.GetType().FullName);
         using (PanelIcons()) {
-          Dialogs.ShowError(this.Name, CouldNotPasteText, CopySnippetInsteadText);
+          Dialogs.ShowError(this.ErrorCaption, CouldNotPasteText, CopySnippetInsteadText);
         }
         return;
       }
-      ClipboardPasteMessage message = ClipboardPasteMessage.For(outcome, this.Name, singleClick);
+      ClipboardPasteMessage message = ClipboardPasteMessage.For(outcome, this.NameInMessage, singleClick);
       if (message != null) {
         using (PanelIcons()) {
           Dialogs.ShowInfo(ClipboardPasteMessage.Caption, message.Heading, message.Text);
@@ -1493,12 +1501,13 @@ namespace MDSHO.ViewModels {
       if (this.IsGroup) {
         int shortcutCount = 0, groupCount = 0;
         CountDescendants(this, ref shortcutCount, ref groupCount);
+        string group = this.IsNameBlurred ? "this group" : $"group '{this.Name}'";
         message = shortcutCount + groupCount == 0
-          ? $"Delete group '{this.Name}'? It is empty."
-          : $"Delete group '{this.Name}' and everything in it ({shortcutCount} {(shortcutCount == 1 ? "shortcut" : "shortcuts")}, {groupCount} {(groupCount == 1 ? "group" : "groups")})?";
+          ? $"Delete {group}? It is empty."
+          : $"Delete {group} and everything in it ({shortcutCount} {(shortcutCount == 1 ? "shortcut" : "shortcuts")}, {groupCount} {(groupCount == 1 ? "group" : "groups")})?";
         caption = "Delete group confirmation";
       } else {
-        message = $"Delete shortcut '{this.Name}'?";
+        message = this.IsNameBlurred ? "Delete this button?" : $"Delete shortcut '{this.Name}'?";
         caption = "Delete shortcut confirmation";
       }
       bool delete;
@@ -1583,7 +1592,7 @@ namespace MDSHO.ViewModels {
             }
             string error = this.RunCommandError;
             if (error != null) {
-              Dialogs.ShowError(this.Name, error, RunCommandNotRunText);
+              Dialogs.ShowError(this.ErrorCaption, error, RunCommandNotRunText);
               return;
             }
             // Resolved now, so a renamed group takes effect at the next run.
@@ -1601,7 +1610,7 @@ namespace MDSHO.ViewModels {
         // delete MDSHO's .lnk file.
         if (this.TargetKind == ShortcutTargetKind.Missing) {
           Common.AppLog.Warning(null, "Shortcut file {File} was not opened: its target can't be found", this.Guid + this.Ext);
-          Dialogs.ShowError(this.Name, CouldNotOpenText, TargetNotFoundText + "\n" + CheckTargetText);
+          Dialogs.ShowError(this.ErrorCaption, CouldNotOpenText, TargetNotFoundText + "\n" + CheckTargetText);
         } else {
           // The target exists, so the user said No to the administrator prompt: nothing to say.
           Common.AppLog.Information("Shortcut file {File} was not opened: the administrator prompt was declined", this.Guid + this.Ext);
@@ -1610,10 +1619,10 @@ namespace MDSHO.ViewModels {
         // A short plain message; the details go to the log. A run command was already logged by StartRunCommand
         // (without its arguments, which can hold passwords).
         if (this.IsProcessCommand) {
-          Dialogs.ShowError(this.Name, CouldNotStartText, FailureDetail(ex, CheckProgramText));
+          Dialogs.ShowError(this.ErrorCaption, CouldNotStartText, FailureDetail(ex, CheckProgramText));
         } else {
           Common.AppLog.Warning(ex, "Shortcut file {File} could not be opened", this.Guid + this.Ext);
-          Dialogs.ShowError(this.Name, CouldNotOpenText, FailureDetail(ex, CheckTargetText));
+          Dialogs.ShowError(this.ErrorCaption, CouldNotOpenText, FailureDetail(ex, CheckTargetText));
         }
       }
     }

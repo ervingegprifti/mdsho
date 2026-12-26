@@ -287,6 +287,7 @@ namespace MDSHO.ViewModels {
         panel.Appearance.NameBlur = own;
         panel.RootShortcuts.ToList().ForEach(s => s.RaiseNameBlurChanged());
       }
+      panels.FirstOrDefault()?.AppViewModel?.TellNameBlursChanged();
     }
 
     #region EVENTS

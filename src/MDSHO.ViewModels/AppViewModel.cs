@@ -157,6 +157,7 @@ namespace MDSHO.ViewModels {
           show(window);
         }
       }
+      TellNameBlursChanged();
     }
 
     private PanelViewModel FindPanel(long id) {
@@ -217,6 +218,9 @@ namespace MDSHO.ViewModels {
 
     /// <summary>True when every panel is blurred.</summary>
     public bool AreAllPanelsBlurred => this.Panels.Count > 0 && this.Panels.All(p => p.IsNameBlurred);
+    /// <summary>Raised after names were blurred, unblurred or moved, or sync changed the panels. Windows with a name follow it.</summary>
+    public event System.Action NameBlursChanged;
+    internal void TellNameBlursChanged() => NameBlursChanged?.Invoke();
     /// <summary>The menu text for all panels: "Blur" while any panel is not blurred, else "Unblur".</summary>
     public string BlurAllMenuText => ShortcutViewModel.BlurText(this.AreAllPanelsBlurred);
     /// <summary>Blur or Unblur on every panel.</summary>
