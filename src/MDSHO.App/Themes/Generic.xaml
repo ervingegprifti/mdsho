@@ -14,6 +14,13 @@
                             Padding="{TemplateBinding Padding}"
                             TextWrapping="NoWrap"
                             VerticalAlignment="Center"/>
+                        <controls:BlurredName x:Name="PART_Blur"
+                            Shape="{TemplateBinding BlurShape}"
+                            Foreground="{TemplateBinding Foreground}"
+                            Margin="{TemplateBinding Padding}"
+                            AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"/>
                         <TextBox x:Name="PART_EditBox"
                             Text="{Binding EditText, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             Padding="{TemplateBinding EditPadding}"
@@ -26,7 +33,11 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="ShowsEditBox" Value="True">
                             <Setter TargetName="PART_Display" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="PART_Blur" Property="Visibility" Value="Hidden"/>
                             <Setter TargetName="PART_EditBox" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="BlurShape" Value="-1">
+                            <Setter TargetName="PART_Blur" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

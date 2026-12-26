@@ -90,8 +90,9 @@ namespace MDSHO.ViewModels {
     /// <summary>ID of the window the shortcut sits directly in, or null.</summary>
     [ObservableProperty]
     private long? parentWindowID;
-    /// <summary>The name shown in the tree.</summary>
+    /// <summary>The name. A view shows <see cref="NameShown"/>, which leaves out a blurred one.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameShown), nameof(SpokenName))]
     private string name;
     private string target;
     private string ext;
@@ -105,7 +106,7 @@ namespace MDSHO.ViewModels {
     private bool isSelected;
     /// <summary>The comment on the shortcut, edited in the Comment window and shown in the tooltip.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasComment), nameof(CommentPreview), nameof(CommentMoreLines), nameof(HasToolTip), nameof(ShowCommentDivider))]
+    [NotifyPropertyChangedFor(nameof(HasComment), nameof(ShowToolTipComment), nameof(CommentPreview), nameof(CommentMoreLines), nameof(HasToolTip), nameof(ShowCommentDivider))]
     private string comment;
     /// <summary>True when the comment has more than spaces and new lines; the view then shows the comment marker.</summary>
     public bool HasComment => !string.IsNullOrWhiteSpace(this.comment);
@@ -116,14 +117,14 @@ namespace MDSHO.ViewModels {
     /// <summary>The comment for the tooltip: at most <see cref="CommentPreviewLines"/> lines; null without a comment.</summary>
     public string CommentPreview {
       get {
-        if (!this.HasComment) {
+        if (!this.ShowToolTipComment) {
           return null;
         }
         return string.Join(Environment.NewLine, PreviewLines(this.comment).Take(CommentPreviewLines));
       }
     }
     /// <summary>"… N more lines" ("… 1 more line") when the comment has more than <see cref="CommentPreviewLines"/>; else null.</summary>
-    public string CommentMoreLines => this.HasComment ? MoreLines(PreviewLines(this.comment).Length) : null;
+    public string CommentMoreLines => this.ShowToolTipComment ? MoreLines(PreviewLines(this.comment).Length) : null;
     // The lines of a text with the blank lines at its start and end left out; none for a text of only spaces.
     private static string[] PreviewLines(string text) {
       if (string.IsNullOrWhiteSpace(text)) {
@@ -161,7 +162,7 @@ namespace MDSHO.ViewModels {
     /// <summary>The target or command line after <see cref="ToolTipLabel"/>; null for notes, snippets and groups.</summary>
     public string ToolTipValue {
       get {
-        if (this.isGroup || this.isNote || this.isSnippet) {
+        if (this.isGroup || this.isNote || this.isSnippet || this.IsNameBlurred || this.HidesCommandLine) {
           return null;
         }
         if (this.isHotkey) {
@@ -174,7 +175,7 @@ namespace MDSHO.ViewModels {
     /// <summary>True when the tooltip starts with "Opens:" or "Runs:" and the target or command line.</summary>
     public bool ShowToolTipTarget => this.ToolTipLabel != null;
     /// <summary>A snippet's grey "Double-click to paste:" ("Click to paste:" when one click opens); else null.</summary>
-    public string ToolTipHint => this.isSnippet && !this.isGroup ? this.PasteHint + ":" : null;
+    public string ToolTipHint => this.isSnippet && !this.isGroup && !this.IsNameBlurred ? this.PasteHint + ":" : null;
     /// <summary>
     /// A note's or snippet's lines for the tooltip (each cut to one row by the view): at most
     /// <see cref="CommentPreviewLines"/>, then a grey "… N more lines"; a grey "(empty)" for an empty snippet. Empty for
@@ -182,6 +183,9 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public IReadOnlyList<ToolTipLine> ToolTipLines {
       get {
+        if (this.IsNameBlurred) {
+          return Array.Empty<ToolTipLine>();
+        }
         if (this.isNote) {
           return TipLines(MDSHO.Core.NoteRedactions.Cover(this.noteText, this.redactedWords));
         }
@@ -193,9 +197,21 @@ namespace MDSHO.ViewModels {
       }
     }
     /// <summary>True when the tooltip has something to show: the part before the comment, the run command error, or the comment.</summary>
-    public bool HasToolTip => !string.IsNullOrEmpty(this.ToolTipText) || this.HasComment || this.HasRunCommandError;
+    public bool HasToolTip => !string.IsNullOrEmpty(this.ToolTipText) || this.ShowToolTipComment || this.ShowToolTipCommandError;
     /// <summary>True when something comes before the comment in the tooltip, so a separator goes above it.</summary>
-    public bool ShowCommentDivider => (!string.IsNullOrEmpty(this.ToolTipText) || this.HasRunCommandError) && this.HasComment;
+    public bool ShowCommentDivider => (!string.IsNullOrEmpty(this.ToolTipText) || this.ShowToolTipCommandError) && this.ShowToolTipComment;
+    /// <summary>The whole tooltip of a blurred button: its target, text or comment could tell what it is.</summary>
+    public const string BlurredToolTip = "Blurred. To show it, right-click and choose Unblur.";
+    /// <summary><see cref="BlurredToolTip"/> while the name is blurred, else null.</summary>
+    public string ToolTipBlurred => this.IsNameBlurred ? BlurredToolTip : null;
+    /// <summary>True when the tooltip shows the comment.</summary>
+    public bool ShowToolTipComment => this.HasComment && !this.IsNameBlurred;
+    /// <summary>The run command's error for the tooltip, or null.</summary>
+    public string ToolTipCommandError => this.IsNameBlurred ? null : this.RunCommandError;
+    /// <summary>True when the tooltip shows the run command's error.</summary>
+    public bool ShowToolTipCommandError => this.ToolTipCommandError != null;
+    // A command can take values from the name of its group, so its command line would tell a blurred one.
+    private bool HidesCommandLine => this.isProcessCommand && this.parentShortcut?.IsNameBlurred == true;
     /// <summary>True when the shortcut carries a colour mark.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowMark))]
@@ -559,6 +575,9 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public string ToolTipText {
       get {
+        if (this.IsNameBlurred) {
+          return BlurredToolTip;
+        }
         if (this.isNote) {
           IReadOnlyList<ToolTipLine> lines = this.ToolTipLines;
           return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines.Select(l => MDSHO.Core.NoteRedactions.Read(l.Text)));
@@ -572,7 +591,7 @@ namespace MDSHO.ViewModels {
         if (!this.isProcessCommand || this.isGroup) {
           return this.Target;
         }
-        return this.CommandLineText;
+        return this.HidesCommandLine ? null : this.CommandLineText;
       }
     }
     /// <summary>
@@ -593,6 +612,19 @@ namespace MDSHO.ViewModels {
     private long nameBlur;
     /// <summary>True when the name is blurred, by itself or by a group or the panel it is in.</summary>
     public bool IsNameBlurred => NameBlurs.IsBlurred(this.nameBlur, this.IsParentBlurred);
+    /// <summary>The name for the view: empty while it is blurred, so the view never holds it.</summary>
+    public string NameShown => this.IsNameBlurred ? "" : this.Name;
+    /// <summary>What a screen reader says: the name, or only the kind while it is blurred ("Blurred note").</summary>
+    public string SpokenName => this.IsNameBlurred ? "Blurred " + this.KindText : this.Name;
+    private string KindText => this.isGroup ? "group" : this.isNote ? "note" : this.isSnippet ? "snippet" : this.isHotkey ? "hotkey" : this.isProcessCommand ? "command" : "button";
+    /// <summary>The blurred shape shown instead of the name, or -1 while it shows.</summary>
+    public int BlurShape => this.IsNameBlurred ? NameBlurs.ShapeOf(this.id) : -1;
+    /// <summary>The menu text: "Blur", or "Unblur" while the name is blurred.</summary>
+    public string BlurMenuText => BlurText(this.IsNameBlurred);
+    internal static string BlurText(bool blurred) => blurred ? "Unblur" : "Blur";
+    /// <summary>Blur, or Unblur while the name is blurred.</summary>
+    [RelayCommand]
+    private void ToggleNameBlur() => SetNameBlurred(!this.IsNameBlurred);
     // The group it is in, else its panel.
     private bool IsParentBlurred => this.parentShortcut != null ? this.parentShortcut.IsNameBlurred : this.ParentPanel?.IsNameBlurred == true;
     /// <summary>
@@ -629,6 +661,17 @@ namespace MDSHO.ViewModels {
     /// <summary>Tells the views of this button and of everything in it to look at the blur again.</summary>
     internal void RaiseNameBlurChanged() {
       OnPropertyChanged(nameof(this.IsNameBlurred));
+      OnPropertyChanged(nameof(this.NameShown));
+      OnPropertyChanged(nameof(this.BlurShape));
+      OnPropertyChanged(nameof(this.SpokenName));
+      OnPropertyChanged(nameof(this.BlurMenuText));
+      OnPropertyChanged(nameof(this.ToolTipBlurred));
+      OnPropertyChanged(nameof(this.ToolTipCommandError));
+      OnPropertyChanged(nameof(this.ShowToolTipCommandError));
+      OnPropertyChanged(nameof(this.ShowToolTipComment));
+      OnPropertyChanged(nameof(this.CommentPreview));
+      OnPropertyChanged(nameof(this.CommentMoreLines));
+      OnPropertyChanged(nameof(this.ToolTipText));
       foreach (ShortcutViewModel child in this.shortcuts.ToList()) {
         child.RaiseNameBlurChanged();
       }
@@ -660,10 +703,15 @@ namespace MDSHO.ViewModels {
         else if (field == EditField.ProcessFileName) { this.ProcessFileName = this.editText; }
         else { this.ProcessArguments = this.editText; }
       }
+      // The closed edit box keeps no name.
+      this.EditText = "";
     }
     /// <summary>Closes the edit box and discards the edited text.</summary>
     [RelayCommand]
-    public void CancelEdit() { this.EditField = EditField.None; }
+    public void CancelEdit() {
+      this.EditField = EditField.None;
+      this.EditText = "";
+    }
     private string GetField(EditField field) {
       return field == EditField.Name ? this.Name : field == EditField.ProcessFileName ? this.ProcessFileName : this.ProcessArguments;
     }
@@ -947,6 +995,10 @@ namespace MDSHO.ViewModels {
       } else if (e.PropertyName == nameof(this.ToolTipText) || e.PropertyName == nameof(this.HasRunCommandError)) {
         OnPropertyChanged(nameof(this.HasToolTip));
         OnPropertyChanged(nameof(this.ShowCommentDivider));
+        if (e.PropertyName == nameof(this.HasRunCommandError)) {
+          OnPropertyChanged(nameof(this.ToolTipCommandError));
+          OnPropertyChanged(nameof(this.ShowToolTipCommandError));
+        }
         if (e.PropertyName == nameof(this.ToolTipText)) {
           // The parts the tooltip shows are worked out from the same values.
           OnPropertyChanged(nameof(this.ToolTipLabel));

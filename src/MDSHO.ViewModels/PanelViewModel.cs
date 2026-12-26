@@ -136,10 +136,13 @@ namespace MDSHO.ViewModels {
     }
     /// <summary>
     /// The title as shown (the same on a clone, which has the clone icon instead): DEBUG in Debug builds, and the
-    /// version when "Show version in title" is on.
+    /// version when "Show version in title" is on. Empty while the title is blurred, so the view never holds it.
     /// </summary>
     public string TitleDisplay {
       get {
+        if (this.IsNameBlurred) {
+          return "";
+        }
         string title = Appearance.Title;
         title += MDSHO.Common.LabOptions.Current.TitleSuffix;
 #if DEBUG
@@ -219,11 +222,13 @@ namespace MDSHO.ViewModels {
       if ((this.Appearance.Title ?? "") != (this.titleEditText ?? "")) {
         this.Appearance.Title = this.titleEditText;
       }
+      this.TitleEditText = "";
     }
     /// <summary>Closes the edit box and discards the edited text.</summary>
     [RelayCommand]
     public void CancelEditTitle() {
       this.IsEditingTitle = false;
+      this.TitleEditText = "";
     }
     #endregion TITLE EDIT
     #endregion PROPERTIES
@@ -253,6 +258,12 @@ namespace MDSHO.ViewModels {
 
     /// <summary>True when the title is blurred, and every name inside that is not shown by itself.</summary>
     public bool IsNameBlurred => this.appearance.IsNameBlurred;
+    /// <summary>The blurred shape shown instead of the title, or -1 while it shows.</summary>
+    public int BlurShape => this.IsNameBlurred ? NameBlurs.ShapeOf(this.appearance.ParentWindowID) : -1;
+    /// <summary>What a screen reader says for the title while it is blurred, else empty (it reads the title).</summary>
+    public string SpokenBlurredTitle => this.IsNameBlurred ? "Blurred panel title" : "";
+    /// <summary>The menu text for this panel: "Blur", or "Unblur" while it is blurred.</summary>
+    public string BlurMenuText => ShortcutViewModel.BlurText(this.IsNameBlurred);
     /// <summary>
     /// Blur or Unblur on the panel (a clone's is its panel's): its title and every name in it. Names shown by themselves
     /// follow the panel again; names blurred by themselves stay blurred. The database first, then memory.
@@ -285,6 +296,10 @@ namespace MDSHO.ViewModels {
       }
       if (e.PropertyName == nameof(this.Appearance.IsNameBlurred)) {
         OnPropertyChanged(nameof(this.IsNameBlurred));
+        OnPropertyChanged(nameof(this.TitleDisplay));
+        OnPropertyChanged(nameof(this.BlurShape));
+        OnPropertyChanged(nameof(this.SpokenBlurredTitle));
+        OnPropertyChanged(nameof(this.BlurMenuText));
       }
       // PanelAppearance is shared between the panel and its clones. Only the panel (not a clone) saves it, so it is saved once and against the panel row ID (MDSHOWindows table).
       // For a clone this.ID is the clones table ID and must not be used with the Panels repository update methods.

@@ -217,6 +217,8 @@ namespace MDSHO.ViewModels {
 
     /// <summary>True when every panel is blurred.</summary>
     public bool AreAllPanelsBlurred => this.Panels.Count > 0 && this.Panels.All(p => p.IsNameBlurred);
+    /// <summary>The menu text for all panels: "Blur" while any panel is not blurred, else "Unblur".</summary>
+    public string BlurAllMenuText => ShortcutViewModel.BlurText(this.AreAllPanelsBlurred);
     /// <summary>Blur or Unblur on every panel.</summary>
     public void SetAllPanelsBlurred(bool blurred) => PanelViewModel.SetNamesBlurred(this.Panels.ToList(), blurred);
 

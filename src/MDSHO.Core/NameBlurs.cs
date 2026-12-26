@@ -1,3 +1,5 @@
+using System;
+
 namespace MDSHO.Core {
 
   /// <summary>
@@ -11,6 +13,12 @@ namespace MDSHO.Core {
     public const long Blurred = 1;
     /// <summary>Shown, though what it is in is blurred.</summary>
     public const long Shown = 2;
+
+    /// <summary>How many different blurred shapes there are.</summary>
+    public const int ShapeCount = 6;
+
+    /// <summary>The shape that stands for a blurred name: by the row's ID, never by the name.</summary>
+    public static int ShapeOf(long id) => (int)(Math.Abs(id) % ShapeCount);
 
     /// <summary>True when the name is blurred, from its own value and whether what it is in is blurred.</summary>
     public static bool IsBlurred(long own, bool isParentBlurred) => own == Blurred || (own != Shown && isParentBlurred);
