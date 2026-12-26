@@ -93,7 +93,8 @@
                             <ColumnDefinition Width="36"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="80"/>
-                            <ColumnDefinition Width="58"/>
+                            <ColumnDefinition Width="36"/>
+                            <ColumnDefinition x:Name="ColumnScrollBar" Width="0"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <TextBlock Text="Word" Margin="8,0,2,0" VerticalAlignment="Center"/>
@@ -102,16 +103,13 @@
                         </StackPanel>
                         <TextBlock Grid.Column="2" Text="Places" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         <Border Grid.Column="3" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Theme.TextBoxBorder}">
-                            <Button x:Name="ButtonAll" Style="{StaticResource StyleCellButton}" Foreground="{DynamicResource Theme.ErrorText}" Padding="0,0,12,0"
-                                    HorizontalContentAlignment="Right" ToolTip="Remove all" AutomationProperties.Name="Remove all">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="All" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                    <TextBlock x:Name="CrossAll" Style="{StaticResource StyleCross}"/>
-                                </StackPanel>
+                            <Button x:Name="ButtonAll" Style="{StaticResource StyleCellButton}"
+                                    ToolTip="Remove all" AutomationProperties.Name="Remove all">
+                                <TextBlock x:Name="CrossAll" Style="{StaticResource StyleCross}"/>
                             </Button>
                         </Border>
                     </Grid>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ScrollViewer x:Name="ScrollWords" VerticalScrollBarVisibility="Auto" Focusable="False">
                         <ItemsControl x:Name="ListWords" Focusable="False" AutomationProperties.Name="Redacted words">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -120,15 +118,15 @@
                                             <ColumnDefinition Width="36"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="80"/>
-                                            <ColumnDefinition Width="58"/>
+                                            <ColumnDefinition Width="36"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Number}" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.TextMuted}"/>
                                         <Rectangle Grid.Column="1" Width="72" Height="12" Margin="8,0" HorizontalAlignment="Left" RadiusX="1" RadiusY="1"
                                                    Fill="{DynamicResource Theme.Text}" Visibility="{Binding BarVisibility}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Shown}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="{Binding WordVisibility}"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Places}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="3" Style="{StaticResource StyleCellButton}" Foreground="{DynamicResource Theme.TextMuted}" Padding="0,0,12,0"
-                                                HorizontalContentAlignment="Right" ToolTip="Remove redaction" AutomationProperties.Name="{Binding RemoveName}" Click="Remove_Click">
+                                        <Button Grid.Column="3" Style="{StaticResource StyleCellButton}" Foreground="{DynamicResource Theme.TextMuted}"
+                                                ToolTip="Remove redaction" AutomationProperties.Name="{Binding RemoveName}" Click="Remove_Click">
                                             <TextBlock Style="{StaticResource StyleCross}" Text="{Binding Cross}"/>
                                         </Button>
                                     </Grid>

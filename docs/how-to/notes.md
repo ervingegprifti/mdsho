@@ -101,7 +101,7 @@ To take a bar off, right-click it and choose **Remove redaction**. MDSHO asks fi
 
 - **●** beside **Word** shows the words, here and in the note; **○** covers them again.
 - **Places** tells how many times each word is in the note. Point at a row to see its bars framed in the note.
-- **✕** takes a word off the list, and **All ✕** all of them.
+- **✕** takes a word off the list, and the **✕** at the top takes all of them off.
 - Type a word at the bottom and click **Add** to cover it. It shows as dots while the words are covered.
 
 **All bars the same length** in **More options** is on, so a bar doesn't tell how long its word is. Turn it off to give

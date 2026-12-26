@@ -58,6 +58,8 @@ namespace MDSHO {
         note.Shortcut.PropertyChanged -= renamed;
         note.Editor.TextChanged -= typed;
       };
+      // The header keeps clear of the scroll bar, so its columns stay above those of the rows.
+      this.ScrollWords.ScrollChanged += (s, e) => this.ColumnScrollBar.Width = new GridLength(Math.Max(0, this.ScrollWords.ActualWidth - this.ScrollWords.ViewportWidth));
       this.ButtonShow.Click += (s, e) => note.ToggleShowRedacted();
       // Enter adds the typed word or does nothing; only Space and the mouse show the words.
       this.ButtonShow.PreviewKeyDown += (s, e) => {

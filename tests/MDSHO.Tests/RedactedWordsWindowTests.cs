@@ -62,6 +62,15 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void All_has_the_colour_of_the_other_controls() {
+      InList("Falcon", (window, list) => {
+        Button all = Part<Button>(list, "ButtonAll");
+        Assert.Equal(list.Foreground.ToString(), all.Foreground.ToString());
+        Assert.Equal(list.Foreground.ToString(), Part<TextBlock>(list, "CrossAll").Foreground.ToString());
+      });
+    }
+
+    [Fact]
     public void One_list_per_note_that_closes_with_it_and_follows_its_name() {
       RedactedWordsWindow opened = null;
       InList("Falcon", (window, list) => {
@@ -180,6 +189,19 @@ namespace MDSHO.Tests {
         WpfAppHost.Pump();
         Assert.Empty(RedactionMenuTests.Asked(true, () => Click(RemoveButton(Rows(list)[0]))));
         Assert.Equal(new[] { "555 0142" }, Words(window));
+      });
+    }
+
+    [Fact]
+    public void Every_cross_is_in_the_middle_of_one_narrow_column_also_when_the_list_scrolls() {
+      InList(string.Join("\n", Enumerable.Range(1, 30).Select(i => "word " + i)), (window, list) => {
+        Button all = Part<Button>(list, "ButtonAll");
+        Assert.DoesNotContain("All", ShownTexts(all));
+        TextBlock cross = WpfAppHost.VisualDescendants<TextBlock>(RemoveButton(Rows(list)[0])).Single();
+        double Middle(FrameworkElement e) => e.TranslatePoint(new Point(e.ActualWidth / 2, 0), list).X;
+        Assert.InRange(RemoveButton(Rows(list)[0]).ActualWidth, 30, 40);
+        Assert.Equal(Middle(RemoveButton(Rows(list)[0])), Middle(cross), 0);
+        Assert.InRange(Math.Abs(Middle(Part<TextBlock>(list, "CrossAll")) - Middle(cross)), 0, 1);
       });
     }
 
