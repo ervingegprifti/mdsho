@@ -86,4 +86,4 @@ In **Settings**, **Colours**, **What's new** and **About**:
 - In a comment or the snippet editor, Esc or Ctrl+Enter closes the window. What you typed is already saved.
 - Ctrl+D duplicates the line the caret is on (it goes again below), or the selected text. Ctrl+Z takes it back.
 - Alt+F opens the **More options** menu (Text history, Wrap text, Font and more) of a note, comment or snippet.
-  Shift+F10 or the Menu key opens the menu of the text (in a note, the highlight colours first, then Cut, Copy, Paste).
+  Shift+F10 or the Menu key opens the menu of the text (in a note, the highlight colours first, then redaction, then Cut, Copy, Paste).

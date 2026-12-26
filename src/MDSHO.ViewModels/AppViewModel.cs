@@ -160,6 +160,9 @@ namespace MDSHO.ViewModels {
       return null;
     }
 
+    /// <summary>The view models of a button in the panels: one, or none when it is not shown.</summary>
+    public IEnumerable<ShortcutViewModel> FindButtons(long id) => Panels.Where(p => !p.IsClone).SelectMany(p => Tree(p.RootShortcuts)).Where(s => s.ID == id);
+
     // Every button of a tree.
     private static List<ShortcutViewModel> Tree(IEnumerable<ShortcutViewModel> roots) {
       List<ShortcutViewModel> all = new List<ShortcutViewModel>();

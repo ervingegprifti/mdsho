@@ -110,6 +110,8 @@ namespace MDSHO {
       shortcut.PropertyChanged += nameChanged;
       this.Closed += (s, e) => shortcut.PropertyChanged -= nameChanged;
       this.editor = kind == TextKind.Note ? UseNoteEditor() : new TextBoxEditor(this.TextComment);
+      // Before the text, so a redacted word never shows.
+      UseRedactions();
       this.editor.Text = StoredText() ?? "";
       System.Windows.Automation.AutomationProperties.SetName(this.editor.Element,
         kind == TextKind.Note ? "Note" : kind == TextKind.Snippet ? "Snippet" : "Comment");
@@ -284,7 +286,8 @@ namespace MDSHO {
     /// <summary>
     /// The title menu (More options), only the items that apply, in groups: Text history (the history list); Font (the font
     /// list), Text size (the sizes), Change colours... (a note); Wrap text, Show paragraph marks (a note), Highlight current line, Keep on top (a note); a grey
-    /// Highlights title over Whole words only, Matching case only and Clear all (a note; greyed out without highlights); Close.
+    /// Highlights title over Whole words only, Matching case only and Clear all (a note; greyed out without highlights); a grey
+    /// Redaction title over Show redacted words, All bars the same length and Redacted words... (a note); Close.
     /// The on/off items have a tick while on. Every group keeps at least one item, so no separators are doubled.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTitleMenu() {
@@ -330,6 +333,8 @@ namespace MDSHO {
         System.Windows.Controls.MenuItem clear = TitleItem("Clear all", "ClearHighlights", this.icons.Delete, ClearHighlights);
         clear.IsEnabled = NoteHighlights.Parse(this.shortcut.NoteHighlights).Count > 0;
         menu.Items.Add(clear);
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        AddRedactionGroup(menu);
       }
       menu.Items.Add(new System.Windows.Controls.Separator());
       menu.Items.Add(TitleItem("Close", "Close", this.icons.Times, Close));
@@ -479,13 +484,19 @@ namespace MDSHO {
       this.Closed += (s, e) => this.shortcut.PropertyChanged -= changed;
       this.editor.Element.ContextMenu = BuildTextMenu();
       // Built again each time, so it shows the selection's colour and what can be removed.
-      this.editor.Element.ContextMenuOpening += (s, e) => this.editor.Element.ContextMenu = BuildTextMenu();
+      this.editor.Element.ContextMenuOpening += (s, e) => {
+        if (e.CursorLeft < 0) {
+          // From the keyboard, not at the mouse.
+          this.TextMenuAt = null;
+        }
+        this.editor.Element.ContextMenu = BuildTextMenu();
+      };
     }
 
     /// <summary>
     /// A note's text menu: a grey title over one row of boxes: an empty box (Remove highlight: the saved term selected or
     /// around the caret) and the seven colours (they need a selection of at least 2 letters; the selection's colour is
-    /// outlined), then Cut, Copy and Paste. One click picks. Null for a comment or snippet.
+    /// outlined), then the redaction items, then Cut, Copy and Paste. One click picks. Null for a comment or snippet.
     /// </summary>
     public System.Windows.Controls.ContextMenu BuildTextMenu() {
       if (this.kind != TextKind.Note) {
@@ -512,6 +523,8 @@ namespace MDSHO {
       };
       System.Windows.Automation.AutomationProperties.SetName(rowItem, "Highlight colours");
       menu.Items.Add(rowItem);
+      menu.Items.Add(new System.Windows.Controls.Separator());
+      AddRedactionItems(menu);
       menu.Items.Add(new System.Windows.Controls.Separator());
       menu.Items.Add(CommandItem("Cut", ApplicationCommands.Cut, this.icons.Cut));
       menu.Items.Add(CommandItem("Copy", ApplicationCommands.Copy, this.icons.Copy));
@@ -664,8 +677,8 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// After a sync round: every open window with nothing typed since its last save shows its button's saved text (see
-    /// <see cref="TakeSyncedText"/>). A window whose button is gone is left to close on its own. Never throws.
+    /// After a sync round: every open note shows its saved redactions and colours, and every open window with nothing typed
+    /// since its last save shows its button's saved text (see <see cref="TakeSyncedText"/>). A window whose button is gone is left to close on its own. Never throws.
     /// </summary>
     public static void ShowSyncedTexts() {
       foreach (TextEditWindow window in AllOpen()) {
@@ -676,6 +689,12 @@ namespace MDSHO {
           Shortcut row = DataStore.Shortcuts.Get(window.shortcut.ID);
           if (row == null) {
             continue;
+          }
+          if (window.kind == TextKind.Note) {
+            // The lists first, so a word that came with the text never shows. They are saved already.
+            window.shortcut.ShowRedactions(row.NoteRedactions);
+            window.shortcut.ShowSameLengthBars(row.NoteSameLengthBars != 0);
+            window.shortcut.ShowNoteHighlights(row.NoteHighlights);
           }
           window.TakeSyncedText(window.kind == TextKind.Note ? row.NoteText : window.kind == TextKind.Snippet ? row.SnippetText : row.Comment);
         } catch (Exception ex) {
@@ -1576,13 +1595,14 @@ namespace MDSHO {
       System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
       menu.Items.Add(new System.Windows.Controls.MenuItem { Header = "Text history", Tag = "Header", IsEnabled = false, FontSize = 11 });
       DateTime now = Now();
-      string first = TextHistory.FirstLine(TextToSave());
-      menu.Items.Add(new System.Windows.Controls.MenuItem { Header = first.Length == 0 ? "Now" : "Now  ·  " + first, Tag = "Now", IsChecked = true });
+      string first = TextHistory.FirstLine(CoveredText(TextToSave()));
+      menu.Items.Add(HistoryItem(first.Length == 0 ? "Now" : "Now  ·  " + first, "Now"));
+      ((System.Windows.Controls.MenuItem)menu.Items[1]).IsChecked = true;
       menu.Items.Add(new System.Windows.Controls.Separator());
       IReadOnlyList<HistoryEntry> rows = new List<HistoryEntry>();
       TryHistory(() => rows = this.shortcut.History(HistoryField));
       foreach (HistoryEntry row in rows) {
-        System.Windows.Controls.MenuItem item = new System.Windows.Controls.MenuItem { Header = TextHistory.MenuLine(row.KeptAt, row.Text, now, row.FromPc), Tag = row };
+        System.Windows.Controls.MenuItem item = HistoryItem(TextHistory.MenuLine(row.KeptAt, CoveredText(row.Text), now, row.FromPc), row);
         item.Click += (s, e) => PickHistory(row);
         menu.Items.Add(item);
       }

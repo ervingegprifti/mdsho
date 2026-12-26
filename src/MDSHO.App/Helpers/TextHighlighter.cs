@@ -139,6 +139,8 @@ namespace MDSHO.Helpers {
         Update();
       };
       editor.ViewChanged += (s, e) => QueueDraw();
+      // Also when redacted words get covered or show again.
+      editor.LayoutChanged += (s, e) => Update();
       // The highlight is made from the text colour and the current line from the background, so they follow the note's
       // colours and the window theme.
       editor.ColorsChanged += (s, e) => QueueDraw();
@@ -152,6 +154,11 @@ namespace MDSHO.Helpers {
         this.MatchCount = 0;
       } else {
         List<(int Start, int Length)> all = TextMatches.Find(this.editor.Text, selected, this.options);
+        // A covered word is not counted or marked, so it can't be told from its marks.
+        IReadOnlyList<(int Start, int Length)> covered = this.editor.Covered(0, this.editor.Text.Length);
+        if (covered.Count > 0) {
+          all = all.Where(m => Uncovered(m.Start, m.Length, covered).SequenceEqual(new[] { m })).ToList();
+        }
         int start = this.editor.SelectionStart;
         this.MatchCount = all.Count;
         this.LiveMatches = all.Where(m => m.Start != start).ToList();
@@ -189,11 +196,17 @@ namespace MDSHO.Helpers {
       Point offset = this.editor.Element.TranslatePoint(new Point(0, 0), this.layer);
       // The saved colours first, so a live highlight shows on top of them.
       Dictionary<string, Brush> fills = new Dictionary<string, Brush>();
+      IReadOnlyList<(int Start, int Length)> covered = this.SavedMatches.Count == 0 ? None : this.editor.Covered(first, end);
       foreach ((int start, int length, string color) in this.SavedMatches) {
         if (!fills.TryGetValue(color, out Brush brush)) {
           brush = fills[color] = Frozen(SavedColor(color));
         }
-        AddShapes(start, length, first, end, offset, brush, null, SavedTag);
+        if (start + length <= first || start >= end) {
+          continue;
+        }
+        foreach ((int from, int count) in Uncovered(start, length, covered)) {
+          AddShapes(from, count, first, end, offset, brush, null, SavedTag);
+        }
       }
       Color text = (this.editor.Foreground as SolidColorBrush)?.Color ?? Colors.Black;
       // The text colour, faint: a grey wash on light and dark notes alike, which no saved colour looks like.
@@ -204,6 +217,30 @@ namespace MDSHO.Helpers {
           break;
         }
         AddShapes(start, length, first, end, offset, fill, stroke, LiveTag);
+      }
+    }
+
+    // The parts of a match that no bar covers.
+    private static IEnumerable<(int Start, int Length)> Uncovered(int start, int length, IReadOnlyList<(int Start, int Length)> covered) {
+      int from = start, end = start + length;
+      // The first bar that ends after the start.
+      int low = 0, high = covered.Count;
+      while (low < high) {
+        int middle = (low + high) / 2;
+        if (covered[middle].Start + covered[middle].Length <= start) {
+          low = middle + 1;
+        } else {
+          high = middle;
+        }
+      }
+      for (int i = low; i < covered.Count && covered[i].Start < end; i++) {
+        if (covered[i].Start > from) {
+          yield return (from, covered[i].Start - from);
+        }
+        from = covered[i].Start + covered[i].Length;
+      }
+      if (from < end) {
+        yield return (from, end - from);
       }
     }
 

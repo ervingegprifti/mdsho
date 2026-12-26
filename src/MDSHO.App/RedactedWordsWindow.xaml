@@ -1,0 +1,146 @@
+<Window x:Class="MDSHO.RedactedWordsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:MDSHO.Controls"
+        xmlns:helpers="clr-namespace:MDSHO.Helpers"
+        Title="Redacted words"
+        Width="480"
+        Height="432"
+        MinWidth="440"
+        MinHeight="320"
+        Icon="/Resources/logo.ico"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Template="{StaticResource RoundedWindowTemplate}"
+        BorderBrush="{DynamicResource Theme.WindowBorder}"
+        BorderThickness="1"
+        Background="{DynamicResource Theme.WindowBackground}"
+        UseLayoutRounding="True"
+        Foreground="{DynamicResource Theme.Text}"
+        helpers:WindowThemes.IsThemed="True">
+
+    <!--MDSHO's own title bar and rounded frame, like the other dialogs-->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!--A button in a cell of the table: only a shade under the mouse-->
+        <Style x:Key="StyleCellButton" TargetType="{x:Type Button}">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusRing}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Text}"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="2">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Theme.TitleButtonHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Theme.TitleButtonPressed}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StyleCross" TargetType="{x:Type TextBlock}">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <controls:DialogTitleBar x:Name="TitleBar" DockPanel.Dock="Top"/>
+
+        <DockPanel Margin="26">
+            <TextBlock x:Name="TextInfo" DockPanel.Dock="Bottom" Margin="0,14,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Theme.TextSecondary}"
+                       Text="This only covers words on the screen. The text is saved as it is, and Copy gives the real words."/>
+            <Grid DockPanel.Dock="Bottom">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <!--Dots while the words are covered, else the plain text; the typed text moves along.-->
+                <PasswordBox x:Name="BoxDots" Height="26" Padding="3,0" VerticalContentAlignment="Center" MaxLength="1000"
+                             Background="{DynamicResource Theme.InputBackground}" Foreground="{DynamicResource Theme.InputText}"
+                             CaretBrush="{DynamicResource Theme.InputText}" BorderBrush="{DynamicResource Theme.TextBoxBorder}"/>
+                <TextBox x:Name="BoxPlain" Height="26" Padding="3,0" VerticalContentAlignment="Center" MaxLength="1000" Visibility="Collapsed"/>
+                <Button x:Name="ButtonAdd" Grid.Column="1" Style="{StaticResource StyleQuietButton}" Content="Add" Height="26" Margin="6,0,0,0" IsDefault="True" IsEnabled="False"/>
+            </Grid>
+            <TextBlock x:Name="TextAdd" DockPanel.Dock="Bottom" Margin="0,12,0,3" Text="Add a word (shows as dots)"/>
+
+            <!--The table: number, word, in how many places, remove. The rows use the same widths as the header.-->
+            <Border BorderThickness="1" BorderBrush="{DynamicResource Theme.TextBoxBorder}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Height="26" Background="{DynamicResource Theme.BarBackground}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="36"/>
+                            <ColumnDefinition x:Name="ColumnScrollBar" Width="0"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <TextBlock Text="Word" Margin="8,0,2,0" VerticalAlignment="Center"/>
+                            <!--● covered, ○ shown: a click shows or hides the words here and in the note-->
+                            <Button x:Name="ButtonShow" Style="{StaticResource StyleCellButton}" Width="26" FontFamily="Segoe UI Symbol" FontSize="14" Content="●"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="Places" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <Border Grid.Column="3" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Theme.TextBoxBorder}">
+                            <Button x:Name="ButtonAll" Style="{StaticResource StyleCellButton}"
+                                    ToolTip="Remove all" AutomationProperties.Name="Remove all">
+                                <TextBlock x:Name="CrossAll" Style="{StaticResource StyleCross}"/>
+                            </Button>
+                        </Border>
+                    </Grid>
+                    <ScrollViewer x:Name="ScrollWords" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl x:Name="ListWords" Focusable="False" AutomationProperties.Name="Redacted words">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid x:Name="Row" Tag="Row" Height="26" Background="Transparent" MouseEnter="Row_MouseEnter" MouseLeave="Row_MouseLeave">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="36"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Number}" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.TextMuted}"/>
+                                        <Rectangle Grid.Column="1" Width="72" Height="12" Margin="8,0" HorizontalAlignment="Left" RadiusX="1" RadiusY="1"
+                                                   Fill="{DynamicResource Theme.Text}" Visibility="{Binding BarVisibility}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Shown}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="{Binding WordVisibility}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Places}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="3" Style="{StaticResource StyleCellButton}" Foreground="{DynamicResource Theme.TextMuted}"
+                                                ToolTip="Remove redaction" AutomationProperties.Name="{Binding RemoveName}" Click="Remove_Click">
+                                            <TextBlock Style="{StaticResource StyleCross}" Text="{Binding Cross}"/>
+                                        </Button>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Theme.ItemHover}"/>
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+    </DockPanel>
+</Window>

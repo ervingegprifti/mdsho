@@ -211,7 +211,6 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Version_35_adds_the_column_off() {
-      Assert.Equal(35, AppConstants.DatabaseVersion);
       Assert.Single(SchemaManager.Migrations, m => m.Version == 35);
       Assert.Equal(1, Column());
       Assert.Equal("0", db.ScalarText("SELECT dflt_value FROM pragma_table_info('Shortcuts') WHERE name = 'ProcessRunHidden'"));
@@ -357,9 +356,8 @@ namespace MDSHO.Tests {
     // ---- Docs ----
 
     [Fact]
-    public void The_database_page_lists_version_35_and_the_column() {
+    public void The_database_page_has_version_35_and_the_column() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 35**", page);
       Assert.Contains("| 35 | 2.5.0 |", page);
       Assert.Contains("| `ProcessRunHidden` | INTEGER | NOT NULL | `0` |", page);
     }

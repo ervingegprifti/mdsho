@@ -11,7 +11,7 @@ namespace MDSHO.Data {
     internal const string SelectColumns = @"ID, ParentShortcutID, ParentMDSHOWindowID AS ParentWindowID, Name, Target, Ext, Guid, IsGroup, IsGroupExpanded,
       Comment, IsMarked, MarkColor, IsProcessCommand, ProcessFileName, ProcessArguments, ProcessRunAsAdmin, ProcessWorkingFolder, ProcessWrapText, ProcessRunHidden, IsNote, NoteText,
       NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
-      CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
+      CommentFont, CommentFontSize, TextFontSize, NoteHighlights, NoteRedactions, NoteSameLengthBars,
       TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
       NoteShowMarks, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy";
 
@@ -23,14 +23,14 @@ namespace MDSHO.Data {
         ID, ParentShortcutID, ParentMDSHOWindowID, Name, Target, Ext, Guid, IsGroup, IsGroupExpanded, Comment, IsMarked,
         MarkColor, IsProcessCommand, ProcessFileName, ProcessArguments, ProcessRunAsAdmin, ProcessWorkingFolder, ProcessWrapText, ProcessRunHidden, IsNote, NoteText,
         NoteBorderColor, NoteTitleBackgroundColor, NoteTitleTextColor, NoteBackgroundColor, NoteTextColor, IsSnippet, SnippetText, TextFont,
-        CommentFont, CommentFontSize, TextFontSize, NoteHighlights,
+        CommentFont, CommentFontSize, TextFontSize, NoteHighlights, NoteRedactions, NoteSameLengthBars,
         TextCurrentLine, TextWholeWords, TextMatchCase, TextWrapText, CommentCurrentLine, CommentWholeWords, CommentMatchCase, CommentWrapText,
         NoteShowMarks, IsHotkey, HotkeyKeys, HotkeyApp, HotkeyWindowTitle, HotkeyWhenClosed, HotkeyAppPath, SyncId, SortKey, ChangedAt, ChangedBy)
       VALUES (
         NULLIF(@ID, 0), @ParentShortcutID, @ParentWindowID, @Name, @Target, @Ext, @Guid, @IsGroup, @IsGroupExpanded, @Comment, @IsMarked,
         @MarkColor, @IsProcessCommand, @ProcessFileName, @ProcessArguments, @ProcessRunAsAdmin, COALESCE(@ProcessWorkingFolder, ''), @ProcessWrapText, @ProcessRunHidden, @IsNote, COALESCE(@NoteText, ''),
         COALESCE(@NoteBorderColor, ''), COALESCE(@NoteTitleBackgroundColor, ''), COALESCE(@NoteTitleTextColor, ''), COALESCE(@NoteBackgroundColor, ''), COALESCE(@NoteTextColor, ''), @IsSnippet, COALESCE(@SnippetText, ''), COALESCE(@TextFont, 'Courier New'),
-        COALESCE(@CommentFont, 'Courier New'), @CommentFontSize, @TextFontSize, COALESCE(@NoteHighlights, ''),
+        COALESCE(@CommentFont, 'Courier New'), @CommentFontSize, @TextFontSize, COALESCE(@NoteHighlights, ''), COALESCE(@NoteRedactions, ''), @NoteSameLengthBars,
         @TextCurrentLine, @TextWholeWords, @TextMatchCase, @TextWrapText, @CommentCurrentLine, @CommentWholeWords, @CommentMatchCase, @CommentWrapText,
         @NoteShowMarks,
         @IsHotkey, COALESCE(@HotkeyKeys, ''), COALESCE(@HotkeyApp, ''), COALESCE(@HotkeyWindowTitle, ''), @HotkeyWhenClosed, COALESCE(@HotkeyAppPath, ''),
@@ -46,6 +46,7 @@ namespace MDSHO.Data {
         ProcessWorkingFolder = COALESCE(@ProcessWorkingFolder, ''), ProcessWrapText = @ProcessWrapText, ProcessRunHidden = @ProcessRunHidden, IsSnippet = @IsSnippet, SnippetText = COALESCE(@SnippetText, ''),
         TextFont = COALESCE(@TextFont, 'Courier New'), CommentFont = COALESCE(@CommentFont, 'Courier New'), CommentFontSize = @CommentFontSize,
         TextFontSize = @TextFontSize, NoteHighlights = COALESCE(@NoteHighlights, ''),
+        NoteRedactions = COALESCE(@NoteRedactions, ''), NoteSameLengthBars = @NoteSameLengthBars,
         TextCurrentLine = @TextCurrentLine, TextWholeWords = @TextWholeWords, TextMatchCase = @TextMatchCase, TextWrapText = @TextWrapText,
         CommentCurrentLine = @CommentCurrentLine, CommentWholeWords = @CommentWholeWords, CommentMatchCase = @CommentMatchCase, CommentWrapText = @CommentWrapText,
         NoteShowMarks = @NoteShowMarks,
@@ -131,6 +132,8 @@ namespace MDSHO.Data {
         copy.CommentFontSize = template.CommentFontSize;
         copy.TextFontSize = template.TextFontSize;
         copy.NoteHighlights = template.NoteHighlights ?? "";
+        copy.NoteRedactions = template.NoteRedactions ?? "";
+        copy.NoteSameLengthBars = template.NoteSameLengthBars;
         copy.TextCurrentLine = template.TextCurrentLine;
         copy.TextWholeWords = template.TextWholeWords;
         copy.TextMatchCase = template.TextMatchCase;
@@ -249,6 +252,14 @@ namespace MDSHO.Data {
 
     public void UpdateNoteHighlights(long id, string highlights) {
       Run("UPDATE Shortcuts SET NoteHighlights = @highlights WHERE ID = @id;", new { id, highlights = highlights ?? "" });
+    }
+
+    public void UpdateNoteRedactions(long id, string redactions) {
+      Run("UPDATE Shortcuts SET NoteRedactions = @redactions WHERE ID = @id;", new { id, redactions = redactions ?? "" });
+    }
+
+    public void UpdateNoteSameLengthBars(long id, bool sameLength) {
+      Run("UPDATE Shortcuts SET NoteSameLengthBars = @sameLength WHERE ID = @id;", new { id, sameLength });
     }
 
     public void UpdateViewOptions(long id, bool comment, TextViewOptions options) {

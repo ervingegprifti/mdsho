@@ -107,6 +107,20 @@ namespace MDSHO.Tests {
 
     private static bool IsGrey(Brush brush) => brush is SolidColorBrush b && b.Color == Grey;
 
+    [Fact]
+    public void A_notes_redacted_words_are_bars_in_the_colour_of_the_tooltip() {
+      WithPanel(f => {
+        ShortcutViewModel note = Note(f, "Project Falcon - call notes\r\nmilk");
+        note.AddRedactions("Falcon");
+        WithToolTips(f.Win, new[] { note }, (s, button, tip) => {
+          System.Windows.Shapes.Rectangle bar = Assert.Single(WpfAppHost.VisualDescendants<System.Windows.Shapes.Rectangle>(tip).Where(r => r.ActualWidth == BarText.Width));
+          Assert.Equal(12, bar.ActualHeight);
+          Assert.Equal(((SolidColorBrush)Application.Current.FindResource("Theme.ToolTipText")).Color, ((SolidColorBrush)bar.Fill).Color);
+          Assert.All(WpfAppHost.VisualDescendants<TextBlock>(tip), t => Assert.DoesNotContain("Falcon", new TextRange(t.ContentStart, t.ContentEnd).Text));
+        });
+      });
+    }
+
     // A text with its grey parts in {braces}; spaces between parts stay as they are.
     private static string Describe(TextBlock text) {
       if (text.Inlines.Count == 0 || text.Inlines.All(i => !(i is Run))) {

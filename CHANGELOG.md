@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.7.1]
+
+### Changed
+
+- **Redacted words** stays in front until you close it, so you always know which note it belongs to.
+- The **✕** at the top of the list removes all the words. It asks first.
+
+## [2.7.0]
+
+### Added
+
+- Hide words in a note: select a word, right-click and choose **Redact selected text**. A bar covers it everywhere in that note. This only covers the screen: Copy still gives the real words.
+- **Show redacted words** in the note's **More options** shows them for a while. They are covered again when you go to another window.
+- **Redacted words...** lists a note's hidden words, to add or remove them.
+
+### Fixed
+
+- A note that is open now also shows the colours you gave its words on another PC.
+
 ## [2.6.2]
 
 ### Changed

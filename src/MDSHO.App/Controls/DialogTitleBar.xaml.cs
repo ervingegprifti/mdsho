@@ -20,6 +20,9 @@ namespace MDSHO.Controls {
     /// <summary>The title text.</summary>
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(DialogTitleBar));
 
+    /// <summary>The end of the title, which stays whole when <see cref="Text"/> is shortened.</summary>
+    public static readonly DependencyProperty RestProperty = DependencyProperty.Register(nameof(Rest), typeof(string), typeof(DialogTitleBar));
+
     /// <summary>The icon glyph shown before the title.</summary>
     public string Glyph { get { return (string)GetValue(GlyphProperty); } set { SetValue(GlyphProperty, value); } }
     /// <summary>A 16 x 16 shape shown in place of <see cref="Glyph"/>, for an icon that is not in the icon font.</summary>
@@ -28,6 +31,8 @@ namespace MDSHO.Controls {
     public string CloseGlyph { get { return (string)GetValue(CloseGlyphProperty); } set { SetValue(CloseGlyphProperty, value); } }
     /// <summary>The title text.</summary>
     public string Text { get { return (string)GetValue(TextProperty); } set { SetValue(TextProperty, value); } }
+    /// <summary>The end of the title, which stays whole when <see cref="Text"/> is shortened.</summary>
+    public string Rest { get { return (string)GetValue(RestProperty); } set { SetValue(RestProperty, value); } }
 
     /// <summary>Creates the title bar; its close button closes the window it is in.</summary>
     public DialogTitleBar() {

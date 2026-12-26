@@ -42,6 +42,7 @@ namespace MDSHO.Tests {
             "Font", "Text size", "Change colours...", "-",
             "Wrap text", "Show paragraph marks", "Highlight current line", "Keep on top", "-",
             "#Highlights", "Whole words only", "Matching case only", "Clear all", "-",
+            "#Redaction", "Show redacted words", "All bars the same length", "Redacted words...", "-",
             "Close"
           }, Headers(window.BuildTitleMenu()));
         });

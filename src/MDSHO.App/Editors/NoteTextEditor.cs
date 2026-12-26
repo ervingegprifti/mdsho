@@ -22,8 +22,18 @@ namespace MDSHO.Editors {
 
     public NoteTextView View { get; }
 
+    /// <summary>The covered parts of the text in the lines from one place to another (see <see cref="INoteEditor.Covered"/>).</summary>
+    public Func<int, int, System.Collections.Generic.IReadOnlyList<(int Start, int Length)>> Covered { get; set; }
+
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new NoteReaders.EditorPeer(this);
+
     private sealed class NoteTextArea : TextArea {
       public NoteTextArea(TextView view) : base(view) { }
+
+      protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() {
+        System.Windows.Automation.Peers.AutomationPeer own = base.OnCreateAutomationPeer();
+        return GetService(typeof(TextEditor)) is NoteTextEditor box ? new NoteReaders.AreaPeer(box, own) : own;
+      }
     }
   }
 

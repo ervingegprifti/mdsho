@@ -86,6 +86,8 @@ namespace MDSHO.Data {
           CommentFontSize INTEGER NOT NULL DEFAULT 0,
           TextFontSize INTEGER NOT NULL DEFAULT 0,
           NoteHighlights TEXT NOT NULL DEFAULT '',
+          NoteRedactions TEXT NOT NULL DEFAULT '',
+          NoteSameLengthBars INTEGER NOT NULL DEFAULT 1,
           TextCurrentLine INTEGER NOT NULL DEFAULT 1,
           TextWholeWords INTEGER NOT NULL DEFAULT 0,
           TextMatchCase INTEGER NOT NULL DEFAULT 0,
@@ -548,6 +550,14 @@ namespace MDSHO.Data {
       new DbMigration(35, "Run commands can hide the console window: Shortcuts.ProcessRunHidden (off)", conn => {
         if (!ColumnExists(conn, "Shortcuts", "ProcessRunHidden")) {
           Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN ProcessRunHidden INTEGER NOT NULL DEFAULT 0;");
+        }
+      }),
+      new DbMigration(36, "Redacted words of notes: Shortcuts.NoteRedactions and NoteSameLengthBars (on)", conn => {
+        if (!ColumnExists(conn, "Shortcuts", "NoteRedactions")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN NoteRedactions TEXT NOT NULL DEFAULT '';");
+        }
+        if (!ColumnExists(conn, "Shortcuts", "NoteSameLengthBars")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN NoteSameLengthBars INTEGER NOT NULL DEFAULT 1;");
         }
       })
     };

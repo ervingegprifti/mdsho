@@ -72,6 +72,10 @@ namespace MDSHO.Core {
     void UpdateTextFontSize(long id, long points);
     /// <summary>Saves a note's colour highlights, kept apart from its text (null = none).</summary>
     void UpdateNoteHighlights(long id, string highlights);
+    /// <summary>Saves a note's redacted words (see <see cref="NoteRedactions"/>).</summary>
+    void UpdateNoteRedactions(long id, string redactions);
+    /// <summary>Saves whether a note's bars are all the same length.</summary>
+    void UpdateNoteSameLengthBars(long id, bool sameLength);
     /// <summary>Saves the More options settings of the note's or snippet's text, or of the comment.</summary>
     void UpdateViewOptions(long id, bool comment, TextViewOptions options);
     /// <summary>Saves the five colours of a note's window (empty = the default colour).</summary>

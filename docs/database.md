@@ -9,7 +9,7 @@ MDSHO keeps its data in one SQLite file, `mdsho.sqlite3`, in its app data folder
 Debug builds use `mdsho-debug.sqlite3` instead, so they never touch the data of the installed app. Versions before
 1.1.2 called the file `MDSHO.sqlite3` (Debug: `MDSHODebug.sqlite3`); MDSHO renames it automatically at start-up.
 
-The current schema is **database version 35** (from 2.5.0). The version is stored in the file itself (`PRAGMA user_version`).
+The current schema is **database version 36** (from 2.7.0). The version is stored in the file itself (`PRAGMA user_version`).
 The schema is created and upgraded by `src/MDSHO.Data/SchemaManager.cs`; a test (`tests/MDSHO.Tests/DocsTests.cs`)
 checks that this page lists exactly the tables, columns and indexes of a freshly created database.
 
@@ -100,6 +100,8 @@ belongs directly to a panel (`ParentMDSHOWindowID` set, `ParentShortcutID` NULL)
 | `CommentFontSize` | INTEGER | NOT NULL | `0` | The text size of the button's comment in whole points (8 to 72); `0` = 12 pt. Added in version 22. |
 | `TextFontSize` | INTEGER | NOT NULL | `0` | The text size of a snippet in whole points (8 to 72); `0` = 12 pt. A note keeps its size in `NoteWindows.FontSize`. Added in version 23. |
 | `NoteHighlights` | TEXT | NOT NULL | `''` | A note's saved colour highlights, apart from its text: a JSON list of terms and colours, for example `[{"term":"pay","color":"Yellow"}]` (colours `Yellow`, `Orange`, `Pink`, `Green`, `Galazio`, `Blue`, and `Purple`; a version skips colours it doesn't know but, from 2.2.15, keeps their entries when a highlight is added or removed); empty = none. Each term colours every match in the text, by default ignoring case and also inside other words (see `TextWholeWords` and `TextMatchCase`). Added in version 25. |
+| `NoteRedactions` | TEXT | NOT NULL | `''` | The redacted words of a note, apart from its text: a JSON list, for example `["Falcon","Anna Keller"]`. A bar covers every match on the screen, whatever the case and also inside other words; the text itself stays as it is. `''` = the note never had any, `[]` = the list was emptied (sync tells them apart). Never written to the log. Added in version 36. |
+| `NoteSameLengthBars` | INTEGER | NOT NULL | `1` | `1` = all bars over a note's redacted words are the same length; `0` = each is as long as its word. Added in version 36. |
 | `TextCurrentLine` | INTEGER | NOT NULL | `1` | `1` = the note's or snippet's window shades the line with the caret (**Highlight current line** in More options). Added in version 26. |
 | `TextWholeWords` | INTEGER | NOT NULL | `0` | `1` = the note's or snippet's highlights (the live grey ones, the match count and a note's colours) match whole words only: no letter, digit or `_` right before or after. Added in version 26. |
 | `TextMatchCase` | INTEGER | NOT NULL | `0` | `1` = the note's or snippet's highlights match the case. Added in version 26. |
@@ -342,6 +344,10 @@ local too, so each PC keeps its own. Synced are, for example, names, targets, te
 comments, fonts, colours, highlights, the order and the parent of each item. A change of a synced column of a panel or
 button is what moves its `ChangedAt`.
 
+When two PCs changed the same note apart, the newer version wins as always, but `NoteRedactions` gets the words of both.
+A word removed on one PC therefore comes back when the other PC changed the note apart. A PC without a list (`''`: an
+older MDSHO, or one just updated) leaves the field out of its sync files, so it never empties another PC's list.
+
 ## Sort keys
 
 Siblings are ordered by `SortKey`, then `SyncId`. The keys use fractional indexing: a key has an integer part, whose
@@ -393,6 +399,7 @@ that worked.
 | 33 | 2.2.23 | `NoteImages` table: the images pasted in notes, as PNG by hash (empty at first). A note's text names each image with a token (`U+FFFC` and the hash). |
 | 34 | 2.3.0 | Hotkey buttons: `Shortcuts.IsHotkey` and `HotkeyWhenClosed` (`INTEGER NOT NULL DEFAULT 0`), `HotkeyKeys`, `HotkeyApp`, `HotkeyWindowTitle` and `HotkeyAppPath` (`TEXT NOT NULL DEFAULT ''`). All but `HotkeyAppPath` are synced; the sync format stays 3, and an older MDSHO shows a synced hotkey as a plain button. Exports and backups carry all six (still export format 4); older exports import with no hotkeys. |
 | 35 | 2.5.0 | `Shortcuts.ProcessRunHidden` (`INTEGER NOT NULL DEFAULT 0`): whether a run command hides its console window. Synced; the sync format stays 3, and an older MDSHO runs the command with its console. Exports and backups carry it (still export format 4); older exports import with it off. |
+| 36 | 2.7.0 | `Shortcuts.NoteRedactions` (`TEXT NOT NULL DEFAULT ''`) and `NoteSameLengthBars` (`INTEGER NOT NULL DEFAULT 1`): the redacted words of each note and whether their bars have one length. Synced; the sync format stays 3, and an older MDSHO shows the words uncovered but doesn't empty the list on the other PCs. Exports and backups carry both (still export format 4); older exports import with no redacted words. |
 
 ### Backup before an upgrade
 

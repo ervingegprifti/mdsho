@@ -49,7 +49,22 @@ namespace MDSHO.Editors {
       missing.ForEach(h => this.pictures.Remove(h));
     }
 
+    // The next image of the line being laid out, once looked for (-1 for none): asked again after every other element.
+    private int? next;
+
+    public override void StartGeneration(ITextRunConstructionContext context) {
+      base.StartGeneration(context);
+      this.next = null;
+    }
+
     public override int GetFirstInterestedOffset(int startOffset) {
+      if (this.next == null || (this.next >= 0 && this.next < startOffset)) {
+        this.next = FirstImage(startOffset);
+      }
+      return this.next.Value;
+    }
+
+    private int FirstImage(int startOffset) {
       TextDocument document = CurrentContext.Document;
       int end = CurrentContext.VisualLine.LastDocumentLine.EndOffset;
       for (int at = startOffset; at < end;) {

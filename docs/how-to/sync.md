@@ -72,6 +72,10 @@ from another PC opens in the middle of your main screen; move it where you want 
 The newer change wins. If both PCs changed the same text (a note, a snippet or a comment) while apart, the newer text
 wins and the other one goes into **Text history**, marked with the PC it came from.
 
+The redacted words of a note are kept from both PCs, so nothing gets uncovered by mistake. If you removed a word on one
+PC and changed the note on the other before they synced, the word is covered again: remove it once more. A PC with an
+MDSHO older than 2.7.0 shows the words without bars, so update MDSHO on every PC.
+
 An open note, comment or snippet shows the other PC's text at once, as long as you typed nothing since it was last
 saved; the text it had goes into Text history. While you are typing in it, it is never changed under you: the change
 from the other PC waits until your typing is saved, then the rules above decide.

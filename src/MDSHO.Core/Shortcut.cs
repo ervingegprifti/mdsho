@@ -96,6 +96,10 @@ namespace MDSHO.Core {
     public long TextFontSize { get; set; }
     /// <summary>A note's saved colour highlights: terms and colours as JSON, "" for none (see NoteHighlights in MDSHO.Common).</summary>
     public string NoteHighlights { get; set; } = "";
+    /// <summary>A note's redacted words as a JSON list, "" for none (see <see cref="Core.NoteRedactions"/>); its text stays as it is.</summary>
+    public string NoteRedactions { get; set; } = "";
+    /// <summary>1 when the bars over the redacted words are all the same length, so they don't tell how long a word is (on for new notes and older export files).</summary>
+    public long NoteSameLengthBars { get; set; } = 1;
     /// <summary>1 when the note's or snippet's window shades the caret's line (on for new items and older export files).</summary>
     public long TextCurrentLine { get; set; } = 1;
     /// <summary>1 when the note's or snippet's highlights match whole words only.</summary>

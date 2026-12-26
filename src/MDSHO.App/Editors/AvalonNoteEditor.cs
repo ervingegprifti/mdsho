@@ -41,6 +41,7 @@ namespace MDSHO.Editors {
     private readonly AvalonRows rows;
     private readonly AvalonHeights heights;
     private readonly NoteImageGenerator images;
+    private readonly RedactionBarGenerator bars;
     private readonly System.Windows.Threading.DispatcherTimer blinkTimer;
     // The place last scrolled to, and where that left the view; null after nothing was.
     private (int Index, Vector Offset)? shown;
@@ -78,7 +79,7 @@ namespace MDSHO.Editors {
       this.view = this.area.TextView;
       this.blinkTimer = BlinkTimer(this.area);
       this.rows = new AvalonRows(this.view, () => this.box.WordWrap);
-      this.heights = new AvalonHeights(this.box, line => this.rows.Know(line), HoldShown);
+      this.heights = new AvalonHeights(this.box, line => this.rows.Know(line), HoldShown, line => this.bars.BarsIn(line));
       this.box.Loaded += (s, e) => this.heights.All();
 
       TextEditorOptions options = this.box.Options;
@@ -98,7 +99,11 @@ namespace MDSHO.Editors {
       this.view.Margin = new Thickness(TextMargin, 0, TextMargin, 0);
       this.images = new NoteImageGenerator(this.view);
       this.view.ElementGenerators.Add(this.images);
+      this.bars = new RedactionBarGenerator(this.box, () => this.Typeface, () => PictureRoom(), InShownSelection);
+      this.view.ElementGenerators.Add(this.bars);
+      this.box.Covered = Covered;
       TextBoxSelection.Use(this.area);
+      this.frames = new RedactionFrames(this.view, FramesIn);
       this.images.Room = PictureRoom;
       this.view.SizeChanged += (s, e) => {
         if (e.WidthChanged) {
@@ -211,6 +216,9 @@ namespace MDSHO.Editors {
       string all = this.Text;
       int from = Whole(all, Math.Min(start, all.Length));
       int to = Whole(all, from + Math.Min(length, all.Length - from));
+      // A bar is selected whole or not at all.
+      to = this.bars.PastBar(to);
+      from = to == from || length == 0 ? to : this.bars.BeforeBar(from);
       this.box.Select(from, to - from);
       this.area.Caret.DesiredXPos = double.NaN;
       ScrollIntoView(to);
@@ -247,6 +255,99 @@ namespace MDSHO.Editors {
 
     public void SelectAll() => Select(0, this.Text.Length);
 
+    // ---- Redacted words ----
+
+    /// <summary>The words that show as bars wherever they are in the text (see <see cref="NoteRedactions"/>).</summary>
+    public System.Collections.Generic.IReadOnlyList<string> RedactedWords {
+      get => this.bars.Words;
+      set {
+        this.bars.Words = value ?? Array.Empty<string>();
+        BarsChanged();
+      }
+    }
+
+    /// <summary>True while the redacted words show as they are.</summary>
+    public bool ShowRedacted {
+      get => this.bars.ShowWords;
+      set {
+        if (this.bars.ShowWords != value) {
+          this.bars.ShowWords = value;
+          BarsChanged();
+        }
+      }
+    }
+
+    /// <summary>True for bars of one length, so they don't tell how long a word is.</summary>
+    public bool SameLengthBars {
+      get => this.bars.SameLength;
+      set {
+        if (this.bars.SameLength != value) {
+          this.bars.SameLength = value;
+          BarsChanged();
+        }
+      }
+    }
+
+    /// <summary>The covered parts of the text in the lines from one place to another, in order.</summary>
+    public System.Collections.Generic.IReadOnlyList<(int Start, int Length)> Covered(int first, int end) => this.bars.Between(first, end, this.bars.Words, covered: true);
+
+    private string framedWord;
+    private readonly RedactionFrames frames;
+
+    /// <summary>The word whose bars have a frame now (the one under the mouse in the list); null for none.</summary>
+    public string FramedWord {
+      get => this.framedWord;
+      set {
+        if (this.framedWord != value) {
+          this.framedWord = value;
+          this.frames.InvalidateVisual();
+        }
+      }
+    }
+
+    /// <summary>The frames in the whole text: dashed around words that show, solid for <see cref="FramedWord"/>.</summary>
+    public System.Collections.Generic.IReadOnlyList<(int Start, int Length, bool Dashed)> Frames => FramesIn(0, this.box.Document.TextLength).ToList();
+
+    private System.Collections.Generic.IEnumerable<(int Start, int Length, bool Dashed)> FramesIn(int first, int end) {
+      if (this.bars.ShowWords) {
+        foreach ((int start, int length) in this.bars.Between(first, end, this.bars.Words, covered: false)) {
+          yield return (start, length, true);
+        }
+      }
+      if (this.framedWord == null) {
+        yield break;
+      }
+      System.Collections.Generic.IReadOnlyList<(int Start, int Length)> bars = Covered(first, end);
+      foreach ((int start, int length) in this.bars.Between(first, end, new[] { this.framedWord }, covered: false)) {
+        // The whole bar, when the word shares one.
+        (int Start, int Length) bar = bars.FirstOrDefault(b => b.Start <= start && start < b.Start + b.Length);
+        yield return bar.Length == 0 ? (start, length, false) : (bar.Start, bar.Length, false);
+      }
+    }
+
+    private void BarsChanged() {
+      this.typingRun = false;
+      LeaveBars();
+      this.rows.Reset();
+      this.view.Redraw();
+      this.heights.All();
+      this.LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // A change of the text or of the words can leave the caret or an end of the selection inside a bar.
+    private void LeaveBars() {
+      int start = this.box.SelectionStart, end = start + this.box.SelectionLength;
+      int to = this.bars.PastBar(end), from = start == end ? to : this.bars.BeforeBar(start);
+      if (from != start || to != end) {
+        this.box.Select(from, to - from);
+        this.area.Caret.DesiredXPos = double.NaN;
+      }
+    }
+
+    private bool InShownSelection(int start, int length) {
+      return this.selectionShown && start >= this.box.SelectionStart && start + length <= this.box.SelectionStart + this.box.SelectionLength;
+    }
+
     public event EventHandler SelectionChanged;
 
     public event EventHandler<EditorTextChangedEventArgs> TextChanged;
@@ -265,6 +366,7 @@ namespace MDSHO.Editors {
         this.heights.Changed(document, e);
       };
       document.UpdateFinished += (s, e) => {
+        LeaveBars();
         UseCaret();
         Report();
       };
@@ -438,6 +540,7 @@ namespace MDSHO.Editors {
     private void DeleteTo(int other) {
       if (this.box.SelectionLength == 0) {
         int caret = this.box.SelectionStart;
+        other = OverBar(other, caret);
         this.box.Select(Math.Min(caret, other), Math.Abs(other - caret));
       }
       if (this.box.SelectionLength > 0) {
@@ -448,8 +551,12 @@ namespace MDSHO.Editors {
     // The end of the selection that moves with the keys (the caret).
     private int MovingEnd() => this.area.Caret.Offset;
 
+    // Inside a bar the way goes on to its far side.
+    private int OverBar(int index, int from) => index < from ? this.bars.BeforeBar(index) : this.bars.PastBar(index);
+
     private void MoveTo(int index, bool extend) {
       this.typingRun = false;
+      index = OverBar(index, MovingEnd());
       if (extend) {
         int caret = MovingEnd();
         int start = this.box.SelectionStart, end = start + this.box.SelectionLength;
@@ -740,6 +847,8 @@ namespace MDSHO.Editors {
     private void UseColors() {
       this.selectionColorsDue = false;
       this.area.Caret.CaretBrush = this.box.Foreground;
+      // Drawing gets slower with every use of a brush that can still change, as when many bars part the text.
+      this.view.SetValue(Control.ForegroundProperty, (Brush)this.box.Foreground?.GetCurrentValueAsFrozen());
       if (!this.selectionShown) {
         this.area.SelectionBrush = Brushes.Transparent;
         this.area.SelectionForeground = null;
@@ -769,6 +878,7 @@ namespace MDSHO.Editors {
     private void Redraw() {
       this.view.Redraw();
       this.view.InvalidateLayer(KnownLayer.Background);
+      this.frames.InvalidateVisual();
     }
 
     private static Brush Frozen(Brush brush) {
@@ -943,6 +1053,7 @@ namespace MDSHO.Editors {
         if (next < line.Length && char.IsLowSurrogate(this.box.Document.GetCharAt(line.Offset + next))) {
           next++;
         }
+        next = Math.Min(line.Length, this.bars.PastBar(line.Offset + next) - line.Offset);
         double right = visual.GetTextLineVisualXPosition(row, visual.GetVisualColumn(next));
         // A space that ends a wrapped row has no width there; it is given its own.
         x = right - x < 0.5 && this.box.Document.GetCharAt(index) == ' ' ? x + SpaceWidth() : right;

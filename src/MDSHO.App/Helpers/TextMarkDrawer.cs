@@ -108,7 +108,16 @@ namespace MDSHO.Helpers {
         Point at = new Point(left + offset.X, top + offset.Y);
         drawn.Add((new ParagraphMark(index, mark, at), t));
       }
+      IReadOnlyList<(int Start, int Length)> covered = this.editor.Covered(first, end);
+      int bar = 0;
       foreach ((int index, string mark) in ParagraphMarks.Find(text, first, end)) {
+        // None for the spaces under a bar.
+        while (bar < covered.Count && covered[bar].Start + covered[bar].Length <= index) {
+          bar++;
+        }
+        if (bar < covered.Count && covered[bar].Start <= index) {
+          continue;
+        }
         Rect leading = this.editor.GetRectFromCharacterIndex(index);
         this.Lookups++;
         if (leading.IsEmpty) {

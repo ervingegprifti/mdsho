@@ -97,6 +97,8 @@ namespace MDSHO.Data {
       S("Shortcuts", "CommentFontSize"),
       S("Shortcuts", "TextFontSize"),
       S("Shortcuts", "NoteHighlights"),
+      S("Shortcuts", "NoteRedactions"),
+      S("Shortcuts", "NoteSameLengthBars"),
       S("Shortcuts", "TextCurrentLine"),
       S("Shortcuts", "TextWholeWords"),
       S("Shortcuts", "TextMatchCase"),
