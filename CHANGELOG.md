@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.8.0]
+
+### Added
+
+- Hide names when someone looks at your screen: right-click a button, a group or a panel's title and choose **Blur**. A blurred group or panel hides every name in it. **Unblur** shows them again.
+- **Blur** under **All panels** in a panel's title menu hides all names at once.
+- Blurred buttons work as before. Windows and messages leave a blurred name out too. This only covers the screen: exports and backups still hold the real names.
+
 ## [2.7.1]
 
 ### Changed

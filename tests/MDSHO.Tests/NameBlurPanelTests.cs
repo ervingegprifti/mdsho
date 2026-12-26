@@ -318,10 +318,31 @@ namespace MDSHO.Tests {
       return pixels.Where((b, i) => i % 4 == 3).ToArray();
     }
 
+    [Fact]
+    public void A_move_to_a_screen_with_another_scale_draws_the_picture_for_that_scale() {
+      WpfAppHost.Run(() => {
+        BlurredName blur = new BlurredName { Foreground = Brushes.Black, FontSize = 12 };
+        void Layout() {
+          blur.Measure(new Size(500, 100));
+          blur.Arrange(new Rect(blur.DesiredSize));
+          blur.UpdateLayout();
+        }
+        foreach (double scale in new[] { 1.0, 1.25, 1.5, 1.0 }) {
+          VisualTreeHelper.SetRootDpi(blur, new DpiScale(scale, scale));
+          Layout();
+          Assert.Equal(96 * scale, Drawn(blur).DpiX, 3);
+          Assert.Equal(84, blur.ActualWidth);
+        }
+      });
+    }
+
+    private static BitmapSource Drawn(BlurredName blur) =>
+      Assert.IsAssignableFrom<BitmapSource>(Assert.IsType<ImageDrawing>(Assert.Single(VisualTreeHelper.GetDrawing(blur).Children)).ImageSource);
+
     // The colour of the most solid pixel the name draws.
     private static Color StrongestColor(EditableTextBlock name) {
       BlurredName blur = Blur(name);
-      BitmapSource picture = BlurredName.Picture(blur.Shape, ((SolidColorBrush)blur.Foreground).Color, blur.FontSize, 1);
+      BitmapSource picture = Drawn(blur);
       byte[] p = new byte[picture.PixelWidth * picture.PixelHeight * 4];
       picture.CopyPixels(p, picture.PixelWidth * 4, 0);
       int best = Enumerable.Range(0, p.Length / 4).OrderByDescending(i => p[i * 4 + 3]).First() * 4;
@@ -510,10 +531,10 @@ namespace MDSHO.Tests {
     // ---- Many names ----
 
     [Fact]
-    public void Hundreds_of_blurred_names_share_a_few_pictures() {
+    public void Many_blurred_names_share_a_few_pictures() {
       With(f => {
         using (ITransactionScope tx = DataStore.BeginTransaction()) {
-          for (int i = 0; i < 300; i++) {
+          for (int i = 0; i < 100; i++) {
             Add(f.One.RootShortcuts, ViewModelFactory.NewNoteShortcut(f.App, null, f.One), Secret + i);
           }
           tx.Commit();

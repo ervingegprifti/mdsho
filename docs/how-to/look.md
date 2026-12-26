@@ -7,7 +7,8 @@ permalink: /how-to/look/
 
 # Change the look
 
-This page helps you choose the colours of your panels, the style of the icons and the theme of MDSHO's own windows.
+This page helps you choose the colours of your panels, the style of the icons and the theme of MDSHO's own windows, and
+blur names you don't want others to see.
 
 ## Colour a panel
 
@@ -34,6 +35,37 @@ Notes have their own colours and defaults. See [Keep notes beside your work](not
 
 Right-click a button and click a colour in the row under **Mark**. The empty first box, **No mark**, removes it; the
 box of the current mark is outlined.
+
+## Blur names
+
+When someone looks at your screen, or you share it, you can hide names. A blurred name becomes a soft smudge; every
+smudge has the same length, so it tells nothing. The icon, the colour and the comment sign stay, and the button works
+as before.
+
+- **One button**: right-click it and choose **Blur**.
+- **A group**: right-click it and choose **Blur**. It hides the group's name and every name in it.
+- **A panel**: right-click its title and choose **Blur** under **This panel**. It hides the title and every name in the
+  panel, also on its clones.
+- **Every panel**: right-click any title and choose **Blur** under **All panels**. While all panels are blurred, a new
+  panel starts blurred too.
+
+To show a name again, choose **Unblur** in the same place. In a blurred panel or group you can unblur just one button.
+A button you blurred by itself stays blurred when you unblur its panel or group. A blurred name that you move or copy
+stays blurred.
+
+Good to know:
+
+- Pointing at a blurred button doesn't show its name: the tooltip only says that it is blurred. A command in a blurred
+  group doesn't show its command line, which can hold the group's name.
+- A blurred name is not renamed by slow clicks. Press F2 or choose **Rename**: the box then shows the real name while
+  you type.
+- The windows of a blurred button blur the name in their title, the taskbar says only what it is, such as **Note**, and
+  messages say "this button". The text inside a note, snippet or comment is not hidden; to cover words in a note, see
+  [Notes](notes.md).
+- The blur is for this PC. It doesn't sync, so your other PCs keep showing the names.
+
+> The blur only hides names on the screen. It doesn't protect them: MDSHO's data, exports, backups and synced files
+> still hold the real names, and anyone at this PC can choose **Unblur**.
 
 ## Choose solid or outlined icons
 

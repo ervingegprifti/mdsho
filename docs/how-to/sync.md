@@ -24,7 +24,7 @@ says so and reads and changes nothing there.
 - Panels, groups, buttons, notes, comments and snippets, with their text and colours.
 - Their order, moves between panels and groups, and deletes.
 
-Window places and pins (**Keep on top**), the default colours and all of each PC's settings (window theme, keyboard shortcut, screen setups,
+Window places and pins (**Keep on top**), which names are blurred, the default colours and all of each PC's settings (window theme, keyboard shortcut, screen setups,
 backups, text history) stay on that PC.
 
 ## Turn it on
@@ -75,6 +75,9 @@ wins and the other one goes into **Text history**, marked with the PC it came fr
 The redacted words of a note are kept from both PCs, so nothing gets uncovered by mistake. If you removed a word on one
 PC and changed the note on the other before they synced, the word is covered again: remove it once more. A PC with an
 MDSHO older than 2.7.0 shows the words without bars, so update MDSHO on every PC.
+
+[Blurred names](look.md#blur-names) are blurred on this PC only. A blurred button that another PC moves to another
+place stays blurred here.
 
 An open note, comment or snippet shows the other PC's text at once, as long as you typed nothing since it was last
 saved; the text it had goes into Text history. While you are typing in it, it is never changed under you: the change

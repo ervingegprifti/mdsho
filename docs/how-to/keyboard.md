@@ -60,6 +60,8 @@ with one click instead of two** is ticked). A fast double click still opens it.
 
 To rename a panel, right-click its title and choose **Rename panel**, or click the title text twice slowly.
 
+A [blurred name](look.md#blur-names) is never renamed by clicks: use F2 or the menu.
+
 ## Prompts and dialogs
 
 Prompts, such as **Delete panel...**, work like a Windows message box:
