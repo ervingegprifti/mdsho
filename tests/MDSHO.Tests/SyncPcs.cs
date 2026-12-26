@@ -72,6 +72,8 @@ namespace MDSHO.Tests {
     public Action<int, int> Progress { get; set; }
     /// <summary>The sync format its rounds write (1: one file per item, as MDSHO 2.2.3 and older).</summary>
     public int WriteFormat { get; set; } = SyncIndex.CurrentFormat;
+    /// <summary>Columns this PC's MDSHO doesn't know, as an older version.</summary>
+    public string[] UnknownColumns { get; set; } = Array.Empty<string>();
     /// <summary>The panel made with the database.</summary>
     public long FirstPanelId { get; }
 
@@ -109,7 +111,8 @@ namespace MDSHO.Tests {
         NewPanelPlace = NewPanelPlace,
         Store = Store,
         Progress = Progress,
-        WriteFormat = WriteFormat
+        WriteFormat = WriteFormat,
+        UnknownColumns = UnknownColumns
       });
     }
 

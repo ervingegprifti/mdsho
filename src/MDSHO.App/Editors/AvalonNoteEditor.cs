@@ -101,6 +101,7 @@ namespace MDSHO.Editors {
       this.view.ElementGenerators.Add(this.images);
       this.bars = new RedactionBarGenerator(this.box, () => this.Typeface, () => PictureRoom(), InShownSelection);
       this.view.ElementGenerators.Add(this.bars);
+      this.box.Covered = Covered;
       TextBoxSelection.Use(this.area);
       this.view.BackgroundRenderers.Add(new RedactionFrames(FramesIn));
       this.images.Room = PictureRoom;

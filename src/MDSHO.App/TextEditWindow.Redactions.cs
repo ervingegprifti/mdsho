@@ -182,6 +182,23 @@ namespace MDSHO {
         : NoteRedactions.WordAt(text, words, start) ?? NoteRedactions.WordAt(text, words, start - 1);
     }
 
+    // ---- Text history ----
+
+    // A note's text with bars for the words redacted now; another text as it is.
+    private string CoveredText(string text) => this.kind == TextKind.Note ? NoteRedactions.Cover(text, this.shortcut.RedactedWords) : text;
+
+    // A line of the history menu, with its bars drawn.
+    private static MenuItem HistoryItem(string line, object tag) {
+      MenuItem item = new MenuItem { Header = line, Tag = tag };
+      if (line.IndexOf(NoteRedactions.Bar) >= 0) {
+        TextBlock header = new TextBlock();
+        BarText.SetText(header, line);
+        item.Header = header;
+        System.Windows.Automation.AutomationProperties.SetName(item, NoteRedactions.Read(line));
+      }
+      return item;
+    }
+
     // ---- Changing the list ----
 
     /// <summary>Redacts the selected text, everywhere in the note.</summary>

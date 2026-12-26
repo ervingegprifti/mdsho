@@ -15,6 +15,15 @@ namespace MDSHO.Core {
     /// <summary>Stands for one bar in a covered text (<see cref="Cover"/>): a character that no text uses.</summary>
     public const char Bar = '\uFDD0';
 
+    /// <summary>What a screen reader says for a covered word.</summary>
+    public const string Redacted = "redacted";
+
+    /// <summary>
+    /// An emptied list. "" means the note never had one, as after an update of MDSHO: sync then takes the list of another
+    /// PC, while an emptied one empties the others too.
+    /// </summary>
+    public const string Emptied = "[]";
+
     /// <summary>The words, in the order they were added. Broken values and words that can't be redacted are skipped.</summary>
     public static IReadOnlyList<string> Parse(string stored) {
       List<string> words = new List<string>();
@@ -46,7 +55,8 @@ namespace MDSHO.Core {
 
     /// <summary>Takes a word out, in any case.</summary>
     public static string Without(string stored, string word) {
-      return Format(Parse(stored).Where(w => !Same(w, word)));
+      List<string> words = Parse(stored).Where(w => !Same(w, word)).ToList();
+      return words.Count > 0 ? Format(words) : string.IsNullOrEmpty(stored) ? "" : Emptied;
     }
 
     /// <summary>The words of both lists, the first one's first.</summary>
@@ -55,7 +65,7 @@ namespace MDSHO.Core {
       foreach (string word in Parse(second)) {
         Add(words, word);
       }
-      return Format(words);
+      return words.Count == 0 && (first == Emptied || second == Emptied) ? Emptied : Format(words);
     }
 
     /// <summary>True when the text holds something to redact: a line with at least 2 characters that are not spaces.</summary>
@@ -113,6 +123,9 @@ namespace MDSHO.Core {
       }
       return covered.Append(text, from, text.Length - from).ToString();
     }
+
+    /// <summary>A covered text in words, for screen readers.</summary>
+    public static string Read(string covered) => (covered ?? "").Replace(Bar.ToString(), Redacted, StringComparison.Ordinal);
 
     // Every match of one word, also the ones that overlap each other.
     private static IEnumerable<(int Start, int Length)> Matches(string text, string word) {

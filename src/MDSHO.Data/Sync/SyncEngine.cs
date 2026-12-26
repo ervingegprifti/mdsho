@@ -44,6 +44,8 @@ namespace MDSHO.Data {
     public Action<int, int> Progress { get; set; }
     /// <summary>The format the round writes: tests set 1 to act as MDSHO 2.2.3 and older (one file per item).</summary>
     internal int WriteFormat { get; set; } = SyncIndex.CurrentFormat;
+    /// <summary>Columns the round doesn't know, neither written nor read: tests set them to act as an older MDSHO.</summary>
+    internal string[] UnknownColumns { get; set; } = Array.Empty<string>();
   }
 
   /// <summary>A screen and the top-left (DIPs) on it where a panel opens.</summary>
@@ -115,6 +117,9 @@ namespace MDSHO.Data {
   public static class SyncEngine {
     private static readonly string[] TextFields = { "Comment", "NoteText", "SnippetText" };
     private static readonly string[] PathFields = { "Target", "ProcessFileName", "ProcessWorkingFolder" };
+    // The redacted words of a note; an item without the first comes from a PC that has no list yet, and one without the
+    // second from an MDSHO before 2.7.0.
+    private const string Redactions = "NoteRedactions", SameLengthBars = "NoteSameLengthBars";
     private const string Panels = "MDSHOWindows";
     private const string Buttons = "Shortcuts";
 
@@ -227,6 +232,8 @@ namespace MDSHO.Data {
       private readonly SortedDictionary<string, long> seen = new SortedDictionary<string, long>(StringComparer.Ordinal);
       // What was merged of each PC before this round, to go back to when one of its items has to wait.
       private readonly Dictionary<string, long> seenBefore = new Dictionary<string, long>(StringComparer.Ordinal);
+      // The index of each other PC, as read this round.
+      private readonly Dictionary<string, SyncIndex> indexes = new Dictionary<string, SyncIndex>(StringComparer.Ordinal);
       private readonly List<Version> incoming = new List<Version>();
       private readonly Dictionary<string, byte[]> blobs = new Dictionary<string, byte[]>(StringComparer.Ordinal);
       // The images from other PCs that this PC lacks, by hash: kept in the merge's transaction.
@@ -313,6 +320,7 @@ namespace MDSHO.Data {
             continue;
           }
           SyncIndex index = read.Index;
+          this.indexes[device] = index;
           peer.LastSync = index.WrittenAt > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(index.WrittenAt) : null;
           this.result.Peers.Add(peer);
           this.names[index.Device ?? device] = index.Name ?? device;
@@ -363,6 +371,9 @@ namespace MDSHO.Data {
         SyncItem item = bytes == null ? null : SyncItem.Parse(bytes);
         if (item == null || item.SyncId != syncId) {
           return null;
+        }
+        foreach (string unknown in this.o.UnknownColumns) {
+          item.Fields.Remove(unknown);
         }
         if (item.FileHash != null && !this.blobs.ContainsKey(item.FileHash) && LocalFileHash(syncId) != item.FileHash) {
           byte[] blob = Blob(device, index, item.FileHash);
@@ -501,12 +512,16 @@ namespace MDSHO.Data {
       // The item of a button row: parents as SyncIds, paths portable, the note window's synced columns.
       private SyncItem ButtonItem(Local local, Row row, bool withFile) {
         SyncItem item = new SyncItem { Kind = SyncItem.ButtonKind, SyncId = row.Text("SyncId"), ChangedAt = row.Long("ChangedAt"), ChangedBy = row.Text("ChangedBy") };
-        foreach (string column in ItemColumns(Buttons)) {
+        foreach (string column in ItemColumns(Buttons).Except(this.o.UnknownColumns)) {
           object value = row[column];
           if (value is string text && PathFields.Contains(column)) {
             value = PortablePaths.ToPortable(text, this.folders);
           }
           item.Fields[column] = value;
+        }
+        if (row.Text(Redactions).Length == 0) {
+          // This PC knows of no list, which must not empty another PC's (see MergeRedactions).
+          item.Fields.Remove(Redactions);
         }
         if (row.Long("IsNote") == 1) {
           (long wrap, long size) = local.NoteWindows.TryGetValue(row.Id, out var place) ? place : (0, 0);
@@ -695,6 +710,7 @@ namespace MDSHO.Data {
           }
         }
 
+        MergeRedactions(versions, final, touched);
         FixStructure(local, versions, final);
 
         // What changes on this PC: winners that are not this PC's version.
@@ -847,6 +863,65 @@ namespace MDSHO.Data {
         }
         AppLog.Information("Sync applied {Changes} changes from other PCs", changes.Count);
         return true;
+      }
+
+      /// <summary>
+      /// Redacted words are never lost by a clash: a note that two PCs changed apart gets the words of both. So a word taken
+      /// off on one PC is covered again when the other changed the note without knowing, which is the safe side. A PC
+      /// without a list (an older MDSHO, or one just updated) never empties the list of the others.
+      /// </summary>
+      private void MergeRedactions(Dictionary<string, List<Version>> versions, Dictionary<string, Version> final, HashSet<string> touched) {
+        foreach (string id in touched) {
+          Version w = final[id];
+          if (w.IsDelete || w.Item.Text("IsNote") != "1") {
+            continue;
+          }
+          List<Version> lists = versions[id].Where(v => !v.IsDelete && v.Item.Fields.ContainsKey(Redactions)).ToList();
+          // The list to start from: the winner's, else the newest one there is.
+          Version from = w.Item.Fields.ContainsKey(Redactions) ? w : lists.OrderByDescending(v => v.At).FirstOrDefault();
+          if (from == null) {
+            continue;
+          }
+          string words = from.Item.Text(Redactions);
+          foreach (Version v in lists) {
+            if (v.SameAs(from) || !(v.By == from.By || v.IsBaseOf(from) || from.IsBaseOf(v) || Knew(from, v))) {
+              words = NoteRedactions.Merge(words, v.Item.Text(Redactions));
+            }
+          }
+          // PCs that hold the winner with another list, or none, get this one; an older MDSHO could not use it.
+          bool Lacks(Version v) => v.Item.Fields.ContainsKey(SameLengthBars) && v.Item.Text(Redactions) is string has && has != words
+            && !(has.Length == 0 && words == NoteRedactions.Emptied);
+          if (Lacks(w) || versions[id].Any(v => v.SameAs(w) && !v.IsDelete && Lacks(v))) {
+            SyncItem item = Copy(w.Item);
+            item.Fields[Redactions] = words;
+            final[id] = Bump(w, item);
+            this.adoptedBase[id] = (w.At, w.By);
+          } else {
+            w.Item.Fields[Redactions] = words;
+          }
+        }
+      }
+
+      // True when the PC that made a version (or passed it on) had merged the other version before.
+      private bool Knew(Version later, Version other) {
+        if (other.By != this.me && this.indexes.TryGetValue(other.By, out SyncIndex maker)
+            && maker.Items.TryGetValue(other.SyncId, out SyncIndexItem now) && (now.ChangedAt != other.At || now.ChangedBy != other.By)) {
+          // Its own maker has gone on from it.
+          return true;
+        }
+        foreach (KeyValuePair<string, SyncIndex> pc in this.indexes.Append(new KeyValuePair<string, SyncIndex>(this.me, this.prev))) {
+          if (pc.Value == null || !pc.Value.Items.TryGetValue(other.SyncId, out SyncIndexItem entry) || entry.ChangedAt != other.At || entry.ChangedBy != other.By) {
+            continue;
+          }
+          long merged;
+          bool known = later.Source == null
+            ? this.seenBefore.TryGetValue(pc.Key, out merged) || this.seen.TryGetValue(pc.Key, out merged)
+            : this.indexes[later.Source].Seen.TryGetValue(pc.Key, out merged);
+          if (known && merged >= entry.Seq) {
+            return true;
+          }
+        }
+        return false;
       }
 
       private static bool IsLocalVersion(Local local, Version v) {

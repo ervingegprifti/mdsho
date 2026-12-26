@@ -128,7 +128,7 @@
                             <ItemsControl ItemsSource="{Binding ToolTipLines}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                        <TextBlock helpers:BarText.Text="{Binding Text}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Style.Triggers>

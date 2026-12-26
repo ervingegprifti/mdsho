@@ -677,8 +677,8 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// After a sync round: every open window with nothing typed since its last save shows its button's saved text (see
-    /// <see cref="TakeSyncedText"/>). A window whose button is gone is left to close on its own. Never throws.
+    /// After a sync round: every open note shows its saved redactions and colours, and every open window with nothing typed
+    /// since its last save shows its button's saved text (see <see cref="TakeSyncedText"/>). A window whose button is gone is left to close on its own. Never throws.
     /// </summary>
     public static void ShowSyncedTexts() {
       foreach (TextEditWindow window in AllOpen()) {
@@ -689,6 +689,12 @@ namespace MDSHO {
           Shortcut row = DataStore.Shortcuts.Get(window.shortcut.ID);
           if (row == null) {
             continue;
+          }
+          if (window.kind == TextKind.Note) {
+            // The lists first, so a word that came with the text never shows. They are saved already.
+            window.shortcut.ShowRedactions(row.NoteRedactions);
+            window.shortcut.ShowSameLengthBars(row.NoteSameLengthBars != 0);
+            window.shortcut.ShowNoteHighlights(row.NoteHighlights);
           }
           window.TakeSyncedText(window.kind == TextKind.Note ? row.NoteText : window.kind == TextKind.Snippet ? row.SnippetText : row.Comment);
         } catch (Exception ex) {
@@ -1589,13 +1595,14 @@ namespace MDSHO {
       System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
       menu.Items.Add(new System.Windows.Controls.MenuItem { Header = "Text history", Tag = "Header", IsEnabled = false, FontSize = 11 });
       DateTime now = Now();
-      string first = TextHistory.FirstLine(TextToSave());
-      menu.Items.Add(new System.Windows.Controls.MenuItem { Header = first.Length == 0 ? "Now" : "Now  ·  " + first, Tag = "Now", IsChecked = true });
+      string first = TextHistory.FirstLine(CoveredText(TextToSave()));
+      menu.Items.Add(HistoryItem(first.Length == 0 ? "Now" : "Now  ·  " + first, "Now"));
+      ((System.Windows.Controls.MenuItem)menu.Items[1]).IsChecked = true;
       menu.Items.Add(new System.Windows.Controls.Separator());
       IReadOnlyList<HistoryEntry> rows = new List<HistoryEntry>();
       TryHistory(() => rows = this.shortcut.History(HistoryField));
       foreach (HistoryEntry row in rows) {
-        System.Windows.Controls.MenuItem item = new System.Windows.Controls.MenuItem { Header = TextHistory.MenuLine(row.KeptAt, row.Text, now, row.FromPc), Tag = row };
+        System.Windows.Controls.MenuItem item = HistoryItem(TextHistory.MenuLine(row.KeptAt, CoveredText(row.Text), now, row.FromPc), row);
         item.Click += (s, e) => PickHistory(row);
         menu.Items.Add(item);
       }

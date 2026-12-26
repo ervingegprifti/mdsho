@@ -7,7 +7,7 @@ namespace MDSHO.ViewModels {
       this.IsGrey = isGrey;
     }
 
-    /// <summary>The text of the line.</summary>
+    /// <summary>The text of the line; <see cref="MDSHO.Core.NoteRedactions.Bar"/> stands for a covered word.</summary>
     public string Text { get; }
 
     /// <summary>True for a grey line ("(empty)" or "… N more lines") rather than the button's own text.</summary>

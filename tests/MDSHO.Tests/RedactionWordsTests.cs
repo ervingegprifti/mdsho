@@ -19,7 +19,8 @@ namespace MDSHO.Tests {
       string stored = Stored("Falcon", "Anna Keller", "FALCON");
       Assert.Equal(new[] { "Falcon", "Anna Keller" }, NoteRedactions.Parse(stored));
       Assert.Equal(new[] { "Anna Keller" }, NoteRedactions.Parse(NoteRedactions.Without(stored, "falcon")));
-      Assert.Equal("", NoteRedactions.Without(Stored("Falcon"), "Falcon"));
+      Assert.Equal("[]", NoteRedactions.Without(Stored("Falcon"), "Falcon"));
+      Assert.Equal("", NoteRedactions.Without("", "Falcon"));
     }
 
     [Theory]
@@ -91,6 +92,7 @@ namespace MDSHO.Tests {
       string merged = NoteRedactions.Merge(Stored("Falcon", "Anna"), Stored("anna", "48,500"));
       Assert.Equal(new[] { "Falcon", "Anna", "48,500" }, NoteRedactions.Parse(merged));
       Assert.Equal("", NoteRedactions.Merge("", null));
+      Assert.Equal("[]", NoteRedactions.Merge("[]", ""));
     }
 
     [Fact]

@@ -67,7 +67,8 @@ namespace MDSHO.Tests {
       note.RemoveRedaction("FALCON");
       Assert.Equal(new[] { "Anna Keller", "555 0142" }, Saved(note.ID));
       note.ClearRedactions();
-      Assert.Equal("", DataStore.Shortcuts.Get(note.ID).NoteRedactions);
+      // Emptied, which sync tells from never having had a list.
+      Assert.Equal("[]", DataStore.Shortcuts.Get(note.ID).NoteRedactions);
       Assert.Empty(note.RedactedWords);
       Assert.Equal(Text, DataStore.Shortcuts.Get(note.ID).NoteText);
     }

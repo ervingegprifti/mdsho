@@ -183,7 +183,7 @@ namespace MDSHO.ViewModels {
     public IReadOnlyList<ToolTipLine> ToolTipLines {
       get {
         if (this.isNote) {
-          return TipLines(this.noteText);
+          return TipLines(MDSHO.Core.NoteRedactions.Cover(this.noteText, this.redactedWords));
         }
         if (this.isSnippet && !this.isGroup) {
           List<ToolTipLine> lines = TipLines(this.snippetText);
@@ -561,7 +561,7 @@ namespace MDSHO.ViewModels {
       get {
         if (this.isNote) {
           IReadOnlyList<ToolTipLine> lines = this.ToolTipLines;
-          return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines.Select(l => l.Text));
+          return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines.Select(l => MDSHO.Core.NoteRedactions.Read(l.Text)));
         }
         if (this.isSnippet && !this.isGroup) {
           return this.ToolTipHint + Environment.NewLine + string.Join(Environment.NewLine, this.ToolTipLines.Select(l => l.Text));
@@ -1106,6 +1106,11 @@ namespace MDSHO.ViewModels {
     public void SaveNoteHighlights(string stored) {
       stored ??= "";
       DataStore.Shortcuts.UpdateNoteHighlights(this.ID, stored);
+      ShowNoteHighlights(stored);
+    }
+    /// <summary>Takes colour highlights that are saved already.</summary>
+    public void ShowNoteHighlights(string stored) {
+      stored ??= "";
       if (stored != this.noteHighlights) {
         this.noteHighlights = stored;
         OnPropertyChanged(nameof(NoteHighlights));
@@ -1114,7 +1119,7 @@ namespace MDSHO.ViewModels {
     private string noteRedactions = "";
     private IReadOnlyList<string> redactedWords = Array.Empty<string>();
     private bool sameLengthBars = true;
-    /// <summary>A note's redacted words as stored (see <see cref="MDSHO.Core.NoteRedactions"/>); "" for none.</summary>
+    /// <summary>A note's redacted words as stored (see <see cref="MDSHO.Core.NoteRedactions"/>); "" when it never had any.</summary>
     public string NoteRedactions => this.noteRedactions;
     /// <summary>A note's redacted words, in the order they were added.</summary>
     public IReadOnlyList<string> RedactedWords => this.redactedWords;
@@ -1125,13 +1130,18 @@ namespace MDSHO.ViewModels {
     /// <summary>Takes a word off the redacted ones.</summary>
     public void RemoveRedaction(string word) => ChangeRedactions(stored => MDSHO.Core.NoteRedactions.Without(stored, word));
     /// <summary>Takes every redacted word off.</summary>
-    public void ClearRedactions() => ChangeRedactions(stored => "");
+    public void ClearRedactions() => ChangeRedactions(stored => MDSHO.Core.NoteRedactions.Emptied);
     // Starts from the saved list, so words that sync brought since are not lost.
     private void ChangeRedactions(Func<string, string> change) {
       string next = change(DataStore.Shortcuts.Get(this.ID)?.NoteRedactions ?? this.noteRedactions);
       DataStore.Shortcuts.UpdateNoteRedactions(this.ID, next);
       ShowRedactions(next);
+      foreach (ShortcutViewModel other in Others()) {
+        other.ShowRedactions(next);
+      }
     }
+    // The same button in the panel, when sync built it again while this one's note is open.
+    private List<ShortcutViewModel> Others() => this.AppViewModel?.FindButtons(this.ID).Where(s => s != this).ToList() ?? new List<ShortcutViewModel>();
     /// <summary>Takes a list that is saved already.</summary>
     public void ShowRedactions(string stored) {
       stored ??= "";
@@ -1140,12 +1150,16 @@ namespace MDSHO.ViewModels {
         this.redactedWords = MDSHO.Core.NoteRedactions.Parse(stored);
         OnPropertyChanged(nameof(NoteRedactions));
         OnPropertyChanged(nameof(RedactedWords));
+        OnPropertyChanged(nameof(ToolTipText));
       }
     }
     /// <summary>Saves whether a note's bars are all the same length.</summary>
     public void SaveSameLengthBars(bool sameLength) {
       DataStore.Shortcuts.UpdateNoteSameLengthBars(this.ID, sameLength);
       ShowSameLengthBars(sameLength);
+      foreach (ShortcutViewModel other in Others()) {
+        other.ShowSameLengthBars(sameLength);
+      }
     }
     /// <summary>Takes a bar length that is saved already.</summary>
     public void ShowSameLengthBars(bool sameLength) {
