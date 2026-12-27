@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -75,7 +74,7 @@ namespace MDSHO
         // Dialogs before the data opens follow Windows' app mode (the saved Window theme is applied after it opens).
         ApplyThemeBeforeData(new Infrastructure.WindowsAppMode());
 
-        if (!AcquireSingleInstanceMutex()) {
+        if (!AcquireSingleInstance()) {
           AppMessages.AlreadyRunning();
           Application.Current.Shutdown();
           return;
@@ -90,6 +89,9 @@ namespace MDSHO
         AppHost.UseServices(this.host.Services);
         this.windows = this.host.Services.GetRequiredService<WindowFactory>();
         LogStartup();
+        if (this.singleInstance.WaitedForClosing) {
+          Common.AppLog.Information("Started after waiting for the last MDSHO to finish closing");
+        }
         renamedData.WriteToLog();
 
         if (!DatabaseUpdate()) {
@@ -119,15 +121,7 @@ namespace MDSHO
         // unsaved typing in them is saved and they stay marked as open. Then changed data is backed up.
         TextEditWindow.ReopenOpenNotes(this.DataContext);
         this.DataContext.OpenFirstStartNote();
-        this.SessionEnding += (s, args) => {
-          // Windows is signing out: there is no time to ask, so notes that can't be saved are only logged.
-          IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotesForExit();
-          if (unsaved.Count > 0) {
-            Common.AppLog.Warning(null, "Notes not saved when Windows signed out: {Count}", unsaved.Count);
-          }
-          SyncOnExit();
-          BackUpOnExit();
-        };
+        this.SessionEnding += (s, args) => SessionEnds();
 
         this.MainWindow = this.windows.Main();
         MainWindow.Closing += MainWindow_Closing;
@@ -417,6 +411,10 @@ namespace MDSHO
 
     // Changes from other PCs: panels open, close or show their new look and buttons.
     private void ShowSyncedChanges(Data.SyncResult result) {
+      if (this.exiting) {
+        // They show at the next start: no panel may open while MDSHO closes.
+        return;
+      }
       try {
         this.DataContext.ApplySync(result, window => {
           PanelView view = this.windows.Panel(window);
@@ -460,13 +458,16 @@ namespace MDSHO
       }
     }
 
-    /// <summary>On the way out: a last sync round when sync is on. Never throws.</summary>
-    public static void SyncOnExit() {
+    /// <summary>
+    /// On the way out: sends the last changes when sync is on and there are any (<paramref name="sending"/> is called
+    /// then). <paramref name="open"/>: the buttons with unsaved typing, or null to read them. Never throws.
+    /// </summary>
+    public static void SyncOnExit(Action sending = null, ISet<long> open = null) {
       try {
         Microsoft.Win32.SystemEvents.PowerModeChanged -= SyncOnResume;
         Microsoft.Win32.SystemEvents.SessionSwitch -= SyncOnUnlock;
         AppServices.Current.Sync.Stop();
-        AppServices.Current.Sync.RunOnExit();
+        AppServices.Current.Sync.RunOnExit(sending, open);
       } catch (Exception ex) {
         Common.AppLog.Error(ex, "The sync on exit failed");
       }
@@ -1008,7 +1009,47 @@ namespace MDSHO
       ExitMdshoCore(restarting: false);
     }
 
+    // The last steps, once exit has begun: null before.
+    private ExitSteps exitSteps;
+    // True from the moment MDSHO really exits (the question about notes was answered).
+    private bool exiting;
+    private Stopwatch exitTime;
+
+    // The backup first: it is quick, stays on this PC and matters most when Windows leaves little time. Both run off the
+    // window's thread at Exit, so what they need from the windows is read here.
+    private static ExitSteps NewExitSteps() {
+      ISet<long> open = TextEditWindow.UnsavedTextShortcutIds();
+      return new ExitSteps()
+        .Add("backup", "Backing up", say => BackUpOnExit())
+        .Add("sync", null, say => SyncOnExit(() => say("Sending your last changes"), open));
+    }
+
+    // Windows is signing out or shutting down: everything here, before this returns.
+    private void SessionEnds() {
+      if (this.exitSteps != null) {
+        // Exit was chosen already: its last steps finish first.
+        if (!this.exitSteps.Wait(TimeSpan.FromSeconds(10))) {
+          Common.AppLog.Warning(null, "Windows signed out before exit was finished");
+        }
+        return;
+      }
+      this.exitTime = Stopwatch.StartNew();
+      this.exiting = true;
+      Common.AppLog.Information("Exit started: Windows is signing out");
+      // There is no time to ask, so notes that can't be saved are only logged.
+      IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotesForExit();
+      if (unsaved.Count > 0) {
+        Common.AppLog.Warning(null, "Notes not saved when Windows signed out: {Count}", unsaved.Count);
+      }
+      this.exitSteps = NewExitSteps();
+      this.exitSteps.Run();
+    }
+
     private void ExitMdshoCore(bool restarting) {
+      if (this.exiting) {
+        return;
+      }
+      this.exitTime = Stopwatch.StartNew();
       IReadOnlyList<string> unsaved = TextEditWindow.SaveOpenNotesForExit();
       if (unsaved.Count > 0) {
         string question = TextEditWindow.UnsavedNotesMessage(unsaved) + "\n\n" +
@@ -1020,17 +1061,45 @@ namespace MDSHO
           this.restartAfterExit = false;
           return;
         }
+        // Not the time the question was open.
+        this.exitTime.Restart();
       }
-      SyncOnExit();
-      BackUpOnExit();
+      this.exiting = true;
+      Common.AppLog.Information(restarting ? "Exit started: MDSHO restarts" : "Exit started");
+      // MDSHO started again from here on waits for this one.
+      this.singleInstance?.TellClosing();
+      // Nothing may open or move a window from now on.
+      StopWindowServices();
+      ExitFlow.HideWindows(Windows.OfType<Window>());
       try {
         this.notifyIcon?.Dispose();
       } catch (Exception ex) {
         Common.AppLog.Warning(ex, "The tray icon could not be removed");
       }
       this.notifyIcon = null;
-      this.exitApplication = true;
-      MainWindow.Close();
+      Common.AppLog.Information("The windows were gone after {Ms} ms", this.exitTime.ElapsedMilliseconds);
+      this.exitSteps = NewExitSteps();
+      new ExitFlow(this.exitSteps, new DispatcherOneShotTimer(), new DispatcherOneShotTimer(), action => Task.Run(action),
+        action => this.Dispatcher.BeginInvoke(action), () => {
+          this.exitApplication = true;
+          MainWindow.Close();
+        }).Start();
+    }
+
+    // The hotkey, screen changes and prompts; also at the end (OnExit), when Windows signs out or startup stopped early.
+    private static void StopWindowServices() {
+      foreach (Action stop in new Action[] {
+        () => AppServices.Current.BringToFront.Dispose(),
+        () => AppServices.Current.DisplayChanges.Dispose(),
+        () => AppServices.Current.Review.Stop(),
+        () => AppServices.Current.WhatsNew.Stop(),
+      }) {
+        try {
+          stop();
+        } catch (Exception ex) {
+          Debug.WriteLine(ex);
+        }
+      }
     }
 
     #region SINGLE INSTANCE
@@ -1040,43 +1109,32 @@ namespace MDSHO
 #else
     private const string SingleInstanceMutexName = @"Local\MDSHO-3E9B7D21-5C4A-4F86-B1D0-7A2E9C5F8B63";
 #endif
-    private Mutex singleInstanceMutex;
-    private bool ownsSingleInstanceMutex;
+    // A little longer than an exit can take.
+    private static readonly TimeSpan WaitForClosing = ExitFlow.GiveUpAfter + TimeSpan.FromSeconds(5);
+    private Common.SingleInstance singleInstance;
 
     /// <summary>
-    /// Try to acquire the single instance mutex. It is held for the application lifetime and released in OnExit.
+    /// Takes the single instance lock, held until OnExit. False when another MDSHO runs; one that is closing is waited for.
     /// </summary>
-    /// <returns>Return true if this is the only running instance, false if another instance already owns the mutex.</returns>
-    private bool AcquireSingleInstanceMutex() {
-      // A sync lab profile has its own mutex, so it runs beside the normal MDSHO and the other profiles.
-      this.singleInstanceMutex = new Mutex(false, Common.LabOptions.Current.MutexName(SingleInstanceMutexName));
-      try {
-        this.ownsSingleInstanceMutex = this.singleInstanceMutex.WaitOne(0, false);
-      } catch (AbandonedMutexException) {
-        // The previous instance ended without releasing the mutex; this instance now owns it.
-        this.ownsSingleInstanceMutex = true;
-      }
-      return this.ownsSingleInstanceMutex;
+    private bool AcquireSingleInstance() {
+      // A sync lab profile has its own lock, so it runs beside the normal MDSHO and the other profiles.
+      this.singleInstance = new Common.SingleInstance(Common.LabOptions.Current.MutexName(SingleInstanceMutexName));
+      return this.singleInstance.Acquire(WaitForClosing);
     }
 
     /// <summary>Releases the single instance lock and, after an import or a Restart, starts MDSHO again.</summary>
     protected override void OnExit(ExitEventArgs e) {
-      Common.AppLog.Information(this.restartAfterExit ? "MDSHO exited and restarts" : "MDSHO exited");
+      string how = this.restartAfterExit ? "MDSHO exited and restarts" : "MDSHO exited";
+      if (this.exitTime == null) {
+        Common.AppLog.Information(how);
+      } else {
+        Common.AppLog.Information(how + " after {Ms} ms", this.exitTime.ElapsedMilliseconds);
+      }
       // Close the log file before a restarted MDSHO opens it, then dispose the host (and the services it owns).
       Common.AppLog.CloseAndFlush();
       Common.IShellLauncher shell = AppServices.Current.Shell;
       Common.IPackageIdentity package = AppServices.Current.Package;
-      // Release the hotkey and stop listening for display changes.
-      try {
-        AppServices.Current.BringToFront.Dispose();
-      } catch (Exception ex) {
-        Debug.WriteLine(ex);
-      }
-      try {
-        AppServices.Current.DisplayChanges.Dispose();
-      } catch (Exception ex) {
-        Debug.WriteLine(ex);
-      }
+      StopWindowServices();
       try {
         AppServices.Current.Backups.Stop();
       } catch (Exception ex) {
@@ -1088,24 +1146,13 @@ namespace MDSHO
         Debug.WriteLine(ex);
       }
       try {
-        AppServices.Current.Review.Stop();
-      } catch (Exception ex) {
-        Debug.WriteLine(ex);
-      }
-      try {
         this.host?.Dispose();
       } catch (Exception ex) {
         Debug.WriteLine(ex);
       }
       this.host = null;
-      if (this.singleInstanceMutex != null) {
-        if (this.ownsSingleInstanceMutex) {
-          this.singleInstanceMutex.ReleaseMutex();
-          this.ownsSingleInstanceMutex = false;
-        }
-        this.singleInstanceMutex.Dispose();
-        this.singleInstanceMutex = null;
-      }
+      this.singleInstance?.Dispose();
+      this.singleInstance = null;
       if (this.restartAfterExit) {
         this.restartAfterExit = false;
         try {

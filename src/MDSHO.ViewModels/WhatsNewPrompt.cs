@@ -76,6 +76,11 @@ namespace MDSHO.ViewModels {
       }
     }
 
+    /// <summary>When MDSHO closes: the popup waits for the next start.</summary>
+    public void Stop() {
+      this.timer.Stop();
+    }
+
     private void Check() {
       try {
         if (this.isDialogOpen()) {

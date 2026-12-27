@@ -56,8 +56,9 @@ Google Drive or OneDrive.
 1. Open **Settings** (••• › **Settings...**) and choose **Sync**.
 2. Tick **Keep my backups here too**.
 
-Each backup then also goes to this PC's own place there, in a `backups` folder, and the same number is kept. Your
-backup folder on this PC keeps its backups as before. If the copy can't be made (no connection, say), the backup is
+Each backup then also goes to this PC's own place there, in a `backups` folder, and the same number is kept. The backup
+made when you exit MDSHO goes there the next time MDSHO starts, so closing stays quick; so does any backup that couldn't
+be copied before. Your backup folder on this PC keeps its backups as before. If the copy can't be made (no connection, say), the backup is
 still saved on this PC, and the reason shows in red on the Backups page.
 
 ## Restore a backup

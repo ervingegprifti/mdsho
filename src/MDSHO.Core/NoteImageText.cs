@@ -18,7 +18,7 @@ namespace MDSHO.Core {
     public const int HashBytes = 32;
     /// <summary>The characters of one image: the marker and one per hash byte.</summary>
     public const int TokenLength = 1 + HashBytes;
-    /// <summary>What an image shows as in a tooltip or a menu line.</summary>
+    /// <summary>What an image shows as in a tooltip.</summary>
     public const string ImageWord = "[image]";
 
     private const char ByteBase = '';

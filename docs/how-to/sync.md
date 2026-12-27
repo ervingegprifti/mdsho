@@ -60,8 +60,10 @@ Sync runs when something changes; while nothing changes, it does nothing.
 - With **Google Drive** or **OneDrive**, which can't tell MDSHO about changes: MDSHO checks for news from your other
   PCs when it starts, when the PC wakes from sleep, when you unlock Windows and when you bring the panels to front. The
   check is small: when nothing is new, nothing is downloaded.
-- When MDSHO closes. If the folder doesn't answer within about 5 seconds (a cloud drive offline, a network drive
-  asleep), MDSHO closes anyway and your changes go the next time it starts.
+- When you exit MDSHO, if you have changes it hasn't sent yet. Your panels and notes go away at once; if sending takes
+  more than a second, a small **Closing MDSHO...** window shows until it is done. If the changes can't be sent within
+  about 5 seconds (a cloud drive offline, a network drive asleep), MDSHO closes anyway and they go the next time it
+  starts.
 - When you click **Sync now**.
 
 Changes from your other PCs show at once in open panels and in open notes, comments and snippets. A panel that comes

@@ -18,7 +18,7 @@ namespace MDSHO.Tests {
       WpfAppHost.Run(() => { });
       WpfAppHost.Run(() => {
         App app = (App)Application.Current;
-        mutex = typeof(App).GetField("singleInstanceMutex", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(app);
+        mutex = typeof(App).GetField("singleInstance", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(app);
         host = typeof(App).GetField("host", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(app);
       });
       Assert.False(App.StartupEnabled);

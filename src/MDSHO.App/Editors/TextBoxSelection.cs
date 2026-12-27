@@ -17,9 +17,16 @@ namespace MDSHO.Editors {
   internal sealed class TextBoxSelection : IBackgroundRenderer {
     private readonly TextArea area;
 
-    private TextBoxSelection(TextArea area) => this.area = area;
+    private readonly Func<double> spaceWidth;
 
-    public static void Use(TextArea area) {
+    private TextBoxSelection(TextArea area, Func<double> spaceWidth) {
+      this.area = area;
+      this.spaceWidth = spaceWidth;
+    }
+
+    /// <param name="area">The text area whose selection to draw.</param>
+    /// <param name="spaceWidth">How wide a space is, for a block that goes on past the end of a line.</param>
+    public static void Use(TextArea area, Func<double> spaceWidth) {
       TextView view = area.TextView;
       // AvalonEdit's layer of the selection has no public way out; it stays, out of sight.
       for (int i = 0; i < VisualTreeHelper.GetChildrenCount(view); i++) {
@@ -27,7 +34,7 @@ namespace MDSHO.Editors {
           layer.Visibility = Visibility.Collapsed;
         }
       }
-      view.BackgroundRenderers.Add(new TextBoxSelection(area));
+      view.BackgroundRenderers.Add(new TextBoxSelection(area, spaceWidth));
       area.SelectionChanged += (s, e) => {
         view.InvalidateLayer(KnownLayer.Background);
         ShadeImages(area);
@@ -41,12 +48,12 @@ namespace MDSHO.Editors {
       if (!view.VisualLinesValid) {
         return;
       }
-      int start = area.Selection.IsEmpty ? 0 : area.Selection.SurroundingSegment.Offset;
-      int end = area.Selection.IsEmpty ? 0 : area.Selection.SurroundingSegment.EndOffset;
+      SelectionSegment[] selected = area.Selection.IsEmpty ? Array.Empty<SelectionSegment>() : area.Selection.Segments.ToArray();
       foreach (VisualLine line in view.VisualLines) {
         foreach (InlineObjectElement image in line.Elements.OfType<InlineObjectElement>()) {
           int from = line.FirstDocumentLine.Offset + image.RelativeTextOffset;
-          NoteImageGenerator.Shade(image.Element, from >= start && from + image.DocumentLength <= end ? area.SelectionBrush : null);
+          bool shaded = Array.Exists(selected, s => from >= s.StartOffset && from + image.DocumentLength <= s.EndOffset);
+          NoteImageGenerator.Shade(image.Element, shaded ? area.SelectionBrush : null);
         }
       }
     }
@@ -54,7 +61,14 @@ namespace MDSHO.Editors {
     public KnownLayer Layer => KnownLayer.Background;
 
     public void Draw(TextView textView, DrawingContext drawingContext) {
-      if (this.area.Selection.IsEmpty || !textView.VisualLinesValid) {
+      if (!textView.VisualLinesValid) {
+        return;
+      }
+      if (this.area.Selection is BlockSelection block) {
+        DrawBlock(block, textView, drawingContext);
+        return;
+      }
+      if (this.area.Selection.IsEmpty) {
         return;
       }
       int start = this.area.Selection.SurroundingSegment.Offset;
@@ -78,6 +92,31 @@ namespace MDSHO.Editors {
         }
       }
       drawingContext.DrawGeometry(this.area.SelectionBrush, null, shape);
+    }
+
+    // The part of each line from side to side, also where the line is shorter; for a block of no width a thin line in
+    // the text colour on each row, where the typing goes.
+    private void DrawBlock(BlockSelection block, TextView textView, DrawingContext drawingContext) {
+      // Transparent while the note doesn't have the keyboard.
+      if (this.area.SelectionBrush == Brushes.Transparent) {
+        return;
+      }
+      bool thin = block.HasNoWidth;
+      double space = this.spaceWidth();
+      GeometryGroup shape = new GeometryGroup { FillRule = FillRule.Nonzero };
+      foreach (VisualLine line in textView.VisualLines) {
+        if (!(block.RowOf(line.FirstDocumentLine.LineNumber) is BlockRow part)) {
+          continue;
+        }
+        TextLine row = line.TextLines[0];
+        double Side(BlockPlace place) => line.GetTextLineVisualXPosition(row, line.GetVisualColumn(place.Column)) + place.Spaces * space - textView.HorizontalOffset;
+        double left = Side(part.From), right = thin ? left + 1 : Side(part.To);
+        double top = line.GetTextLineVisualYPosition(row, VisualYPosition.LineTop) - textView.VerticalOffset;
+        if (right > left) {
+          Add(shape, new Rect(new Point(left, top), new Point(right, top + row.Height)));
+        }
+      }
+      drawingContext.DrawGeometry(thin ? this.area.Caret.CaretBrush : this.area.SelectionBrush, null, shape);
     }
 
     // On whole units, so that rows that follow each other leave no seam.

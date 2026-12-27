@@ -215,7 +215,7 @@ namespace MDSHO.Tests {
       Assert.NotNull(dir);
       string app = File.ReadAllText(Path.Combine(dir.FullName, "src", "MDSHO.App", "App.xaml.cs"));
       int startup = app.IndexOf("protected override void OnStartup", StringComparison.Ordinal);
-      int mutex = app.IndexOf("AcquireSingleInstanceMutex()", startup, StringComparison.Ordinal);
+      int mutex = app.IndexOf("AcquireSingleInstance()", startup, StringComparison.Ordinal);
       int rename = app.IndexOf("DataNamesUpgrade.RenameOldNamesInAppDataFolder()", startup, StringComparison.Ordinal);
       // The logger finds the app data folder through Paths.GetShortcutsPath(), which creates the new shortcuts folder.
       int logger = app.IndexOf("CreateFileLogger()", startup, StringComparison.Ordinal);

@@ -46,12 +46,6 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_word_across_the_cut_of_a_long_first_line_does_not_show_its_start() {
-      string text = new string('a', 36) + " Falcon Falcon";
-      Assert.Equal(new string('a', 36) + " " + Bar + " " + Bar, TextHistory.FirstLine(NoteRedactions.Cover(text, new[] { "Falcon" })));
-    }
-
-    [Fact]
     public void Bars_in_a_line_of_text_are_drawn_in_its_colour_and_read_as_redacted() {
       WpfAppHost.Run(() => {
         TextBlock line = new TextBlock();
@@ -90,19 +84,11 @@ namespace MDSHO.Tests {
     // ---- Text history ----
 
     [Fact]
-    public void Text_history_has_bars_for_the_words_redacted_now() {
+    public void Text_history_names_no_word_and_a_pick_is_covered() {
       RedactionBarTests.InNote(Text, "Falcon", (window, editor) => {
         DataStore.History.Add(new HistoryEntry { ShortcutID = window.Shortcut.ID, Field = HistoryFields.Text, Text = "Falcon plan", KeptAt = TextHistory.Stamp(DateTime.Now) });
-        ContextMenu menu = window.BuildHistoryMenu();
-        MenuItem now = menu.Items.OfType<MenuItem>().Single(i => (i.Tag as string) == "Now");
-        MenuItem kept = menu.Items.OfType<MenuItem>().Single(i => i.Tag is HistoryEntry);
-        foreach (MenuItem item in new[] { now, kept }) {
-          TextBlock header = Assert.IsType<TextBlock>(item.Header);
-          Assert.Single(header.Inlines.OfType<InlineUIContainer>());
-          Assert.DoesNotContain("Falcon", new TextRange(header.ContentStart, header.ContentEnd).Text);
-          Assert.DoesNotContain("Falcon", UIElementAutomationPeer.CreatePeerForElement(item).GetName());
-          Assert.Contains("redacted", UIElementAutomationPeer.CreatePeerForElement(item).GetName());
-        }
+        MenuItem kept = window.BuildHistoryMenu().Items.OfType<MenuItem>().Single(i => i.Tag is HistoryEntry);
+        Assert.DoesNotContain("Falcon", UIElementAutomationPeer.CreatePeerForElement(kept).GetName());
         // A pick gives the real text back, covered.
         window.PickHistory((HistoryEntry)kept.Tag);
         WpfAppHost.Pump();

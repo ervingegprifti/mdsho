@@ -9,12 +9,11 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// What reads a note's text copes with images: the button tooltip and the Text history menu show "[image]", deleting
+  /// What reads a note's text copes with images: the button tooltip shows "[image]", deleting
   /// one image is no big removal, and a selection with an image can't be a saved highlight.
   /// </summary>
   public class NoteImageReadersTests {
     private static readonly string Token = NoteImageText.Token(NoteImageText.HashOf(new byte[] { 1, 2 }));
-    private static readonly DateTime Now = new DateTime(2026, 12, 4, 10, 0, 0);
 
     [Fact]
     public void The_tooltip_shows_an_image_as_image() {
@@ -27,16 +26,6 @@ namespace MDSHO.Tests {
         Assert.Equal(new[] { "Look:[image]", "[image]" }, note.ToolTipLines.Select(l => l.Text));
         Assert.Equal("Look:[image]" + Environment.NewLine + "[image]", note.ToolTipText);
       }
-    }
-
-    [Fact]
-    public void The_history_menu_shows_an_image_as_image() {
-      Assert.Equal("[image] then text", TextHistory.FirstLine(Token + " then text"));
-      Assert.Equal("[image]", TextHistory.FirstLine(Token));
-      Assert.EndsWith("·  [image]", TextHistory.MenuLine(TextHistory.Stamp(Now), Token, Now));
-      // A line is cut after 40 shown characters, an image counting as its word.
-      string longLine = Token + new string('a', 50);
-      Assert.Equal("[image]" + new string('a', 33) + "…", TextHistory.FirstLine(longLine));
     }
 
     [Fact]

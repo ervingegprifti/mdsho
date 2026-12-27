@@ -72,7 +72,8 @@ foreach ($class in ($classes | Sort-Object { -(Weight $_) }, { $_ })) {
   [void] $lightest.Classes.Add($class)
   $lightest.Weight += Weight $class
 }
-$batches = @($batches | Sort-Object { -$_.Weight })
+# A batch without classes would run every test.
+$batches = @($batches | Where-Object { $_.Classes.Count -gt 0 } | Sort-Object { -$_.Weight })
 foreach ($batch in $batches) { $batch.Filter = Join-Filter @((Class-Filter $batch.Classes), 'Category!=Desktop', $Filter) }
 $desktop = @{ Name = 'desktop'; Filter = Join-Filter @($(if ($Area) { Class-Filter $classes }), 'Category=Desktop', $Filter) }
 

@@ -89,6 +89,16 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void Closing_MDSHO_drops_the_waiting_popup_and_the_next_start_shows_it() {
+      StartUp("2.9.0");
+      StartUp("2.10.0").Stop();
+      Assert.False(timer.Running);
+      StartUp("2.10.0");
+      timer.Fire();
+      Assert.Single(shown);
+    }
+
+    [Fact]
     public void Shows_only_once_for_an_update() {
       StartUp("2.9.0");
       StartUp("2.10.0");
