@@ -140,9 +140,11 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public string TitleDisplay {
       get {
-        if (this.IsNameBlurred) {
-          return "";
-        }
+        return this.IsNameBlurred ? "" : this.WholeTitle;
+      }
+    }
+    private string WholeTitle {
+      get {
         string title = Appearance.Title;
         title += MDSHO.Common.LabOptions.Current.TitleSuffix;
 #if DEBUG
@@ -258,8 +260,8 @@ namespace MDSHO.ViewModels {
 
     /// <summary>True when the title is blurred, and every name inside that is not shown by itself.</summary>
     public bool IsNameBlurred => this.appearance.IsNameBlurred;
-    /// <summary>The blurred shape shown instead of the title, or -1 while it shows.</summary>
-    public int BlurShape => this.IsNameBlurred ? NameBlurs.ShapeOf(this.appearance.ParentWindowID) : -1;
+    /// <summary>The made-up letters shown blurred instead of the title, or null while it shows.</summary>
+    public string BlurStandIn => this.IsNameBlurred ? NameBlurs.StandIn(this.WholeTitle, this.appearance.ParentWindowID) : null;
     /// <summary>What a screen reader says for the title while it is blurred, else empty (it reads the title).</summary>
     public string SpokenBlurredTitle => this.IsNameBlurred ? "Blurred panel title" : "";
     /// <summary>The menu text for this panel: "Blur", or "Unblur" while it is blurred.</summary>
@@ -294,11 +296,12 @@ namespace MDSHO.ViewModels {
     private void Appearance_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e) {
       if (e.PropertyName == nameof(this.Appearance.Title) || e.PropertyName == nameof(this.Appearance.ShowVersionInTitle)) {
         OnPropertyChanged(nameof(this.TitleDisplay)); // So to refresh the Title View with the new change.
+        OnPropertyChanged(nameof(this.BlurStandIn));
       }
       if (e.PropertyName == nameof(this.Appearance.IsNameBlurred)) {
         OnPropertyChanged(nameof(this.IsNameBlurred));
         OnPropertyChanged(nameof(this.TitleDisplay));
-        OnPropertyChanged(nameof(this.BlurShape));
+        OnPropertyChanged(nameof(this.BlurStandIn));
         OnPropertyChanged(nameof(this.SpokenBlurredTitle));
         OnPropertyChanged(nameof(this.BlurMenuText));
       }

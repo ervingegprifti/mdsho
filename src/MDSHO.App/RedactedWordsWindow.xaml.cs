@@ -80,7 +80,7 @@ namespace MDSHO {
     private void ShowTitle() {
       bool blurred = this.note.NameTitle.IsBlurred;
       this.TitleBar.Text = blurred ? "" : this.note.Shortcut.Name;
-      this.TitleBar.TextTitleBlur.Shape = MDSHO.Core.NameBlurs.ShapeOf(this.note.Shortcut.ID);
+      this.TitleBar.TextTitleBlur.StandIn = blurred ? MDSHO.Core.NameBlurs.StandIn(this.note.Shortcut.Name, this.note.Shortcut.ID) : null;
       this.TitleBar.TextTitleBlur.Visibility = blurred ? Visibility.Visible : Visibility.Collapsed;
       this.Title = blurred ? "Redacted words" : this.TitleBar.Text + this.TitleBar.Rest;
     }

@@ -15,7 +15,7 @@
                             TextWrapping="NoWrap"
                             VerticalAlignment="Center"/>
                         <controls:BlurredName x:Name="PART_Blur"
-                            Shape="{TemplateBinding BlurShape}"
+                            StandIn="{TemplateBinding BlurStandIn}"
                             Foreground="{TemplateBinding Foreground}"
                             Margin="{TemplateBinding Padding}"
                             AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
@@ -36,7 +36,7 @@
                             <Setter TargetName="PART_Blur" Property="Visibility" Value="Hidden"/>
                             <Setter TargetName="PART_EditBox" Property="Visibility" Value="Visible"/>
                         </Trigger>
-                        <Trigger Property="BlurShape" Value="-1">
+                        <Trigger Property="BlurStandIn" Value="{x:Null}">
                             <Setter TargetName="PART_Blur" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                     </ControlTemplate.Triggers>

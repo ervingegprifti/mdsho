@@ -366,7 +366,7 @@
                     <!--Header Title-->
                     <controls:EditableTextBlock x:Name="EditableTextBlockHeaderTitle" Grid.Row="0" Grid.Column="1"
                         Text="{Binding TitleDisplay}"
-                        BlurShape="{Binding BlurShape}"
+                        BlurStandIn="{Binding BlurStandIn}"
                         AutomationProperties.Name="{Binding SpokenBlurredTitle}"
                         EditText="{Binding TitleEditText, UpdateSourceTrigger=PropertyChanged}"
                         IsEditing="{Binding IsEditingTitle, Mode=OneWay}"
@@ -756,7 +756,7 @@
                                     <!--This is to display the name-->
                                     <controls:EditableTextBlock Grid.Row="0" Grid.Column="1"
 					                    Text="{Binding NameShown}"
-					                    BlurShape="{Binding BlurShape}"
+					                    BlurStandIn="{Binding BlurStandIn}"
 					                    EditText="{Binding EditText, UpdateSourceTrigger=PropertyChanged}"
 					                    IsEditing="{Binding IsEditing, Mode=OneWay}"
 					                    CommitCommand="{Binding CommitEditCommand}"

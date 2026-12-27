@@ -41,9 +41,9 @@ namespace MDSHO.Controls {
     public static readonly DependencyProperty EditPaddingProperty =
       DependencyProperty.Register(nameof(EditPadding), typeof(Thickness), typeof(EditableTextBlock), new PropertyMetadata(new Thickness(0)));
 
-    /// <summary>Dependency property of BlurShape.</summary>
-    public static readonly DependencyProperty BlurShapeProperty =
-      DependencyProperty.Register(nameof(BlurShape), typeof(int), typeof(EditableTextBlock), new PropertyMetadata(-1));
+    /// <summary>Dependency property of BlurStandIn.</summary>
+    public static readonly DependencyProperty BlurStandInProperty =
+      DependencyProperty.Register(nameof(BlurStandIn), typeof(string), typeof(EditableTextBlock), new PropertyMetadata(null));
 
     static EditableTextBlock() {
       DefaultStyleKeyProperty.OverrideMetadata(typeof(EditableTextBlock), new FrameworkPropertyMetadata(typeof(EditableTextBlock)));
@@ -63,10 +63,10 @@ namespace MDSHO.Controls {
     public Thickness EditPadding { get { return (Thickness)GetValue(EditPaddingProperty); } set { SetValue(EditPaddingProperty, value); } }
 
     /// <summary>
-    /// The blurred shape shown in place of the text (see <see cref="BlurredName"/>), or -1 to show the text. The view model
+    /// The made-up letters shown blurred in place of the text (see <see cref="BlurredName"/>), or null to show the text. The view model
     /// gives no Text for a blurred name, so the control never holds it.
     /// </summary>
-    public int BlurShape { get { return (int)GetValue(BlurShapeProperty); } set { SetValue(BlurShapeProperty, value); } }
+    public string BlurStandIn { get { return (string)GetValue(BlurStandInProperty); } set { SetValue(BlurStandInProperty, value); } }
 
     private static readonly DependencyPropertyKey ShowsEditBoxPropertyKey =
       DependencyProperty.RegisterReadOnly(nameof(ShowsEditBox), typeof(bool), typeof(EditableTextBlock), new PropertyMetadata(false));
@@ -99,7 +99,7 @@ namespace MDSHO.Controls {
       AddHandler(MouseDoubleClickEvent, new MouseButtonEventHandler(SwallowMouse), true);
     }
 
-    /// <summary>The width of the text or the blurred shape.</summary>
+    /// <summary>The width of the text or its blurred stand-in.</summary>
     public double DisplayWidth => Math.Max((GetTemplateChild("PART_Display") as UIElement)?.DesiredSize.Width ?? 0, (GetTemplateChild("PART_Blur") as UIElement)?.DesiredSize.Width ?? 0);
 
     /// <summary>Finds the display and edit parts of the template and wires up their events.</summary>

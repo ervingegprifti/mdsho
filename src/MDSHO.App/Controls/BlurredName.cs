@@ -12,36 +12,37 @@ namespace MDSHO.Controls {
 
   /// <summary>
   /// What stands in the place of a blurred name: made-up letters, blurred, in the colour of the text. It never gets the
-  /// real name, and it always has the same length, so it tells nothing about it. There are a few shapes; the row picks one.
-  /// Each shape is blurred once to a small picture that every name shares (no blur effect, which a panel, a transparent
-  /// window, would draw again and again).
+  /// real name, only the stand-in from <see cref="NameBlurs.StandIn"/>, which is as long as the name and has its
+  /// capitals, digits and spaces. Each letter is blurred once and shared; a name's picture is put together from those (no
+  /// blur effect, which a panel, a transparent window, would draw again and again).
   /// </summary>
   public sealed class BlurredName : Control {
-    // Two words on top of each other: one blurred word alone can still be read.
-    private static readonly (string, string)[] Words = {
-      ("morun leska", "tasel ombir"), ("bi rolaneso", "ka venurilm"), ("venak sulom", "zorim naket"),
-      ("nesora ulam", "kamilu sobe"), ("kamo sirenu", "velu nosrak"), ("tarin mekso", "solem dakur")
+    // Under each letter of a stand-in lies another one: a blurred letter alone can still be read.
+    private static readonly Dictionary<char, char> Under = new Dictionary<char, char> {
+      ['n'] = 'o', ['e'] = 'u', ['a'] = 'c', ['s'] = 'z', ['k'] = 'd', ['t'] = 'l',
+      ['R'] = 'E', ['N'] = 'S', ['S'] = 'B', ['T'] = 'P', ['A'] = 'K', ['E'] = 'H',
+      ['3'] = '8', ['5'] = '2', ['6'] = '9', ['4'] = '0', ['-'] = '/'
     };
     // At 12 px text; other sizes in proportion.
-    private const double WidthAt12 = 84;
     private const double SigmaAt12 = 3;
     private const int MaxPictures = 256;
 
-    private readonly record struct MaskKey(int Shape, double FontSize, double Scale);
+    private readonly record struct LetterKey(char Letter, double FontSize, double Scale);
+    private readonly record struct PictureKey(string StandIn, double FontSize, double Scale, Color Color);
     private sealed record Mask(int Width, int Height, byte[] Alpha);
-    private static readonly Dictionary<MaskKey, Mask> Masks = new Dictionary<MaskKey, Mask>();
-    private static readonly Dictionary<(MaskKey, Color), BitmapSource> Pictures = new Dictionary<(MaskKey, Color), BitmapSource>();
+    // The width of each letter in text of 1 px.
+    private static readonly Dictionary<char, double> Widths = new Dictionary<char, double>();
+    private static readonly Dictionary<LetterKey, Mask> Letters = new Dictionary<LetterKey, Mask>();
+    private static readonly Dictionary<PictureKey, BitmapSource> Pictures = new Dictionary<PictureKey, BitmapSource>();
 
-    /// <summary>How many different shapes there are.</summary>
-    public static int ShapeCount => NameBlurs.ShapeCount;
     /// <summary>How many pictures are kept.</summary>
     public static int PictureCount => Pictures.Count;
 
-    /// <summary>Dependency property of Shape.</summary>
-    public static readonly DependencyProperty ShapeProperty = DependencyProperty.Register(nameof(Shape), typeof(int), typeof(BlurredName),
-      new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
-    /// <summary>Which shape it draws (0 to <see cref="ShapeCount"/> - 1; nothing below 0).</summary>
-    public int Shape { get { return (int)GetValue(ShapeProperty); } set { SetValue(ShapeProperty, value); } }
+    /// <summary>Dependency property of StandIn.</summary>
+    public static readonly DependencyProperty StandInProperty = DependencyProperty.Register(nameof(StandIn), typeof(string), typeof(BlurredName),
+      new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>The made-up letters it draws (never the name itself); nothing for null or "".</summary>
+    public string StandIn { get { return (string)GetValue(StandInProperty); } set { SetValue(StandInProperty, value); } }
 
     static BlurredName() {
       FocusableProperty.OverrideMetadata(typeof(BlurredName), new FrameworkPropertyMetadata(false));
@@ -49,14 +50,14 @@ namespace MDSHO.Controls {
 
     /// <inheritdoc/>
     // A little less than a line of text, so a row keeps its height.
-    protected override Size MeasureOverride(Size constraint) => new Size(WidthAt12 * this.FontSize / 12, this.FontSize * 1.3);
+    protected override Size MeasureOverride(Size constraint) => new Size(WidthOf(this.StandIn, this.FontSize), this.FontSize * 1.3);
 
     /// <inheritdoc/>
     protected override void OnRender(DrawingContext dc) {
-      if (this.Shape < 0 || this.Foreground is not SolidColorBrush brush) {
+      if (string.IsNullOrEmpty(this.StandIn) || this.Foreground is not SolidColorBrush brush) {
         return;
       }
-      BitmapSource picture = Picture(this.Shape, brush.Color, this.FontSize, VisualTreeHelper.GetDpi(this).DpiScaleX);
+      BitmapSource picture = Picture(this.StandIn, brush.Color, this.FontSize, VisualTreeHelper.GetDpi(this).DpiScaleX);
       double pad = Pad(this.FontSize);
       dc.DrawImage(picture, new Rect(-pad, -pad, picture.Width, picture.Height));
     }
@@ -71,22 +72,37 @@ namespace MDSHO.Controls {
     // Room around the words for the blur to fade out.
     private static double Pad(double fontSize) => Math.Ceiling(SigmaAt12 * 3 * fontSize / 12);
 
-    /// <summary>The blurred shape in a colour, for a text size and a screen scale (1 = 100%); made once and shared.</summary>
-    public static BitmapSource Picture(int shape, Color color, double fontSize, double scale) {
-      MaskKey key = new MaskKey(shape % ShapeCount, fontSize, scale);
-      if (Pictures.TryGetValue((key, color), out BitmapSource picture)) {
+    /// <summary>How wide a stand-in is: as wide as its letters are in normal text.</summary>
+    public static double WidthOf(string standIn, double fontSize) {
+      double width = 0;
+      foreach (char letter in standIn ?? "") {
+        width += WidthOf(letter);
+      }
+      return width * fontSize;
+    }
+
+    private static double WidthOf(char letter) {
+      if (!Widths.TryGetValue(letter, out double width)) {
+        Widths[letter] = width = Drawing(letter, FontWeights.Normal, 100, 1).WidthIncludingTrailingWhitespace / 100;
+      }
+      return width;
+    }
+
+    private static FormattedText Drawing(char letter, FontWeight weight, double fontSize, double scale) =>
+      new FormattedText(letter.ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+        new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, weight, FontStretches.Normal), fontSize, Brushes.Black, scale);
+
+    /// <summary>The blurred stand-in in a colour, for a text size and a screen scale (1 = 100%); kept for the next time.</summary>
+    public static BitmapSource Picture(string standIn, Color color, double fontSize, double scale) {
+      PictureKey key = new PictureKey(standIn, fontSize, scale, color);
+      if (Pictures.TryGetValue(key, out BitmapSource picture)) {
         return picture;
       }
       if (Pictures.Count >= MaxPictures) {
         // Dragging in the colour picker makes many colours; the ones in use are quickly made again.
         Pictures.Clear();
       }
-      if (!Masks.TryGetValue(key, out Mask mask)) {
-        if (Masks.Count >= MaxPictures) {
-          Masks.Clear();
-        }
-        Masks[key] = mask = MakeMask(key);
-      }
+      Mask mask = MakeMask(standIn, fontSize, scale);
       byte[] pixels = new byte[mask.Alpha.Length * 4];
       for (int i = 0; i < mask.Alpha.Length; i++) {
         int alpha = mask.Alpha[i] * color.A / 255;
@@ -97,18 +113,51 @@ namespace MDSHO.Controls {
       }
       picture = BitmapSource.Create(mask.Width, mask.Height, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, pixels, mask.Width * 4);
       picture.Freeze();
-      Pictures[(key, color)] = picture;
+      Pictures[key] = picture;
       return picture;
     }
 
-    private static Mask MakeMask(MaskKey key) {
-      double pad = Pad(key.FontSize), width = WidthAt12 * key.FontSize / 12, height = key.FontSize + 4;
+    // The blurred letters beside each other. Where two fade into each other they add up, as if blurred together.
+    private static Mask MakeMask(string standIn, double fontSize, double scale) {
+      double pad = Pad(fontSize);
+      int w = PixelsAcross(WidthOf(standIn, fontSize), pad, scale) + 1, h = PixelsAcross(fontSize + 4, pad, scale);
+      byte[] all = new byte[w * h];
+      double at = 0;
+      foreach (char letter in standIn) {
+        if (letter != ' ') {
+          Mask one = Letter(new LetterKey(letter, fontSize, scale));
+          int left = (int)Math.Round(at * scale);
+          for (int y = 0; y < h; y++) {
+            for (int x = 0; x < one.Width && left + x < w; x++) {
+              int i = y * w + left + x;
+              all[i] = (byte)Math.Min(255, all[i] + one.Alpha[y * one.Width + x]);
+            }
+          }
+        }
+        at += WidthOf(letter) * fontSize;
+      }
+      return new Mask(w, h, all);
+    }
+
+    private static int PixelsAcross(double length, double pad, double scale) => (int)Math.Ceiling((length + 2 * pad) * scale);
+
+    private static Mask Letter(LetterKey key) {
+      if (!Letters.TryGetValue(key, out Mask mask)) {
+        if (Letters.Count >= MaxPictures) {
+          Letters.Clear();
+        }
+        Letters[key] = mask = MakeLetter(key);
+      }
+      return mask;
+    }
+
+    private static Mask MakeLetter(LetterKey key) {
+      double pad = Pad(key.FontSize), width = WidthOf(key.Letter) * key.FontSize;
       DrawingVisual visual = new DrawingVisual();
       using (DrawingContext dc = visual.RenderOpen()) {
-        foreach (string word in new[] { Words[key.Shape].Item1, Words[key.Shape].Item2 }) {
-          FormattedText text = new FormattedText(word, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), key.FontSize, Brushes.Black, key.Scale);
-          // Every word stretched to the same length, on the same line.
+        foreach (char letter in new[] { key.Letter, Under[key.Letter] }) {
+          FormattedText text = Drawing(letter, FontWeights.Bold, key.FontSize, key.Scale);
+          // Both stretched to the same width, on the same line.
           dc.PushTransform(new TranslateTransform(pad, pad + key.FontSize - text.Baseline));
           dc.PushTransform(new ScaleTransform(width / text.WidthIncludingTrailingWhitespace, 1));
           dc.DrawText(text, new Point(0, 0));
@@ -116,7 +165,7 @@ namespace MDSHO.Controls {
           dc.Pop();
         }
       }
-      int w = (int)Math.Ceiling((width + 2 * pad) * key.Scale), h = (int)Math.Ceiling((height + 2 * pad) * key.Scale);
+      int w = PixelsAcross(width, pad, key.Scale), h = PixelsAcross(key.FontSize + 4, pad, key.Scale);
       RenderTargetBitmap sharp = new RenderTargetBitmap(w, h, 96 * key.Scale, 96 * key.Scale, PixelFormats.Pbgra32);
       sharp.Render(visual);
       byte[] pixels = new byte[w * h * 4];

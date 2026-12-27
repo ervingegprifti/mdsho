@@ -9,7 +9,7 @@ namespace MDSHO.Helpers {
 
   /// <summary>
   /// The name of a button in the title of its window. While the name is blurred in the panel, the title bar shows the
-  /// blurred shape and the window's own title (taskbar, Alt+Tab, screen readers) says only the kind of window. It
+  /// blurred stand-in and the window's own title (taskbar, Alt+Tab, screen readers) says only the kind of window. It
   /// follows Blur and Unblur, moves and syncs while the window is open.
   /// </summary>
   internal sealed class NameTitle {
@@ -23,7 +23,7 @@ namespace MDSHO.Helpers {
 
     /// <param name="window">The window.</param>
     /// <param name="title">The text in its title bar.</param>
-    /// <param name="blur">The blurred shape beside it.</param>
+    /// <param name="blur">The blurred stand-in beside it.</param>
     /// <param name="shortcut">The button the window belongs to.</param>
     /// <param name="kind">What the window's title says while the name is blurred, e.g. "Note".</param>
     /// <param name="getName">The name to show.</param>
@@ -56,7 +56,7 @@ namespace MDSHO.Helpers {
     /// <summary>The name for a message: 'name', or "this button" while it is blurred.</summary>
     public string InText(string name) => this.IsBlurred ? "this button" : "'" + name + "'";
 
-    /// <summary>Shows the name, the shape or nothing (an edit box is open).</summary>
+    /// <summary>Shows the name, its stand-in or nothing (an edit box is open).</summary>
     public void Show() {
       // The button as the panel has it now: sync can have built it again. A deleted one keeps the last state.
       if (this.shortcut.InPanel is ShortcutViewModel now) {
@@ -65,7 +65,7 @@ namespace MDSHO.Helpers {
       string name = this.getName() ?? "";
       this.window.Title = (this.IsBlurred ? this.kind : name) + this.suffix;
       this.title.Text = this.IsBlurred ? "" : name;
-      this.blur.Shape = NameBlurs.ShapeOf(this.shortcut.ID);
+      this.blur.StandIn = this.IsBlurred ? NameBlurs.StandIn(name, this.shortcut.ID) : null;
       bool renaming = this.IsRenaming();
       this.title.Visibility = renaming || this.IsBlurred ? Visibility.Collapsed : Visibility.Visible;
       this.blur.Visibility = renaming || !this.IsBlurred ? Visibility.Collapsed : Visibility.Visible;
