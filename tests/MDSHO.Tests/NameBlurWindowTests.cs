@@ -120,7 +120,7 @@ namespace MDSHO.Tests {
           Shown(made, w => {
             BlurredName blur = Blur(w);
             Assert.True(blur != null, kind + " has no blurred title");
-            Assert.Equal(NameBlurs.ShapeOf(button.ID), blur.Shape);
+            Assert.Equal(NameBlurs.StandIn(button.Name, button.ID), blur.StandIn);
             Assert.Equal(((TextBlock)w.FindName("TextTitle")).Foreground.ToString(), blur.Foreground.ToString());
             AssertNoSecret(w);
           });

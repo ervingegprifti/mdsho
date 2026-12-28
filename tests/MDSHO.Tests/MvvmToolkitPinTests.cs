@@ -190,13 +190,13 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Panel_raises_ShowDragItemsHereInfo_when_root_shortcuts_change_and_TitleDisplay_when_the_title_changes() {
+    public void Panel_raises_ShowDragItemsHereInfo_when_root_shortcuts_change_and_the_title_shapes_when_the_title_changes() {
       List<string> raised = Record(win);
       ShortcutViewModel g = Group();
       Assert.Contains(nameof(win.ShowDragItemsHereInfo), raised);
       raised.Clear();
       win.Appearance.Title = "Renamed";
-      Assert.Equal(new[] { nameof(win.TitleDisplay) }, raised);
+      Assert.Equal(new[] { nameof(win.TitleDisplay), nameof(win.BlurStandIn) }, raised);
     }
 
     [Fact]

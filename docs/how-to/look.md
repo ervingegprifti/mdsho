@@ -38,9 +38,9 @@ box of the current mark is outlined.
 
 ## Blur names
 
-When someone looks at your screen, or you share it, you can hide names. A blurred name becomes a soft smudge; every
-smudge has the same length, so it tells nothing. The icon, the colour and the comment sign stay, and the button works
-as before.
+When someone looks at your screen, or you share it, you can hide names. A blurred name becomes a soft smudge,
+about as long as the name and with its capitals and spaces. The letters under the blur are made up, so the name can't be
+read from it. The icon, the colour and the comment sign stay, and the button works as before.
 
 - **One button**: right-click it and choose **Blur**.
 - **A group**: right-click it and choose **Blur**. It hides the group's name and every name in it.

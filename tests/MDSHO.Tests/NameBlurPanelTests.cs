@@ -20,7 +20,7 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// Blurred names as a panel shows them: made-up shapes of one length in the panel's text colour, never the real name,
+  /// Blurred names as a panel shows them: made-up letters like the name in the panel's text colour, never the real name,
   /// not in the control, its tooltip or what a screen reader gets; Blur and Unblur in both menus; no rename by slow clicks.
   /// </summary>
   public class NameBlurPanelTests {
@@ -137,15 +137,15 @@ namespace MDSHO.Tests {
         f.App = ViewModelFactory.CreateAppViewModel(System.IO.Path.GetTempPath());
         f.One = f.App.Panels.Single(p => p.ID == f.One.ID);
         // Each layout comes before the drawing that shows it.
-        f.LaidOut = view => seen.AddRange(WpfAppHost.VisualDescendants<EditableTextBlock>(view).Select(n => n.Text + n.EditText + "|" + n.BlurShape));
+        f.LaidOut = view => seen.AddRange(WpfAppHost.VisualDescendants<EditableTextBlock>(view).Select(n => n.Text + n.EditText + "|" + (n.BlurStandIn == null ? "" : "blurred")));
       }, f => {
         Assert.True(f.One.IsNameBlurred);
         AssertNoSecret(f.View);
       });
       Assert.True(seen.Count >= 5, "names seen: " + seen.Count);
-      // No text and no edit text, ever; a shape as soon as the row has its button.
+      // No text and no edit text, ever; a stand-in as soon as the row has its button.
       Assert.All(seen, t => Assert.StartsWith("|", t, StringComparison.Ordinal));
-      Assert.All(seen.TakeLast(5), t => Assert.Matches("^\\|[0-5]$", t));
+      Assert.All(seen.TakeLast(5), t => Assert.Equal("|blurred", t));
     }
 
     [Fact]
@@ -215,30 +215,38 @@ namespace MDSHO.Tests {
       });
     }
 
-    // ---- The shapes ----
+    // ---- The blur ----
 
     [Fact]
-    public void Every_blur_has_the_same_length_and_the_row_keeps_its_height() {
+    public void Every_blur_is_about_as_long_as_its_name_and_the_row_keeps_its_height() {
       With(null, f => {
+        ShortcutViewModel[] buttons = { f.Group, f.Note, f.Link, f.Snippet, f.Hotkey };
+        double[] names = buttons.Select(s => f.Name(s).DisplayWidth).ToArray();
         double height = f.Button(f.Link).ActualHeight;
         double title = f.Title.ActualHeight;
         f.One.SetNameBlurred(true);
         WpfAppHost.Pump();
-        double[] widths = new[] { f.Note, f.Link, f.Snippet, f.Hotkey }.Select(s => Blur(f.Name(s)).ActualWidth).Distinct().ToArray();
-        Assert.Equal(new[] { 84.0 }, widths);
+        double[] blurs = buttons.Select(s => f.Name(s).DisplayWidth).ToArray();
+        for (int i = 0; i < names.Length; i++) {
+          Assert.True(Math.Abs(blurs[i] - names[i]) < 5 + names[i] * 0.2, buttons[i].Name + ": " + names[i] + " became " + blurs[i]);
+        }
+        Assert.InRange(Blur(f.Name(f.Hotkey)).ActualWidth, 4, 12);
         Assert.Equal(height, f.Button(f.Link).ActualHeight);
         Assert.Equal(title, f.Title.ActualHeight);
       });
     }
 
     [Fact]
-    public void The_shape_comes_from_the_row_and_not_from_the_name() {
+    public void The_blur_of_a_button_and_a_title_follow_a_rename() {
       With(f => f.One.SetNameBlurred(true), f => {
-        Assert.NotEqual(Blur(f.Name(f.Link)).Shape, Blur(f.Name(f.Snippet)).Shape);
-        int before = Blur(f.Name(f.Link)).Shape;
-        f.Link.Name = "Quite another name";
+        double before = Blur(f.Name(f.Link)).ActualWidth, title = Blur(f.Title).ActualWidth;
+        f.Link.Name = "Quite another and longer name";
+        f.One.Appearance.Title = "Quite another and longer title";
         WpfAppHost.Pump();
-        Assert.Equal(before, Blur(f.Name(f.Link)).Shape);
+        Assert.Equal(NameBlurs.StandIn("Quite another and longer name", f.Link.ID), Blur(f.Name(f.Link)).StandIn);
+        Assert.True(Blur(f.Name(f.Link)).ActualWidth > before * 1.5);
+        Assert.True(Blur(f.Title).ActualWidth > title * 1.3);
+        Assert.Equal(f.Title.DisplayWidth, f.Named<Border>("BorderSyncDot").Margin.Left, 1);
       });
     }
 
@@ -257,13 +265,15 @@ namespace MDSHO.Tests {
     [InlineData(1.0)]
     [InlineData(1.25)]
     [InlineData(1.5)]
-    public void The_shapes_are_soft_differ_and_are_made_for_the_scale(double scale) {
+    public void The_blurs_are_soft_differ_and_are_made_for_the_scale(double scale) {
       WpfAppHost.Run(() => {
         List<string> pictures = new List<string>();
-        for (int shape = 0; shape < BlurredName.ShapeCount; shape++) {
-          BitmapSource picture = BlurredName.Picture(shape, Colors.Black, 12, scale);
+        // Every letter there can be is in one of them.
+        string[] standIns = Enumerable.Range(1, 6).Select(id => NameBlurs.StandIn("Some Name, 12 LONG 34 {it is}", id)).ToArray();
+        foreach (string standIn in standIns) {
+          BitmapSource picture = BlurredName.Picture(standIn, Colors.Black, 12, scale);
           Assert.True(picture.IsFrozen);
-          Assert.Same(picture, BlurredName.Picture(shape, Colors.Black, 12, scale));
+          Assert.Same(picture, BlurredName.Picture(standIn, Colors.Black, 12, scale));
           Assert.Equal(96 * scale, picture.DpiX, 3);
           byte[] alpha = Alpha(picture);
           Assert.True(alpha.Max() > 90, "too faint: " + alpha.Max());
@@ -277,7 +287,7 @@ namespace MDSHO.Tests {
           Assert.True(alpha.Take(picture.PixelWidth).Max() <= 8 && alpha.Skip(alpha.Length - picture.PixelWidth).Max() <= 8);
           pictures.Add(Convert.ToBase64String(alpha));
         }
-        Assert.Equal(BlurredName.ShapeCount, pictures.Distinct().Count());
+        Assert.Equal(standIns.Length, pictures.Distinct().Count());
       });
     }
 
@@ -285,7 +295,7 @@ namespace MDSHO.Tests {
     public void Many_colours_do_not_pile_up_pictures() {
       WpfAppHost.Run(() => {
         for (int i = 0; i < 2000; i++) {
-          BlurredName.Picture(i % BlurredName.ShapeCount, Color.FromRgb((byte)i, (byte)(i / 256), 7), 12, 1);
+          BlurredName.Picture("nea", Color.FromRgb((byte)i, (byte)(i / 256), 7), 12, 1);
         }
         Assert.InRange(BlurredName.PictureCount, 1, 256);
       });
@@ -321,17 +331,18 @@ namespace MDSHO.Tests {
     [Fact]
     public void A_move_to_a_screen_with_another_scale_draws_the_picture_for_that_scale() {
       WpfAppHost.Run(() => {
-        BlurredName blur = new BlurredName { Foreground = Brushes.Black, FontSize = 12 };
+        BlurredName blur = new BlurredName { StandIn = "Nea tks", Foreground = Brushes.Black, FontSize = 12 };
         void Layout() {
           blur.Measure(new Size(500, 100));
           blur.Arrange(new Rect(blur.DesiredSize));
           blur.UpdateLayout();
         }
+        double width = BlurredName.WidthOf("Nea tks", 12);
         foreach (double scale in new[] { 1.0, 1.25, 1.5, 1.0 }) {
           VisualTreeHelper.SetRootDpi(blur, new DpiScale(scale, scale));
           Layout();
           Assert.Equal(96 * scale, Drawn(blur).DpiX, 3);
-          Assert.Equal(84, blur.ActualWidth);
+          Assert.Equal(width, blur.ActualWidth, 3);
         }
       });
     }
@@ -531,7 +542,7 @@ namespace MDSHO.Tests {
     // ---- Many names ----
 
     [Fact]
-    public void Many_blurred_names_share_a_few_pictures() {
+    public void Blurring_many_names_again_makes_no_new_pictures() {
       With(f => {
         using (ITransactionScope tx = DataStore.BeginTransaction()) {
           for (int i = 0; i < 100; i++) {

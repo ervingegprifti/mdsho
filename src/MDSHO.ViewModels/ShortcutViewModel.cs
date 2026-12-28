@@ -92,7 +92,7 @@ namespace MDSHO.ViewModels {
     private long? parentWindowID;
     /// <summary>The name. A view shows <see cref="NameShown"/>, which leaves out a blurred one.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NameShown), nameof(SpokenName))]
+    [NotifyPropertyChangedFor(nameof(NameShown), nameof(SpokenName), nameof(BlurStandIn))]
     private string name;
     private string target;
     private string ext;
@@ -622,8 +622,8 @@ namespace MDSHO.ViewModels {
     // Messages say "this button" for null.
     private string NameInMessage => this.IsNameBlurred ? null : this.Name;
     private string KindText => this.isGroup ? "group" : this.isNote ? "note" : this.isSnippet ? "snippet" : this.isHotkey ? "hotkey" : this.isProcessCommand ? "command" : "button";
-    /// <summary>The blurred shape shown instead of the name, or -1 while it shows.</summary>
-    public int BlurShape => this.IsNameBlurred ? NameBlurs.ShapeOf(this.id) : -1;
+    /// <summary>The made-up letters shown blurred instead of the name, or null while it shows.</summary>
+    public string BlurStandIn => this.IsNameBlurred ? NameBlurs.StandIn(this.Name, this.id) : null;
     /// <summary>The menu text: "Blur", or "Unblur" while the name is blurred.</summary>
     public string BlurMenuText => BlurText(this.IsNameBlurred);
     internal static string BlurText(bool blurred) => blurred ? "Unblur" : "Blur";
@@ -668,7 +668,7 @@ namespace MDSHO.ViewModels {
     internal void RaiseNameBlurChanged() {
       OnPropertyChanged(nameof(this.IsNameBlurred));
       OnPropertyChanged(nameof(this.NameShown));
-      OnPropertyChanged(nameof(this.BlurShape));
+      OnPropertyChanged(nameof(this.BlurStandIn));
       OnPropertyChanged(nameof(this.SpokenName));
       OnPropertyChanged(nameof(this.BlurMenuText));
       OnPropertyChanged(nameof(this.ToolTipBlurred));
