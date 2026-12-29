@@ -99,6 +99,7 @@ namespace MDSHO.Data {
           CommentWrapText INTEGER NOT NULL DEFAULT 0,
           NoteShowMarks INTEGER NOT NULL DEFAULT 0,
           NameBlur INTEGER NOT NULL DEFAULT 0,
+          TargetState INTEGER NOT NULL DEFAULT 0,
           IsHotkey INTEGER NOT NULL DEFAULT 0,
           HotkeyKeys TEXT NOT NULL DEFAULT '',
           HotkeyApp TEXT NOT NULL DEFAULT '',
@@ -567,6 +568,11 @@ namespace MDSHO.Data {
           if (!ColumnExists(conn, table, "NameBlur")) {
             Execute(conn, "ALTER TABLE " + table + " ADD COLUMN NameBlur INTEGER NOT NULL DEFAULT 0;");
           }
+        }
+      }),
+      new DbMigration(38, "What a button opens is learned when it is used: Shortcuts.TargetState (not known)", conn => {
+        if (!ColumnExists(conn, "Shortcuts", "TargetState")) {
+          Execute(conn, "ALTER TABLE Shortcuts ADD COLUMN TargetState INTEGER NOT NULL DEFAULT 0;");
         }
       })
     };

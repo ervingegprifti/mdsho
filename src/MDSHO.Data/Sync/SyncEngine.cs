@@ -1109,7 +1109,11 @@ namespace MDSHO.Data {
         if (ext.Length == 0) {
           return;
         }
-        this.filesToWrite.Add((Paths.GetShortcutFilePath(guid, ext), blob, PortablePaths.FromPortable(item.Text("Target"), this.folders), ext));
+        // The target only when its folder can be elsewhere on this PC (Desktop, Documents...). Any other file is right as
+        // it came, and pointing it at a network place again would make Windows look there.
+        string sent = item.Text("Target");
+        string target = PortablePaths.FromPortable(sent, this.folders);
+        this.filesToWrite.Add((Paths.GetShortcutFilePath(guid, ext), blob, target == sent ? "" : target, ext));
       }
 
       // The shortcut files of the buttons that came, after the data is saved. A file that can't be written is logged.

@@ -6,9 +6,9 @@ using Xunit;
 namespace MDSHO.Tests {
 
   /// <summary>
-  /// What a shortcut points at (folder, file, web link, missing target, command, group), detected from its target without
-  /// freezing the UI, and the icon glyph each kind shows. Colours are not involved: every shortcut icon uses the window
-  /// text colour (see ShortcutIconColorViewTests).
+  /// What a shortcut points at (folder, file, web link, missing target, command, group), told without looking at it
+  /// (learning it is in TargetLearnTests), and the icon glyph each kind shows. Colours are not involved: every shortcut
+  /// icon uses the window text colour (see ShortcutIconColorViewTests).
   /// </summary>
   public class ShortcutIconTests : IDisposable {
     private readonly Func<string, bool> oldExists = ShortcutViewModel.DirectoryExists;
@@ -38,40 +38,6 @@ namespace MDSHO.Tests {
     }
 
     // ---- Target kind ----
-
-    [Fact]
-    public void Folder_target_is_folder_kind() {
-      folders.Add(@"C:\Work");
-      ShortcutViewModel s = Make(@"C:\Work");
-      Assert.Equal(ShortcutTargetKind.Folder, s.TargetKind);
-    }
-
-    [Fact]
-    public void File_target_is_file_kind() {
-      files.Add(@"C:\Work\a.txt");
-      ShortcutViewModel s = Make(@"C:\Work\a.txt");
-      Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
-    }
-
-    [Fact]
-    public void Target_that_is_neither_file_nor_folder_is_missing() {
-      Assert.Equal(ShortcutTargetKind.Missing, Make(@"C:\nope\nothing").TargetKind);
-    }
-
-    [Fact]
-    public void Trailing_separator_is_folder_when_it_exists_and_missing_otherwise() {
-      folders.Add(@"C:\There\");
-      Assert.Equal(ShortcutTargetKind.Folder, Make(@"C:\There\").TargetKind);
-      Assert.Equal(ShortcutTargetKind.Missing, Make(@"C:\Nowhere\").TargetKind);
-    }
-
-    [Fact]
-    public void Environment_variables_are_expanded_before_checking() {
-      string expanded = Environment.ExpandEnvironmentVariables(@"%USERPROFILE%\Docs");
-      folders.Add(expanded);
-      Assert.Equal(ShortcutTargetKind.Folder, Make(@"%USERPROFILE%\Docs").TargetKind);
-      Assert.Contains(expanded, checkedPaths);
-    }
 
     [Fact]
     public void Command_shortcut_is_command_kind_without_check() {
@@ -105,8 +71,6 @@ namespace MDSHO.Tests {
 
     [Fact]
     public void Target_change_updates_kind_and_raises_PropertyChanged() {
-      folders.Add(@"C:\Work");
-      files.Add(@"C:\file.txt");
       ShortcutViewModel s = Make(@"C:\file.txt");
       var raised = new List<string>();
       s.PropertyChanged += (o, e) => raised.Add(e.PropertyName);
@@ -115,118 +79,13 @@ namespace MDSHO.Tests {
       Assert.Contains(nameof(ShortcutViewModel.TargetKind), raised);
     }
 
-    // ---- Target deleted (or restored) after loading ----
-
-    [Fact]
-    public void Refresh_finds_a_target_deleted_after_load() {
-      folders.Add(@"C:\Work");
-      ShortcutViewModel s = Make(@"C:\Work");
-      Assert.Equal(ShortcutTargetKind.Folder, s.TargetKind);
-      var raised = new List<string>();
-      s.PropertyChanged += (o, e) => raised.Add(e.PropertyName);
-      folders.Remove(@"C:\Work");
-      s.RefreshTargetKind();
-      Assert.Equal(ShortcutTargetKind.Missing, s.TargetKind);
-      Assert.Contains(nameof(ShortcutViewModel.TargetKind), raised);
-      // ...and back when it is restored.
-      folders.Add(@"C:\Work");
-      s.RefreshTargetKind();
-      Assert.Equal(ShortcutTargetKind.Folder, s.TargetKind);
-    }
-
-    [Fact]
-    public void Refresh_does_not_raise_PropertyChanged_when_nothing_changed() {
-      files.Add(@"C:\a.txt");
-      ShortcutViewModel s = Make(@"C:\a.txt");
-      var raised = new List<string>();
-      s.PropertyChanged += (o, e) => raised.Add(e.PropertyName);
-      s.RefreshTargetKind();
-      Assert.DoesNotContain(nameof(ShortcutViewModel.TargetKind), raised);
-    }
-
-    [Fact]
-    public void Running_a_shortcut_rechecks_its_target() {
-      files.Add(@"C:\a.txt");
-      ShortcutViewModel s = Make(@"C:\a.txt");
-      s.StartProcessAction = (shortcut, admin) => { };
-      files.Remove(@"C:\a.txt");
-      s.RunShortcut(false);
-      Assert.Equal(ShortcutTargetKind.Missing, s.TargetKind);
-    }
-
-    [Fact]
-    public void Refresh_does_not_queue_a_second_slow_check_while_one_is_running() {
-      ShortcutViewModel s = Make(@"\\srv\share\dir");
-      Assert.Single(queued);
-      s.RefreshTargetKind();
-      s.RefreshTargetKind();
-      Assert.Single(queued);
-      queued[0]();
-      s.RefreshTargetKind();
-      Assert.Equal(2, queued.Count);
-    }
-
     // ---- Slow paths (network, removable, optical) ----
-
-    [Fact]
-    public void Unc_path_is_not_checked_on_calling_thread_and_updates_when_done() {
-      folders.Add(@"\\srv\share\dir");
-      ShortcutViewModel s = Make(@"\\srv\share\dir");
-      Assert.Empty(checkedPaths);
-      Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
-      var raised = new List<string>();
-      s.PropertyChanged += (o, e) => raised.Add(e.PropertyName);
-      Assert.Single(queued);
-      queued[0]();
-      Assert.Equal(ShortcutTargetKind.Folder, s.TargetKind);
-      Assert.Contains(nameof(ShortcutViewModel.TargetKind), raised);
-    }
-
-    [Fact]
-    public void Missing_unc_target_shows_as_file_until_the_background_check_says_missing() {
-      ShortcutViewModel s = Make(@"\\srv\share\gone.txt");
-      Assert.Empty(checkedPaths);
-      Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
-      queued[0]();
-      Assert.Equal(ShortcutTargetKind.Missing, s.TargetKind);
-    }
-
-    [Theory]
-    [InlineData(@"Z:\Share\dir")]   // mapped network drive
-    [InlineData(@"R:\media")]       // removable / CD drive
-    public void Slow_drive_path_is_checked_in_background(string path) {
-      folders.Add(path);
-      ShortcutViewModel s = Make(path);
-      Assert.Empty(checkedPaths);
-      Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
-      Assert.Single(queued);
-      queued[0]();
-      Assert.Equal(ShortcutTargetKind.Folder, s.TargetKind);
-    }
-
-    [Fact]
-    public void Fixed_local_path_is_checked_synchronously() {
-      folders.Add(@"C:\Work");
-      Make(@"C:\Work");
-      Assert.Contains(@"C:\Work", checkedPaths);
-      Assert.Empty(queued);
-    }
 
     [Fact]
     public void Default_IsSlowPath_flags_unc_and_treats_errors_as_slow() {
       Func<string, bool> real = oldSlow;
       Assert.True(real(@"\\srv\share\x"));
       Assert.True(real("|:\\bad"));
-    }
-
-    [Fact]
-    public void Stale_unc_result_is_ignored_after_target_changes() {
-      folders.Add(@"\\srv\share\dir");
-      files.Add(@"C:\file.txt");
-      ShortcutViewModel s = Make(@"\\srv\share\dir");
-      s.Target = @"C:\file.txt";
-      queued[0]();
-      Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
     }
 
     // ---- Glyph per kind (MDSHOFont v1.14) ----

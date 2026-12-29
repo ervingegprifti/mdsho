@@ -8,7 +8,7 @@ using MDSHO.Common;
 
 namespace MDSHO.Infrastructure {
 
-  /// <summary>Writes .lnk (file or folder) and .url (Internet) shortcut files.</summary>
+  /// <summary>Writes .lnk (file or folder) and .url (Internet) shortcut files, and reads the target of a .lnk.</summary>
   public sealed class ShellLinkWriter : IShellLinkWriter {
 
     /// <summary>Writes a .lnk file pointing at the target, opening in a normal window, with the given working folder.</summary>
@@ -27,6 +27,24 @@ namespace MDSHO.Infrastructure {
         // Without a working directory unexpected results might happen.
         wshShortcut.WorkingDirectory = workingFolder;
         wshShortcut.Save();
+      } finally {
+        if (wshShortcut != null) Marshal.FinalReleaseComObject(wshShortcut);
+        Marshal.FinalReleaseComObject(wshShell);
+      }
+    }
+
+    /// <summary>The target written in a .lnk file; see <see cref="IShellLinkWriter.ReadTarget"/>.</summary>
+    public string ReadTarget(string lnkFilePath) {
+      if (!File.Exists(lnkFilePath)) {
+        return "";
+      }
+      Type wshShellType = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true);
+      dynamic wshShell = Activator.CreateInstance(wshShellType);
+      dynamic wshShortcut = null;
+      try {
+        // Opens the file that is there; only the text in it is read.
+        wshShortcut = wshShell.CreateShortcut(lnkFilePath);
+        return (string)wshShortcut.TargetPath ?? "";
       } finally {
         if (wshShortcut != null) Marshal.FinalReleaseComObject(wshShortcut);
         Marshal.FinalReleaseComObject(wshShell);

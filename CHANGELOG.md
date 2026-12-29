@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.10.0]
+
+### Changed
+
+- MDSHO no longer checks by itself whether the files and folders of your buttons still exist. When you click a button that can't be found, it gets the warning icon and keeps it until a later click works.
+
+### Fixed
+
+- A window offering to install Windows Subsystem for Linux no longer opens when a button points to a Linux folder. On a PC without that Linux, clicking the button shows a short message.
+- Sync no longer waits a long time for buttons that open a network folder which can't be reached.
+
 ## [2.9.1]
 
 ### Changed

@@ -163,16 +163,6 @@ namespace MDSHO.ViewModels {
     //
     /// <summary>Title, colours and settings, shared by a panel and all its clones.</summary>
     public PanelAppearance Appearance { get { return appearance; } set { appearance = value; } }
-    /// <summary>Checks every shortcut target again, so a target deleted or restored since loading gets the right icon.</summary>
-    public void RefreshTargetKinds() {
-      RefreshTargetKinds(this.rootShortcuts);
-    }
-    private static void RefreshTargetKinds(IEnumerable<ShortcutViewModel> shortcuts) {
-      foreach (ShortcutViewModel shortcut in shortcuts) {
-        shortcut.RefreshTargetKind();
-        RefreshTargetKinds(shortcut.Children);
-      }
-    }
     /// <summary>The shortcuts and groups at the top level of the panel (shared with the clones).</summary>
     public ObservableCollection<ShortcutViewModel> RootShortcuts {
       get {

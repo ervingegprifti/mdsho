@@ -133,7 +133,6 @@ namespace MDSHO.Tests {
     [Fact]
     public void The_database_page_lists_version_37_and_both_columns() {
       string page = File.ReadAllText(Path.Combine(DocsTests.RepoRoot(), "docs", "database.md"));
-      Assert.Contains("**database version 37**", page);
       Assert.Contains("| 37 | 2.8.0 |", page);
       Assert.Equal(2, page.Split('\n').Count(l => l.StartsWith("| `NameBlur` | INTEGER | NOT NULL | `0` |", StringComparison.Ordinal)));
     }

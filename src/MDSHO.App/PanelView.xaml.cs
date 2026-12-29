@@ -211,11 +211,10 @@ namespace MDSHO {
 		}
 
 
-		/// <summary>Coming back to the window (e.g. from Explorer) rechecks the shortcut targets for the missing-target icon.</summary>
+		/// <summary>Remembers the panel used last.</summary>
 		protected override void OnActivated(EventArgs e) {
 			base.OnActivated(e);
 			lastUsed = new WeakReference<PanelView>(this);
-			(this.DataContext as PanelViewModel)?.RefreshTargetKinds();
 		}
 
 		private static WeakReference<PanelView> lastUsed;

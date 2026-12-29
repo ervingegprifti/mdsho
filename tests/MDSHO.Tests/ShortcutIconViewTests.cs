@@ -42,6 +42,7 @@ namespace MDSHO.Tests {
           DataStore.Shortcuts.Create(null, window.ID, "Url", "https://example.com/", ".url", "33333333333333333333333333333333");
           DataStore.Shortcuts.Create(null, window.ID, "WebLnk", "https://example.org/", ".lnk", "44444444444444444444444444444444");
           DataStore.Shortcuts.Create(null, window.ID, "Missing", Path.Combine(db.Folder, "gone", "nothing.txt"), ".lnk", "55555555555555555555555555555555");
+          DataStore.Shortcuts.UpdateTargetState(DataStore.Shortcuts.GetAll().Single(x => x.Name == "Missing").ID, MDSHO.Core.TargetStates.Missing);
           DataStore.Shortcuts.Create(null, window.ID, "Doomed", doomed, ".lnk", "66666666666666666666666666666666");
           var command = DataStore.Shortcuts.CreateProcessCommand(null, window.ID);
           DataStore.Shortcuts.UpdateName(command.ID, "Command");
@@ -155,13 +156,24 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void Target_deleted_after_load_shows_the_warning_glyph_when_the_window_is_activated() {
+    public void A_deleted_target_shows_the_warning_glyph_after_a_click_not_when_the_window_is_activated() {
       WithWindow(c => {
         int s = c.Vm.Appearance.SolidIcons ? 0 : 1;
         Assert.Equal(Glyph(0xE916 + s), c.IconOf("Doomed").Text);
         File.Delete(c.DoomedFile);
-        // Coming back to the window (e.g. from Explorer, where the file was deleted) rechecks the targets.
+        // Coming back to the window (e.g. from Explorer, where the file was deleted) looks at nothing.
         typeof(Window).GetMethod("OnActivated", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(c.View, new object[] { EventArgs.Empty });
+        Assert.Equal(Glyph(0xE916 + s), c.IconOf("Doomed").Text);
+        Action<System.Diagnostics.ProcessStartInfo> oldStarter = ShortcutViewModel.ProcessStarter;
+        Action<string, string, string> oldError = Dialogs.ShowError;
+        try {
+          ShortcutViewModel.ProcessStarter = psi => throw new System.ComponentModel.Win32Exception(ShortcutViewModel.ErrorCancelled);
+          Dialogs.ShowError = (caption, error, detail) => { };
+          ((ShortcutViewModel)c.IconOf("Doomed").DataContext).RunShortcut(false);
+        } finally {
+          ShortcutViewModel.ProcessStarter = oldStarter;
+          Dialogs.ShowError = oldError;
+        }
         Assert.Equal(Glyph(0xE92C + s), c.IconOf("Doomed").Text);
       });
     }
