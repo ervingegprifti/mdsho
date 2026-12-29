@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.9.2]
+
+### Fixed
+
+- A window offering to install Windows Subsystem for Linux no longer keeps opening when a button points to a Linux folder. Clicking such a button on a PC without that Linux now shows a short message.
+
 ## [2.9.1]
 
 ### Changed

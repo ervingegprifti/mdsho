@@ -77,6 +77,11 @@ namespace MDSHO.ViewModels {
         return true;
       }
     };
+    /// <summary>
+    /// True when a Linux system (WSL) of that name is on this PC; "" asks for any. The app sets it at startup; tests
+    /// replace it.
+    /// </summary>
+    public static Func<string, bool> WslDistroInstalled { get; set; } = name => true;
     private ShortcutTargetKind pathKind = ShortcutTargetKind.File;
     private int targetCheckVersion;
     private int pendingSlowCheckVersion;
@@ -352,6 +357,12 @@ namespace MDSHO.ViewModels {
         return;
       }
       path = Environment.ExpandEnvironmentVariables(path.Trim());
+      if (WslPath.Is(path)) {
+        // Never looked at: see WslPath. Not known, so it shows as a file and never as missing.
+        ++this.targetCheckVersion;
+        SetPathKind(ShortcutTargetKind.File);
+        return;
+      }
       if (IsSlowPath(path)) {
         if (refresh && this.pendingSlowCheckVersion == this.targetCheckVersion) {
           return;
@@ -1573,6 +1584,13 @@ namespace MDSHO.ViewModels {
       }
       // The target may have been deleted or restored since the icon was drawn.
       RefreshTargetKind();
+      string wslPath = this.TargetKind == ShortcutTargetKind.File ? Environment.ExpandEnvironmentVariables((this.target ?? "").Trim()) : "";
+      bool isWsl = WslPath.TryGetDistro(wslPath, out string distro);
+      if (isWsl && !WslDistroInstalled(distro)) {
+        // Opening it would make Windows offer to install WSL.
+        Dialogs.ShowError(this.ErrorCaption, WslNotInstalledText(distro), WslNotInstalledDetail);
+        return;
+      }
       if (this.StartProcessAction != null) {
         this.StartProcessAction(this, runAsAdministrator);
         Opened?.Invoke();
@@ -1608,7 +1626,8 @@ namespace MDSHO.ViewModels {
       } catch (System.ComponentModel.Win32Exception ex) when (!this.IsProcessCommand && ex.NativeErrorCode == ErrorCancelled) {
         // Windows shows no box here (SEE_MASK_FLAG_NO_UI). Its own box isn't turned on: it offers Delete, which would
         // delete MDSHO's .lnk file.
-        if (this.TargetKind == ShortcutTargetKind.Missing) {
+        // A WSL target is only looked at here, after the user opened it.
+        if (this.TargetKind == ShortcutTargetKind.Missing || (isWsl && DetectPathKind(wslPath) == ShortcutTargetKind.Missing)) {
           Common.AppLog.Warning(null, "Shortcut file {File} was not opened: its target can't be found", this.Guid + this.Ext);
           Dialogs.ShowError(this.ErrorCaption, CouldNotOpenText, TargetNotFoundText + "\n" + CheckTargetText);
         } else {
@@ -1638,6 +1657,12 @@ namespace MDSHO.ViewModels {
     public const string TargetNotFoundText = "The file or folder it points to can't be found.";
     /// <summary>The line below a shortcut that can't be opened.</summary>
     public const string CheckTargetText = "Check that the file or folder it points to still exists.";
+    /// <summary>The bold first line when the Linux system (WSL) a button points into is not on this PC.</summary>
+    public static string WslNotInstalledText(string distro) {
+      return (distro.Length > 0 ? distro : "Windows Subsystem for Linux") + " is not installed on this PC.";
+    }
+    /// <summary>The line below <see cref="WslNotInstalledText"/>.</summary>
+    public const string WslNotInstalledDetail = "This button opens a place inside it. It still works on your PCs that have it.";
     /// <summary>The line below a run command that can't start.</summary>
     public const string CheckProgramText = "Check that the program and its folder are correct.";
     /// <summary>

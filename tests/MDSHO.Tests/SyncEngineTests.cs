@@ -560,6 +560,33 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
+    public void A_shortcut_file_into_WSL_keeps_its_bytes_and_is_never_pointed_at_its_target() {
+      a.Use();
+      string[] targets = { @"\\wsl.localhost\Ubuntu-24.04\home", @"C:\Work" };
+      byte[] bytes = { 76, 0, 0, 0, 1, 2, 3 };
+      Directory.CreateDirectory(a.ShortcutsPath);
+      List<Shortcut> links = new List<Shortcut>();
+      foreach (string target in targets) {
+        Shortcut link = DataStore.Shortcuts.Create(null, a.FirstPanelId, target, target, ".lnk", Guid.NewGuid().ToString());
+        File.WriteAllBytes(Path.Combine(a.ShortcutsPath, link.Guid + ".lnk"), bytes);
+        links.Add(link);
+      }
+      a.Sync();
+      List<string> pointed = new List<string>();
+      b.FixLink = (path, target) => pointed.Add(target);
+      b.Sync();
+      Assert.Equal(new[] { @"C:\Work" }, pointed);
+      Shortcut there = b.Button(links[0].SyncId);
+      Assert.Equal(targets[0], there.Target);
+      Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(b.ShortcutsPath, there.Guid + ".lnk")));
+      // The next round deletes it on neither PC.
+      b.Sync();
+      a.Sync();
+      Assert.NotNull(a.Button(links[0].SyncId));
+      Assert.NotNull(b.Button(links[0].SyncId));
+    }
+
+    [Fact]
     public void A_notes_text_size_and_wrap_sync() {
       Shortcut note = Note(a, null, a.FirstPanelId, "Sized");
       a.Use();

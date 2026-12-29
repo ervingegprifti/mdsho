@@ -174,6 +174,7 @@ namespace MDSHO.Helpers {
       ShortcutViewModel.PasteValue = value => Paster.PasteAsync(value);
       ShortcutViewModel.SendHotkey = button => Hotkeys.SendAsync(button);
       ShortcutFileService.LinkWriter = LinkWriter;
+      ShortcutViewModel.WslDistroInstalled = new WslDistros().IsInstalled;
     }
 
     /// <summary>Opens Explorer on the app data folder.</summary>

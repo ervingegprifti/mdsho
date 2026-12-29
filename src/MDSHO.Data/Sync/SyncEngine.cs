@@ -1117,7 +1117,9 @@ namespace MDSHO.Data {
         foreach ((string path, byte[] bytes, string target, string ext) in this.filesToWrite) {
           try {
             File.WriteAllBytes(path, bytes);
-            if (this.o.FixLink != null && string.Equals(ext, AppConstants.LnkExtension, StringComparison.OrdinalIgnoreCase) && target.Length > 0) {
+            if (this.o.FixLink != null && string.Equals(ext, AppConstants.LnkExtension, StringComparison.OrdinalIgnoreCase) && target.Length > 0
+                // Pointing a link at WSL makes Windows look there; the path is the same on every PC anyway.
+                && !WslPath.Is(target)) {
               this.o.FixLink(path, target);
             }
           } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {

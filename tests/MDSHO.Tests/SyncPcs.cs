@@ -99,9 +99,12 @@ namespace MDSHO.Tests {
     }
 
     /// <summary>One sync round of this PC.</summary>
+    /// <summary>Points an arriving .lnk file at its target; null leaves it as it came.</summary>
+    public Action<string, string> FixLink { get; set; }
     public SyncResult Sync() {
       Use();
       return SyncEngine.Run(new SyncOptions {
+        FixLink = this.FixLink,
         Folder = pcs.Folder,
         DeviceId = DeviceId,
         DeviceName = Name,
