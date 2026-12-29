@@ -7,6 +7,7 @@ using MDSHO.Common;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -65,7 +66,7 @@ namespace MDSHO.ViewModels {
     public static Func<string, bool> DirectoryExists { get; set; } = Directory.Exists;
     /// <summary>File check; replaceable so tests need no real files.</summary>
     public static Func<string, bool> FileExists { get; set; } = File.Exists;
-    /// <summary>Runs the slow (network path) folder check off the UI thread; replaceable for tests.</summary>
+    /// <summary>Looks at a slow place (network path) that was just opened off the UI thread; replaceable for tests.</summary>
     public static Action<Action> BackgroundRunner { get; set; } = a => System.Threading.Tasks.Task.Run(a);
     /// <summary>True when a path may be slow to check (network/removable/optical drive, UNC); errors count as slow. Replaceable for tests.</summary>
     public static Func<string, bool> IsSlowPath { get; set; } = path => {
@@ -83,8 +84,7 @@ namespace MDSHO.ViewModels {
     /// </summary>
     public static Func<string, bool> WslDistroInstalled { get; set; } = name => true;
     private ShortcutTargetKind pathKind = ShortcutTargetKind.File;
-    private int targetCheckVersion;
-    private int pendingSlowCheckVersion;
+    private long targetState;
     private long id;
     // The database saves of the observable properties below still happen in ShortcutViewModel_PropertyChanged, except
     // IsGroupExpanded, which saves in OnIsGroupExpandedChanged.
@@ -312,10 +312,10 @@ namespace MDSHO.ViewModels {
           return this.target;
         }
       }
-      // Hand-written: the getter is worked out for a command shortcut, and a new target is checked again.
+      // Hand-written: the getter is worked out for a command shortcut, and nothing is known about a new target yet.
       set {
         if (SetProperty(ref this.target, value)) {
-          UpdateTargetKind(false);
+          SetTargetStateInMemory(TargetStates.Unknown);
         }
       }
     }
@@ -341,66 +341,113 @@ namespace MDSHO.ViewModels {
           && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeFtp);
       }
     }
-    /// <summary>Checks the target again (e.g. it was deleted or restored since loading); slow paths are checked in the background.</summary>
-    public void RefreshTargetKind() {
-      UpdateTargetKind(true);
+    /// <summary>What is known on this PC about the file or folder it opens (see <see cref="TargetStates"/>).</summary>
+    public long TargetState => this.targetState;
+    /// <summary>Takes a state that is already saved.</summary>
+    internal void SetTargetStateInMemory(long state) {
+      this.targetState = state;
+      UpdatePathKind();
     }
-    // Decides folder / file / missing from the target path (not the .lnk). Network, removable and optical paths are
-    // checked in the background so a slow drive cannot freeze the UI: a new target shows as a file until known, a refresh
-    // keeps the current kind until known, and a refresh does not queue another check while one is still running.
-    // A result for an older target is dropped.
-    private void UpdateTargetKind(bool refresh) {
-      string path = this.target;
-      if (this.isGroup || this.isProcessCommand || this.isNote || this.isSnippet || this.isHotkey || string.IsNullOrWhiteSpace(path) || this.IsWebAddress) {
-        ++this.targetCheckVersion;
-        SetPathKind(ShortcutTargetKind.File);
+    // Remembers what was learned. It never stops the user: a failed save is only logged.
+    private void LearnTargetState(long state) {
+      if (state == this.targetState) {
         return;
       }
-      path = Environment.ExpandEnvironmentVariables(path.Trim());
-      if (WslPath.Is(path)) {
-        // Never looked at: see WslPath. Not known, so it shows as a file and never as missing.
-        ++this.targetCheckVersion;
-        SetPathKind(ShortcutTargetKind.File);
-        return;
-      }
-      if (IsSlowPath(path)) {
-        if (refresh && this.pendingSlowCheckVersion == this.targetCheckVersion) {
-          return;
-        }
-        int version = ++this.targetCheckVersion;
-        this.pendingSlowCheckVersion = version;
-        if (!refresh) {
-          SetPathKind(ShortcutTargetKind.File);
-        }
-        BackgroundRunner(() => {
-          ShortcutTargetKind result = DetectPathKind(path);
-          if (version == this.targetCheckVersion) {
-            this.pendingSlowCheckVersion = 0;
-            SetPathKind(result);
-          }
-        });
-      } else {
-        ++this.targetCheckVersion;
-        SetPathKind(DetectPathKind(path));
-      }
-    }
-    // A path ending in a separator can only be a folder. A failing check counts as a file (no warning icon).
-    private static ShortcutTargetKind DetectPathKind(string path) {
       try {
-        if (DirectoryExists(path)) { return ShortcutTargetKind.Folder; }
-        bool folderOnly = path.EndsWith("\\") || path.EndsWith("/");
-        if (!folderOnly && FileExists(path)) { return ShortcutTargetKind.File; }
-        return ShortcutTargetKind.Missing;
-      } catch {
-        return ShortcutTargetKind.File;
+        DataStore.Shortcuts.UpdateTargetState(this.ID, state);
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "What a button opens could not be saved");
       }
+      SetTargetStateInMemory(state);
     }
-    private void SetPathKind(ShortcutTargetKind kind) {
+    // The icon kind from what is remembered, else from the name. Nothing looks at the target here (see TargetStates).
+    private void UpdatePathKind() {
+      ShortcutTargetKind kind;
+      switch (this.targetState) {
+        case TargetStates.File: kind = ShortcutTargetKind.File; break;
+        case TargetStates.Folder: kind = ShortcutTargetKind.Folder; break;
+        case TargetStates.Missing: kind = ShortcutTargetKind.Missing; break;
+        default: kind = TargetStates.LooksLikeFolder(this.target) ? ShortcutTargetKind.Folder : ShortcutTargetKind.File; break;
+      }
       if (this.pathKind == kind) {
         return;
       }
       this.pathKind = kind;
       OnPropertyChanged(nameof(TargetKind));
+    }
+    // The target is MDSHO's copy of a dropped .lnk file: the place it opens is written in that file.
+    private bool IsLinkCopy => (this.target ?? "").TrimEnd().EndsWith(AppConstants.LnkExtension, StringComparison.OrdinalIgnoreCase);
+    // The file or folder a click opens; "" for a web link, a command or when it can't be told. It doesn't look at the place.
+    private string PlaceToOpen() {
+      if (this.isGroup || this.isProcessCommand || this.IsWebAddress || string.IsNullOrWhiteSpace(this.target)) {
+        return "";
+      }
+      try {
+        string path = this.IsLinkCopy ? ShortcutFileService.LinkWriter.ReadTarget(Paths.GetShortcutFilePath(this.Guid, this.Ext)) : this.target;
+        return Environment.ExpandEnvironmentVariables((path ?? "").Trim());
+      } catch (Exception ex) {
+        AppLog.Warning(ex, "The target of a shortcut file could not be read: {File}", this.Guid + this.Ext);
+        return "";
+      }
+    }
+    /// <summary>
+    /// Learns whether a button the user just made opens a file or a folder. Only a place on a fixed drive is looked at;
+    /// any other goes by its name until it is used.
+    /// </summary>
+    internal void LearnNewTarget() {
+      string path = this.IsLinkCopy ? "" : PlaceToOpen();
+      if (path.Length > 0 && !IsSlowPath(path)) {
+        LearnTargetState(StateOf(path, TargetStates.Unknown));
+      }
+    }
+    // After a click that worked: learns what was opened when it is not known, or was gone the last time. A slow place is
+    // looked at in the background.
+    private void LearnFromOpened(string path) {
+      if (path.Length == 0 || this.targetState == TargetStates.File || this.targetState == TargetStates.Folder) {
+        return;
+      }
+      if (this.IsLinkCopy) {
+        LearnTargetState(TargetStates.File);
+        return;
+      }
+      if (!IsSlowPath(path)) {
+        LearnTargetState(StateOf(path, TargetStates.Unknown));
+        return;
+      }
+      string openedTarget = this.target;
+      SynchronizationContext ui = SynchronizationContext.Current;
+      BackgroundRunner(() => {
+        long state = StateOf(path, TargetStates.Unknown);
+        void Learn() {
+          if (this.target == openedTarget) {
+            LearnTargetState(state);
+          }
+        }
+        if (ui == null) {
+          Learn();
+        } else {
+          ui.Post(_ => Learn(), null);
+        }
+      });
+    }
+    // After a click that failed: true when the place is gone, and the button remembers it.
+    private bool LearnMissing(string path) {
+      if (path.Length == 0 || StateOf(path, TargetStates.Missing) != TargetStates.Missing) {
+        return false;
+      }
+      LearnTargetState(TargetStates.Missing);
+      return true;
+    }
+    // Looks at the place; only for one the user just added or opened. A path ending in a separator can only be a folder.
+    // A failing check counts as a file (no warning icon).
+    private static long StateOf(string path, long whenGone) {
+      try {
+        if (DirectoryExists(path)) { return TargetStates.Folder; }
+        bool folderOnly = path.EndsWith("\\") || path.EndsWith("/");
+        return !folderOnly && FileExists(path) ? TargetStates.File : whenGone;
+      } catch {
+        return TargetStates.File;
+      }
     }
     /// <summary>Extension of the shortcut file (.lnk or .url).</summary>
     public string Ext { get { return this.ext; } set { this.ext = value; } }
@@ -903,7 +950,7 @@ namespace MDSHO.ViewModels {
       this.textViewOptions = textViewOptions ?? TextViewOptions.Default;
       this.commentViewOptions = commentViewOptions ?? TextViewOptions.Default;
       this.NoteColors = noteColors ?? new NoteColors();
-      UpdateTargetKind(false);
+      UpdatePathKind();
       // Events.
       this.PropertyChanged += ShortcutViewModel_PropertyChanged;
     }
@@ -1582,11 +1629,8 @@ namespace MDSHO.ViewModels {
         Opened?.Invoke();
         return;
       }
-      // The target may have been deleted or restored since the icon was drawn.
-      RefreshTargetKind();
-      string wslPath = this.TargetKind == ShortcutTargetKind.File ? Environment.ExpandEnvironmentVariables((this.target ?? "").Trim()) : "";
-      bool isWsl = WslPath.TryGetDistro(wslPath, out string distro);
-      if (isWsl && !WslDistroInstalled(distro)) {
+      string place = PlaceToOpen();
+      if (WslPath.TryGetDistro(place, out string distro) && !WslDistroInstalled(distro)) {
         // Opening it would make Windows offer to install WSL.
         Dialogs.ShowError(this.ErrorCaption, WslNotInstalledText(distro), WslNotInstalledDetail);
         return;
@@ -1620,14 +1664,14 @@ namespace MDSHO.ViewModels {
           } else {
             string shortcutsPath = Common.Paths.GetShortcutFilePath(this.Guid, this.Ext);
             ProcessStarter(new ProcessStartInfo { UseShellExecute = true, FileName = shortcutsPath });
+            LearnFromOpened(place);
             Opened?.Invoke();
           }
         }
       } catch (System.ComponentModel.Win32Exception ex) when (!this.IsProcessCommand && ex.NativeErrorCode == ErrorCancelled) {
         // Windows shows no box here (SEE_MASK_FLAG_NO_UI). Its own box isn't turned on: it offers Delete, which would
         // delete MDSHO's .lnk file.
-        // A WSL target is only looked at here, after the user opened it.
-        if (this.TargetKind == ShortcutTargetKind.Missing || (isWsl && DetectPathKind(wslPath) == ShortcutTargetKind.Missing)) {
+        if (LearnMissing(place)) {
           Common.AppLog.Warning(null, "Shortcut file {File} was not opened: its target can't be found", this.Guid + this.Ext);
           Dialogs.ShowError(this.ErrorCaption, CouldNotOpenText, TargetNotFoundText + "\n" + CheckTargetText);
         } else {
@@ -1641,6 +1685,7 @@ namespace MDSHO.ViewModels {
           Dialogs.ShowError(this.ErrorCaption, CouldNotStartText, FailureDetail(ex, CheckProgramText));
         } else {
           Common.AppLog.Warning(ex, "Shortcut file {File} could not be opened", this.Guid + this.Ext);
+          LearnMissing(place);
           Dialogs.ShowError(this.ErrorCaption, CouldNotOpenText, FailureDetail(ex, CheckTargetText));
         }
       }

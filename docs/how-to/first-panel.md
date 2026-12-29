@@ -35,6 +35,8 @@ The button is named after the page or link title when the browser gives one, oth
    for every panel.
 2. Hover over a button to see what it opens (**Opens:** and its target, or **Runs:** and the command line) and its
    comment, if it has one.
+3. A warning icon on a button means that the file or folder could not be found the last time you clicked it. MDSHO only
+   finds out when you click. The icon goes away when a later click works. Each PC remembers this for itself.
 
 ## Sort buttons into groups
 

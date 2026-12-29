@@ -71,6 +71,8 @@ namespace MDSHO.Common {
     void CreateLnk(string lnkFilePath, string targetPath, string workingFolder);
     /// <summary>Writes a .url (Internet shortcut) file for the address.</summary>
     void CreateUrl(string urlFilePath, string url);
+    /// <summary>The target written in a .lnk file, without looking at the target; "" when it has none (a control panel item).</summary>
+    string ReadTarget(string lnkFilePath) => "";
   }
 
   /// <summary>Windows' app mode (Settings > Personalisation > Colours): light or dark.</summary>

@@ -1109,7 +1109,11 @@ namespace MDSHO.Data {
         if (ext.Length == 0) {
           return;
         }
-        this.filesToWrite.Add((Paths.GetShortcutFilePath(guid, ext), blob, PortablePaths.FromPortable(item.Text("Target"), this.folders), ext));
+        // The target only when its folder can be elsewhere on this PC (Desktop, Documents...). Any other file is right as
+        // it came, and pointing it at a network place again would make Windows look there.
+        string sent = item.Text("Target");
+        string target = PortablePaths.FromPortable(sent, this.folders);
+        this.filesToWrite.Add((Paths.GetShortcutFilePath(guid, ext), blob, target == sent ? "" : target, ext));
       }
 
       // The shortcut files of the buttons that came, after the data is saved. A file that can't be written is logged.
@@ -1117,9 +1121,7 @@ namespace MDSHO.Data {
         foreach ((string path, byte[] bytes, string target, string ext) in this.filesToWrite) {
           try {
             File.WriteAllBytes(path, bytes);
-            if (this.o.FixLink != null && string.Equals(ext, AppConstants.LnkExtension, StringComparison.OrdinalIgnoreCase) && target.Length > 0
-                // Pointing a link at WSL makes Windows look there; the path is the same on every PC anyway.
-                && !WslPath.Is(target)) {
+            if (this.o.FixLink != null && string.Equals(ext, AppConstants.LnkExtension, StringComparison.OrdinalIgnoreCase) && target.Length > 0) {
               this.o.FixLink(path, target);
             }
           } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {

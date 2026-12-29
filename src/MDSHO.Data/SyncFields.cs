@@ -110,6 +110,7 @@ namespace MDSHO.Data {
       S("Shortcuts", "CommentWrapText"),
       S("Shortcuts", "NoteShowMarks"),
       L("Shortcuts", "NameBlur", "hides names on this PC's screen"),
+      L("Shortcuts", "TargetState", "what this PC found when the button was used; it may differ on another PC"),
       S("Shortcuts", "IsHotkey"),
       S("Shortcuts", "HotkeyKeys"),
       S("Shortcuts", "HotkeyApp", "the program name, the same on every PC"),

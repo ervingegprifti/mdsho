@@ -121,6 +121,7 @@ namespace MDSHO.ViewModels {
         hotkey: new HotkeyButton(shortcutRecord.HotkeyKeys ?? "", shortcutRecord.HotkeyApp ?? "", shortcutRecord.HotkeyWindowTitle ?? "",
           shortcutRecord.HotkeyWhenClosed == 1 ? HotkeyWhenClosed.StartIt : HotkeyWhenClosed.TellMe, shortcutRecord.HotkeyAppPath ?? ""));
       shortcut.SetNameBlurInMemory(shortcutRecord.NameBlur);
+      shortcut.SetTargetStateInMemory(shortcutRecord.TargetState);
       foreach (Shortcut childRecord in shortcutRecord.Shortcuts) {
         ShortcutViewModel child = ShortcutToViewModel(appViewModel: appViewModel, parentShortcut: shortcut, shortcutRecord: childRecord);
         shortcut.Children.Add(child);
@@ -251,6 +252,7 @@ namespace MDSHO.ViewModels {
         processWorkingFolder: shortcut.ProcessWorkingFolder,
         isNote: Convert.ToInt64(shortcut.IsNote),
         noteText: shortcut.NoteText ?? "");
+      template.TargetState = shortcut.TargetState;
       template.ProcessWrapText = shortcut.ProcessWrapText ? 1 : 0;
       template.ProcessRunHidden = shortcut.ProcessRunHidden ? 1 : 0;
       var colors = shortcut.NoteColors.Stored;
@@ -343,6 +345,7 @@ namespace MDSHO.ViewModels {
       } catch (Exception) {
         // Let it fail silently.
       }
+      shortcut.LearnNewTarget();
       return shortcut;
     }
     /// <summary>Creates a new run-command shortcut under a group or panel root.</summary>

@@ -560,9 +560,10 @@ namespace MDSHO.Tests {
     }
 
     [Fact]
-    public void A_shortcut_file_into_WSL_keeps_its_bytes_and_is_never_pointed_at_its_target() {
+    public void Only_a_shortcut_file_into_a_known_folder_is_pointed_at_its_target_again() {
       a.Use();
-      string[] targets = { @"\\wsl.localhost\Ubuntu-24.04\home", @"C:\Work" };
+      string documents = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "report.txt");
+      string[] targets = { @"\\wsl.localhost\Ubuntu-24.04\home", @"\\server\share\a.txt", @"C:\Work", documents };
       byte[] bytes = { 76, 0, 0, 0, 1, 2, 3 };
       Directory.CreateDirectory(a.ShortcutsPath);
       List<Shortcut> links = new List<Shortcut>();
@@ -575,7 +576,7 @@ namespace MDSHO.Tests {
       List<string> pointed = new List<string>();
       b.FixLink = (path, target) => pointed.Add(target);
       b.Sync();
-      Assert.Equal(new[] { @"C:\Work" }, pointed);
+      Assert.Equal(new[] { documents }, pointed);
       Shortcut there = b.Button(links[0].SyncId);
       Assert.Equal(targets[0], there.Target);
       Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(b.ShortcutsPath, there.Guid + ".lnk")));

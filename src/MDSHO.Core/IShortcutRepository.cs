@@ -78,6 +78,8 @@ namespace MDSHO.Core {
     void UpdateNoteSameLengthBars(long id, bool sameLength);
     /// <summary>Saves whether the name is blurred (see <see cref="NameBlurs"/>).</summary>
     void UpdateNameBlur(long id, long nameBlur);
+    /// <summary>Saves what is known about the file or folder it opens (see <see cref="TargetStates"/>).</summary>
+    void UpdateTargetState(long id, long targetState);
     /// <summary>Saves the More options settings of the note's or snippet's text, or of the comment.</summary>
     void UpdateViewOptions(long id, bool comment, TextViewOptions options);
     /// <summary>Saves the five colours of a note's window (empty = the default colour).</summary>

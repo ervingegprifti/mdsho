@@ -13,6 +13,7 @@ namespace MDSHO.Tests {
   /// open a window that offers to install it, and with WSL it would start the Linux system.
   /// </summary>
   public class WslPathTests : IDisposable {
+    private readonly TempDb db = new TempDb();
     private const string Home = @"\\wsl.localhost\Ubuntu-24.04\home";
     private readonly Func<string, bool> oldExists = ShortcutViewModel.DirectoryExists;
     private readonly Func<string, bool> oldFileExists = ShortcutViewModel.FileExists;
@@ -29,7 +30,7 @@ namespace MDSHO.Tests {
     public WslPathTests() {
       ShortcutViewModel.DirectoryExists = p => { touched.Add(p); return false; };
       ShortcutViewModel.FileExists = p => { touched.Add(p); return false; };
-      ShortcutViewModel.IsSlowPath = p => { touched.Add(p); return true; };
+      ShortcutViewModel.IsSlowPath = p => true;
       ShortcutViewModel.BackgroundRunner = a => a();
       ShortcutViewModel.ProcessStarter = psi => started++;
       Dialogs.ShowError = (caption, error, detail) => errors.Add(caption + "|" + error + "|" + detail);
@@ -42,6 +43,7 @@ namespace MDSHO.Tests {
       ShortcutViewModel.BackgroundRunner = oldRunner;
       ShortcutViewModel.ProcessStarter = oldStarter;
       Dialogs.ShowError = oldError;
+      db.Dispose();
     }
 
     private static ShortcutViewModel Make(string target) {
@@ -104,28 +106,15 @@ namespace MDSHO.Tests {
     [InlineData(@"\\wsl$\Ubuntu\home\")]
     [InlineData("//wsl.localhost/Ubuntu")]
     [InlineData("%MDSHO_TEST_WSL%\\home")]
-    public void A_WSL_target_is_never_looked_at_when_loaded_or_refreshed(string target) {
+    public void A_WSL_target_is_never_looked_at_when_loaded(string target) {
       Environment.SetEnvironmentVariable("MDSHO_TEST_WSL", @"\\wsl.localhost\Ubuntu");
       try {
         ShortcutViewModel s = Make(target);
-        s.RefreshTargetKind();
-        s.RefreshTargetKind();
         Assert.Empty(touched);
-        // Not known, so no missing-target icon.
-        Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
+        Assert.Equal(ShortcutTargetKind.Folder, s.TargetKind);
       } finally {
         Environment.SetEnvironmentVariable("MDSHO_TEST_WSL", null);
       }
-    }
-
-    [Fact]
-    public void A_target_changed_to_WSL_drops_the_result_of_a_check_still_running() {
-      Action pending = null;
-      ShortcutViewModel.BackgroundRunner = a => pending = a;
-      ShortcutViewModel s = Make(@"\\server\share\gone");
-      s.Target = Home;
-      pending();
-      Assert.Equal(ShortcutTargetKind.File, s.TargetKind);
     }
 
     [Fact]
@@ -152,7 +141,6 @@ namespace MDSHO.Tests {
       Make(Home).RunShortcut(false);
       Assert.Equal(1, started);
       Assert.Empty(errors);
-      Assert.Empty(touched);
     }
 
     [Fact]
