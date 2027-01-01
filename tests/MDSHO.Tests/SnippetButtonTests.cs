@@ -701,7 +701,7 @@ namespace MDSHO.Tests {
         List<object> visible = Visible(MenuOf(view, f.Clip));
         List<string> names = visible.Select(Describe).ToList();
         string all = string.Join(" | ", names);
-        Assert.Equal(new[] { "Edit snippet...", "Comment...", "Copy snippet text", "-", "Rename", "Set name the same as value", "Blur", "-", "Mark", "(item)", "-", "Cut", "Copy", "Paste", "-", "Delete" },
+        Assert.Equal(new[] { "Edit snippet...", "Comment...", "Copy snippet text", "-", "Rename", "Set name the same as value", "Blur", "-", "Mark", "(item)", "-", "Cut", "Copy", "Paste", "Duplicate", "-", "Delete" },
           names.ToArray());
         MenuItem setName = (MenuItem)visible[names.IndexOf("Set name the same as value")];
         Assert.Same(f.Clip.SetNameTheSameAsValueCommand, setName.Command);

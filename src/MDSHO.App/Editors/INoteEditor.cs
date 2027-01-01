@@ -165,6 +165,14 @@ namespace MDSHO.Editors {
     /// </summary>
     void ShowCaretAtRowEnd();
 
+    // ---- Links ----
+
+    /// <summary>The web address at a character, or "" when there is none or a part of it is redacted.</summary>
+    string LinkAt(int index);
+
+    /// <summary>A link was clicked with Ctrl held: its address.</summary>
+    event Action<string> LinkClicked;
+
     // ---- Scrolling ----
 
     double VerticalOffset { get; }

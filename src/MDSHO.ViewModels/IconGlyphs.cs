@@ -11,7 +11,7 @@ namespace MDSHO.ViewModels {
       nameof(DockRight), nameof(Shortcuts), nameof(Shortcut), nameof(Plus), nameof(Delete), nameof(Cut), nameof(Copy),
       nameof(Paste), nameof(Send), nameof(Database), nameof(Command), nameof(Bookmark), nameof(Share), nameof(Star),
       nameof(Folder), nameof(Globe), nameof(Warning), nameof(Run), nameof(Wizard), nameof(Info), nameof(Desktop), nameof(Brush),
-      nameof(Comment), nameof(Note), nameof(PinOff), nameof(PinOn), nameof(Ok), nameof(WrapText), nameof(Heart), nameof(Snippet), nameof(Hotkey), nameof(WhatsNew), nameof(Font), nameof(Time), nameof(More))]
+      nameof(Comment), nameof(Note), nameof(PinOff), nameof(PinOn), nameof(Ok), nameof(WrapText), nameof(Heart), nameof(Snippet), nameof(Hotkey), nameof(Duplicate), nameof(WhatsNew), nameof(Font), nameof(Time), nameof(More))]
     private bool solidIcons;
 
     /// <summary>Icon font character of the MDSHO logo.</summary>
@@ -103,6 +103,8 @@ namespace MDSHO.ViewModels {
     /// <see cref="HotkeyFont"/> at the icon font. These two are the only places to change.
     /// </summary>
     public string Hotkey { get { return "K"; } }
+    /// <summary>The Duplicate icon, in Segoe UI Symbol: two squares, for both icon sets until the icon font has one.</summary>
+    public string Duplicate { get { return "\u29C9"; } }
     /// <summary>The font of <see cref="Hotkey"/>: a text font while the icon is the letter K.</summary>
     public const string HotkeyFont = "Segoe UI Semibold";
 

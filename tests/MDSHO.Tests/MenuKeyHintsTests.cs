@@ -104,7 +104,7 @@ namespace MDSHO.Tests {
     // ---- The menus show them ----
 
     private static readonly Dictionary<string, string> ButtonMenuTexts = new Dictionary<string, string> {
-      ["Rename"] = "F2", ["Cut"] = "Ctrl+X", ["Copy"] = "Ctrl+C", ["Paste"] = "Ctrl+V", ["Delete"] = "Delete"
+      ["Rename"] = "F2", ["Cut"] = "Ctrl+X", ["Copy"] = "Ctrl+C", ["Paste"] = "Ctrl+V", ["Duplicate"] = "Ctrl+D", ["Delete"] = "Delete"
     };
 
     private static void WithPanelView(Action<PanelView, TreeView, Button> check) {

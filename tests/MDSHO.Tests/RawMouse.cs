@@ -51,6 +51,14 @@ namespace MDSHO.Tests {
       lastTime = time + 30;
     }
 
+    /// <summary>Moves the mouse to a point of <paramref name="target"/>.</summary>
+    public static void Move(FrameworkElement target, Point at) {
+      PresentationSource source = PresentationSource.FromVisual(target);
+      (int x, int y) = ToDevice(target, source, at);
+      Report(source, "Activate, AbsoluteMove", x, y, Math.Max(Environment.TickCount, lastTime));
+      WpfAppHost.Pump();
+    }
+
     private static int lastTime;
 
     /// <summary>
@@ -78,13 +86,17 @@ namespace MDSHO.Tests {
     /// <summary>Runs <paramref name="action"/> with Shift held for this thread (the real keyboard is untouched).</summary>
     public static void WithShift(Action action) => WithKeys(false, true, action);
 
+    /// <summary>Runs <paramref name="action"/> with Ctrl held for this thread (the real keyboard is untouched).</summary>
+    public static void WithCtrl(Action action) => WithKeys(false, false, action, ctrl: true);
+
     /// <summary>Runs <paramref name="action"/> with Alt (and Shift) held for this thread (the real keyboard is untouched).</summary>
-    public static void WithKeys(bool alt, bool shift, Action action) {
+    public static void WithKeys(bool alt, bool shift, Action action, bool ctrl = false) {
       byte[] keys = new byte[256];
       GetKeyboardState(keys);
       byte[] saved = (byte[])keys.Clone();
       keys[0x10] = keys[0xA0] = (byte)(shift ? 0x80 : 0);
       keys[0x12] = keys[0xA4] = (byte)(alt ? 0x80 : 0);
+      keys[0x11] = keys[0xA2] = (byte)(ctrl ? 0x80 : 0);
       SetKeyboardState(keys);
       try {
         action();

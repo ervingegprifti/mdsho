@@ -41,8 +41,9 @@ Select a button first, with a click or the arrow keys.
 | Ctrl+X | Cuts the button. |
 | Ctrl+C | Copies the button. |
 | Ctrl+V | Pastes into the selected group, or into the group the selected button is in. |
+| Ctrl+D | Duplicates the button: a copy goes right below it. |
 
-The right-click menu of a button shows these keys next to Rename, Cut, Copy, Paste and Delete.
+The right-click menu of a button shows these keys next to Rename, Cut, Copy, Paste, Duplicate and Delete.
 
 Alt+F opens the panel's title menu, the same menu as **More options** (•••) in the title bar or a right-click on the
 title. It starts with the items for **This panel**, then **All panels**, then **Settings...** and the **MDSHO** submenu

@@ -667,6 +667,11 @@
                                                 <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" Text="{Binding OwningPanel.Appearance.Icons.Paste}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
+                                        <MenuItem Header="Duplicate" Command="{Binding DuplicateShortcutCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Duplicate}">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource StyleMenuItemFontIcon}" FontFamily="Segoe UI Symbol" FontSize="12" TextAlignment="Center" Text="{Binding OwningPanel.Appearance.Icons.Duplicate}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                         <Separator/>
                                         <MenuItem Header="Delete" Command="{Binding DeleteShortcutCommand}" InputGestureText="{x:Static viewmodels:ShortcutKeyTexts.Delete}">
                                             <MenuItem.Icon>

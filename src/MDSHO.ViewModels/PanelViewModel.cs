@@ -385,7 +385,7 @@ namespace MDSHO.ViewModels {
     public Action<ShortcutViewModel> RunShortcutAction { get; set; } = s => s.Run();
 
     /// <summary>
-    /// Keyboard shortcuts on the selected shortcut/group: F2 rename, Delete delete (confirmed), Ctrl+X/C/V cut/copy/paste,
+    /// Keyboard shortcuts on the selected shortcut/group: F2 rename, Delete delete (confirmed), Ctrl+X/C/V cut/copy/paste, Ctrl+D duplicate,
     /// Enter run (or expand/collapse a group). Returns true when the key was handled. Nothing is handled while a name is being edited.
     /// </summary>
     public bool HandleKey(ShortcutKey key, ShortcutModifiers modifiers, ShortcutViewModel selected, bool isEditing) {
@@ -417,6 +417,8 @@ namespace MDSHO.ViewModels {
         selected.CutShortcutCommand.Execute(null);
       } else if (ctrl && key == ShortcutKey.C) {
         selected.CopyShortcutCommand.Execute(null);
+      } else if (ctrl && key == ShortcutKey.D) {
+        selected.DuplicateShortcutCommand.Execute(null);
       } else if (none && (key == ShortcutKey.Enter || key == ShortcutKey.Space) && (selected.IsSnippet || selected.IsHotkey)) {
         // Pasting or sending keys from the keyboard is confusing: a snippet or hotkey works on double click only. Handled,
         // so the focused button does not click itself (a click pastes or sends in a single-click panel).

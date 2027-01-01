@@ -69,6 +69,14 @@ namespace MDSHO.Editors {
 
     public bool DuplicateBlock() => false;
 
+    // A text box can't show a part of its text in another way, so comments and snippets have no links.
+    public string LinkAt(int index) => "";
+
+    public event Action<string> LinkClicked {
+      add { }
+      remove { }
+    }
+
     public event EventHandler SelectionChanged;
 
     public event EventHandler<EditorTextChangedEventArgs> TextChanged;

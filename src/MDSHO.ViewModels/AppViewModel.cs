@@ -347,6 +347,22 @@ namespace MDSHO.ViewModels {
       NotifyPasteTargetsChanged();
     }
     /// <summary>
+    /// Puts a copy of a button or group (with what is in it) right below it, in the same group or panel. What was cut or
+    /// copied stays ready to paste.
+    /// </summary>
+    public void DuplicateShortcut(ShortcutViewModel shortcut) {
+      ShortcutViewModel group = shortcut.ParentShortcut;
+      PanelViewModel panel = group == null ? shortcut.ParentPanel : null;
+      IList list = (IList)group?.Children ?? panel?.RootShortcuts;
+      int index = list?.IndexOf(shortcut) ?? -1;
+      if (index < 0) {
+        // Deleted meanwhile.
+        return;
+      }
+      ViewModelFactory.ApplyShortcutMove(null, list, index + 1, group, panel, new ShortcutViewModel[0],
+        created => created.Add(ViewModelFactory.CopyShortcut(shortcut, group, panel)));
+    }
+    /// <summary>
     /// Tells every Paste command (each panel, clone and group) to ask again whether it can run. Called when the cut or
     /// copied shortcut changes and after a move, so Paste menu items enable and disable at once.
     /// </summary>

@@ -12,6 +12,7 @@ namespace MDSHO.Helpers {
         case Key.V: return ShortcutKey.V;
         case Key.C: return ShortcutKey.C;
         case Key.X: return ShortcutKey.X;
+        case Key.D: return ShortcutKey.D;
         case Key.F2: return ShortcutKey.F2;
         case Key.Delete: return ShortcutKey.Delete;
         case Key.Enter: return ShortcutKey.Enter;

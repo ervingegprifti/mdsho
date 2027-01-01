@@ -136,7 +136,7 @@ namespace MDSHO.Tests {
 
     // ---- Button menus ----
 
-    private static readonly string[] Tail = { "Blur", "-", "Mark", "(row)", "-", "Cut", "Copy", "Paste", "-", "Delete" };
+    private static readonly string[] Tail = { "Blur", "-", "Mark", "(row)", "-", "Cut", "Copy", "Paste", "Duplicate", "-", "Delete" };
 
     /// <summary>A panel with one button of the kind <paramref name="make"/> makes; gives that button's menu, bound to it.</summary>
     private static void WithButtonMenu(Func<AppViewModel, PanelViewModel, ShortcutViewModel> make, Action<ShortcutViewModel, ContextMenu> check) {
