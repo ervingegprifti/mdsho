@@ -66,6 +66,11 @@ namespace MDSHO {
       MdshoMessage.Show(owner, "Paste picture", message, MessageIcon.Info);
     }
 
+    /// <summary>A link in a note could not be opened. The address stays out of it: it is the note's own text.</summary>
+    public static void LinkNotOpened(Window owner) {
+      MdshoMessage.Show(owner, "Open link", "This link could not be opened. Check that Windows has a default browser.", MessageIcon.Info);
+    }
+
     /// <summary>Export data finished.</summary>
     public static void ExportDone(string message) {
       MdshoMessage.Show(null, "Export MDSHO data", message, MessageIcon.Info);

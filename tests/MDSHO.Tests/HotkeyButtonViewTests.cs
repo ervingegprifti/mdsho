@@ -129,7 +129,7 @@ namespace MDSHO.Tests {
         ContextMenu menu = MenuOf(view, f.Button);
         List<object> visible = Visible(menu);
         List<string> names = visible.Select(Describe).ToList();
-        Assert.Equal(new[] { "Edit hotkey...", "Comment...", "-", "Rename", "Blur", "-", "Mark", "(item)", "-", "Cut", "Copy", "Paste", "-", "Delete" }, names.ToArray());
+        Assert.Equal(new[] { "Edit hotkey...", "Comment...", "-", "Rename", "Blur", "-", "Mark", "(item)", "-", "Cut", "Copy", "Paste", "Duplicate", "-", "Delete" }, names.ToArray());
         MenuItem edit = (MenuItem)visible[0];
         Assert.Same(f.Button.EditHotkeyCommand, edit.Command);
         Assert.Equal("K", IconText(menu, ButtonOf(view, f.Button), edit));

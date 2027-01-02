@@ -10,6 +10,8 @@ namespace MDSHO.ViewModels {
     C,
     /// <summary>X (cut with Ctrl).</summary>
     X,
+    /// <summary>D (duplicate with Ctrl).</summary>
+    D,
     /// <summary>F2 (rename).</summary>
     F2,
     /// <summary>Delete.</summary>
@@ -43,6 +45,8 @@ namespace MDSHO.ViewModels {
     public const string Copy = "Ctrl+C";
     /// <summary>Ctrl+V.</summary>
     public const string Paste = "Ctrl+V";
+    /// <summary>Ctrl+D.</summary>
+    public const string Duplicate = "Ctrl+D";
     /// <summary>Delete.</summary>
     public const string Delete = "Delete";
   }

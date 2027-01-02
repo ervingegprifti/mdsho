@@ -126,6 +126,7 @@ namespace MDSHO.Editors {
       UseBlockKeys();
       UseTextBoxKeys();
       UseTextBoxClipboard();
+      UseLinks();
       UseBlockMouse();
       UseTextBoxMouse();
 

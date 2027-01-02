@@ -52,6 +52,16 @@ shows a picture as **[image]**. Exports, backups and sync carry the pictures. A 
 MDSHO stops reading this PC once a synced note holds a picture, and its sync status says another PC has a newer
 MDSHO. Update MDSHO on every PC to keep them in step.
 
+## Open a link
+
+Web addresses in a note (starting with `https://`, `http://` or `www.`) are underlined.
+
+- Hold **Ctrl** and click one to open it in your browser. A normal click only moves the caret, so you can edit it.
+- Right-click one and choose **Open link** or **Copy link**.
+
+An address with a [redacted word](#hide-words-with-a-bar) in it is not a link while the word is covered. Comments and
+snippets have no links.
+
 ## Select text
 
 Double-click to select a word, click three times to select the line, and click four times to select all the text.

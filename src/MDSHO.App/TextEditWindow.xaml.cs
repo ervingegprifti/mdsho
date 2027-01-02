@@ -165,6 +165,7 @@ namespace MDSHO {
       this.PreviewKeyDown += Window_PreviewKeyDown;
       this.editor.Element.PreviewMouseLeftButtonDown += Editor_PreviewMouseLeftButtonDown;
       this.editor.Element.PreviewMouseMove += Editor_PreviewMouseMove;
+      this.editor.LinkClicked += OpenLinkOrSay;
       this.editor.Element.PreviewMouseLeftButtonUp += Editor_PreviewMouseLeftButtonUp;
       this.editor.Element.LostMouseCapture += (s, e) => this.paddingAnchor = -1;
       this.editor.Element.LostKeyboardFocus += (s, e) => this.paddingAnchor = -1;
@@ -497,7 +498,7 @@ namespace MDSHO {
     }
 
     /// <summary>
-    /// A note's text menu: a grey title over one row of boxes: an empty box (Remove highlight: the saved term selected or
+    /// A note's text menu: on a link Open link and Copy link, then a grey title over one row of boxes: an empty box (Remove highlight: the saved term selected or
     /// around the caret) and the seven colours (they need a selection of at least 2 letters; the selection's colour is
     /// outlined), then the redaction items, then Cut, Copy and Paste. One click picks. Null for a comment or snippet.
     /// </summary>
@@ -506,6 +507,7 @@ namespace MDSHO {
         return null;
       }
       System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
+      AddLinkItems(menu);
       // A grey title over the colours says what they do; it can't be clicked or focused.
       menu.Items.Add(new System.Windows.Controls.MenuItem {
         Header = "Highlight selected text", Tag = "HighlightTitle", IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold

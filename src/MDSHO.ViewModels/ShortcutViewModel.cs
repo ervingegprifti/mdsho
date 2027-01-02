@@ -1528,6 +1528,11 @@ namespace MDSHO.ViewModels {
     private void PasteShortcut() {
       this.AppViewModel.PasteShortcut(pasteToParentShortcut: this, pasteToParentPanel: null);
     }
+    /// <summary>Puts a copy of this button or group right below it.</summary>
+    [RelayCommand]
+    private void DuplicateShortcut() {
+      this.AppViewModel.DuplicateShortcut(this);
+    }
     /// <summary>Marks or unmarks the shortcut.</summary>
     [RelayCommand]
     private void MarkShortcut(object parameter) {

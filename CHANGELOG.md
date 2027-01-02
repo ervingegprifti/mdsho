@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The MSIX package version uses four parts (`Major.Minor.Patch.0`); the fourth part is reserved by the Microsoft Store.
 
+## [2.11.0]
+
+### Added
+
+- **Duplicate** in the right-click menu of a button or group puts a copy right below it. Ctrl+D does the same. It works in clones too.
+- Web addresses in notes are now links: hold Ctrl and click one to open it in your browser. Right-click it for **Open link** and **Copy link**.
+
 ## [2.10.0]
 
 ### Changed

@@ -1205,7 +1205,7 @@ namespace MDSHO.Tests {
           Assert.Equal(nameof(ShortcutViewModel.ShowComment), BindingOperations.GetBinding(comment, UIElement.VisibilityProperty).Path.Path);
           // The note's text is copied from its Note window.
           Assert.DoesNotContain(items, m => (m.Header as string) == "Copy note text");
-          Assert.Equal(new[] { "Edit note...", "Comment...", "-", "Rename", "Blur", "-", "Mark", "?", "-", "Cut", "Copy", "Paste", "-", "Delete" }, VisibleMenuItems(button));
+          Assert.Equal(new[] { "Edit note...", "Comment...", "-", "Rename", "Blur", "-", "Mark", "?", "-", "Cut", "Copy", "Paste", "Duplicate", "-", "Delete" }, VisibleMenuItems(button));
         });
       });
     }
